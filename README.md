@@ -99,7 +99,7 @@ cmake --build --preset windows-release --target KongdesktopShell KongdesktopLaun
 ..\build-artifacts\native-rebuild\release\KongdesktopShell.exe
 ```
 
-动态壁纸需要单独准备 mpv。账号、商店和更新服务由独立后端提供，地址见 [service-endpoints.js](native-rebuild/ui/service-endpoints.js)。完整构建、测试、安装包和独立 SDK 的生成方式见 [BUILDING.md](BUILDING.md)。
+安装包和便携版已包含动态壁纸播放器 mpv。本地源码构建时可按 [BUILDING.md](BUILDING.md) 解压仓库内的播放器。账号、商店和更新服务由独立后端提供，地址见 [service-endpoints.js](native-rebuild/ui/service-endpoints.js)。完整构建、测试、安装包和独立 SDK 的生成方式见 [BUILDING.md](BUILDING.md)。
 
 ## 源码导航
 
@@ -132,13 +132,12 @@ AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume”
   `native-rebuild/vendor/taskbar-runtime/2026.1/`。
 - 以及 Three.js、PixiJS、React、Tiptap、KaTeX、lunar-javascript、OpenCC、nlohmann/json 等宽松许可的库。
 
-不在本仓库里的部分：
-
-- **服务端**（账号、壁纸目录与下载、更新信息）不随客户端分发，不在本源码范围内。客户端连接这些
-  服务的地址写在源码里，你可以改成自己的服务。
 - **壁纸播放器 mpv**：安装包里的 `wallpaper-runtime/mpv.exe` 是第三方预编译程序（独立进程运行），
   见 `THIRD-PARTY.md` 的 mpv 一节；Kongdesktop 自己写的 mpv 插件 `kongdesktop-mpv-stream.dll` 的源码在
   `native-rebuild/platform/windows/wallpaper/kongdesktop_mpv_stream.cpp`。
+
+**服务端**（账号、壁纸目录与下载、更新信息）不随客户端分发，不在本源码范围内。客户端连接这些
+服务的地址写在源码里，你可以改成自己的服务。
 
 ## 免责声明
 

@@ -1,6 +1,9 @@
 # Fixed taskbar payload checksums cover exact bytes, including mixed source
 # line endings. Preserve them through Git clean/smudge on every platform.
 native-rebuild/vendor/taskbar-runtime/** -text
+native-rebuild/vendor/wallpaper-runtime/windows-x64.zip binary
+native-rebuild/vendor/wallpaper-runtime/LICENSE.* -text -whitespace
+native-rebuild/vendor/wallpaper-runtime/Copyright -text -whitespace
 # Preserve verbatim upstream license formatting and archived diff context.
 native-rebuild/vendor/taskbar-runtime/2026.1/LICENSE.md -whitespace
 native-rebuild/vendor/taskbar-runtime/2026.1/lume-taskbar-core.patch -whitespace

@@ -1,4 +1,4 @@
-# Package the Windows Release targets without the local-only mpv validation runtime.
+# Package and verify the Windows Release targets.
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 $native = Split-Path $PSScriptRoot -Parent
@@ -21,8 +21,41 @@ if (!$version -or !(Select-String -Path "$packaging/KongdesktopSetup.iss" -Patte
 }
 $name = "Kongdesktop-$version-win-x64"
 $stage = Join-Path $work $name
+if (!(Select-String -Path "$build/CMakeCache.txt" -Pattern '^KONGDESKTOP_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet)) {
+    throw 'Reconfigure the Release build with KONGDESKTOP_NOTIFICATION_IDENTITY=ON.'
+}
 New-Item -ItemType Directory -Path $work | Out-Null
-New-Item -ItemType Directory -Path $out, "$stage/wallpaper-runtime", "$stage/licenses/music-online" | Out-Null
+New-Item -ItemType Directory -Path $out, "$stage/licenses/wallpaper-runtime", "$stage/licenses/music-online" | Out-Null
+
+$vendor = "$native/vendor/wallpaper-runtime"
+$runtime = "$stage/wallpaper-runtime"
+$archive = "$vendor/windows-x64.zip"
+if ((Get-FileHash $archive).Hash -ne '061797E5BE3FA24979B8F50B887C769748CCF79715139519E36E8EA9CEB02BE0') {
+    throw 'Unexpected wallpaper runtime archive.'
+}
+[IO.Compression.ZipFile]::ExtractToDirectory($archive, $runtime)
+$pinned = @{
+    'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
+    'd3dcompiler_43.dll' = '4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345'
+}
+foreach ($file in $pinned.Keys) {
+    if ((Get-FileHash "$runtime/$file").Hash -ne $pinned[$file]) { throw "Invalid wallpaper runtime: $file" }
+}
+Copy-Item "$vendor/VALIDATION-ONLY.txt" $runtime
+Copy-Item "$vendor/Copyright", "$vendor/LICENSE.GPL", "$vendor/LICENSE.LGPL" "$stage/licenses/wallpaper-runtime"
+
+# Copy only the generated metadata and logos, never an unverified MSIX left in the build tree.
+$identity = "$stage/notification-identity"
+New-Item -ItemType Directory -Path "$identity/Assets" | Out-Null
+foreach ($file in 'AppxManifest.xml', 'identity-config.json', 'README.md', 'Identity-Common.ps1',
+        'Register-NotificationIdentity.ps1', 'Remove-NotificationIdentity.ps1',
+        'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png', 'Assets/StoreLogo.png') {
+    Copy-Item -LiteralPath "$build/notification-identity/$file" -Destination "$identity/$file"
+}
+. "$identity/Identity-Common.ps1"
+$stream = [IO.File]::OpenRead("$identity/AppxManifest.xml")
+try { $manifest = Read-KongdesktopIdentityXml $stream } finally { $stream.Dispose() }
+Copy-KongdesktopIdentityExternalAssets $manifest $identity $stage
 
 # Pin the signed file behind the rotating Evergreen bootstrapper link.
 $bootstrapper = Join-Path $work 'MicrosoftEdgeWebView2Setup.exe'
@@ -49,7 +82,8 @@ foreach ($file in @(
 )) {
     Copy-Item -LiteralPath "$build/$file" -Destination $stage -Recurse
 }
-Copy-Item "$native/licenses/*", "$root/LICENSE", "$root/THIRD-PARTY.md", "$root/kong-render/THIRD-PARTY-NOTICES.txt" "$stage/licenses"
+Copy-Item "$root/LICENSE", "$root/THIRD-PARTY.md" $stage
+Copy-Item "$native/licenses/*", "$root/kong-render/THIRD-PARTY-NOTICES.txt" "$stage/licenses"
 Copy-Item "$native/platform/windows/widget_ui/LICENSE" "$stage/WidgetUI-LICENSE.txt"
 Copy-Item "$native/platform/windows/widget_ui/SOURCES.md" "$stage/WidgetUI-SOURCES.md"
 Copy-Item "$native/platform/windows/music_providers/ONLINE_PROVENANCE.md",
@@ -62,7 +96,7 @@ Copy-Item "$native/vendor/miniz/SOURCES.md" "$stage/licenses/music-online/miniz-
 @"
 Kongdesktop $version (Windows x64)
 解压后运行 KongdesktopShell.exe。便携版需要 Microsoft Edge WebView2 Runtime。
-动态壁纸需要另行准备 wallpaper-runtime\mpv.exe 及其依赖。
+已内置 mpv 动态壁纸播放器、依赖和 Kongdesktop 流媒体插件。
 此构建未签名，使用桌面通知回退模式。
 "@ | Set-Content "$stage/AcceptanceNotes.txt" -Encoding utf8BOM
 
@@ -89,6 +123,8 @@ $lines | Set-Content $checks -Encoding utf8BOM
     "/DWebView2RuntimeInstallerFile=$bootstrapper" "/DUiIntegrityChecksFile=$checks" "$packaging\KongdesktopSetup.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$out/$name.zip", 'Optimal', $true)
+& "$native/tests/scripts/verify-release-payload.ps1" -Stage $stage -Installer "$out/KongdesktopSetup-$version.exe" `
+    -Portable "$out/$name.zip" -Bootstrapper $bootstrapper -ShutdownHelper "$build/KongdesktopSetupShutdown.exe"
 $sdk = @(Get-ChildItem "$root/dist/KongdesktopWidgetSDK-*.zip" -File)
 if ($sdk.Count -ne 1) { throw 'Expected one freshly built Widget SDK ZIP.' }
 Copy-Item -LiteralPath $sdk[0].FullName -Destination $out

@@ -13,7 +13,9 @@
 构建产物包括 `KongdesktopSetup-*.exe`、`Kongdesktop-*-win-x64.zip`、`KongdesktopWidgetSDK-*.zip` 和 `SHA256SUMS.txt`。
 Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源码，发布前请确认版本号。只有发布任务申请 `contents: write`，使用仓库的 `GITHUB_TOKEN`，无需配置个人令牌。
 
-[CI 打包脚本](native-rebuild/tools/package-release.ps1) 生成未签名版本，使用桌面通知回退模式。便携版需要已安装 WebView2 Runtime，安装程序附带经过签名和哈希校验的微软引导程序。CI 包含自编译的壁纸插件，使用动态壁纸还需将 `mpv.exe` 和 `d3dcompiler_43.dll` 放到程序目录的 `wallpaper-runtime/` 下。下文第 4 节的本地验收流程单独使用已固定哈希的播放器。
+[CI 打包脚本](native-rebuild/tools/package-release.ps1) 在安装包和便携版中内置 mpv、`d3dcompiler_43.dll` 和本次编译的 `kongdesktop-mpv-stream.dll`。CI 核对压缩包和播放器文件的 SHA-256，再解开两个成品，逐文件比对并用各自的播放器和插件播放测试帧。任一步骤失败都会阻止发布。播放器随附说明见 [运行库记录](native-rebuild/vendor/wallpaper-runtime/VALIDATION-ONLY.txt)。
+
+构建包含通知身份元数据、图标和注册脚本。未提供受信任的签名 MSIX 时使用桌面通知回退模式。便携版需要已安装 WebView2 Runtime，安装程序附带经过签名和哈希校验的微软引导程序。
 
 ## 本地构建
 
@@ -67,8 +69,11 @@ cmake --build --preset windows-release
 - `KongdesktopGlass.dll`：材质；`kongdesktop-mpv-stream.dll`：mpv 插件
 - `ui/`：界面网页资源；`taskbar-runtime/`：任务栏核心
 
-直接运行 `KongdesktopShell.exe` 即可启动。壁纸播放还需要 mpv：把 `mpv.exe`（及其 `d3dcompiler_43.dll`）
-放到 `build-artifacts/native-rebuild/wallpaper-runtime/`，或从已安装的 Kongdesktop 目录的 `wallpaper-runtime/` 复制。
+直接运行 `KongdesktopShell.exe` 即可启动。在本地构建目录中测试动态壁纸时，从仓库根目录执行以下 PowerShell 命令。CI 构建的安装包和便携版已自动完成这一步。
+
+```powershell
+Expand-Archive native-rebuild/vendor/wallpaper-runtime/windows-x64.zip build-artifacts/native-rebuild/wallpaper-runtime
+```
 
 ## 3. 测试
 
