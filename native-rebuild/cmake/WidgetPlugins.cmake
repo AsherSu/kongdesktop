@@ -13,7 +13,7 @@ add_custom_command(OUTPUT "${host}" "${scene_lib}"
     "${KONG_CARGO}" build --locked --release --target x86_64-pc-windows-msvc --target-dir "${CMAKE_BINARY_DIR}/cargo"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_BINARY_DIR}/cargo/x86_64-pc-windows-msvc/release/KongPluginHost.exe" "${host}"
   WORKING_DIRECTORY "${render}"
-  DEPENDS "${render}/Cargo.lock" "${render}/Cargo.toml" "${render}/src/main.rs" "${render}/src/lib.rs" "${render}/src/fields.rs" "${render}/src/motion.rs" "${render}/src/retained.rs" "${render}/src/ffi.rs" "${render}/src/grid.rs" "${render}/src/assets.rs" "${render}/src/canvas.rs" "${render}/src/effects.rs"
+  DEPENDS "${render}/Cargo.lock" "${render}/Cargo.toml" "${render}/src/main.rs" "${render}/src/patch_wire.rs" "${render}/src/lib.rs" "${render}/src/fields.rs" "${render}/src/motion.rs" "${render}/src/retained.rs" "${render}/src/ffi.rs" "${render}/src/grid.rs" "${render}/src/assets.rs" "${render}/src/canvas.rs" "${render}/src/effects.rs"
           "${render}/build.rs" "${render}/src/measure.rs" "${render}/src/measure.cpp"
           platform/windows/widget_ui/widget_canvas.h platform/windows/widget_ui/widget_text_layout.h
           platform/windows/widget_ui/ui_font.h "${sdk}/schema/contract.json" VERBATIM)
@@ -33,7 +33,7 @@ target_sources(kongdesktop-widget-plugins PRIVATE apps/shell/plugins/embedded_wi
 target_link_libraries(kongdesktop-widget-plugins PRIVATE kongdesktop-system-media windowscodecs ole32)
 target_include_directories(kongdesktop-widget-plugins PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(kongdesktop-widget-plugins PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-widget-plugins PUBLIC kongdesktop-widget-window kongdesktop-platform-windows PRIVATE userenv comdlg32 "${scene_lib}" ws2_32 ntdll bcrypt crypt32 advapi32 psapi)
+target_link_libraries(kongdesktop-widget-plugins PUBLIC kongdesktop-widget-window kongdesktop-platform-windows PRIVATE userenv comdlg32 "${scene_lib}" ws2_32 ntdll bcrypt crypt32 advapi32 psapi synchronization)
 kongdesktop_enable_native_warnings(kongdesktop-widget-plugins)
 
 add_executable(KongPluginPreview EXCLUDE_FROM_ALL apps/plugin-preview/main.cpp)
