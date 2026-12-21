@@ -152,7 +152,8 @@ jobs:
             echo 'Set R2_ACCOUNT_ID to the 32-character Cloudflare account ID.' >&2
             exit 1
           fi
-          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          # The kongdesktop bucket is in the US jurisdiction. The bucket name is passed separately.
+          endpoint="https://${R2_ACCOUNT_ID}.us.r2.cloudflarestorage.com"
           prefix="builds/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           if [[ -n "$TAG" ]]; then
             git check-ref-format "refs/tags/$TAG"

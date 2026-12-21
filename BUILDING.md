@@ -28,7 +28,9 @@ Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源�
 | Secrets | `R2_ACCESS_KEY_ID` | R2 Access Key ID |
 | Secrets | `R2_SECRET_ACCESS_KEY` | R2 Secret Access Key |
 
-工作流使用默认的 `https://<账户 ID>.r2.cloudflarestorage.com` 端点。首次验证可留空 `tag` 并勾选 `upload_r2`，文件将上传至 `builds/<运行编号>-<尝试次数>/`，不会创建 Tag 或 GitHub Release。若存储桶公开可读，该目录也可能公开。
+`kongdesktop` 桶位于美国（US）管辖区。工作流使用 `https://<账户 ID>.us.r2.cloudflarestorage.com` 端点，通过 `--bucket` 单独传入桶名。更换存储桶时，请核对桶设置中 S3 API 的主机名。
+
+首次验证可留空 `tag` 并勾选 `upload_r2`，文件将上传至 `builds/<运行编号>-<尝试次数>/`，不会创建 Tag 或 GitHub Release。若存储桶公开可读，该目录也可能公开。
 
 设置 `R2_BUCKET_NAME` 后，推送 Tag 或手动指定 Tag 的构建会在 GitHub Release 发布成功后自动同步到 `releases/<Tag>/`。未设置桶名时默认跳过同步，手动勾选 `upload_r2` 则要求配置完整。
 
