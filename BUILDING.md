@@ -7,7 +7,7 @@
 | 触发方式 | 结果 |
 |---|---|
 | 推送任意 Tag，例如先执行 `git tag v1.0.0`，再执行 `git push origin v1.0.0` | 构建该提交，测试通过后发布到对应的 GitHub Release |
-| 打开 **Actions → Windows Release → Run workflow**，选择分支并留空 `tag` | 仅打包，在本次运行的 **Artifacts** 中下载 `Kongdesktop-win-x64` |
+| 打开 **Actions → Windows Release → Run workflow**，选择分支并留空 `tag` | 默认仅打包，在本次运行的 **Artifacts** 中下载 `Kongdesktop-win-x64`。勾选 `upload_r2` 可同时上传测试包 |
 | 手动运行并填写 `tag` | 在所选提交上创建 Tag 并发布。已有 Tag 必须指向同一提交，已有同名附件不会被覆盖 |
 
 构建产物包括 `KongdesktopSetup-*.exe`、`Kongdesktop-*-win-x64.zip`、`KongdesktopWidgetSDK-*.zip` 和 `SHA256SUMS.txt`。
@@ -16,6 +16,23 @@ Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源�
 [CI 打包脚本](native-rebuild/tools/package-release.ps1) 在安装包和便携版中内置 mpv、`d3dcompiler_43.dll` 和本次编译的 `kongdesktop-mpv-stream.dll`。CI 核对压缩包和播放器文件的 SHA-256，再解开两个成品，逐文件比对并用各自的播放器和插件播放测试帧。任一步骤失败都会阻止发布。播放器随附说明见 [运行库记录](native-rebuild/vendor/wallpaper-runtime/VALIDATION-ONLY.txt)。
 
 构建包含通知身份元数据、图标和注册脚本。未提供受信任的签名 MSIX 时使用桌面通知回退模式。便携版需要已安装 WebView2 Runtime，安装程序附带经过签名和哈希校验的微软引导程序。
+
+### 上传到 Cloudflare R2
+
+在 Cloudflare R2 中为目标存储桶创建仅限该桶的 **Object Read & Write** 凭据。在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加以下四项。使用 R2 的 S3 访问密钥，密钥值只填入 Secrets。
+
+| 位置 | 名称 | 值 |
+|---|---|---|
+| Variables | `R2_ACCOUNT_ID` | Cloudflare 账户 ID，32 位十六进制字符 |
+| Variables | `R2_BUCKET_NAME` | 已创建的存储桶名称，不含路径或域名 |
+| Secrets | `R2_ACCESS_KEY_ID` | R2 Access Key ID |
+| Secrets | `R2_SECRET_ACCESS_KEY` | R2 Secret Access Key |
+
+工作流使用默认的 `https://<账户 ID>.r2.cloudflarestorage.com` 端点。首次验证可留空 `tag` 并勾选 `upload_r2`，文件将上传至 `builds/<运行编号>-<尝试次数>/`，不会创建 Tag 或 GitHub Release。若存储桶公开可读，该目录也可能公开。
+
+设置 `R2_BUCKET_NAME` 后，推送 Tag 或手动指定 Tag 的构建会在 GitHub Release 发布成功后自动同步到 `releases/<Tag>/`。未设置桶名时默认跳过同步，手动勾选 `upload_r2` 则要求配置完整。
+
+上传任务先校验 SHA-256，再逐个上传并回读比对安装包、便携版和 Widget SDK，最后上传 `SHA256SUMS.txt`。任务摘要会显示存储路径。上传失败时，已发布的 GitHub Release 保留。修复配置后使用 **Re-run failed jobs** 重试，同名且内容相同的对象可以复用，内容不同则中止并保留原文件。
 
 ## 本地构建
 
