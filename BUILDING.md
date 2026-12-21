@@ -99,6 +99,8 @@ cmake --build --preset windows-release --target kongdesktop-widget-sdk
 
 此目标会先构建 `KongPluginHost.exe`、`KongPluginPreview.exe` 和 `KongPluginBenchmark.exe`，再生成 `dist/KongdesktopWidgetSDK-1.0.0.zip`。若同一目录已有匹配版本的三个程序，也可以从仓库根目录执行 `python kong-plugin-sdk/build-sdk-package.py --host "路径\KongPluginHost.exe"`。缺少任一程序时打包会中止，原有 ZIP 保持不变。解压后按 `README-SDK.md` 运行示例。
 
+SDK ZIP 同时包含完整的 `kong-skills/` 目录，保留其中的设计 Skill、参考资料、字体、辅助脚本和许可证。组件开发入口为 `kong-skills/kong-widget/SKILL.md`，原有的 `kong-widget/SKILL.md` 入口继续保留。
+
 ## 5. 重新生成音乐特效包（可选）
 
 `native-rebuild/ui/music-visualizers/vendor/`、`ui/music-effects/reference/` 等目录里的 `.js`

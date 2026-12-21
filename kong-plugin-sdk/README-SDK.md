@@ -20,7 +20,7 @@ node "$sdk\cli.mjs" capture .\my-widget --out .\preview.png
 node "$sdk\cli.mjs" pack .\my-widget --out .\my-widget.kong
 ```
 
-你可以让编程助手阅读 `kong-widget/SKILL.md` 并修改 `widget.tsx`。修改后重新运行检查和打包命令，再将生成的 `.kong` 导入 Kongdesktop 的插件中心。
+你可以让编程助手阅读 `kong-skills/kong-widget/SKILL.md` 并修改 `widget.tsx`。压缩包包含完整的 `kong-skills/` 目录，其中的 `third-party/` 保留设计 Skill、参考资料、字体、辅助脚本和许可证。原有的 `kong-widget/SKILL.md` 入口也继续保留。修改后重新运行检查和打包命令，再将生成的 `.kong` 导入 Kongdesktop 的插件中心。
 
 运行 `node "$sdk\cli.mjs" preview .\my-widget` 可打开交互预览窗口。如需使用其他版本，请将 `KONG_WIDGET_BIN` 指向包含这三个程序的目录。
 

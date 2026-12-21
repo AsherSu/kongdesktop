@@ -42,6 +42,9 @@ def main():
                         continue
                     if path.is_file():
                         archive.write(path, f"{NAME}/{relative.as_posix()}")
+            for path in sorted((ROOT / "kong-skills").rglob("*")):
+                if path.is_file():
+                    archive.write(path, f"{NAME}/{path.relative_to(ROOT).as_posix()}")
             archive.write(ROOT / "kong-skills/kong-widget/SKILL.md", f"{NAME}/kong-widget/SKILL.md")
             archive.write(ROOT / "kong-render/THIRD-PARTY-NOTICES.txt",
                           f"{NAME}/KongPluginHost-THIRD-PARTY-NOTICES.txt")

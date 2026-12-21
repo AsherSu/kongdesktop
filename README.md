@@ -2,19 +2,25 @@
 
 **Windows 桌面客户端 1.0.0 · Widget SDK 1.0.0 · Windows 10 / 11 x64**
 
-Kongdesktop 把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区里。你可以直接安装本地组件，也可以用自然语言向编程助手描述想法，让它根据 Widget SDK 编写 TSX 组件，再预览并打包成 `.kong` 文件。
+## 使用自然语言创造一切桌面组件！
+
+## 示例插件
+
+
+
+Kongdesktop 把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区里。用**自然语言**向编程助手描述想法，让它根据 Widget SDK 编写 TSX 组件，再预览并打包成 `.kong` 文件。
 
 [皮卡丘全息卡演示](#皮卡丘全息卡演示) · [制作第一个组件](#制作第一个组件) · [从源码构建](#从源码构建) · [第三方许可](THIRD-PARTY.md)
 
 ## 皮卡丘全息卡演示
 
+完全通过自然语言由codex生成
+
 <p align="center">
   <img src="docs/assets/pika-volt.gif" width="364" alt="皮卡丘电光全息卡自动摆动，闪电与彩虹高光扫过卡面">
 </p>
 
-卡片会自动轻轻摆动。把鼠标移到卡面上，皮卡丘、闪电和金属边框会随视角错开。单击翻到卡背，再次单击回到正面。也可以用方向键调整视角，按 `Home` 恢复自动摆动。
 
-这张卡使用 [holo-card-studio](https://github.com/EverettFish/holo-card-studio) 制作分层素材，由 Widget SDK 的原生 Canvas 实时绘制。
 
 ## 桌面功能
 
@@ -26,11 +32,11 @@ Kongdesktop 把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区
 | 灵动岛 | 查看媒体播放状态、任务进度与通知。可选的 [Codex 通知与微信摘要](native-rebuild/core/dynamic_island/README.md) 默认关闭。 |
 | 插件中心 | 安装本地插件，按桌面、Dock 或灵动岛筛选，在运行诊断中查看各实例日志。 |
 
+制作第一个组件
+
 ## 制作第一个组件
 
-### 1. 下载并解压 SDK
-
-[下载 Kongdesktop Widget SDK 1.0.0（Windows x64）](dist/KongdesktopWidgetSDK-1.0.0.zip)
+### 1. 下载并解压 Releases 中的 SDK
 
 解压 ZIP，在 Codex 中打开解压后的 `KongdesktopWidgetSDK-1.0.0` 文件夹。看到 `cli.mjs` 和 `README-SDK.md` 就说明选对了目录。请确保电脑已安装 Node.js 22.13 或更高版本。
 
@@ -44,7 +50,7 @@ Kongdesktop 把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区
 
 如果想做上面那样的全息卡，可以把插画拖进 Codex 对话框，再发送下面这段话。
 
-> 请阅读当前目录的 `README-SDK.md` 和 `kong-widget/SKILL.md`，按说明安装依赖。用我上传的图片制作一张 60 FPS 的动态全息卡。卡片自动轻轻摆动，鼠标移入时跟随指针倾斜，单击翻面。请检查布局并打包成 `.kong` 文件，完成后告诉我文件位置。
+> https://github.com/EverettFish/holo-card-studio 安装这个skill 能不能直接借助holo-card-studio的skill，生成动态的kong组件，给60的fps
 
 ![在 SDK 目录中使用 Codex，根据上传的图片生成动态全息卡和 .kong 组件包](docs/assets/codex-create-widget.png)
 
@@ -108,7 +114,7 @@ cmake --build --preset windows-release --target KongdesktopShell KongdesktopLaun
 
 Kongdesktop 基于 [HloongDev/Lumedesktop](https://github.com/HloongDev/Lumedesktop) 修改。
 
-Copyright (C) 2026 Lume 作者
+Copyright (C) 2026 AsherSu 作者
 
 本程序（包括 Lume 作者自己编写的全部代码）按 **GNU Affero General Public License 第 3 版（AGPL-3.0）**
 发布，全文见 [`LICENSE`](LICENSE)。第三方组件保留其原有许可，见下文。
