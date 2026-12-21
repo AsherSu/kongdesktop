@@ -1,0 +1,9 @@
+[
+  {
+    "id": 8,
+    "group": "media",
+    "name": "toggle",
+    "permission": "media.control",
+    "wire": "media.toggle"
+  }
+]

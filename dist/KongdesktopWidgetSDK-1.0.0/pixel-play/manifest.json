@@ -1,0 +1,27 @@
+{
+  "apiVersion": 2,
+  "kind": "widget",
+  "id": "dev.local.pixel-play",
+  "name": "像素树 · Pixel Play",
+  "version": "1.0.0",
+  "entry": "widget.tsx",
+  "permissions": [],
+  "requires": [
+    "layout.flex",
+    "layout.viewport",
+    "input.node",
+    "input.pointer",
+    "scene.patch",
+    "text.singleLine",
+    "layout.clip",
+    "layout.position",
+    "paint.image",
+    "paint.canvas",
+    "canvas.frames",
+    "package.integrity",
+    "state.persistence",
+    "state.migration",
+    "paint.transform",
+    "animation.keyframes"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "id": "dev.learning.scroll",
+  "name": "配色练习",
+  "kind": "widget",
+  "entry": "widget.tsx",
+  "version": "1.0.0",
+  "requires": ["layout.flex", "layout.viewport", "input.node", "layout.clip", "input.navigation"],
+  "permissions": []
+}

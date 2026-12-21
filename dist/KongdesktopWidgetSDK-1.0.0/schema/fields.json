@@ -1,0 +1,163 @@
+[
+  {
+    "id": 1,
+    "group": "cpu",
+    "name": "usage",
+    "unit": "%",
+    "permission": "system.cpu.read",
+    "fixture": 38
+  },
+  {
+    "id": 2,
+    "group": "memory",
+    "name": "usage",
+    "unit": "%",
+    "permission": "system.memory.read",
+    "fixture": 67,
+    "properties": [
+      {
+        "name": "usedBytes",
+        "wire": "memoryUsedBytes",
+        "unit": "bytes",
+        "fixture": 8589934592
+      },
+      {
+        "name": "totalBytes",
+        "wire": "memoryTotalBytes",
+        "unit": "bytes",
+        "fixture": 17179869184
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "group": "gpu",
+    "name": "usage",
+    "unit": "%",
+    "permission": "system.gpu.read",
+    "fixture": 24
+  },
+  {
+    "id": 4,
+    "group": "network",
+    "name": "downloadBytesPerSecond",
+    "unit": "bytes/s",
+    "permission": "system.network.read",
+    "fixture": 131072,
+    "properties": [
+      {
+        "name": "uploadBytesPerSecond",
+        "wire": "networkUpload",
+        "unit": "bytes/s",
+        "fixture": 8192
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "group": "media",
+    "name": "title",
+    "type": "string",
+    "unit": "text",
+    "permission": "media.read",
+    "fixture": "Sample track",
+    "properties": [
+      {
+        "name": "artist",
+        "wire": "mediaArtist",
+        "type": "string",
+        "unit": "text",
+        "fixture": "Sample artist"
+      },
+      {
+        "name": "playing",
+        "wire": "mediaPlaying",
+        "type": "boolean",
+        "unit": "boolean",
+        "fixture": false
+      },
+      {
+        "name": "cover",
+        "wire": "mediaCover",
+        "type": "string",
+        "unit": "handle",
+        "fixture": null
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "group": "weather",
+    "name": "temperature",
+    "unit": "°C",
+    "permission": "weather.read",
+    "fixture": 21,
+    "properties": [
+      {
+        "name": "condition",
+        "wire": "weatherCondition",
+        "type": "string",
+        "unit": "text",
+        "fixture": "Clear"
+      },
+      {
+        "name": "humidity",
+        "wire": "weatherHumidity",
+        "unit": "%",
+        "fixture": 55
+      },
+      {
+        "name": "cityName",
+        "wire": "weatherCity",
+        "type": "string",
+        "unit": "text",
+        "fixture": "上海"
+      },
+      {
+        "name": "source",
+        "wire": "weatherSource",
+        "type": "string",
+        "unit": "text",
+        "fixture": "MET Norway"
+      },
+      {
+        "name": "updatedAt",
+        "wire": "weatherUpdatedAt",
+        "unit": "UTC ms",
+        "fixture": 1797696000000
+      },
+      {
+        "name": "isDay",
+        "wire": "weatherIsDay",
+        "type": "boolean",
+        "unit": "boolean",
+        "fixture": true
+      },
+      {
+        "name": "stale",
+        "wire": "weatherStale",
+        "type": "boolean",
+        "unit": "boolean",
+        "fixture": false
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "group": "calendar",
+    "name": "date",
+    "type": "string",
+    "unit": "YYYY-MM-DD",
+    "permission": "calendar.read",
+    "fixture": "2026-12-19",
+    "properties": [
+      {
+        "name": "weekday",
+        "wire": "calendarWeekday",
+        "unit": "ISO 1-7",
+        "fixture": 6
+      }
+    ]
+  },
+  {"id":9,"group":"docker","name":"snapshot","type":"string","unit":"JSON","permission":"docker.read","fixture":null}
+]

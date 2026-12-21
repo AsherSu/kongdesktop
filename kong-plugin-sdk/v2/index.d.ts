@@ -1,0 +1,131 @@
+import type { Kong } from "./fields"
+declare global {
+  /** Local, bounded output in Plugin Center → Diagnostics → Internal logs. */
+  interface Console {
+    log(...values: unknown[]): void
+    info(...values: unknown[]): void
+    debug(...values: unknown[]): void
+    warn(...values: unknown[]): void
+    error(...values: unknown[]): void
+  }
+  var console: Console
+}
+export const kong: Kong & {
+  /** Monotonic milliseconds attached to the latest data sample. */
+  readonly sampleTime: number
+  readonly settings: Readonly<Record<string,string | boolean | number>>
+  /** Current widget client area in device-independent pixels, before animation. */
+  readonly viewport: { readonly width: number, readonly height: number }
+}
+export type HostActionError = Error & {code:"PERMISSION_DENIED"|"INVALID_CONTEXT"|"RESOURCE_LIMIT"|"NO_SESSION"|"PREVIEW_ONLY"}
+export type UsageBinding = "cpu" | "memory" | "gpu"
+export type JsonValue = null | boolean | number | string | JsonValue[] | {[key:string]:JsonValue}
+export interface StateConfig {
+  version: number
+  migrate?: (previous: {[key:string]:JsonValue}, fromVersion: number) => {[key:string]:JsonValue}
+}
+export function widget(config: {size: [number, number], state?: StateConfig, material?: {type:"glass"|"none", fallback:string}}, component: () => JSX.Element): { render: unknown }
+/** Per-instance JSON state, persisted only after a valid scene commit. */
+export function usePersistentState(key: string, initial: number | (() => number)): [number, (value: number | ((old:number)=>number)) => void]
+export function usePersistentState(key: string, initial: string | (() => string)): [string, (value: string | ((old:string)=>string)) => void]
+export function usePersistentState(key: string, initial: boolean | (() => boolean)): [boolean, (value: boolean | ((old:boolean)=>boolean)) => void]
+export function usePersistentState<T extends JsonValue>(key: string, initial: T | (() => T)): [T, (value: T | ((old:T)=>T)) => void]
+export function useState<T>(initial: T | (() => T)): [T, (value: T | ((old: T) => T)) => void]
+export function useRef<T>(initial: T): { current: T }
+
+type Child = JSX.Element | string | number | null | undefined | false | Child[]
+export type NavigationKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Home" | "End" | "PageUp" | "PageDown"
+type PointerEvents = {
+  onPointerDown?: () => void
+  onPointerUp?: (event:{cancelled:boolean}) => void
+  focusable?: boolean
+  onFocus?: () => void, onBlur?: () => void
+  onKeyDown?: (event: {key: NavigationKey}) => void
+  /** Positive values scroll down. Measured in device-independent pixels. */
+  onWheel?: (event: {deltaY: number}) => void
+  onPress?: () => void, onDoublePress?: () => void,
+  onMouseEnter?: () => void, onMouseLeave?: () => void
+}
+type Cell = {
+  columnStart?: number, rowStart?: number, columnSpan?: number, rowSpan?: number
+}
+export type GridTrack = number | "auto" | `${number}fr`
+export type Transform = {x?:number,y?:number,scale?:number,scaleX?:number,scaleY?:number,rotate?:number,opacity?:number}
+export type Animation = {[P in keyof Transform]?: number | number[]}
+export type Transition = {durationMs?:number,repeat?:number|"infinite",alternate?:boolean,easing?:"linear"|"easeOutCubic"|"easeInOutQuad"}
+type Visual = {
+  transform?:Transform
+  /** 3–32 normalized vertices in convex order. Applies to this subtree. */
+  clipPath?:[number,number][]
+  animate?:Animation
+  transition?:Transition | {type:"spring",stiffness?:number,damping?:number}
+}
+type Container = PointerEvents & Cell & Visual & {
+  key?: string | number, class?: string, children?: Child
+  /** Relative by default. Absolute nodes are removed from Flex flow. */
+  position?: "relative" | "absolute"
+  left?: number, top?: number, right?: number, bottom?: number
+  /** Orders sibling subtrees. Equal values retain source order. */
+  zIndex?: number
+}
+
+export type LinearGradient = {
+  type: "linear"
+  start?: [number, number], end?: [number, number]
+  stops: {offset: number, color: string}[]
+  interpolation?: "srgb" | "srgb-linear"
+}
+type Layout = Container & { scrollY?: number, background?: LinearGradient }
+type GaugeData = {value: number | null,bind?:never} | {bind:UsageBinding,value?:never}
+type Gauge = PointerEvents & Cell & Visual & {
+  position?: "relative" | "absolute"
+  left?: number, top?: number, right?: number, bottom?: number, zIndex?: number
+  key?: string | number, class?: string, id: string,
+  durationMs?: number, thickness?: number, easing?: "linear" | "easeOutCubic" | "easeInOutQuad"
+}
+export interface CanvasFrame { readonly time:number, readonly delta:number }
+export interface CanvasContext {
+  readonly width: number, readonly height: number
+  beginPath(): void
+  moveTo(x:number,y:number): void
+  lineTo(x:number,y:number): void
+  quadraticCurveTo(cx:number,cy:number,x:number,y:number): void
+  bezierCurveTo(cx1:number,cy1:number,cx2:number,cy2:number,x:number,y:number): void
+  closePath(): void
+  fill(paint:string|LinearGradient): void
+  stroke(paint:string|LinearGradient,width?:number): void
+  fillRect(x:number,y:number,width:number,height:number,paint:string|LinearGradient): void
+  fillCircle(x:number,y:number,radius:number,paint:string|LinearGradient): void
+  save(): void
+  restore(): void
+  translate(x:number,y:number): void
+  rotate(radians:number): void
+  scale(x:number,y?:number): void
+  transform(a:number,b:number,c:number,d:number,e:number,f:number): void
+  clip(): void
+}
+export namespace JSX {
+  interface Element { readonly __weaverElement: true }
+  interface ElementChildrenAttribute { children: unknown }
+  interface IntrinsicElements {
+    panel: Layout
+    column: Layout
+    row: Layout
+    stack: Layout
+    canvas: Omit<Container,"children"> & { viewBox:[number,number], fps?:number, draw:(ctx:CanvasContext,frame:CanvasFrame)=>void }
+    grid: Layout & { columns: GridTrack[], rows?: GridTrack[] }
+    image: Omit<Container, "children"> & {
+      /** Canonical path inside this package's assets directory. */
+      src: string, fit?: "cover" | "contain" | "stretch", opacity?: number
+    }
+    text: Container & {
+      bind?: UsageBinding
+      /** Use measured content as the Flex basis. */
+      fit?: boolean
+      /** Measure multiple lines at the available width. Implies fit. */
+      wrap?: boolean
+    }
+    ring: Gauge & GaugeData
+    bar: Gauge & GaugeData
+  }
+}

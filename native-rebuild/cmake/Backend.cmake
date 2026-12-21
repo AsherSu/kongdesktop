@@ -1,0 +1,7 @@
+set(backend_config "${CMAKE_CURRENT_LIST_DIR}/../ui/service-endpoints.js")
+file(STRINGS "${backend_config}" backend_source REGEX "^export const BACKEND_ORIGIN ")
+if(NOT backend_source MATCHES "^export const BACKEND_ORIGIN = \"https://([a-z0-9-]+(\\.[a-z0-9-]+)+)\"")
+  message(FATAL_ERROR "Expected an HTTPS origin without port or path in ${backend_config}")
+endif()
+set(BACKEND_HOST "${CMAKE_MATCH_1}")
+set(BACKEND_ORIGIN "https://${BACKEND_HOST}")

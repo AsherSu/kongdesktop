@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "id": "dev.learning.gallery",
+  "name": "山野画廊",
+  "kind": "widget",
+  "version": "1.0.0",
+  "entry": "widget.tsx",
+  "permissions": [],
+  "requires": ["layout.grid", "paint.image", "input.node", "layout.viewport"]
+}

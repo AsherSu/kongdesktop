@@ -1,0 +1,6 @@
+add_library(kongdesktop-taskbar-core STATIC taskbar_store.cpp taskbar_controller.cpp)
+target_include_directories(kongdesktop-taskbar-core PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../..")
+target_compile_features(kongdesktop-taskbar-core PUBLIC cxx_std_17)
+if(COMMAND kongdesktop_enable_native_warnings)
+  kongdesktop_enable_native_warnings(kongdesktop-taskbar-core)
+endif()

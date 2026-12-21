@@ -1,0 +1,8 @@
+{
+  "architecture": "bootstrapper",
+  "installerFile": "MicrosoftEdgeWebView2Setup.exe",
+  "url": "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+  "sha256": "AA0D34BC63AE42C4F6164C2EE6ECFDF573004A2D073234EF23394A8D8ADA2577",
+  "publisher": "Microsoft Corporation",
+  "downloadedAt": "2026-12-18"
+}

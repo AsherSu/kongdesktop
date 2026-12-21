@@ -1,0 +1,12 @@
+{
+  "id": "dev.learning.extension",
+  "name": "extension",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "entry": "widget.tsx",
+  "kind": "extension",
+  "permissions": [
+    "system.cpu.read"
+  ],
+  "slot": "performance.content@1"
+}

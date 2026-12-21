@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "kong.performance",
+  "name": "脉冲仪表盘",
+  "version": "1.0.0",
+  "point": "desktop:widget:create",
+  "target": "performance",
+  "permissions": ["system.cpu.read", "system.memory.read", "system.gpu.read"]
+}

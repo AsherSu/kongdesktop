@@ -1,0 +1,22 @@
+#pragma once
+
+namespace kongdesktop::service_endpoints {
+
+// Generated from ui/service-endpoints.js by CMake.
+inline constexpr char Origin[] = "@BACKEND_ORIGIN@";
+inline constexpr char Host[] = "@BACKEND_HOST@";
+inline constexpr wchar_t HostWide[] = L"@BACKEND_HOST@";
+inline constexpr unsigned short Port = 443;
+inline constexpr char Scheme[] = "https";
+inline constexpr wchar_t UpdatesPathWide[] = L"/updates.json";
+inline constexpr wchar_t IslandMessagesPath[] = L"/lume/dynamic-island/messages.json";
+
+inline constexpr char OfficialWallpapers[] =
+    "@BACKEND_ORIGIN@/lume/wallpapers/official/manifest.json";
+inline constexpr char StaticWallpapers[] =
+    "@BACKEND_ORIGIN@/lume/wallpapers/static/manifest.json";
+inline constexpr char Updates[] = "@BACKEND_ORIGIN@/updates.json";
+inline constexpr char IslandMessages[] =
+    "@BACKEND_ORIGIN@/lume/dynamic-island/messages.json";
+
+} // namespace kongdesktop::service_endpoints

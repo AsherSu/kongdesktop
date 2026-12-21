@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "id": "dev.learning.orb",
+  "kind": "widget",
+  "name": "悬浮监控球",
+  "version": "1.0.0",
+  "entry": "widget.tsx",
+  "permissions": ["system.cpu.read", "system.memory.read", "system.gpu.read"],
+  "requires": ["layout.viewport", "input.node", "animation.springScale", "animation.gauge"]
+}

@@ -1,0 +1,262 @@
+#include "embedded_widget_host.h"
+#include "plugin_runtime_log.h"
+#include "plugin_installer.h"
+#include "widget_state.h"
+#include "platform/windows/local_settings_file_store.h"
+#include <filesystem>
+#include <algorithm>
+namespace kongdesktop::shell::plugins {
+using namespace platform::windows;
+using Json=nlohmann::json;
+using Registry=PluginInstanceRegistry;
+struct EmbeddedWidgets::Instance {
+    Package package;
+    InstanceRecord record;
+    WidgetHost host;
+    PluginSettings settings;
+    WidgetCanvas canvas;
+    float width=96,height=96;
+    bool visible=false,failed=false;
+    std::optional<Package> previous;
+    ULONGLONG trialUntil=0;
+    std::shared_ptr<const WidgetBitmap> bitmap;
+    bool Dock()const{return package.slot.rfind("dock.",0)==0;}
+    ContainerTheme theme;
+    void Paint(){
+        if(!canvas.Begin(width,height,192))return;
+        const bool ok=!failed&&host.Draw(canvas,width,height,nullptr,WidgetBackground::Ready);
+        auto next=std::make_shared<WidgetBitmap>();
+        if(!ok)canvas.Text(failed?L"!":L"…",{0,0,width,height},20,0xffffff,1,true,WidgetTextAlign::Center);
+        if(canvas.Finish(*next))bitmap=std::move(next);
+    }
+};
+EmbeddedWidgets::EmbeddedWidgets(std::string profile,std::function<void()> wake):
+    profile_(std::move(profile)),wake_(std::move(wake)),registry_(profile_,true){}
+EmbeddedWidgets::~EmbeddedWidgets(){Shutdown();}
+void EmbeddedWidgets::Shutdown(){
+    instances_.clear();
+    registry_=Registry(profile_,true);
+}
+void EmbeddedWidgets::Restore(const WidgetCatalog& catalog){
+    try{
+        if(registry_.Load(catalog))Reconcile(catalog);
+    }catch(...){Shutdown();}
+}
+std::optional<std::string> EmbeddedWidgets::Recover(WidgetCatalog& catalog){
+    for(const auto& i:instances_){
+        if(!i->previous)continue;
+        if(i->trialUntil&&GetTickCount64()>i->trialUntil){i->previous.reset();continue;}
+        if(!i->failed)continue;
+        const auto id=i->package.id;
+        auto previous=std::move(*i->previous);
+        i->previous.reset();
+        if(!PluginInstaller(profile_).Recover(i->package,previous)){
+            PluginRuntimeLog::Current().Record(i->package,i->record.number,"recovery-failed","error");
+            continue;
+        }
+        PluginRuntimeLog::Current().Record(previous,i->record.number,"recovered","warn");
+        catalog=WidgetCatalog(profile_);
+        Reload(catalog,id);
+        return id;
+    }
+    return {};
+}
+void EmbeddedWidgets::Reload(const WidgetCatalog& catalog,const std::string& id,bool upgrade){
+    try{
+        if(!registry_.Load(catalog))return;
+        std::optional<Package> previous;
+        const auto* next=catalog.At(catalog.Index(id));
+        for(auto& i:instances_)if(i->package.id==id){
+            if(upgrade&&i->package.theme.empty())previous=i->package;
+            if(!next||next->Allowed()!=i->package.Allowed()){
+                i->host.Stop();
+                WidgetStateStore::Clear(registry_.Base(i->record)+".state");
+            }
+        }
+        auto rows=registry_.Items();
+        for(auto& r:rows)if(r.plugin==id){
+            if(!r.enabled||!next)WidgetStateStore::Clear(registry_.Base(r)+".state");
+            if(!next)r.enabled=false;
+        }
+        if(!next)registry_.Commit(rows);
+        Reconcile(catalog);
+        if(previous)for(auto& i:instances_)if(i->package.id==id)i->previous=*previous;
+    }catch(...){Shutdown();changed_=true;}
+}
+void EmbeddedWidgets::Reconcile(const WidgetCatalog& catalog){
+    std::vector<std::shared_ptr<Instance>> next;
+    for(const auto& r:registry_.Items()){
+        if(!r.enabled)continue;
+        const auto* p=catalog.At(catalog.Index(r.plugin));
+        if(!p||!p->Embedded()||p->slot!=r.slot)continue;
+        const size_t used=std::count_if(next.begin(),next.end(),[&](const auto& i){return i->package.slot==p->slot;});
+        if(used>=Registry::Capacity(p->slot))continue;
+        auto found=std::find_if(instances_.begin(),instances_.end(),[&](auto& i){return i->record.id==r.id;});
+        if(found!=instances_.end()&&(*found)->package.bytes==p->bytes&&(*found)->package.denied==p->denied){
+            (*found)->record=r;
+            next.push_back(*found);continue;
+        }
+        auto i=std::make_shared<Instance>();
+        i->record=r;
+        i->package=*p;
+        if(!p->theme.empty()){
+            const auto v=Json::parse(p->theme);
+            auto color=[](const Json& c){return static_cast<unsigned>(std::stoul(c.get<std::string>().substr(1),nullptr,16));};
+            i->theme={color(v.at("background")),color(v.at("accent")),v.at("opacity").get<int>()/100.f,v.value("radius",34.f),
+                v.value("speed","")=="slow"?-1:v.value("speed","")=="fast"?1:0};
+        }
+        if(p->slot=="island.expanded@1"){i->width=216;i->height=144;}
+        if(p->slot=="island.compact@1"){i->width=98;i->height=32;}
+        if(p->slot=="island.notification@1"){i->width=256;i->height=80;}
+        i->settings.Load(*p,registry_.Base(r));
+        next.push_back(i);
+    }
+    instances_=std::move(next);
+    changed_=true;wake_();
+}
+bool EmbeddedWidgets::WeatherRequested()const{
+    for(const auto& i:instances_)if(i->visible&&i->host.Active()&&(i->host.Subscriptions()&32))return true;
+    return false;
+}
+bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expandedCapacity){
+    unsigned displayedCards=0;
+    bool paint=std::exchange(changed_,false);
+    for(auto& i:instances_){
+        if(!i->package.theme.empty())continue;
+        const bool card=i->package.slot=="island.expanded@1";
+        const bool available=!card||displayedCards++<expandedCapacity;
+        const bool visible=i->Dock()?dock:island&&available&&(card?expanded:
+            i->package.slot=="island.notification@1"||!expanded);
+        if(visible!=i->visible){
+            i->visible=visible;
+            if(visible&&!i->host.Active()){
+                if(i->previous&&!i->trialUntil)i->trialUntil=GetTickCount64()+30000;
+                i->failed=false;
+                std::string path;
+                try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
+                if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
+                    i->failed=true;i->Paint();paint=true;continue;
+                }
+                if(i->settings.Enabled())i->host.Settings(i->settings.Values());
+            }
+            i->host.Visible(visible);
+            if(visible){i->Paint();paint=true;}
+        }
+        if(i->host.TakeUpdate()){
+            i->failed=i->host.Failed();
+            if(i->visible){i->Paint();paint=true;}
+        }
+    }
+    return paint;
+}
+unsigned EmbeddedWidgets::DataFields()const{
+    unsigned fields=0;
+    for(const auto& i:instances_)if(i->visible&&i->host.Active())fields|=i->host.Subscriptions();
+    return fields;
+}
+void EmbeddedWidgets::Update(const Metrics& sample){
+    for(auto& i:instances_)if(i->visible&&i->host.Subscriptions())i->host.Update(sample);
+}
+PluginViews EmbeddedWidgets::Views(bool dock)const{
+    PluginViews result;
+    for(auto& i:instances_)if(dock==i->Dock()){
+        const auto& p=i->package;
+        std::weak_ptr<Instance> ref=i;
+        result.push_back({i->record.id,i->record.name.empty()?p.name:i->record.name,p.slot,i->bitmap,
+            [ref](float x,float y){if(auto item=ref.lock())item->host.Press(x*item->width,y*item->height);},
+            [ref](bool inside){if(auto item=ref.lock())item->host.Hover(inside);},i->theme});
+    }
+    return result;
+}
+std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Package& p,const Json& q,unsigned expandedCapacity){
+    if(!p.Embedded()||!registry_.Load(catalog))throw std::runtime_error("instance registry unavailable");
+    auto rows=registry_.Items();
+    const auto action=q.at("action").get<std::string>();
+    const auto single=Registry::Capacity(p.slot)==1;
+    const auto capacity=p.slot=="island.expanded@1"?std::min(expandedCapacity,5u):Registry::Capacity(p.slot);
+    auto current=std::find_if(rows.begin(),rows.end(),[&](const auto& r){
+        return r.plugin==p.id&&r.slot==p.slot&&Registry::Matches(r,p,q);
+    });
+    auto findLive=[&](const InstanceRecord& r){
+        return std::find_if(instances_.begin(),instances_.end(),[&](const auto& i){return i->record.id==r.id;});
+    };
+    Json reply={{"type","plugin-options"},{"name",p.name},{"id",p.id},{"slot",p.slot},{"packageVersion",p.version},
+        {"schema",p.schema.empty()?Json{{"groups",Json::array()}}:Json::parse(p.schema)},
+        {"instances",Json::array()},{"managed",true},{"single",single},{"ok",action=="get"}};
+    bool commit=false;
+    std::optional<InstanceRecord> added,removed;
+    if(action=="add"||action=="copy"||action=="enable"||action=="toggle"){
+        const bool legacyToggle=action=="toggle"&&!q.contains("instanceId");
+        if(legacyToggle)current=std::find_if(rows.begin(),rows.end(),[&](const auto& r){return r.plugin==p.id&&r.slot==p.slot;});
+        const bool create=action=="add"||action=="copy"||(legacyToggle&&current==rows.end());
+        const auto number=Registry::FreeNumber(rows,p);
+        const auto used=static_cast<unsigned>(std::count_if(rows.begin(),rows.end(),[&](const auto& r){return r.enabled&&r.slot==p.slot;}));
+        if(legacyToggle&&current!=rows.end()&&current->enabled){
+            current->enabled=false;commit=true;
+        }else if((legacyToggle||q.at("packageVersion")==p.version)&&
+                 (create?number!=0:current!=rows.end()&&!current->enabled)&&
+                 (action!="copy"||current!=rows.end())){
+            if(!single&&used>=capacity)reply["error"]="slot-full";
+            else{
+                if(single)for(auto& r:rows)if(r.slot==p.slot)r.enabled=false;
+                if(create){
+                    added=Registry::New(p,number);
+                    if(action=="copy"&&!p.schema.empty()){
+                        PluginSettings source,duplicate;
+                        source.Load(p,registry_.Base(*current));
+                        duplicate.Load(p,registry_.Base(*added));
+                        if(!duplicate.CopySaved(source))return reply.dump();
+                    }
+                    rows.push_back(*added);
+                }else current->enabled=true;
+                commit=true;
+            }
+        }else if(create&&!number)reply["error"]="slot-full";
+    }else if(current!=rows.end()){
+        auto found=findLive(*current);
+        if(action=="remove"&&q.value("confirmed",false)){
+            removed=*current;rows.erase(current);commit=true;
+        }else if(action=="disable"){
+            current->enabled=false;commit=true;
+        }else if(action=="retry"&&found!=instances_.end()){
+            instances_.erase(found);Reconcile(catalog);reply["ok"]=true;
+        }else if(action=="rename"){
+            current->name=q.at("name").get<std::string>();
+            commit=Registry::ValidName(current->name);
+        }else if(action=="earlier"||action=="later"){
+            const int dir=action=="earlier"?-1:1;
+            for(auto k=current-rows.begin()+dir;k>=0&&k<static_cast<ptrdiff_t>(rows.size());k+=dir)
+                if(rows[k].slot==p.slot&&rows[k].enabled){std::iter_swap(current,rows.begin()+k);break;}
+            commit=true;
+        }else if(found!=instances_.end()&&(action=="reset"||action=="set"||action=="preview"||action=="cancel")){
+            auto& i=**found;
+            reply["ok"]=i.settings.Change(q);
+            i.host.Settings(i.settings.Values());
+        }
+    }
+    if(commit){
+        if(registry_.Commit(rows)){
+            Reconcile(catalog);
+            if(removed)registry_.ClearData(*removed);
+            if(added)reply["selected"]=added->number;
+            reply["ok"]=true;
+        }else if(added)registry_.ClearData(*added);
+    }
+    for(const auto& r:registry_.Items()){
+        if(r.plugin!=p.id||r.slot!=p.slot)continue;
+        const auto i=findLive(r);
+        const bool active=i!=instances_.end();
+        Json row=active?(*i)->settings.Describe(r.number):Json{{"instance",r.number}};
+        row["instanceId"]=r.id;row["name"]=r.name;row["enabled"]=r.enabled;
+        row["failed"]=r.enabled&&(!active||(*i)->failed);
+        if(active&&r.slot=="island.expanded@1"){
+            const auto before=std::count_if(instances_.begin(),i,[&](const auto& v){return v->package.slot==r.slot;});
+            row["overflow"]=static_cast<unsigned>(before)>=capacity;
+        }
+        row["visible"]=active&&((*i)->visible||!p.theme.empty());
+        row["subscriptions"]=active&&(*i)->visible?(*i)->host.Subscriptions():0u;
+        reply["instances"].push_back(std::move(row));
+    }
+    return reply.dump();
+}
+}

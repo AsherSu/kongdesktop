@@ -1,0 +1,16 @@
+{
+  "name": "@kong/local-widget-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node v2/generate.mjs",
+    "test": "node v2/generate.mjs --check && node --test --test-concurrency=1 cli.test.mjs mcp.test.mjs v2/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "esbuild": "0.25.12",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.2",
+    "zod": "4.6.7"
+  }
+}

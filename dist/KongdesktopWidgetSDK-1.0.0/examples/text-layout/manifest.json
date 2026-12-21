@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "id": "dev.learning.text",
+  "name": "文字排版练习",
+  "kind": "widget",
+  "entry": "widget.tsx",
+  "version": "1.0.0",
+  "requires": ["layout.flex", "input.node", "text.measure"],
+  "permissions": []
+}

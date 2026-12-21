@@ -1,0 +1,30 @@
+{
+  "formatVersion": 1,
+  "skills": [
+    {
+      "name": "create-game-assets",
+      "repository": "https://github.com/Skyrant/gamedev-agent-skills",
+      "revision": "7eb1b53305fab881f4758e2eff2e371cd7869221",
+      "path": "skills/disciplines/create-game-assets",
+      "license": "Apache-2.0",
+      "projectPath": "kong-skills/third-party/create-game-assets"
+    },
+    {
+      "name": "motion-design",
+      "repository": "https://github.com/LottieFiles/motion-design-skill",
+      "revision": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+      "path": "skills/motion-design",
+      "license": "MIT",
+      "projectPath": "kong-skills/third-party/motion-design"
+    },
+    {
+      "name": "canvas-design",
+      "repository": "https://github.com/anthropics/skills",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/canvas-design",
+      "license": "Apache-2.0",
+      "fontLicenses": "canvas-fonts/*-OFL.txt",
+      "projectPath": "kong-skills/third-party/canvas-design"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Kongdesktop · 圆相</title>
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="96" y1="6" x2="406" y2="506">
+      <stop stop-color="#2b2925"/>
+      <stop offset=".55" stop-color="#1c1b19"/>
+      <stop offset="1" stop-color="#10100f"/>
+    </linearGradient>
+  </defs>
+  <path stroke="#d3d3cb" stroke-opacity=".23" stroke-width="5" fill="url(#ink)" d="M150 6H362C465 6 506 47 506 150V362C506 465 465 506 362 506H150C47 506 6 465 6 362V150C6 47 47 6 150 6Z"/>
+  <g id="enso" fill="#FFE344">
+    <path d="M345 176Q379 141 405 181
+       C434 226 432 300 400 350
+       C367 401 312 433 243 429
+       C145 424 72 347 83 243
+       C92 150 177 81 265 83Q313 84 346 116
+       C274 97 198 118 158 178
+       C113 249 143 327 203 355
+       C272 388 353 341 367 269Q374 218 345 176Z"/>
+  </g>
+</svg>
