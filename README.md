@@ -4,7 +4,7 @@
 
 Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区。向 Codex 等编程助手描述一个想法，或上传一张参考图，让它使用 Widget SDK 生成可安装的 `.kong` 组件。
 
-**[下载客户端](https://github.com/AsherSu/kongdesktop/releases/latest)** · **[获取 Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.1/KongdesktopWidgetSDK-1.0.0.zip)** · **[下载示例组件](https://github.com/AsherSu/kongdesktop-plugins)** · **[官网源码与插件指南](https://github.com/AsherSu/kongdesktop-website)**
+**[下载客户端](https://github.com/AsherSu/kongdesktop/releases/tag/v1.0.2)** · **[获取 Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip)** · **[下载示例组件](https://github.com/AsherSu/kongdesktop-plugins)** · **[官网源码与插件指南](https://github.com/AsherSu/kongdesktop-website)**
 
 [快速开始](#快速开始) · [真实组件示例](#真实组件示例) · [自然语言创建组件](#自然语言创建组件) · [数据来源与权限](#数据来源与权限) · [桌面功能](#桌面功能) · [从源码构建](#从源码构建)
 
@@ -20,15 +20,15 @@ Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸�
 
 | 下载 | 用途 |
 | --- | --- |
-| [Windows 安装包](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.1/KongdesktopSetup-1.0.0.exe) | 安装并使用 Kongdesktop |
-| [Windows 便携版](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.1/Kongdesktop-1.0.0-win-x64.zip) | 解压后运行客户端 |
-| [Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.1/KongdesktopWidgetSDK-1.0.0.zip) | 让编程助手生成组件，或自行编写、预览和打包 |
-| [校验文件](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.1/SHA256SUMS.txt) | 校验下载文件的 SHA-256 |
+| [Windows EXE 版本](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopSetup-1.0.0.exe) | 安装并使用 Kongdesktop |
+| [Windows ZIP 版本](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/Kongdesktop-1.0.0-win-x64.zip) | 解压后运行客户端 |
+| [Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip) | 让编程助手生成组件，或自行编写、预览和打包 |
+| [校验文件](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/SHA256SUMS.txt) | 校验下载文件的 SHA-256 |
 
-上表对应 **Release v1.0.1**，附件文件名中的版本号仍为 **1.0.0**。其他发布版本见 [Releases](https://github.com/AsherSu/kongdesktop/releases)。
+上表对应 **Release v1.0.2**，附件文件名中的版本号仍为 **1.0.0**。其他发布版本见 [Releases](https://github.com/AsherSu/kongdesktop/releases)。
 
 > [!NOTE]
-> v1.0.1 是未签名构建。便携版需要 WebView2 Runtime，该版本的动态壁纸需要自行准备 `wallpaper-runtime/mpv.exe` 及其依赖。只安装现成的 `.kong` 组件，无需安装 SDK 或 Node.js。
+> v1.0.2 是未签名构建。EXE 和 ZIP 版本均内置 mpv 动态壁纸播放器及依赖，ZIP 版本需要 WebView2 Runtime。只安装现成的 `.kong` 组件，无需安装 SDK 或 Node.js。
 
 ### 安装现成组件
 
@@ -217,7 +217,7 @@ cmake --build --preset windows-release --target KongdesktopShell KongdesktopLaun
 ..\build-artifacts\native-rebuild\release\KongdesktopShell.exe
 ```
 
-当前源码的发布脚本会将 mpv 打包进安装包和便携版。本地源码构建的播放器准备、完整构建依赖、测试和打包步骤见 [BUILDING.md](BUILDING.md)。已发布 v1.0.1 的依赖说明见上方 [快速开始](#快速开始)。
+当前源码的发布脚本会将 mpv 打包进 EXE 和 ZIP 版本。本地源码构建的播放器准备、完整构建依赖、测试和打包步骤见 [BUILDING.md](BUILDING.md)。已发布 v1.0.2 的依赖说明见上方 [快速开始](#快速开始)。
 
 账号、商店和更新服务由独立后端提供，地址见 [service-endpoints.js](native-rebuild/ui/service-endpoints.js)。
 
