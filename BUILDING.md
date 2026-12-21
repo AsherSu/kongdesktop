@@ -30,9 +30,11 @@ Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源�
 
 `kongdesktop` 桶位于美国（US）管辖区。工作流使用 `https://<账户 ID>.us.r2.cloudflarestorage.com` 端点，通过 `--bucket` 单独传入桶名。更换存储桶时，请核对桶设置中 S3 API 的主机名。
 
-首次验证可留空 `tag` 并勾选 `upload_r2`，文件将上传至 `builds/<运行编号>-<尝试次数>/`，不会创建 Tag 或 GitHub Release。若存储桶公开可读，该目录也可能公开。
+首次验证可留空 `tag` 并勾选 `upload_r2`，文件将上传至 `builds/v<客户端版本>/<打包时间>/`，不会创建 Tag 或 GitHub Release。若存储桶公开可读，该目录也可能公开。
 
-设置 `R2_BUCKET_NAME` 后，推送 Tag 或手动指定 Tag 的构建会在 GitHub Release 发布成功后自动同步到 `releases/<Tag>/`。未设置桶名时默认跳过同步，手动勾选 `upload_r2` 则要求配置完整。
+设置 `R2_BUCKET_NAME` 后，推送 Tag 或手动指定 Tag 的构建会在 GitHub Release 发布成功后自动同步到 `releases/v<客户端版本>/<打包时间>/`。未设置桶名时默认跳过同步，手动勾选 `upload_r2` 则要求配置完整。
+
+目录版本取自安装包文件名，并与便携版版本核对。打包完成时间使用北京时间（UTC+8），格式为 `yyyyMMdd-HHmmss`，例如 `releases/v1.0.0/20261221-213045/`。仅重试上传时沿用原目录，重新打包时生成新的时间戳。
 
 上传任务先校验 SHA-256，再逐个上传并回读比对安装包、便携版和 Widget SDK，最后上传 `SHA256SUMS.txt`。任务摘要会显示存储路径。上传失败时，已发布的 GitHub Release 保留。修复配置后使用 **Re-run failed jobs** 重试，同名且内容相同的对象可以复用，内容不同则中止并保留原文件。
 
