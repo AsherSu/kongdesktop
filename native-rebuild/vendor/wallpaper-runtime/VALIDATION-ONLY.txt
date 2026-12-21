@@ -1,0 +1,19 @@
+Kongdesktop Windows x64 壁纸运行库
+
+播放器和 DLL 来自原版 Kongdesktop 1.0.0 本机验收包，保留原始字节和文件名。
+SHA-256 校验用于验证与验收包一致。上游完整构建来源和依赖再分发许可仍待核对。
+
+mpv v0.41.0-724-g71ebd0840，构建日期 2026-06-06
+https://github.com/mpv-player/mpv/tree/71ebd0840
+FFmpeg N-124864-gf8af47b64
+https://github.com/FFmpeg/FFmpeg/tree/f8af47b64
+libplacebo v7.365.0 (v7.360.0-80-gd4624cb-dirty)
+https://code.videolan.org/videolan/libplacebo
+mpv 的版权声明和许可文本随包存放在 licenses/wallpaper-runtime/。
+
+d3dcompiler_43.dll 的 Microsoft 文件版本为 10.0.18362.1，
+原始文件名字段为 d3dcompiler_47.dll。运行时沿用原包中的加载名称。
+
+SHA-256
+3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5  mpv.exe
+4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345  d3dcompiler_43.dll

@@ -1,8 +1,27 @@
 # Package and verify the Windows Release targets.
 #Requires -Version 7.0
+param([switch]$CheckInputsOnly)
+
 $ErrorActionPreference = 'Stop'
 $native = Split-Path $PSScriptRoot -Parent
 $root = Split-Path $native -Parent
+$vendor = "$native/vendor/wallpaper-runtime"
+$archive = "$vendor/windows-x64.zip"
+$verifier = "$native/tests/scripts/verify-release-payload.ps1"
+$inputs = @($archive, "$vendor/VALIDATION-ONLY.txt", "$vendor/Copyright",
+    "$vendor/LICENSE.GPL", "$vendor/LICENSE.LGPL", $verifier)
+$missing = @($inputs | Where-Object { !(Test-Path -LiteralPath $_ -PathType Leaf) })
+if ($missing.Count) {
+    throw "Missing release inputs. Check that these files are committed:`n$($missing -join "`n")"
+}
+if ((Get-FileHash -LiteralPath $archive).Hash -ne '061797E5BE3FA24979B8F50B887C769748CCF79715139519E36E8EA9CEB02BE0') {
+    throw 'Unexpected wallpaper runtime archive.'
+}
+if ($CheckInputsOnly) {
+    Write-Host 'Verified wallpaper runtime archive, license files and release verifier.'
+    return
+}
+
 $build = Join-Path $root 'build-artifacts/native-rebuild/release'
 $packaging = Join-Path $native 'packaging'
 $work = Join-Path $root 'build-artifacts/github-release'
@@ -27,12 +46,7 @@ if (!(Select-String -Path "$build/CMakeCache.txt" -Pattern '^KONGDESKTOP_NOTIFIC
 New-Item -ItemType Directory -Path $work | Out-Null
 New-Item -ItemType Directory -Path $out, "$stage/licenses/wallpaper-runtime", "$stage/licenses/music-online" | Out-Null
 
-$vendor = "$native/vendor/wallpaper-runtime"
 $runtime = "$stage/wallpaper-runtime"
-$archive = "$vendor/windows-x64.zip"
-if ((Get-FileHash $archive).Hash -ne '061797E5BE3FA24979B8F50B887C769748CCF79715139519E36E8EA9CEB02BE0') {
-    throw 'Unexpected wallpaper runtime archive.'
-}
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $runtime)
 $pinned = @{
     'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
@@ -123,7 +137,7 @@ $lines | Set-Content $checks -Encoding utf8BOM
     "/DWebView2RuntimeInstallerFile=$bootstrapper" "/DUiIntegrityChecksFile=$checks" "$packaging\KongdesktopSetup.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$out/$name.zip", 'Optimal', $true)
-& "$native/tests/scripts/verify-release-payload.ps1" -Stage $stage -Installer "$out/KongdesktopSetup-$version.exe" `
+& $verifier -Stage $stage -Installer "$out/KongdesktopSetup-$version.exe" `
     -Portable "$out/$name.zip" -Bootstrapper $bootstrapper -ShutdownHelper "$build/KongdesktopSetupShutdown.exe"
 $sdk = @(Get-ChildItem "$root/dist/KongdesktopWidgetSDK-*.zip" -File)
 if ($sdk.Count -ne 1) { throw 'Expected one freshly built Widget SDK ZIP.' }

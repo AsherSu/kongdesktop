@@ -23,6 +23,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify checked-out release inputs
+        run: ./native-rebuild/tools/package-release.ps1 -CheckInputsOnly
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.x'
