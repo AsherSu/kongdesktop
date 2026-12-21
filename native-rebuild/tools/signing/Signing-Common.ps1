@@ -103,7 +103,7 @@ function Get-KongdesktopOwnedSigningFiles {
     param([switch]$WithoutMusicHost)
     # Shell build products. Sign-TaskbarPayload.ps1 handles the forked taskbar
     # binaries before CMake pins the signed payload hashes.
-    $files = @('KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopMusicHost.exe', 'KongdesktopIconHost.exe', 'KongPluginHost.exe', 'KongdesktopGlass.dll',
+    $files = @('KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopMusicHost.exe', 'KongdesktopIconHost.exe', 'KongPluginHost.exe', 'KongGpuCompiler.exe', 'KongdesktopGlass.dll',
         'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
         'KongdesktopSetupShutdown.exe', 'kongdesktop-mpv-stream.dll')
     if ($WithoutMusicHost) { return @($files | Where-Object { $_ -ne 'KongdesktopMusicHost.exe' }) }

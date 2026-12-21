@@ -1,5 +1,6 @@
 #include "apps/shell/plugins/widget_catalog.h"
 #include "widget_contract.h"
+#include "platform/windows/widget_ui/widget_gpu_resources.h"
 #include "plugin_settings.h"
 #include "widget_scene.h"
 #include "platform/windows/local_settings_file_store.h"
@@ -48,6 +49,7 @@ bool Integrity(const Json& doc){
         {"manifest.json",doc.at("manifest").dump()},{"widget.tsx",doc.at("source").get<std::string>()},
         {"widget.js",doc.at("script").get<std::string>()},{"LICENSE",doc.at("license").get<std::string>()},
         {"widget-config.json",config.dump()}};
+    if(doc.contains("gpu"))files["gpu.json"]=doc.at("gpu").get<std::string>();
     if(doc.contains("settings"))files["settings.json"]=doc.at("settings").dump();
     if(doc.contains("sourceInfo"))files["source-info.json"]=doc["sourceInfo"].dump();
     if(doc.contains("modules"))for(const auto& module:doc["modules"].items())
@@ -95,11 +97,11 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
     if(unsupported)unsupported->clear();
     if(bytes.empty()||bytes.size()>MaxPackageBytes)return {};
     try {
-        const auto doc=Json::parse(bytes,[](int depth,Json::parse_event_t,Json&){
+        auto doc=Json::parse(bytes,[](int depth,Json::parse_event_t,Json&){
             if(depth>10)throw std::invalid_argument("package depth");
             return true;
         });
-        if(!doc.is_object())return {};
+        if(!doc.is_object()||(!doc.contains("gpu")&&bytes.size()>1048576))return {};
         const auto& m=doc.at("manifest");
         if(!m.is_object()||!m.at("apiVersion").is_number_integer())return {};
         if(m.at("apiVersion")!=1&&m.at("apiVersion")!=2){
@@ -149,7 +151,7 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
                    std::find(m.at("requires").begin(),m.at("requires").end(),"settings.schema")==m.at("requires").end())return {};
                 p.schema=doc.at("settings").dump();
             }
-            if(doc.size()!=5u+doc.count("settings")+doc.count("assets")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||p.id.rfind("kong.",0)==0||
+            if(doc.size()!=5u+doc.count("gpu")+doc.count("settings")+doc.count("assets")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||p.id.rfind("kong.",0)==0||
                !doc.at("source").is_string()||doc.at("source").get_ref<const std::string&>().size()>32768||
                !doc.at("license").is_string()||!doc.at("size").is_array()||doc.at("size").size()!=2)return {};
             for(const auto& n:doc.at("size"))if(!n.is_number_integer()||n<80||n>1024)return {};
@@ -186,6 +188,18 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
                 if(sourceBytes>65536)return {};
             }
             if(!Integrity(doc))return {};
+            if(doc.contains("gpu")){
+                if(extension||!requiresFeatures||!doc.contains("integrity")||p.bytes.size()>MaxPackageBytes)return {};
+                const auto& features=m.at("requires");
+                for(auto key:{"paint.gpuScene","package.gpuResources","gpu.materialGraph","gpu.postprocess"})
+                    if(std::find(features.begin(),features.end(),key)==features.end())return {};
+                p.resources=platform::windows::ParseGpuResources(doc.at("gpu").get_ref<const std::string&>());
+                const auto& catalog=p.resources->catalog;
+                if(!scene::kong_scene_gpu(nullptr,catalog.data(),catalog.size()))return {};
+                p.fullPackage=std::make_shared<const std::string>(std::move(p.bytes));
+                doc.erase("gpu");doc["gpuCatalog"]=Json::parse(catalog);p.bytes=doc.dump();
+                if(p.bytes.size()>1048576)return {};
+            }
             p.standalone=true;p.extension=extension;p.width=doc["size"][0].get<int>();p.height=doc["size"][1].get<int>();
         }else if(m.at("apiVersion")!=1||doc.size()!=2||bytes.size()>65536||p.bytes.size()>65536||
                  m.at("point")!="desktop:widget:create"||m.at("target")!="performance")return {};

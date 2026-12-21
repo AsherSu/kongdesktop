@@ -4,8 +4,8 @@ import { tmpdir } from "node:os"
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { PNG } from "pngjs"
 
-// KongPluginPreview writes top-down 32-bit BGRA pixels on an opaque backdrop.
-function png(bytes) {
+// KongPluginPreview writes top-down 32-bit BGRA pixels in premultiplied alpha.
+function png(bytes,transparent) {
   const width = bytes.readInt32LE(18), height = -bytes.readInt32LE(22)
   const offset = bytes.readUInt32LE(10)
   if (bytes.toString("ascii",0,2)!=="BM" || width<=0 || height<=0 ||
@@ -13,10 +13,9 @@ function png(bytes) {
     throw Error("Unexpected preview bitmap")
   const image = new PNG({width,height})
   for (let i=0; i<image.data.length; i+=4) {
-    image.data[i]=bytes[offset+i+2]
-    image.data[i+1]=bytes[offset+i+1]
-    image.data[i+2]=bytes[offset+i]
-    image.data[i+3]=255
+    const alpha=transparent?bytes[offset+i+3]:255
+    for(let c=0;c<3;c++)image.data[i+c]=alpha?Math.min(255,Math.round(bytes[offset+i+2-c]*255/alpha)):0
+    image.data[i+3]=alpha
   }
   return PNG.sync.write(image)
 }
@@ -59,6 +58,7 @@ export function preview(pack, bin, out, save, denied=[], press, layout, wheel, k
     if(denied.length)args.push("--deny",String(denied.reduce((mask,f)=>mask|(1<<(f.id-1)),0)))
     if(layout)args.push("--layout",String(layout.width),String(layout.height),String(layout.dpi))
     if(options.at!==undefined)args.push("--at",String(options.at))
+    if(options.transparent)args.push("--transparent")
     if(options.background)args.push("--background",options.background.replace(/^#/,""))
     if(options.samples){
       const fixture=join(temp,"samples.json");writeFileSync(fixture,JSON.stringify(options.samples));args.push("--samples",fixture)
@@ -71,6 +71,7 @@ export function preview(pack, bin, out, save, denied=[], press, layout, wheel, k
       args.push("--key",String(virtualKeys.get(key)))
     }
     if(press)args.push("--press",...press.map(String))
+    if(options.secondPress)args.push("--press",...options.secondPress.map(String))
     if(out||layout)args.push(bitmap)
     const result=spawnSync(resolve(bin,"KongPluginPreview.exe"),args,{
       encoding:"utf8",windowsHide:!!(out||layout),timeout:out||layout?(process.env.KONG_WIDGET_BACKEND==="vello"?60000:10000):undefined
@@ -79,7 +80,7 @@ export function preview(pack, bin, out, save, denied=[], press, layout, wheel, k
     const report=layout?layoutReport(result.stdout,layout):undefined
     if(report&&process.env.KONG_WIDGET_BACKEND==="vello")report.backend=result.stderr.includes("KONG_VELLO_DRAW")?"vello+direct2d":"direct2d-fallback"
     if(out) {
-      save(out,png(readFileSync(bitmap)))
+      save(out,png(readFileSync(bitmap),options.transparent))
       if(options.log!==false)console.log(JSON.stringify({id:pack.manifest.id,fixture:options.fixture??(options.samples?"custom":"normal"),event:options.event,wheel,keys,press,denied:denied.map(f=>f.group),
         path:resolve(out),layout:report}))
     }

@@ -1,4 +1,5 @@
 import { settingsFor, validateSettings, slotSpec, settingsTypes } from "./settings.mjs"
+import { collectGpu, gpuFeatures } from "./gpu.mjs"
 import { collectAssets } from "./assets.mjs"
 import { integrity } from "./integrity.mjs"
 import { collectModules, resolveSource, validateImports } from "./sources.mjs"
@@ -35,7 +36,7 @@ function analyze(path, permissions, sources, infer=false) {
     getCurrentDirectory: process.cwd, getCanonicalFileName: f => f, getNewLine: () => "\n"
   }))
   const source = program.getSourceFile(path)
-  let size, material, highRefresh=false, particles=false
+  let size, material, highRefresh=false, particles=false, gpuScene=false
   function visit(node, inFunction=false, current=source) {
     if (current===source && ts.isExportAssignment(node) && ts.isCallExpression(node.expression)) {
       const config = node.expression.arguments[0]
@@ -57,6 +58,7 @@ function analyze(path, permissions, sources, infer=false) {
       }
     }
     if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="particles") particles=true
+    if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="gpuScene") gpuScene=true
     if (ts.isJsxAttribute(node) && node.name.getText()==="fps" && node.initializer &&
         ts.isJsxExpression(node.initializer) && node.initializer.expression &&
         ts.isNumericLiteral(node.initializer.expression) && Number(node.initializer.expression.text)>60)
@@ -86,7 +88,7 @@ function analyze(path, permissions, sources, infer=false) {
   }
   if (size?.length !== 2 || !size.every(n => Number.isInteger(n) && n >= 80 && n <= 1024))
     throw Error("Expected export default widget({size: [width, height]}, ...) with literal dimensions 80–1024")
-  return {size,material,highRefresh,particles,permissions:[...suggested].sort()}
+  return {size,material,highRefresh,particles,gpuScene,permissions:[...suggested].sort()}
 }
 export async function suggestPermissions(directory) {
   const path=resolve(directory,"widget.tsx"),source=read(path)
@@ -129,7 +131,9 @@ export async function compile(directory, manifest) {
   if (!Array.isArray(requires) || new Set(requires).size !== requires.length)
     throw Error("Expected unique required capabilities")
   const assets = collectAssets(directory)
-  const {size,material,highRefresh,particles}=analyze(path,manifest.permissions,sources)
+  const gpu=collectGpu(directory)
+  const {size,material,highRefresh,particles,gpuScene}=analyze(path,manifest.permissions,sources)
+  if(gpuScene&&!gpu)throw Error("gpuScene requires gpu.json in the project root")
   const infoPath=join(directory,"source-info.json"),licensePath=join(directory,"LICENSE")
   const sourceInfo=existsSync(infoPath)?JSON.parse(read(infoPath)):undefined
   const authorLicense=existsSync(licensePath)?read(licensePath):""
@@ -138,10 +142,11 @@ export async function compile(directory, manifest) {
   const license=authorLicense.endsWith(notice)?authorLicense:(authorLicense?authorLicense+"\n\n":"")+notice
   if(Buffer.byteLength(license)>65536)throw Error("Complete license exceeds 64 KiB")
   const pack = {
-    manifest: {...manifest, requires:[...new Set([...requires, ...(particles?["paint.particles"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
+    manifest: {...manifest, requires:[...new Set([...requires, ...(gpu?gpuFeatures:[]), ...(particles?["paint.particles"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
     ...(settings&&{settings}),
     ...(modules&&{modules}),
     ...(assets && {assets}),
+    ...(gpu && {gpu}),
     ...(material && {material}),
     ...(sourceInfo && {sourceInfo}),
     size, source,

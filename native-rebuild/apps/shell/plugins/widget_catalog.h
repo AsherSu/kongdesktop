@@ -1,12 +1,14 @@
 #pragma once
 #include <cstddef>
+#include <memory>
+namespace kongdesktop::platform::windows { struct GpuResources; }
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace kongdesktop::shell::plugins {
-inline constexpr size_t MaxPackageBytes=1024*1024;
+inline constexpr size_t MaxPackageBytes=8*1024*1024;
 struct Package {
     std::string id, name, version, bytes;
     bool cpu=false, memory=false, gpu=false,network=false;
@@ -17,6 +19,9 @@ struct Package {
     std::optional<uint32_t> materialFallback={};
     bool glass=true;
     std::string slot,schema,theme;
+    std::shared_ptr<platform::windows::GpuResources> resources={};
+    std::shared_ptr<const std::string> fullPackage={};
+    const std::string& Serialized()const{return fullPackage?*fullPackage:bytes;}
     bool Embedded()const{return extension&&slot!="performance.content@1";}
     unsigned Requested() const;
     unsigned Allowed() const {return Requested() & ~denied;}

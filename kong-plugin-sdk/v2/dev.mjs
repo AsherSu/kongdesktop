@@ -57,7 +57,7 @@ export async function develop(project,bin,{previewExecutable=resolve(bin,"KongPl
   }
   const watcher=watch(resolve(project),{recursive:true},(_,filename)=>{
     const name=String(filename??"").replaceAll("\\","/")
-    if(!["widget.tsx","manifest.json","LICENSE","source-info.json"].includes(name)&&!name.startsWith("assets/")&&!name.startsWith("src/"))return
+    if(!["widget.tsx","manifest.json","gpu.json","LICENSE","source-info.json"].includes(name)&&!name.startsWith("assets/")&&!name.startsWith("src/"))return
     clearTimeout(timer)
     timer=setTimeout(()=>{void build()},250)
   })

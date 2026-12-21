@@ -36,14 +36,14 @@ bool Save(const fs::path& path,const std::string& data){
 }
 bool PluginInstaller::SetAccess(const Package& package,unsigned fieldId,bool allow)const{
     if(profile_.empty()||!fieldId||fieldId>30)return false;
-    const auto verified=WidgetCatalog::Parse(package.bytes);
+    const auto verified=WidgetCatalog::Parse(package.Serialized());
     if(!verified||!verified->standalone||verified->id!=package.id)return false;
     const auto bit=1u<<(fieldId-1);
     if(!(verified->Requested()&bit))return false;
     const auto dir=fs::u8path(profile_)/L"Plugins";
     if(GetFileAttributesW(dir.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)return false;
     const auto current=Load(dir/fs::u8path(package.id+".kong"));
-    if(!current||current->bytes!=verified->bytes)return false;
+    if(!current||current->Serialized()!=verified->Serialized())return false;
     const auto denied=WidgetCatalog::ReadDenied(profile_,package.id);
     const auto updated=allow?denied&~bit:denied|bit;
     return Save(dir/fs::u8path(package.id+".access.json"),
@@ -56,14 +56,14 @@ bool PluginInstaller::Recover(const Package& failed,const Package& previous)cons
        Version(previous)>=Version(failed))return false;
     const WidgetCatalog catalog(profile_);
     const auto* current=catalog.At(catalog.Index(failed.id));
-    const auto old=WidgetCatalog::Parse(previous.bytes);
-    if(!current||current->bytes!=failed.bytes||!old||old->id!=failed.id||
+    const auto old=WidgetCatalog::Parse(previous.Serialized());
+    if(!current||current->Serialized()!=failed.Serialized()||!old||old->id!=failed.id||
        (old->Requested()&~current->denied&~current->Allowed()))return false;
     // Commit verifies the backup against the in-memory release and preflights it.
     return Commit(Operation::Rollback,*old);
 }
 bool PluginInstaller::Commit(Operation op,const Package& package)const{
-    auto checked=WidgetCatalog::Parse(package.bytes);
+    auto checked=WidgetCatalog::Parse(package.Serialized());
     if(profile_.empty()||!checked||checked->id!=package.id||package.id.rfind("kong.",0)==0)return false;
     const auto dir=fs::u8path(profile_)/L"Plugins";
     std::error_code ec;
@@ -79,19 +79,19 @@ bool PluginInstaller::Commit(Operation op,const Package& package)const{
     }
     LocalSettingsFileStore files;
     if(op==Operation::Uninstall){
-        if(!current||current->bytes!=checked->bytes)return false;
+        if(!current||current->Serialized()!=checked->Serialized())return false;
         if(Regular(previous)&&!files.Remove(previous.u8string()))return false;
         return files.Remove(file.u8string());
     }
     if(op==Operation::Rollback){
         auto old=Load(previous);
-        if(!old||old->bytes!=checked->bytes||!current||!Save(file,old->bytes))return false;
+        if(!old||old->Serialized()!=checked->Serialized()||!current||!Save(file,old->Serialized()))return false;
         files.Remove(previous.u8string());return true;
     }
     if(current){
-        if(Version(*checked)<=Version(*current)||!Save(previous,current->bytes))return false;
+        if(Version(*checked)<=Version(*current)||!Save(previous,current->Serialized()))return false;
     }else if(GetFileAttributesW(file.c_str())!=INVALID_FILE_ATTRIBUTES||WidgetCatalog(profile_).At(16))return false;
-    return Save(file,checked->bytes);
+    return Save(file,checked->Serialized());
 }
 std::string PluginInstaller::Manage(HWND owner,Operation op,const WidgetCatalog& catalog,const std::string& selected)const{
     const auto fail=[&]{

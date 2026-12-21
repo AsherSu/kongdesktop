@@ -2,6 +2,7 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include "platform/windows/widget_ui/widget_render_policy.h"
 #include <functional>
+#include "widget_gpu_resources.h"
 #include <optional>
 
 namespace kongdesktop::platform::windows {
@@ -20,11 +21,18 @@ struct WidgetGpuFrame {
     bool rectangular=false;
     // Static, bounded alpha can be reproduced once without reading a GPU texture.
     std::shared_ptr<const void> staticAlpha={};
+    std::optional<WidgetGpuLayer> scene={};
+    std::optional<WidgetGpuLayer> captureStart={};
+    unsigned Rate(unsigned hz)const{
+        if(scene)return scene->fps<hz?scene->fps:hz;
+        return particles&&!particles->paused?hz:0;
+    }
 };
 struct WidgetGpuResult {
     HRESULT error=S_OK;
     uint64_t presents=0, skipped=0;
     double drawMs=0,seconds=0;
+    std::optional<double> gpuMs={};
     uint64_t cacheHits=0,cacheBytes=0;
     unsigned targetHz=0;
     uint64_t adapter=0,reservedBytes=0,readbackBytes=0;

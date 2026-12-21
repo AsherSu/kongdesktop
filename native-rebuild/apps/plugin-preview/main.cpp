@@ -19,6 +19,7 @@ struct Preview {
     std::unique_ptr<WidgetGpuPresenter> gpu;
     WidgetCanvas canvas;
     WidgetBitmap bitmap;
+    bool transparent=false;
     uint32_t background=0x0b1220;
     int captureWidth=0,captureHeight=0,captureDpi=0;
     std::vector<LabelLayout> labels;
@@ -45,7 +46,7 @@ struct Preview {
         const float width=captureDpi?static_cast<float>(captureWidth):static_cast<float>(r.right)*96/dpi;
         const float height=captureDpi?static_cast<float>(captureHeight):static_cast<float>(r.bottom)*96/dpi;
         if(!canvas.Begin(width,height,dpi))return false;
-        canvas.Rounded({0,0,width,height},0,background);
+        if(!transparent)canvas.Rounded({0,0,width,height},0,background);
         const bool ok=host.Draw(canvas,width,height,captureDpi?&labels:nullptr);
         return canvas.Finish(bitmap)&&ok;
     }
@@ -185,6 +186,7 @@ int Run(int argc,wchar_t** argv){
             if(event!=L"double-press"&&(event!=L"mouse-enter"||!package->standalone))return 3;
             output+=2;continue;
         }
+        if(flag==L"--transparent"&&p.captureDpi){p.transparent=true;++output;continue;}
         if(flag!=L"--at"&&flag!=L"--samples"&&flag!=L"--background")break;
         if(!p.captureDpi||argc<output+3)return 3;
         if(flag==L"--at"){
@@ -241,13 +243,13 @@ int Run(int argc,wchar_t** argv){
         keys.push_back(static_cast<UINT>(_wtoi(argv[output+1])));
         output+=2;
     }
-    std::optional<POINT> press;
-    if(argc>output&&std::wstring_view(argv[output])==L"--press"){
-        if(!local||!local->standalone||argc!=output+4)return 3;
+    std::vector<POINT> presses;
+    while(argc>output&&std::wstring_view(argv[output])==L"--press"){
+        if(!local||!local->standalone||argc<output+4||presses.size()>=2)return 3;
         POINT point{_wtoi(argv[output+1]),_wtoi(argv[output+2])};
         if(point.x<0||point.x>=(p.captureDpi?p.captureWidth:local->width)||
            point.y<0||point.y>=(p.captureDpi?p.captureHeight:local->height))return 3;
-        press=point;
+        presses.push_back(point);
         output+=3;
     }
     WNDCLASSW wc{};
@@ -323,9 +325,11 @@ int Run(int argc,wchar_t** argv){
             }
             if(p.host.InputPending()&&!waitForDraw("keyboard input"))return 6;
         }
-        if(press){
+        std::optional<WidgetGpuLayer> captureStart;
+        for(const auto& point:presses){
+            if(at&&package->resources)captureStart=p.host.GpuFrame(float(p.captureWidth),float(p.captureHeight)).scene;
             const auto dpi=p.captureDpi?p.captureDpi:static_cast<int>(GetDpiForWindow(p.window));
-            const auto pos=MAKELPARAM(MulDiv(press->x,dpi,96),MulDiv(press->y,dpi,96));
+            const auto pos=MAKELPARAM(MulDiv(point.x,dpi,96),MulDiv(point.y,dpi,96));
             if(!p.host.Pointer(p.window,WM_LBUTTONDOWN,pos,{},dpi)||
                !p.host.Pointer(p.window,WM_LBUTTONUP,pos,{},dpi)){
                 std::cerr<<"No onPress target at this point";return 6;
@@ -339,8 +343,9 @@ int Run(int argc,wchar_t** argv){
         for(int i=output;i<argc;++i){
             if(i>output){p.host.Click();if(!waitForDraw("additional capture"))return 6;}
             if(p.captureDpi&&WidgetGpuPresenter::Requested()){
-                auto frame=p.host.GpuFrame(static_cast<float>(p.captureWidth),static_cast<float>(p.captureHeight),WidgetBackground::Fallback);
-                if(frame.paint)frame.paint=[draw=std::move(frame.paint),background=p.background,w=p.captureWidth,h=p.captureHeight](WidgetCanvas& c){
+                auto frame=p.host.GpuFrame(static_cast<float>(p.captureWidth),static_cast<float>(p.captureHeight),p.transparent?WidgetBackground::Transparent:WidgetBackground::Fallback);
+                frame.captureStart=captureStart;
+                if(frame.paint&&!p.transparent)frame.paint=[draw=std::move(frame.paint),background=p.background,w=p.captureWidth,h=p.captureHeight](WidgetCanvas& c){
                     c.Rounded({0,0,static_cast<float>(w),static_cast<float>(h)},0,background);draw(c);
                 };
                 WidgetBitmap capture;

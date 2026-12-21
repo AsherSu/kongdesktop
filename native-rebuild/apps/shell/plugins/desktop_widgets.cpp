@@ -304,6 +304,7 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
                 {"adapter",std::to_string(gpu.adapter)},{"targetHz",gpu.targetHz},{"jsRequests",js.requests},
                 {"ipcBytes",js.ipcBytes},{"cacheHits",gpu.cacheHits},{"cacheBytes",gpu.cacheBytes},
                 {"reservedBytes",gpu.reservedBytes},{"readbackBytes",gpu.readbackBytes},
+                {"drawSubmitMs",gpu.drawMs},{"gpuMs",gpu.gpuMs?Json(*gpu.gpuMs):Json(nullptr)},
                 {"submissions",gpu.presents},{"displayedFrames",nullptr},{"error",gpu.error}};
         }
         reply["instances"].push_back(std::move(row));

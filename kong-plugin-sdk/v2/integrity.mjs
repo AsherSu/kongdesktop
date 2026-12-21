@@ -13,6 +13,7 @@ export function integrity(pack) {
   }:{
     "manifest.json":canonical(pack.manifest),
     "widget.tsx":pack.source,
+    ...(pack.gpu&&{"gpu.json":pack.gpu}),
     "widget.js":pack.script,
     "LICENSE":pack.license,
     "widget-config.json":canonical({size:pack.size,...(pack.material&&{material:pack.material})}),

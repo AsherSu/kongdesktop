@@ -112,6 +112,7 @@ Source: "{#SourceDir}\KongdesktopGlass.NOTICE"; DestDir: "{app}"; Flags: ignorev
 #endif
 Source: "{#SourceDir}\Set-CodexIslandHooks.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\KongdesktopCodexBridge.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\KongGpuCompiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\KongPluginHost.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\KongdesktopIconHost.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\KongdesktopMinimizeHost32.exe"; DestDir: "{app}"; Flags: ignoreversion

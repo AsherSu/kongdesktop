@@ -239,6 +239,7 @@ pub struct Hit {
 
 #[derive(Default)]
 pub struct Renderer {
+    pub(crate) gpu: super::gpu_scene::Catalog,
     pub(crate) assets: HashSet<String>,
     tree: Tree,
     scene: Scene,
@@ -264,6 +265,10 @@ impl Renderer {
         self.scene.layout.is_some()
     }
 
+    pub fn load_gpu(&mut self, value: &Value) -> Result<(), String> {
+        self.gpu = super::gpu_scene::catalog(value)?;
+        Ok(())
+    }
     pub fn load_assets(&mut self, assets: &Value) -> Result<(), String> {
         self.assets = super::assets::read(assets, true, |_, _, _, _| true)?;
         Ok(())
@@ -311,13 +316,20 @@ impl Renderer {
             .transpose()?;
         if let Some(patch) = c.patch {
             let tree = self.tree.stage(patch)?;
-            let mut has_particles = false;
+            let mut has_layer = false;
             for entry in tree.nodes.values() {
+                if let Some(layer) = &entry.node.gpu_scene {
+                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&layer.fallback_image) {
+                        return Err("expected one GPU leaf with a packaged fallback".into());
+                    }
+                    layer.validate(&self.gpu)?;
+                    has_layer = true;
+                }
                 if let Some(p) = &entry.node.particles {
-                    if has_particles || !entry.children.is_empty() || !self.assets.contains(&p.fallback_image) {
+                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&p.fallback_image) {
                         return Err("expected one leaf particle layer with a packaged fallback image".into());
                     }
-                    has_particles = true;
+                    has_layer = true;
                 }
                 if let Some(image) = &entry.node.image {
                     if !self.assets.contains(&image.src) {

@@ -9,7 +9,7 @@ SDK = Path(__file__).resolve().parent
 ROOT = SDK.parent
 NAME = "KongdesktopWidgetSDK-1.0.0"
 HOST = "KongPluginHost.exe"
-TOOLS = (HOST, "KongPluginPreview.exe", "KongPluginBenchmark.exe")
+TOOLS = (HOST, "KongGpuCompiler.exe", "KongPluginPreview.exe", "KongPluginBenchmark.exe")
 DEFAULT_BIN = ROOT / "build-artifacts/native-rebuild/release"
 
 
@@ -17,14 +17,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", type=Path, help="KongPluginHost.exe alongside Preview and Benchmark",
                         default=Path(os.environ.get("KONG_WIDGET_BIN") or DEFAULT_BIN) / HOST)
-    host = parser.parse_args().host
+    parser.add_argument("--out-dir",type=Path,help="Optional output folder for local builds")
+    args = parser.parse_args()
+    host = args.host
     if host.name.lower() != HOST.lower():
         parser.error(f"--host must point to {HOST}")
     for name in TOOLS:
         if not (host.parent / name).is_file():
             parser.error(f"Missing {host.parent / name}. Build the kongdesktop-widget-sdk target.")
 
-    dist = ROOT / "dist"
+    dist = args.out_dir or ROOT / "dist"
     dist.mkdir(exist_ok=True)
     output = dist / f"{NAME}.zip"
     # Publish only after every input has been read and the archive has been verified.

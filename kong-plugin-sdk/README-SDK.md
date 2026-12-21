@@ -1,10 +1,11 @@
 # Kongdesktop Widget SDK 1.0.0
 
-适用于 Windows x64 和 Node.js 22.13+。解压后，`cli.mjs` 会自动使用同目录的三个工具。
+适用于 Windows x64 和 Node.js 22.13+。解压后，`cli.mjs` 会自动使用同目录的四个工具。
 
 | 工具 | 用途 |
 | --- | --- |
 | `KongPluginHost.exe` | 运行插件，供 `check`、`inspect` 等命令调用 |
+| `KongGpuCompiler.exe` | 在短生命周期进程中编译经校验的 GPU 材质图 |
 | `KongPluginPreview.exe` | 原生预览、截图和布局检查 |
 | `KongPluginBenchmark.exe` | 通过 `profile` 测量插件性能 |
 

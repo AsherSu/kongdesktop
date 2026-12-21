@@ -42,6 +42,7 @@ extern "C" {
 Worker* kong_scene_create();
 void kong_scene_destroy(Worker*);
 using AssetCallback=int(*)(void*,const char*,size_t,uint32_t,uint32_t,const uint32_t*,size_t);
+int kong_scene_gpu(Worker*,const char*,size_t);
 int kong_scene_assets(Worker*,const char*,size_t,uint32_t,AssetCallback,void*);
 int kong_scene_external_image(Worker*,uint32_t);
 int kong_scene_frame(Worker*,const char*,size_t,float,float,uint64_t,Frame*);

@@ -32,6 +32,32 @@ WidgetGpuFrame Scene(){
     return frame;
 }
 }
+void TestProgrammableLayer(HWND hwnd){
+    auto resources=ParseGpuResources(R"({"version":1,"buffers":{"v":"ZmYmvwAAAL8AAAA/AACAPwAAAAAzMzM/AAAAPwAAgD9mZiY/AAAAvwAAAD8AAIA/"},
+      "scenes":{"main":{"post":{"bloom":[0,0,0,0],"exposure":0},"uniforms":{"red":{"min":0,"max":1,"default":0}},"draws":[{
+        "kind":"triangles","buffer":"v","stride":16,"blend":"opaque","depth":true,
+        "vertex":[["attr",0],["uniform","red"],["const",0],["const",1],["pointer"],["swizzle",4,"z"],["vec",1,5,2,3]],
+        "position":0,"color":6,"fragment":[["color"]],"output":0}]}}})");
+    Expect(resources->Compile(),"bounded material compiler");
+    WidgetGpuFrame frame;auto& layer=frame.scene.emplace();layer.scene=resources->scenes.at("main");
+    layer.target=1;layer.fps=0;layer.bounds={0,0,320,240};layer.seconds[0]=.18f;
+    frame.paint=[](WidgetCanvas& canvas){Expect(canvas.DrawGpuLayer({0,0,320,240}),"GPU layer missing");};
+    WidgetBitmap bitmap;
+    auto center=[&](){
+        Expect(SUCCEEDED(WidgetGpuPresenter::Capture(frame,320,240,96,0,bitmap)),"GPU triangle capture");
+        Expect(bitmap.pixels[0]==0,"transparent GPU background");
+        return bitmap.pixels[120*320+160];
+    };
+    layer.values[0]=1;Expect(center()==0xffff0000,"uniform did not reach shader");
+    layer.values[0]=0;layer.mouse[2]=1;Expect(center()==0xff00ff00,"pointer did not reach shader");
+    WidgetGpuPresenter presenter(hwnd,hwnd);WidgetGpuResult result;
+    auto ready=[&](){if(!presenter.Take(result))return false;Expect(SUCCEEDED(result.error),"GPU scene submit");return true;};
+    presenter.Submit(frame,320,240,96);Expect(Pump(ready)&&!Pump(ready,80),"static GPU scene must sleep");
+    layer.values[0]=1;presenter.Submit(frame,320,240,96);
+    Expect(Pump([&]{return ready()&&result.presents>=4;}),"transition did not wake static scene");
+    layer.values[0]=0;presenter.Submit(frame,320,240,96);
+    Expect(Pump([&]{return ready()&&result.targetHz==0;})&&!Pump(ready,90),"interrupted transition did not settle");
+}
 void WireTests(){
     using kongdesktop::shell::plugins::PatchWire;
     PatchWire wire;
@@ -229,7 +255,7 @@ int main(int argc,char** argv){
         presenter.Submit(frame,8192,8192,96);
         Expect(Pump([&]{return presenter.Take(result);})&&result.error==E_OUTOFMEMORY,"oversized GPU surface must be refused");
     }
-    TestLayers(hwnd);TestContainer(hwnd);
+    TestProgrammableLayer(hwnd);TestLayers(hwnd);TestContainer(hwnd);
     DestroyWindow(hwnd);
     {
         unsigned accepted=0,software=0;

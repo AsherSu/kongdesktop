@@ -290,6 +290,7 @@ struct List {
     }
     std::vector<Op> ops;
     std::optional<WidgetParticles> particles;
+    std::optional<WidgetGpuLayer> gpuLayer;
     std::vector<scene::Hit> hits;
     bool legacy=false;
     uint64_t processed=0;
@@ -307,8 +308,14 @@ struct Renderer {
             return 1;
         } catch(...) { return 0; }
     }
-    explicit Renderer(const Package& package) {
+    std::shared_ptr<GpuResources> resources;
+    explicit Renderer(const Package& package):resources(package.resources) {
         if(!handle)throw std::runtime_error("scene creation failed");
+        if(resources){
+            const auto& catalog=resources->catalog;
+            if(!scene::kong_scene_gpu(handle.get(),catalog.data(),catalog.size()))throw std::runtime_error("invalid GPU catalog");
+            if(WidgetGpuPresenter::Requested())resources->Compile();
+        }
         if(package.standalone) {
             const auto document=Json::parse(package.bytes);
             if(document.contains("assets")) {
@@ -370,6 +377,20 @@ struct Renderer {
                 if(op.visual.clip.count>288)throw std::runtime_error("clip polygon count");
                 for(uint32_t j=0;j<op.visual.clip.count;++j)
                     target.clipPath.push_back({op.visual.clip.points[j][0],op.visual.clip.points[j][1]});
+            }
+            if(op.kind==8){
+                const auto p=Json::parse(op.label,op.label+op.bytes);
+                target.image=images.at(p.at("fallbackImage").get<std::string>());
+                if(resources&&resources->ready){
+                    auto& layer=list->gpuLayer.emplace();layer.target=op.color;layer.bounds=target.bounds;
+                    layer.scene=resources->scenes.at(p.at("source").get<std::string>());
+                    layer.fps=p.at("fps");layer.pointer=p.at("pointer");size_t k=0;
+                    for(const auto& [key,value]:layer.scene->defaults){
+                        layer.values[k]=p.at("uniforms").value(key,value);
+                        if(p.at("transitions").contains(key))layer.seconds[k]=p.at("transitions").at(key).at("durationMs").get<float>()*.001f;
+                        ++k;
+                    }
+                }
             }
             if(op.kind==7){
                 const auto p=Json::parse(op.label,op.label+op.bytes);
@@ -459,7 +480,7 @@ void Replay(WidgetCanvas& c,const Op& op,bool standalone,std::vector<LabelLayout
     }
     if(r.width<=0||r.height<=0)return;
     const float shortSide=std::min(r.width,r.height),x=r.x+r.width/2,y=r.y+r.height/2;
-    if(op.kind==7&&!c.DrawParticles(r))c.PackagedImage(op.image,r,2,1,0);
+    if((op.kind==7||op.kind==8)&&!c.DrawGpuLayer(r))c.PackagedImage(op.image,r,2,1,0);
     if(!c.Gpu()&&GpuGeometry(c,op)){
         const auto inner=shortSide/2-op.size;
         if(op.kind==3&&inner>0)c.Text(op.label,r,std::min(24.f,inner*.65f),0xffffff,1,true,WidgetTextAlign::Center);
@@ -878,6 +899,7 @@ bool WidgetHost::CheckFirstFrame(const Package& package){
         while(!response.empty()&&(response.back()=='\n'||response.back()=='\r'))response.pop_back();
         bool active=false;
         unsigned dependencies=0;
+        if(package.resources&&!package.resources->Compile())return false;
         return !Renderer{package}.Sample(response,static_cast<float>(package.width),static_cast<float>(package.height),
                                   0,active,dependencies)->ops.empty();
     }catch(const std::exception&){return false;}
@@ -1055,7 +1077,9 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     auto& s=*state_;
     if(Failed()){s.CancelPress();return {};}
     if(message==WM_CAPTURECHANGED||message==WM_CANCELMODE){s.CancelPress();return {};}
+    const bool gpuPointer=s.displayed&&s.displayed->gpuLayer&&s.displayed->gpuLayer->pointer;
     if(message==WM_MOUSELEAVE){
+        if(gpuPointer)s.Notify();
         s.LeaveTarget();
         Hover(false);return {};
     }
@@ -1064,6 +1088,7 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     if(!dpi)return {};
     const float x=static_cast<float>(GET_X_LPARAM(position))*96/dpi;
     const float y=static_cast<float>(GET_Y_LPARAM(position))*96/dpi;
+    if(gpuPointer){s.cursor=State::Cursor{x,y,options.showCloseButton};s.Notify();}
     const bool close=options.showCloseButton&&WidgetCloseAt(s.width,x,y);
     const auto press=close?0:s.Hit(x,y,scene::Press|scene::PointerDown|scene::PointerUp);
     const auto focus=close?0:s.Hit(x,y,scene::Focus);
@@ -1189,6 +1214,20 @@ WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background)
     if(!frame)return {};
     WidgetGpuFrame snapshot;
     snapshot.particles=frame->particles;
+    snapshot.scene=frame->gpuLayer;
+    if(auto& layer=snapshot.scene;layer&&layer->pointer&&state_->cursor){
+        const auto& b=layer->bounds;
+        if(b.width>0&&b.height>0){
+            const auto op=std::find_if(frame->ops.begin(),frame->ops.end(),[](const auto& entry){return entry.kind==8;});
+            const auto& m=op->transform;
+            const float det=m[0]*m[3]-m[1]*m[2];
+            if(std::abs(det)>1e-6f){
+                const float u=state_->cursor->x-m[4],v=state_->cursor->y-m[5];
+                const float x=((u*m[3]-v*m[2])/det-b.x)/b.width,y=((v*m[0]-u*m[1])/det-b.y)/b.height;
+                layer->mouse={2*x-1,1-2*y,x>=0&&x<=1&&y>=0&&y<=1?1.f:0.f,state_->pressed==layer->target?1.f:0.f};
+            }
+        }
+    }
     if(!frame->particles&&!frame->ops.empty()&&std::all_of(frame->ops.begin(),frame->ops.end(),
         [](const Op& op){return op.kind==5&&Stable(op);}))snapshot.staticAlpha=frame;
     // An opaque full-bleed background also catches the square corners.

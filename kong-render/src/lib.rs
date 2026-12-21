@@ -4,6 +4,7 @@ mod canvas;
 mod effects;
 mod ffi;
 mod grid;
+mod gpu_scene;
 mod measure;
 mod motion;
 mod retained;
@@ -28,6 +29,8 @@ enum Kind {
     Image,
     Canvas,
     Particles,
+    #[serde(rename = "gpuScene")]
+    GpuScene,
 }
 
 #[derive(Default, Deserialize, Clone, Copy, PartialEq)]
@@ -185,6 +188,7 @@ struct Node {
     image: Option<assets::Image>,
     drawing: Option<canvas::Drawing>,
     particles: Option<Particles>,
+    gpu_scene: Option<gpu_scene::Layer>,
     gradient: Option<LinearGradient>,
     #[serde(default)]
     color: Option<String>,
@@ -292,6 +296,10 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
     }
     if let Some(points) = &node.clip_path {
         effects::validate_clip(points)?
+    }
+    if (node.kind == Kind::GpuScene) != node.gpu_scene.is_some()
+        || (node.gpu_scene.is_some() && (node.target == 0 || !node.children.is_empty())) {
+        return Err("invalid GPU node".into());
     }
     if (node.kind == Kind::Particles) != node.particles.is_some() {
         return Err("invalid particle properties".into());
@@ -611,6 +619,11 @@ impl Composer<'_> {
             self.next.typography.insert(self.next.ops.len(), style);
         }
         match node.kind {
+            Kind::GpuScene => {
+                let layer = node.gpu_scene.ok_or("missing GPU scene")?;
+                self.next.ops.push((8, node.target, x, y, w, h, 0., 1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+            }
             Kind::Particles => {
                 let layer = node.particles.ok_or("missing particle layer")?;
                 self.next.ops.push((7, node.target, x, y, w, h, 0., 1.,

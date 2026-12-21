@@ -49,14 +49,15 @@ public:
     WidgetCanvas& operator=(const WidgetCanvas&)=delete;
     bool Begin(float width,float height,unsigned dpi);
     bool Finish(WidgetBitmap&);
-    bool BeginGpu(ID2D1DeviceContext*,unsigned width,unsigned height,unsigned dpi,ID2D1Bitmap* particles);
+    bool BeginGpu(ID2D1DeviceContext*,unsigned width,unsigned height,unsigned dpi,ID2D1Bitmap* layer);
     long EndGpuDraw();
     bool Gpu() const;
     uint64_t LayerHits() const;
     uint64_t LayerBytes() const;
     void CachedLayer(unsigned slot,const std::shared_ptr<const void>& identity,const std::function<void()>& draw);
     void InViewport(WidgetRect dest,float width,float height,float opacity,const std::function<void()>& draw);
-    bool DrawParticles(WidgetRect);
+    bool DrawGpuLayer(WidgetRect);
+    bool DrawParticles(WidgetRect r){return DrawGpuLayer(r);}
     void Text(const std::wstring&,WidgetRect,float size,std::uint32_t rgb=0xffffff,
               float alpha=1,bool semibold=false,WidgetTextAlign align=WidgetTextAlign::Left);
     void Text(const std::wstring&,WidgetRect,float size,std::uint32_t rgb,

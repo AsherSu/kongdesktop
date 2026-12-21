@@ -247,6 +247,7 @@ fn run() -> Result<(), String> {
         let mut dependencies = allowed;
         let mut renderer = Renderer::default();
         if !local_render {
+            if let Some(gpu) = package.get("gpuCatalog") { renderer.load_gpu(gpu)?; }
             if let Some(assets) = package.get("assets") { renderer.load_assets(assets)?; }
         }
         let mut snapshot = serde_json::Value::Null;

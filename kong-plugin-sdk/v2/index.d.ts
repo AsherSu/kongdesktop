@@ -113,6 +113,14 @@ export namespace JSX {
     row: Layout
     stack: Layout
     /** One GPU layer per widget. On software targets the supplied local PNG is drawn instead. */
+    gpuScene: Omit<Container,"children"> & {
+      source: string
+      fallbackImage: string
+      uniforms?: Record<string,number>
+      transitions?: Record<string,{durationMs:number}>
+      fps?: number
+      input?: {pointer?: boolean}
+    }
     particles: Omit<Container,"children"> & {
       preset: "winterTree.v1", fallbackImage: string, count: number, seed?: number, snowCount?: number,
       rotationSpeed?: number, yaw?: number, tilt?: number, burstId?: number, paused?: boolean, dragRotate?: boolean,

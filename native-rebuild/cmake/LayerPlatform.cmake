@@ -106,7 +106,11 @@ kongdesktop_enable_native_warnings(kongdesktop-window-surface)
 
 find_program(KONG_WIDGET_FXC fxc HINTS "$ENV{WindowsSdkVerBinPath}/x64" REQUIRED)
 set(widget_shaders)
-foreach(entry TreeVS TreePS BloomVS BloomPS)
+foreach(entry TreeVS TreePS BloomVS BloomPS ScenePS)
+  set(shader platform/windows/widget_ui/widget_particles.hlsl)
+  if(entry STREQUAL ScenePS)
+    set(shader platform/windows/widget_ui/widget_gpu_scene.hlsl)
+  endif()
   if(entry MATCHES "VS$")
     set(profile vs_5_0)
   else()
@@ -116,13 +120,16 @@ foreach(entry TreeVS TreePS BloomVS BloomPS)
   add_custom_command(OUTPUT "${header}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/generated"
     COMMAND "${KONG_WIDGET_FXC}" /nologo /O3 /T ${profile} /E ${entry} /Vn ${entry} /Fh "${header}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/widget_ui/widget_particles.hlsl"
-    DEPENDS platform/windows/widget_ui/widget_particles.hlsl VERBATIM)
+            "${CMAKE_CURRENT_SOURCE_DIR}/${shader}"
+    DEPENDS ${shader} VERBATIM)
   list(APPEND widget_shaders "${header}")
 endforeach()
 add_library(kongdesktop-widget-ui STATIC
   ${widget_shaders}
   platform/windows/widget_ui/widget_gpu_presenter.cpp
+  platform/windows/widget_ui/widget_gpu_scene.cpp
+  platform/windows/widget_ui/widget_gpu_resources.cpp
+  platform/windows/widget_ui/widget_gpu_compiler.cpp
   platform/windows/widget_ui/widget_particles.cpp
   platform/windows/material/acrylic_background.cpp
   platform/windows/widget_ui/widget_canvas.cpp
@@ -135,7 +142,7 @@ add_library(kongdesktop-widget-ui STATIC
   platform/windows/widget_ui/KongdesktopWidgetPositionEditor.cpp
 )
 target_include_directories(kongdesktop-widget-ui PRIVATE "${CMAKE_BINARY_DIR}/generated" PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(kongdesktop-widget-ui PRIVATE d3d11 dxgi dcomp)
+target_link_libraries(kongdesktop-widget-ui PRIVATE d3d11 dxgi dcomp crypt32)
 target_compile_definitions(kongdesktop-widget-ui PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-ui PRIVATE kongdesktop-window-surface kongdesktop-wallpaper-static-image gdiplus dwmapi user32 gdi32 comctl32 uxtheme d2d1 dwrite windowscodecs ole32 uuid imm32 msimg32 shell32)
 kongdesktop_enable_native_warnings(kongdesktop-widget-ui)

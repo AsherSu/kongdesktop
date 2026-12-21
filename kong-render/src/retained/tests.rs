@@ -626,3 +626,36 @@ fn particle_layer_is_bounded_and_requires_a_valid_fallback() {
     p["preset"] = json!("unknown");
     assert!(r.commit(&commit(&p), 560., 448., 1).is_err());
 }
+
+#[test]
+fn gpu_scene_uses_small_validated_patches_and_preserves_last_good_frame() {
+    let mut r = Renderer::default();
+    let mut layer = json!({"source":"main","fallbackImage":"assets/still.png","fps":60,"pointer":true,
+        "uniforms":{"amount":0},"transitions":{"amount":{"durationMs":800}}});
+    let commit = |p: &Value| json!({"dependencies":0,"patch":{"root":1,"put":[
+        [1,{"type":"gpuScene","gpuScene":p},[],1]],"remove":[]}}).to_string();
+    assert!(r.commit(&commit(&layer), 320., 400., 0).is_err());
+    r.load_gpu(&json!({"main":{"amount":{"min":0,"max":1,"default":0}}})).unwrap();
+    assert!(r.commit(&commit(&layer), 320., 400., 0).is_err());
+    r.assets.insert("assets/still.png".into());
+    r.commit(&commit(&layer), 320., 400., 0).unwrap();
+    assert!(!r.sample(0));
+    assert_eq!(r.ops[0].0, 8);
+    let layouts = r.layouts;
+    layer["uniforms"]["amount"] = json!(1);
+    r.commit(&commit(&layer), 320., 400., 1).unwrap();
+    r.sample(1);
+    assert_eq!(r.layouts, layouts);
+    let good = r.ops.clone();
+    assert!(good[0].8.len() < 4096);
+    for (key, value) in [("source",json!("other")),("fps",json!(61)),("uniforms", json!({"amount":-1})),
+                         ("transitions",json!({"amount":{"durationMs":10001}}))] {
+        let mut bad=layer.clone(); bad[key]=value;
+        assert!(r.commit(&commit(&bad), 320., 400., 2).is_err());
+        r.sample(2);
+        assert_eq!(r.ops, good);
+    }
+    let two = json!({"dependencies":0,"patch":{"root":2,"put":[[2,{"type":"stack"},[1,3],0],
+        [3,{"type":"gpuScene","gpuScene":layer},[],1]],"remove":[]}});
+    assert!(r.commit(&two.to_string(), 320., 400., 3).is_err());
+}

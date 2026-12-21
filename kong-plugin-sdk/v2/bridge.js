@@ -142,6 +142,17 @@ function gradient(value) {
     throw Error("Linear gradients require 2–8 stops")
   return {start:g.start, end:g.end, stops:g.stops, linear:g.interpolation === "srgb_linear"}
 }
+function gpuLayer({source,fallbackImage,uniforms={},transitions={},fps=60,input}) {
+  const pointer=input?.pointer??false
+  const name=s=>typeof s==="string" && /^[a-z][a-z0-9_-]{0,47}$/.test(s)
+  const valid=(values,test)=>values && typeof values==="object" && !Array.isArray(values) &&
+    Object.keys(values).length<=16 && Object.entries(values).every(([k,v])=>name(k)&&test(v))
+  if(!name(source)||typeof fallbackImage!=="string"||!fallbackImage.startsWith("assets/")||
+     !valid(uniforms,v=>Number.isFinite(v)&&Math.abs(v)<=1e6)||
+     !valid(transitions,v=>Number.isInteger(v?.durationMs)&&v.durationMs>=0&&v.durationMs<=10000)||
+     !Number.isInteger(fps)||fps<0||fps>60||typeof pointer!=="boolean")throw Error("Invalid GPU scene")
+  return {source,fallbackImage,uniforms,transitions,fps,pointer}
+}
 function particleLayer(p) {
   const {preset,fallbackImage,count,seed=2412,snowCount=0,rotationSpeed=.094,yaw=0,tilt=.062,
     burstId=0,paused=false,dragRotate=false,bloom={intensity:1}}=p
@@ -166,6 +177,7 @@ function serialize(node) {
     grid: type === "grid" ? {columns:handlers.columns, rows:handlers.rows ?? []} : undefined,
     cell: ["columnStart","rowStart","columnSpan","rowSpan"].some(key => handlers[key] !== undefined)
       ? {columnStart:handlers.columnStart,rowStart:handlers.rowStart,columnSpan:handlers.columnSpan,rowSpan:handlers.rowSpan} : undefined,
+    gpuScene: type === "gpuScene" ? gpuLayer(handlers) : undefined,
     particles: type === "particles" ? particleLayer(handlers) : undefined,
     drawing: type === "canvas" ? drawing(handlers.draw,handlers.viewBox,{time:nowMs/1000,delta:node.lastTime===undefined?0:Math.max(0,nowMs-node.lastTime)/1000}) : undefined,
     image: type === "image" ? {src:handlers.src,fit:handlers.fit ?? "cover",opacity:handlers.opacity ?? 1} : undefined,
@@ -249,7 +261,7 @@ export const native = {
   endBatch() { collecting = false },
   abortBatch() { collecting = false },
   createNode(type) {
-    if (!["panel","row","column","stack","grid","image","canvas","particles","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
+    if (!["panel","row","column","stack","grid","image","canvas","particles","gpuScene","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
     if (nodes.size >= 128) throw Error("Node budget exceeded")
     nodes.set(++serial, {id:serial, type, props:{}, handlers:{}, events:0, text:"", children:[]})
     modified.add(serial)
@@ -275,7 +287,7 @@ export const native = {
         props.scrollY !== node.handlers.scrollY || props.fit !== node.handlers.fit || props.wrap !== node.handlers.wrap ||
         ["position","left","top","right","bottom","zIndex","columnStart","rowStart","columnSpan","rowSpan","src","opacity"].some(key => props[key] !== node.handlers[key]) ||
         ["columns","rows","transform","clipPath","animate","transition"].some(key => JSON.stringify(props[key]) !== JSON.stringify(node.handlers[key]))) modified.add(id)
-    if(node.type === "particles") modified.add(id)
+    if(node.type === "particles" || node.type === "gpuScene") modified.add(id)
     if(node.type === "canvas"){
       if(props.fps!==undefined&&(!Number.isInteger(props.fps)||props.fps<0||props.fps>144))throw Error("Canvas fps must be an integer between 0 and 144")
       modified.add(id)

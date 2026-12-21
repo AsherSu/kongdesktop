@@ -10,6 +10,7 @@ import fields from "./schema/fields.json" with {type:"json"}
 import contract from "./schema/contract.json" with {type:"json"}
 import actions from "./schema/actions.json" with {type:"json"}
 
+import { launchPackage,validateGpu } from "./v2/gpu.mjs"
 import { validateAssets } from "./v2/assets.mjs"
 import { integrity, verifyIntegrity } from "./v2/integrity.mjs"
 import { validateModules } from "./v2/sources.mjs"
@@ -42,6 +43,7 @@ function validate(pack) {
     return pack
   }
   if(v2){
+    if(Object.hasOwn(pack,"gpu"))validateGpu(pack)
     if(Object.hasOwn(pack,"modules"))validateModules(pack.modules,Buffer.byteLength(pack.source))
     if(Object.hasOwn(pack,"assets"))validateAssets(pack.assets)
     if(pack.material)check(Object.keys(pack.material).length===2&&["glass","none"].includes(pack.material.type)&&/^#[0-9a-f]{8}$/i.test(pack.material.fallback),"Invalid material")
@@ -67,10 +69,10 @@ function validate(pack) {
   }else check(m.apiVersion === 1 && m.point === "desktop:widget:create" && m.target === "performance", "Unsupported widget API or target")
   check(validId(m.id) && typeof m.name === "string" && m.name.length > 0 && m.name.length <= 48 && !/[\x00-\x1f]/.test(m.name), "Invalid widget id or name")
   check(typeof m.version === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(m.version), "Expected x.y.z")
-  check(Object.keys(m).length === (v2&&Object.hasOwn(m,"requires")?8:7)+(v2&&m.kind==="extension"?1:0) && Object.keys(pack).length === (v2?5+["assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length:2), "Unexpected field")
+  check(Object.keys(m).length === (v2&&Object.hasOwn(m,"requires")?8:7)+(v2&&m.kind==="extension"?1:0) && Object.keys(pack).length === (v2?5+["gpu","assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length:2), "Unexpected field")
   check(Array.isArray(m.permissions) && new Set(m.permissions).size === m.permissions.length &&
     m.permissions.every(p => (v2?[...fields,...actions]:fields.slice(0,3)).some(f=>f.permission===p)), "Invalid permissions")
-  const limit=v2?1048576:65536
+  const limit=v2?(pack.gpu?8388608:1048576):65536
   check(typeof script === "string" && script.length && Buffer.byteLength(JSON.stringify(pack)) <= limit, "Invalid script or package exceeds "+limit/1024+" KiB")
   new Script('"use strict";\n' + script)
   return pack
@@ -232,6 +234,7 @@ async function main() {
     if(pack.settings)save(join(destination,"settings.json"),JSON.stringify(pack.settings,null,2))
     if(manifest.kind==="theme"){save(join(destination,"theme.json"),JSON.stringify(pack.theme,null,2));return}
     save(join(destination,"widget.tsx"),pack.source)
+    if(pack.gpu)save(join(destination,"gpu.json"),pack.gpu)
     for(const [path,source] of Object.entries(pack.modules??{}))save(join(destination,path),source)
     for(const [path,encoded] of Object.entries(pack.assets??{}))save(join(destination,path),Buffer.from(encoded,"base64"))
     projectTypes(destination)
@@ -245,8 +248,18 @@ async function main() {
     if(v2){
       const templateIndex=process.argv.indexOf("--template")
       const template=templateIndex<0?"pulse":process.argv[templateIndex+1]
-      check(["blank","pulse"].includes(template),"--template blank|pulse")
-      const example=join(here,"../kong-plugins","pulse-v2")
+      check(["blank","pulse","gpu-wave","gpu-noel"].includes(template),"--template blank|pulse|gpu-wave|gpu-noel")
+      if(template.startsWith("gpu-")){
+        const dir=join(here,"examples",template),manifest=JSON.parse(read(join(dir,"manifest.json")))
+        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+        for(const file of ["widget.tsx","gpu.json","assets/still.png"])save(join(source,file),readFileSync(join(dir,file)))
+        save(join(source,"gpu-graph.mjs"),read(join(here,"v2/gpu-graph.mjs")))
+        save(join(source,"generate.mjs"),read(join(dir,"generate.mjs")).replace("../../v2/gpu-graph.mjs","./gpu-graph.mjs"))
+        projectTypes(source)
+        return
+      }
+      const pulse=join(here,"../kong-plugins","pulse-v2")
+      const example=existsSync(join(pulse,"manifest.json"))?pulse:join(here,"examples","binding")
       if(template==="blank"){
         const blank={apiVersion:2,id:destination,name:"我的组件",kind:"widget",
           entry:"widget.tsx",version:"1.0.0",permissions:[],requires:[]}
@@ -261,7 +274,9 @@ async function main() {
       projectTypes(source)
       return
     }
-    save(join(source,"widget.js"),read(join(example,"widget.js")))
+    save(join(source,"manifest.json"),JSON.stringify({apiVersion:1,id:destination,name:"我的仪表盘",version:"1.0.0",
+      point:"desktop:widget:create",target:"performance",permissions:["system.cpu.read"]},null,2))
+    save(join(source,"widget.js"),'const widget={render:()=>Column({children:[Text({text:"CPU"}),Bar({id:"cpu",bind:"cpu"})]})}\n')
     save(join(source,"widget.d.ts"),read(join(here,"widget.d.ts")))
     return
   }
@@ -383,6 +398,10 @@ async function main() {
       }
     }
     const captureOptions={}
+    if(command==="capture"&&args.includes("--transparent")){
+      check(!args.includes("--background"),"Choose --transparent or --background")
+      args.splice(args.indexOf("--transparent"),1);captureOptions.transparent=true
+    }
     const themeIndex=args.indexOf("--theme")
     if(themeIndex!==-1){
       const {validateTheme}=await import("./v2/theme.js")
@@ -433,6 +452,11 @@ async function main() {
     if(index!==-1){
       check(command==="capture" && /^\d{1,4},\d{1,4}$/.test(args[index+1]),"capture --press x,y")
       press=args.splice(index,2)[1].split(",").map(Number)
+      const again=args.indexOf("--press")
+      if(again!==-1){
+        check(/^\d{1,4},\d{1,4}$/.test(args[again+1]),"capture --press x,y")
+        captureOptions.secondPress=args.splice(again,2)[1].split(",").map(Number)
+      }
     }
     const pack=await bundle(source)
     const layout=command==="capture"&&(pack.manifest.apiVersion===2||captureOptions.fixture||captureOptions.samples||captureOptions.event||args.includes("--dpi")||args.includes("--size"))?layoutOptions({...pack,size:pack.size??[400,190]},args):undefined
@@ -449,6 +473,7 @@ async function main() {
   }
   if (["pack","check","inspect","header"].includes(command)) {
     const pack = await bundle(source)
+    if(pack.gpu)preflight(pack)
     const bytes = JSON.stringify(pack)
     if (command === "check" || command==="inspect") {
       if(pack.manifest.kind==="theme"){console.log(JSON.stringify({id:pack.manifest.id,theme:pack.theme}));return}
@@ -466,7 +491,7 @@ async function main() {
         return JSON.stringify({event,width,height,data})
       })
       const handshake=v2?[JSON.stringify({hello:contract.protocol,apiVersion:contract.apiVersion,allowed:0x3fffffff})]:[]
-      const result = spawnSync(resolve(host), [], {input:[...handshake,bytes,...frames,""].join("\n"), encoding:"utf8",timeout:5000, windowsHide:true})
+      const result = spawnSync(resolve(host), [], {input:[...handshake,JSON.stringify(launchPackage(pack)),...frames,""].join("\n"), encoding:"utf8",timeout:5000, windowsHide:true})
       check(result.status===0, result.stderr || result.error || "Plugin host failed")
       const replies = result.stdout.trim().split("\n").map(line=>JSON.parse(line))
       if(v2){

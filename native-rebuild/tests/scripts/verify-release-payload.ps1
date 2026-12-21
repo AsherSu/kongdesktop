@@ -36,7 +36,7 @@ foreach ($file in Get-ChildItem -LiteralPath $Stage -File -Recurse -Force) {
 }
 foreach ($file in 'wallpaper-runtime\mpv.exe', 'wallpaper-runtime\d3dcompiler_43.dll',
         'wallpaper-runtime\kongdesktop-mpv-stream.dll', 'notification-identity\AppxManifest.xml',
-        'Assets\StoreLogo.png', 'KongdesktopShell.exe', 'KongPluginHost.exe', 'ui\index.html', 'ui-recovery\index.html') {
+        'Assets\StoreLogo.png', 'KongdesktopShell.exe', 'KongPluginHost.exe', 'KongGpuCompiler.exe', 'ui\index.html', 'ui-recovery\index.html') {
     if (!$expected.ContainsKey($file)) { throw "Missing required release file: $file" }
 }
 foreach ($app in "$verify/setup/{app}", "$verify/portable/$(Split-Path $Stage -Leaf)") {

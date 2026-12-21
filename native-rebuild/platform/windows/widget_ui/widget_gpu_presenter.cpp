@@ -1,5 +1,6 @@
 #include "platform/windows/widget_ui/widget_gpu_presenter.h"
 #include "platform/windows/widget_ui/widget_particles.h"
+#include "widget_gpu_scene.h"
 #include <dcomp.h>
 #include <dxgi1_3.h>
 #include <algorithm>
@@ -57,7 +58,42 @@ struct Job {
     unsigned width,height,dpi;
     uint64_t generation;
 };
+// Timestamp results are polled several frames later. Never force a flush or wait for a query.
+struct GpuTimer {
+    struct Set {
+        ComPtr<ID3D11Query> disjoint,start,end;
+        bool pending=false;
+    };
+    Set queries[4];
+    unsigned next=0;
+    bool disabled=false;
+    std::optional<double> ms;
+    Set* Begin(Device& d){
+        if(disabled)return nullptr;
+        auto& q=queries[next++%4];
+        if(!q.disjoint){
+            D3D11_QUERY_DESC span{D3D11_QUERY_TIMESTAMP_DISJOINT,0},stamp{D3D11_QUERY_TIMESTAMP,0};
+            if(FAILED(d.gpu->CreateQuery(&span,&q.disjoint))||FAILED(d.gpu->CreateQuery(&stamp,&q.start))||
+               FAILED(d.gpu->CreateQuery(&stamp,&q.end))){disabled=true;ms.reset();return nullptr;}
+        }
+        ms.reset();
+        if(q.pending){
+            D3D11_QUERY_DATA_TIMESTAMP_DISJOINT result{};UINT64 a=0,b=0;
+            constexpr UINT flags=D3D11_ASYNC_GETDATA_DONOTFLUSH;
+            if(d.context->GetData(q.disjoint.Get(),&result,sizeof result,flags)!=S_OK||
+               d.context->GetData(q.start.Get(),&a,sizeof a,flags)!=S_OK||
+               d.context->GetData(q.end.Get(),&b,sizeof b,flags)!=S_OK)return nullptr;
+            if(!result.Disjoint&&result.Frequency&&b>=a)ms=1000.*double(b-a)/double(result.Frequency);
+        }
+        d.context->Begin(q.disjoint.Get());d.context->End(q.start.Get());return &q;
+    }
+    void End(Device& d,Set* q){
+        if(!q)return;
+        d.context->End(q->end.Get());d.context->End(q->disjoint.Get());q->pending=true;
+    }
+};
 struct Surface {
+    GpuTimer timer;
     ComPtr<IDXGISwapChain2> chain;
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionDevice> compositor;
@@ -65,6 +101,7 @@ struct Surface {
     ComPtr<ID2D1DeviceContext> dc;
     WidgetCanvas canvas;
     WidgetParticleRenderer particles;
+    WidgetSceneRenderer scene;
     HANDLE latency=nullptr;
     uint64_t generation;
     Surface(Device& d,HWND display,const Job& job):generation(job.generation){
@@ -96,14 +133,17 @@ struct Surface {
         const auto ready=WaitForSingleObject(latency,0);
         if(ready==WAIT_TIMEOUT)return false;
         if(ready!=WAIT_OBJECT_0)throw E_FAIL;
+        auto query=job.frame.scene?timer.Begin(d):nullptr;
         ID2D1Bitmap* image=nullptr;
         if(const auto& p=job.frame.particles){
             auto pixels=[&](float dip){return static_cast<unsigned>(std::clamp(std::round(dip*job.dpi/96.f),1.f,2048.f));};
             image=particles.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*p,pixels(p->bounds.width),pixels(p->bounds.height),seconds);
         }
+        if(job.frame.scene)image=scene.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*job.frame.scene,job.dpi,seconds);
         if(!canvas.BeginGpu(dc.Get(),job.width,job.height,job.dpi,image))throw E_FAIL;
         job.frame.paint(canvas);
         Check(canvas.EndGpuDraw());
+        timer.End(d,query);
         const HRESULT hr=chain->Present(0,DXGI_PRESENT_DO_NOT_WAIT);
         if(hr==DXGI_ERROR_WAS_STILL_DRAWING)return false;
         Check(hr);return true;
@@ -121,6 +161,7 @@ struct WidgetGpuPresenter::Slot {
     WidgetGpuResult result;
     Clock::time_point due{},last{},blocked{},lastRecovery{};
     double time=0;
+    bool transitioning=false;
     std::unique_ptr<Surface> surface; // Render thread only, including destruction.
 };
 struct WidgetGpuPresenter::Service {
@@ -162,8 +203,7 @@ struct WidgetGpuPresenter::Service {
                 auto& slot=**it;
                 if(slot.closed){selected=it;break;}
                 if(!slot.visible||slot.failed||!slot.latest)continue;
-                const auto& p=slot.latest->frame.particles;
-                if(!slot.dirty&&(!p||p->paused))continue;
+                if(!slot.dirty&&!slot.transitioning&&!slot.latest->frame.Rate(slot.hz))continue;
                 if(slot.due<deadline){deadline=slot.due;selected=it;}
             }
             if(selected==slots.end()){changed.wait(lock);continue;}
@@ -176,8 +216,9 @@ struct WidgetGpuPresenter::Service {
             if(deadline>now){Wait(lock,deadline);continue;}
             std::rotate(selected,selected+1,slots.end());
             const auto job=s.latest;s.dirty=false;
-            const bool animated=job->frame.particles&&!job->frame.particles->paused;
-            if(animated&&s.last.time_since_epoch().count())s.time+=std::min(.12,std::chrono::duration<double>(now-s.last).count());
+            const auto rate=job->frame.Rate(s.hz);
+            const bool animated=rate||s.transitioning;
+            if(animated&&s.last.time_since_epoch().count())s.time+=std::min(rate?std::max(.12,1.0/rate+.03):.12,std::chrono::duration<double>(now-s.last).count());
             s.last=animated?now:Clock::time_point{};
             const double seconds=s.time;
             const auto monitor=s.monitor;
@@ -234,14 +275,17 @@ struct WidgetGpuPresenter::Service {
             if(s.latest->generation!=job->generation||s.monitor!=monitor||s.failed)continue;
             ++s.result.presents;
             s.result.adapter=device->id;s.result.reservedBytes=s.estimatedBytes;
-            s.result.targetHz=s.hz;s.result.seconds=seconds;
+            s.transitioning=job->frame.scene&&s.surface->scene.Active();
+            const auto target=rate?rate:std::min(s.hz,60u);
+            s.result.targetHz=job->frame.scene?(s.transitioning?target:rate):s.hz;s.result.seconds=seconds;
             s.result.cacheHits=s.surface->canvas.LayerHits();
             s.result.cacheBytes=s.surface->canvas.LayerBytes();
+            s.result.gpuMs=job->frame.scene?s.surface->timer.ms:std::nullopt;
             s.result.drawMs=std::chrono::duration<double,std::milli>(end-now).count();
             if(job->frame.accepted)s.result.accepted=std::move(job->frame.accepted);
             Notify(s);
-            if(!s.dirty&&animated){
-                const auto period=std::chrono::nanoseconds(1000000000ll/s.hz);
+            if(!s.dirty&&(rate||s.transitioning)){
+                const auto period=std::chrono::nanoseconds(1000000000ll/target);
                 if(s.due.time_since_epoch().count()==0||now-s.due>period)s.due=now;
                 s.due+=period;
             }
@@ -272,6 +316,12 @@ HRESULT WidgetGpuPresenter::Capture(const WidgetGpuFrame& frame,unsigned w,unsig
             particles.Render(d.gpu.Get(),d.context.Get(),dc.Get(),initial,pw,ph,0);
             layer=particles.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*p,pw,ph,seconds);
         }
+        WidgetSceneRenderer scene;
+        if(frame.scene&&frame.captureStart){
+            scene.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*frame.captureStart,dpi,0);
+            scene.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*frame.scene,dpi,0);
+        }
+        if(frame.scene)layer=scene.Render(d.gpu.Get(),d.context.Get(),dc.Get(),*frame.scene,dpi,seconds);
         WidgetCanvas canvas;
         if(!canvas.BeginGpu(dc.Get(),w,h,dpi,layer))return E_FAIL;
         frame.paint(canvas);Check(canvas.EndGpuDraw());dc->SetTarget(nullptr);
@@ -305,6 +355,10 @@ void WidgetGpuPresenter::Submit(WidgetGpuFrame frame,unsigned w,unsigned h,unsig
     if(const auto& p=frame.particles){
         auto size=[&](float dip){return static_cast<uint64_t>(std::clamp(std::round(dip*dpi/96.f),1.f,2048.f));};
         bytes+=size(p->bounds.width)*size(p->bounds.height)*16+uint64_t(p->count+p->snow)*48;
+    }
+    if(const auto& p=frame.scene){
+        auto size=[&](float dip){return static_cast<uint64_t>(std::clamp(std::round(dip*dpi/96.f),1.f,2048.f));};
+        bytes+=size(p->bounds.width)*size(p->bounds.height)*20+p->scene->bytes;
     }
     uint64_t total=bytes;
     for(const auto& other:service.slots)if(!other->closed&&other!=slot_)total+=other->estimatedBytes;

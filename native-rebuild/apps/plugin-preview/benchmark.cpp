@@ -179,12 +179,81 @@ Json RunVisible(const Package& package,unsigned frames,bool gpu,bool automatic){
     const auto count=submitted-first;
     const auto cpu=Cpu(GetCurrentProcess())-hostCpu+after.cpu100ns-before.cpu100ns;
     const auto p95=[](std::vector<double>& v){std::sort(v.begin(),v.end());return v[static_cast<size_t>(std::ceil(v.size()*.95))-1];};
-    return Json{{"requestedMode",automatic?"auto":gpu?"dcomp":"layered"},{"fallbackHRESULT",fallback},
+    return Json{{"instances",1},{"hostWorkingSetBytes",Memory()},{"scriptWorkingSetBytes",after.workingSetBytes},
+        {"readbackBytes",result.readbackBytes},{"requestedMode",automatic?"auto":gpu?"dcomp":"layered"},{"fallbackHRESULT",fallback},
         {"adapter",std::to_string(result.adapter)},{"reservedBytes",result.reservedBytes},{"mode",gpu?"dcomp":"layered"},{"frames",count},{"submissionsPerSecond",count/elapsed},
         {"elapsedMs",elapsed*1000},{"cpuMsPerSubmission",cpu/10000./count},{"requests",after.requests-before.requests},
         {"binaryPackets",after.binaryPackets-before.binaryPackets},{"decodedBytes",after.decodedBytes-before.decodedBytes},
         {"ipcBytes",after.ipcBytes-before.ipcBytes},{"notifyP95Ms",p95(intervals)},{"drawSubmitP95Ms",p95(paint)},
         {"cacheHits",result.cacheHits},{"cacheBytes",result.cacheBytes},{"targetHz",result.targetHz},{"rectangular",rectangular},{"displayedFrames",nullptr},{"width",package.width},{"height",package.height}};
+}
+// Measure concurrent native slots after warm-up. One package and one adapter are shared.
+Json RunScenes(const Package& package,unsigned count,unsigned frames){
+    struct Slot {
+        std::unique_ptr<Item> item;
+        std::unique_ptr<WidgetGpuPresenter> presenter;
+        WidgetGpuResult result;
+        WidgetRuntimeStats before;
+        uint64_t first=0;
+    };
+    std::vector<Slot> slots(count);
+    std::vector<double> gpuSamples,submitSamples;
+    for(unsigned i=0;i<count;++i){
+        auto& s=slots[i];s.item=std::make_unique<Item>(package,true);
+        const auto hwnd=s.item->window;
+        SetWindowLongPtrW(hwnd,GWL_EXSTYLE,WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_NOREDIRECTIONBITMAP);
+        SetWindowPos(hwnd,HWND_TOP,32+int(i)*20,32+int(i)*16,package.width,package.height,SWP_FRAMECHANGED|SWP_SHOWWINDOW|SWP_NOACTIVATE);
+        s.presenter=std::make_unique<WidgetGpuPresenter>(hwnd,hwnd);
+        auto frame=s.item->host.GpuFrame(s.item->width,s.item->height);
+        if(!frame.scene||!frame.scene->fps)throw std::runtime_error("expected animated GPU scene");
+        s.presenter->Submit(std::move(frame),package.width,package.height,96);
+    }
+    const auto start=Clock::now();auto began=start;bool warm=false;
+    uint64_t cpu=0;
+    for(;;){
+        MSG msg{};while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+        bool complete=true;
+        for(auto& s:slots){
+            auto& host=s.item->host;
+            if(host.Failed())throw std::runtime_error("GPU benchmark widget failed");
+            if(host.TakeUpdate())s.presenter->Submit(host.GpuFrame(s.item->width,s.item->height),package.width,package.height,96);
+            if(s.presenter->Take(s.result)){
+                if(FAILED(s.result.error))throw std::runtime_error("GPU slot failed");
+                if(s.result.accepted)s.result.accepted();
+                if(warm){
+                    if(s.result.gpuMs)gpuSamples.push_back(*s.result.gpuMs);
+                    submitSamples.push_back(s.result.drawMs);
+                }
+            }
+            if(s.result.presents-s.first<(warm?frames:1u))complete=false;
+        }
+        const auto now=Clock::now();
+        if(now-start>std::chrono::seconds(90))throw std::runtime_error("GPU benchmark timeout");
+        if(complete&&warm)break;
+        if(complete&&now-start>=std::chrono::seconds(3)){
+            warm=true;began=now;cpu=Cpu(GetCurrentProcess());
+            for(auto& s:slots){s.first=s.result.presents;s.before=s.item->host.Stats();}
+        }
+        MsgWaitForMultipleObjectsEx(0,nullptr,50,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+    }
+    const auto elapsed=std::chrono::duration<double>(Clock::now()-began).count();
+    uint64_t scriptBytes=0,requests=0,ipc=0,reserved=0,readback=0,total=0;
+    cpu=Cpu(GetCurrentProcess())-cpu;
+    for(auto& s:slots){
+        const auto after=s.item->host.Stats();scriptBytes+=after.workingSetBytes;
+        cpu+=after.cpu100ns-s.before.cpu100ns;requests+=after.requests-s.before.requests;ipc+=after.ipcBytes-s.before.ipcBytes;
+        reserved+=s.result.reservedBytes;readback+=s.result.readbackBytes;total+=s.result.presents-s.first;
+    }
+    const auto percentile=[](std::vector<double>& v,double p)->Json{
+        if(v.empty())return nullptr;
+        std::sort(v.begin(),v.end());return v[static_cast<size_t>(std::ceil(v.size()*p))-1];
+    };
+    return Json{{"gpuP50Ms",percentile(gpuSamples,.5)},{"gpuP95Ms",percentile(gpuSamples,.95)},
+        {"gpuSamples",gpuSamples.size()},{"drawSubmitP95Ms",percentile(submitSamples,.95)},
+        {"instances",count},{"mode","gpuScene"},{"adapter",std::to_string(slots.front().result.adapter)},
+        {"width",package.width},{"height",package.height},{"hostWorkingSetBytes",Memory()},{"scriptWorkingSetBytes",scriptBytes},
+        {"reservedBytes",reserved},{"readbackBytes",readback},{"requests",requests},{"ipcBytes",ipc},{"frames",total},
+        {"cpuMsPerSubmission",cpu/10000./total},{"elapsedMs",elapsed*1000},{"submissionsPerInstancePerSecond",total/elapsed/count}};
 }
 Json Run(const Package& package,unsigned count,unsigned frames,const std::string& mode){
     const auto start=Clock::now();
@@ -254,6 +323,15 @@ int wmain(int argc,wchar_t** argv){
     try{
         const unsigned count=static_cast<unsigned>(_wtoi(argv[2])),frames=static_cast<unsigned>(_wtoi(argv[3]));
         const std::wstring modeArg(argv[4]);
+        if(modeArg==L"gpuScene"){
+            if(count<1||count>8||frames<1||frames>600)throw std::runtime_error("invalid GPU scene options");
+            std::string payload;
+            if(!LocalSettingsFileStore{}.ReadBounded(std::filesystem::path(argv[1]).u8string(),MaxPackageBytes,payload))throw std::runtime_error("package read failed");
+            const auto p=WidgetCatalog::Parse(payload);
+            if(!p||!p->resources)throw std::runtime_error("expected GPU resources");
+            std::string{}.swap(payload);
+            std::cout<<RunScenes(*p,count,frames).dump()<<'\n';CoUninitialize();return 0;
+        }
         const bool automatic=modeArg==L"auto";
         const std::string mode=automatic?(WidgetGpuPresenter::Requested()?"dcomp":"layered"):modeArg==L"dcomp"?"dcomp":modeArg==L"layered"?"layered":modeArg==L"live"?"live":modeArg==L"static"?"static":modeArg==L"data"?"data":modeArg==L"animation"?"animation":modeArg==L"hidden"?"hidden":"";
         if(count<1||count>20||frames<1||frames>600||((mode=="dcomp"||mode=="layered"||mode=="live")&&count!=1)||(mode!="dcomp"&&mode!="layered"&&mode!="live"&&mode!="static"&&mode!="data"&&mode!="animation"&&mode!="hidden"))throw std::runtime_error("invalid benchmark options");

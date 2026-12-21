@@ -42,7 +42,7 @@ struct WidgetCanvas::State {
     D2D1_MATRIX_3X2_F effectPrevious{};
     bool effect=false,effectLayer=false;
     std::shared_ptr<Factories> factories;
-    ID2D1Bitmap* particles=nullptr; // Borrowed for one draw.
+    ID2D1Bitmap* gpuLayer=nullptr; // Borrowed for one draw.
     struct Layer {
         std::shared_ptr<const void> id;
         Com<ID2D1Bitmap1> bitmap;
@@ -216,7 +216,7 @@ bool WidgetCanvas::Begin(float width,float height,unsigned dpi){
     return true;
 }
 bool WidgetCanvas::Gpu()const{return state_->target.value&&!state_->bitmap.value;}
-bool WidgetCanvas::BeginGpu(ID2D1DeviceContext* dc,unsigned width,unsigned height,unsigned dpi,ID2D1Bitmap* particles){
+bool WidgetCanvas::BeginGpu(ID2D1DeviceContext* dc,unsigned width,unsigned height,unsigned dpi,ID2D1Bitmap* gpuLayer){
     auto& s=*state_;
     if(!dc||s.drawing||!width||!height||!dpi||s.bitmap.value)return false;
     if(!s.target.value){
@@ -228,7 +228,7 @@ bool WidgetCanvas::BeginGpu(ID2D1DeviceContext* dc,unsigned width,unsigned heigh
         dc->AddRef();s.target.value=dc;++s.generation;
     }
     if(s.target.value!=dc)return false;
-    s.width=width;s.height=height;s.dpi=dpi;s.particles=particles;
+    s.width=width;s.height=height;s.dpi=dpi;s.gpuLayer=gpuLayer;
     dc->SetDpi(static_cast<float>(dpi),static_cast<float>(dpi));
     StartDraw();
     return true;
@@ -272,10 +272,10 @@ void WidgetCanvas::InViewport(WidgetRect dest,float width,float height,float opa
     if(opacity<1)s.target->PopLayer();
     PopClip();
 }
-bool WidgetCanvas::DrawParticles(WidgetRect bounds){
+bool WidgetCanvas::DrawGpuLayer(WidgetRect bounds){
     auto& s=*state_;
-    if(!s.drawing||!s.particles)return false;
-    s.target->DrawBitmap(s.particles,Rect(bounds));
+    if(!s.drawing||!s.gpuLayer)return false;
+    s.target->DrawBitmap(s.gpuLayer,Rect(bounds));
     return true;
 }
 void WidgetCanvas::StartDraw(){
@@ -292,7 +292,7 @@ void WidgetCanvas::StartDraw(){
 long WidgetCanvas::EndGpuDraw(){return Gpu()?EndDraw():E_UNEXPECTED;}
 long WidgetCanvas::EndDraw(){
     auto& s=*state_;if(!s.drawing)return E_UNEXPECTED;
-    s.particles=nullptr;
+    s.gpuLayer=nullptr;
     for(auto& layer:s.layers)if(!layer.used){layer.id.reset();layer.bitmap.Reset();}
     while(s.clips)PopClip();
     s.drawing=false;
