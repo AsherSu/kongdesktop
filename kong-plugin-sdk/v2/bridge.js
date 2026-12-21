@@ -142,6 +142,17 @@ function gradient(value) {
     throw Error("Linear gradients require 2–8 stops")
   return {start:g.start, end:g.end, stops:g.stops, linear:g.interpolation === "srgb_linear"}
 }
+function particleLayer(p) {
+  const {preset,fallbackImage,count,seed=2412,snowCount=0,rotationSpeed=.094,yaw=0,tilt=.062,
+    burstId=0,paused=false,dragRotate=false,bloom={intensity:1}}=p
+  if(preset!=="winterTree.v1" || typeof fallbackImage!=="string" || !fallbackImage.startsWith("assets/") ||
+     ![count,seed,snowCount,burstId].every(n=>Number.isInteger(n)&&n>=0&&n<=4294967295) ||
+     !count || count+snowCount>65536 || typeof paused!=="boolean" || typeof dragRotate!=="boolean" ||
+     ![rotationSpeed,yaw,tilt,bloom?.intensity].every(Number.isFinite) || Math.abs(rotationSpeed)>10 ||
+     Math.abs(yaw)>65536 || Math.abs(tilt)>1.57 || bloom.intensity<0 || bloom.intensity>3 || (bloom.levels??4)!==4)
+    throw Error("Invalid particle layer or particle budget exceeded")
+  return {preset,fallbackImage,count,seed,snowCount,rotationSpeed,yaw,tilt,burstId,paused,dragRotate,intensity:bloom.intensity}
+}
 function serialize(node) {
   const {type, props: p, gauge, children, text, handlers} = node
   if(gauge&&handlers.bind===undefined&&handlers.value===undefined)throw Error("Gauge requires value or bind")
@@ -155,6 +166,7 @@ function serialize(node) {
     grid: type === "grid" ? {columns:handlers.columns, rows:handlers.rows ?? []} : undefined,
     cell: ["columnStart","rowStart","columnSpan","rowSpan"].some(key => handlers[key] !== undefined)
       ? {columnStart:handlers.columnStart,rowStart:handlers.rowStart,columnSpan:handlers.columnSpan,rowSpan:handlers.rowSpan} : undefined,
+    particles: type === "particles" ? particleLayer(handlers) : undefined,
     drawing: type === "canvas" ? drawing(handlers.draw,handlers.viewBox,{time:nowMs/1000,delta:node.lastTime===undefined?0:Math.max(0,nowMs-node.lastTime)/1000}) : undefined,
     image: type === "image" ? {src:handlers.src,fit:handlers.fit ?? "cover",opacity:handlers.opacity ?? 1} : undefined,
     type: type === "panel" ? "box" : type, gap: p.gap, padding: p.padding,
@@ -237,7 +249,7 @@ export const native = {
   endBatch() { collecting = false },
   abortBatch() { collecting = false },
   createNode(type) {
-    if (!["panel","row","column","stack","grid","image","canvas","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
+    if (!["panel","row","column","stack","grid","image","canvas","particles","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
     if (nodes.size >= 128) throw Error("Node budget exceeded")
     nodes.set(++serial, {id:serial, type, props:{}, handlers:{}, events:0, text:"", children:[]})
     modified.add(serial)
@@ -255,7 +267,7 @@ export const native = {
   kongProps(id, props) {
     const node = nodes.get(id)
     const focusable = props.focusable ?? !!(props.onPress || props.onKeyDown || props.onFocus || props.onBlur)
-    const events = (props.onPress ? 1 : 0) | (props.onDoublePress ? 2 : 0)
+    const events = (props.onPress || (node.type==="particles" && props.dragRotate) ? 1 : 0) | (props.onDoublePress ? 2 : 0)
       | (props.onMouseEnter || props.onMouseLeave ? 4 : 0)
       | (props.onWheel ? 8 : 0) | (focusable ? 16 : 0) | (props.onKeyDown ? 32 : 0)
       | (props.onPointerDown ? 64 : 0) | (props.onPointerUp ? 128 : 0)
@@ -263,6 +275,7 @@ export const native = {
         props.scrollY !== node.handlers.scrollY || props.fit !== node.handlers.fit || props.wrap !== node.handlers.wrap ||
         ["position","left","top","right","bottom","zIndex","columnStart","rowStart","columnSpan","rowSpan","src","opacity"].some(key => props[key] !== node.handlers[key]) ||
         ["columns","rows","transform","clipPath","animate","transition"].some(key => JSON.stringify(props[key]) !== JSON.stringify(node.handlers[key]))) modified.add(id)
+    if(node.type === "particles") modified.add(id)
     if(node.type === "canvas"){
       if(props.fps!==undefined&&(!Number.isInteger(props.fps)||props.fps<0||props.fps>144))throw Error("Canvas fps must be an integer between 0 and 144")
       modified.add(id)

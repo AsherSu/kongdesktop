@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/plugin_compositor.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/dynamic_island/codex_channel.h"
@@ -132,6 +133,7 @@ std::size_t DockWindow::DropSlot(const std::vector<dock::Item>& items, float x, 
 }
 
 struct DockWindow::Impl {
+    PluginCompositor plugins;
     struct Motion { DockSpring scale{1, 0}, offset, lift; };
     HINSTANCE instance;
     DockWindowPorts ports;
@@ -729,6 +731,7 @@ struct DockWindow::Impl {
         const SIZE barSize{std::lround(Px(body.width)), std::lround(Px(body.height))};
         if (!barSurface.Compose(bar, barOrigin, barSize)) { visible = false; return false; }
         UpdateThumbnails(barOrigin);
+        plugins.Begin(!look.reflection&&dragged==None);
         std::size_t labelled = None;
         for (const auto i : order) {
             if (i == dragged) continue;
@@ -743,6 +746,7 @@ struct DockWindow::Impl {
             visible = false;
             return false;
         }
+        plugins.Submit(icons,iconBitmap.width,iconBitmap.height,dpi);
         PublishSlots();
         if (look.transparent || look.acrylic || desktopLayer.Covered()) return true;  // "无": no glass under the icons
         KongdesktopMaterialParameters p;
@@ -883,7 +887,16 @@ struct DockWindow::Impl {
                 else iconCanvas->Rounded(slot, mini * .2f, 0xffffff, .2f);
             }
         }
+        else if (item.kind==dock::Kind::Plugin&&ports.pluginView&&!look.reflection) {
+            if(const auto* view=ports.pluginView(item.path)){
+                iconCanvas->Rounded(r,0,0xffffff,1.f/255);
+                plugins.Draw(*iconCanvas,*view,r,1);
+            }
+        }
         else if (const auto bitmap = Icon(item)) {
+            if(item.kind==dock::Kind::Plugin&&ports.pluginView){
+                if(const auto* view=ports.pluginView(item.path);view&&view->report)view->report("software-container");
+            }
             iconCanvas->ImageBitmap(bitmap, r);
             // The reflection stays on the row while the icon lifts or is dragged.
             if (look.reflection && i != dragged && look.reflectionRatio > 0 && look.reflectionTransparency < 100) {
@@ -1613,6 +1626,7 @@ struct DockWindow::Impl {
         return ports.drop && ports.drop(paths, slot);
     }
     void Stop() {
+        plugins.Reset();
         visible = false;
         paintPending=false;
         desktopLayer.Stop();
@@ -1659,6 +1673,7 @@ struct DockWindow::Impl {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if (!self) return DefWindowProcW(hwnd, message, w, l);
+        if(hwnd==self->icons&&self->plugins.Message(hwnd,message,w))self->RequestPaint();
         if (message == WM_NCDESTROY) { ForgetAcrylicWindow(hwnd); SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); return DefWindowProcW(hwnd, message, w, l); }
         if (message == WM_MOUSEACTIVATE) {
             // A click on the Dock moves on from a widget lifted over an application.

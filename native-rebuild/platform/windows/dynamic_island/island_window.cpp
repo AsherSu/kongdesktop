@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/plugin_compositor.h"
 #include "platform/windows/dynamic_island/island_window.h"
 #include "platform/windows/dynamic_island/codex_panel.h"
 #include "platform/windows/dynamic_island/task_circles.h"
@@ -245,6 +246,7 @@ SpringParameters MotionParameters(int axis, const IslandDisplay& display) {
 std::vector<IslandMonitor> ConnectedIslandMonitors() { return ConnectedDisplayMonitors(); }
 
 struct IslandWindow::Impl {
+    PluginCompositor plugins;
     HINSTANCE instance;
     Act act;
     HWND hwnd = nullptr;
@@ -805,6 +807,7 @@ struct IslandWindow::Impl {
         const auto opacity = static_cast<BYTE>(std::lround(std::clamp(presence.x, 0.f, 1.f) * 255));
         if (!surface.Upload(bitmap, static_cast<unsigned>(liveWidth), static_cast<unsigned>(liveHeight)) ||
             !surface.Compose(hwnd, at, {liveWidth, liveHeight}, {}, opacity)) return false;
+        plugins.Submit(hwnd,liveWidth,liveHeight,CanvasDpi());
         SubmitGlass();
         return true;
     }
@@ -1026,7 +1029,7 @@ struct IslandWindow::Impl {
             if(!compactPlugins.empty()){
                 for(std::size_t n=0;n<compactPlugins.size()&&n<2;++n){
                     const auto& i=compactPlugins[n];
-                    if(i.bitmap)canvas->ImageBitmap(i.bitmap,{n?w-inset-98:inset,2,98,h-4},alpha);
+                    plugins.Draw(*canvas,i,{n?w-inset-98:inset,2,98,h-4},alpha);
                 }
                 return;
             }
@@ -2025,7 +2028,7 @@ struct IslandWindow::Impl {
         for(std::size_t n=0;n<CardCount();++n){
             const WidgetRect area{nextX,WorkspaceTop/rowScale+(WorkspaceHeight()-144)/2,216,144};
             const auto& plugin=cardPlugins[n];
-            if(plugin.bitmap)c.ImageBitmap(plugin.bitmap,area,alpha);
+            plugins.Draw(c,plugin,area,alpha,rowScale,savedSlide+centered);
             workspaceHits.push_back({area,4000+static_cast<int>(n),{}});
             nextX+=216+WorkspaceGap;
         }
@@ -2056,9 +2059,9 @@ struct IslandWindow::Impl {
         if (!notice || alpha <= .01f) return;
         auto& c = *canvas;
         const float cy = h / 2;
-        if(pluginNotification&&pluginNotification->bitmap&&notice->id=="plugin-reply:"+pluginNotification->id){
+        if(pluginNotification&&(pluginNotification->bitmap||pluginNotification->scene)&&notice->id=="plugin-reply:"+pluginNotification->id){
             const auto widthAvailable=std::min(w-16.f,(h-6.f)*3.2f);
-            if(widthAvailable>0)c.ImageBitmap(pluginNotification->bitmap,{(w-widthAvailable)/2,3,widthAvailable,h-6},alpha);
+            if(widthAvailable>0)plugins.Draw(c,*pluginNotification,{(w-widthAvailable)/2,3,widthAvailable,h-6},alpha);
             return;
         }
         if (notice->transient && notice->voiceCaption) {
@@ -2710,6 +2713,8 @@ struct IslandWindow::Impl {
             canvasHeight=std::max(canvasHeight,std::min(CanvasHeight,std::ceil(contentHeight*1.18f)));
         }
         if (!canvas->Begin(canvasWidth,canvasHeight,CanvasDpi())) return false;
+        // While the shell morphs, the software outline and content must use exactly the same sample.
+        plugins.Begin(hwnd&&screenOrigin&&width.Settled()&&height.Settled()&&presence.x>=.999f&&pageFade.Settled()&&shape.Settled());
         if (view.media.artwork != coverKey) {
             coverKey = view.media.artwork;
             cover = DecodeArtwork(coverKey);
@@ -2948,6 +2953,7 @@ struct IslandWindow::Impl {
         }
     }
     void Stop() {
+        plugins.Reset();
         CancelToolDrag();toolMotion.Reset();toolMotionAt=0;
         if(hwnd)RemovePropW(hwnd,kongdesktop::window_ids::FileDropProp);
         fileDrop.Detach();
@@ -3526,6 +3532,7 @@ struct IslandWindow::Impl {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if (!self) return DefWindowProcW(hwnd, message, w, l);
+        if(self->plugins.Message(hwnd,message,w)&&self->visible)self->Place();
         if(message==desktop_level::Message()) {
             self->CheckForeground();
             if(!self->suppressed&&!window_layer::Suppressed(hwnd)) {

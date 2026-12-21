@@ -32,6 +32,7 @@ struct NativeWidgetWindow::State {
         const bool next=ContentVisible();
         if(!force&&visibilityKnown&&contentVisible==next)return;
         contentVisible=next;visibilityKnown=true;
+        if(gpu)gpu->Visible(next);
         if(ports.contentVisibilityChanged)ports.contentVisibilityChanged(next);
     }
     widget::Preferences Bounds()const{
@@ -78,7 +79,7 @@ struct NativeWidgetWindow::State {
         if(!EqualRect(&before,&after)){hitDirty=true;Paint();}
     }
     bool Configure(const widget::Preferences& next){
-        placementFailed=false;
+        placementFailed=false;gpuFailed=false;
         if(!widget::Valid(next,limits))return false;
         const auto before=prefs;prefs=next;
         if(!window)return true;
@@ -121,6 +122,7 @@ struct NativeWidgetWindow::State {
     }
     void Stop(){
         stopping=true;PublishVisibility();moveAnchored=false;interacting=false;ClearSnapGuides();material.Detach();
+        gpu.reset();gpuReady=false;lastGpu={};lastPath.clear();
         if(window){auto old=window;window=nullptr;if(GetCapture()==old)ReleaseCapture();DestroyWindow(old);}
         if(display){RemovePropW(display,kongdesktop::window_ids::DesktopCompanionOwnerProp);DestroyWindow(display);display=nullptr;}
         surface.Release();displaySurface.Release();canvas.reset();bitmap={};hitBitmap={};hover=false;pressed=false;stopping=false;
@@ -136,19 +138,19 @@ struct NativeWidgetWindow::State {
         display=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW,DisplayClassName,title.c_str(),WS_POPUP,
             prefs.x,prefs.y,1,1,nullptr,nullptr,instance,nullptr);
         if(!display)return false;
-        window_layer::Register(display,window_layer::Kind::Desktop,window);
+        if(!window_layer::Register(display,window_layer::Kind::Desktop,window)){DestroyWindow(display);display=nullptr;return false;}
         SetPropW(display,kongdesktop::window_ids::DesktopCompanionOwnerProp,window);
         return true;
     }
     // Follows the widget's position and visibility, directly below it.
     void SyncDisplay(){
-        if(!display||!window)return;
+        if(!display||!window||gpuReady)return;
         if(!IsWindowVisible(window)){if(IsWindowVisible(display))ShowWindow(display,SW_HIDE);return;}
         RECT r{};GetWindowRect(window,&r);
         UINT flags=SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
         if(GetWindow(window,GW_HWNDNEXT)==display)flags|=SWP_NOZORDER;
         if(!IsWindowVisible(display)){if(!displaySurface.Width())return;flags|=SWP_SHOWWINDOW;}
-        SetWindowPos(display,window,r.left,r.top,0,0,flags);
+        SetWindowPos(display,window,r.left,r.top,r.right-r.left,r.bottom-r.top,flags);
     }
     void ClearSnapGuides(){
         snap.Clear();remoteEdges=0;remoteSource=nullptr;
@@ -161,9 +163,98 @@ struct NativeWidgetWindow::State {
         return widget_corner::PanelRadius(ports.glassScope,width,height);
     }
     bool CloseAt(float x,float y)const{return ports.showCloseButton&&WidgetCloseAt(Width(),x,y);}
+    void Report(const char* path){
+        if(lastPath==path)return;
+        lastPath=path;if(ports.renderPath)ports.renderPath(path);
+    }
+    void DropGpu(){
+        gpu.reset();gpuReady=false;hitDirty=true;lastGpu={};
+    }
+    WidgetRect Body(float w,float h)const{
+        const float body=ports.materialBottomInset?std::max(1.f,h-static_cast<float>(ports.materialBottomInset(w,h))):h;
+        return {0,0,w,body};
+    }
+    bool SubmitGpu(float w,float h){
+        if(!ports.gpuFrame)return false;
+        auto frame=WidgetGpuPresenter::Requested()?ports.gpuFrame(w,h):WidgetGpuFrame{};
+        hit=ports.hitShape?WidgetHitMode::FixedShape:ports.bottom?
+            (frame.staticAlpha?WidgetHitMode::StaticAlpha:WidgetHitMode::DynamicAlpha):WidgetHitMode::Panel;
+        const WidgetRenderPolicy policy{WidgetRenderPolicy::Mode(),WidgetOutput::Desktop,hit,gpuFailed,true};
+        if(const auto reason=policy.Fallback()){Report(gpuFailed&&stats.error==E_OUTOFMEMORY?"software-budget":reason);return false;}
+        if(!frame.paint){Report("software-no-scene");return false;}
+        RECT r{};GetClientRect(window,&r);
+        if(r.right<=0||r.bottom<=0)return false;
+        const auto reveal=ports.revealBounds?ports.revealBounds(w,h):std::nullopt;
+        const auto pane=reveal.value_or(Body(w,h));
+        const float radius=CornerRadius(w,h);
+        const bool solid=prefs.solid,acrylic=prefs.acrylic,close=ports.showCloseButton&&(hover||pressed);
+        const bool hot=closeHover,down=pressed;
+        const auto color=static_cast<uint32_t>(prefs.panelColor);
+        const bool tint=!ports.bottom&&!prefs.transparent&&!ports.glass&&ports.hoverPane&&(hover||pressed);
+        const unsigned edges=snap.Edges()|remoteEdges;widget_snap::SetEdges(window,edges);
+        auto image=acrylic?PrepareAcrylicImage(window,ports.glassScope,pane,radius):nullptr;
+        if(acrylic&&!image){Report("software-acrylic");return false;}
+        if(!acrylic)ForgetAcrylicWindow(window);
+        frame.paint=[=,paint=std::move(frame.paint)](WidgetCanvas& c){
+            if(image)c.ImageFrame(image,pane);
+            else if(solid)c.Rounded(reveal.value_or(WidgetRect{0,0,w,h}),radius,color);
+            else if(tint)c.Rounded(pane,radius,0xffffff,.08f);
+            const bool clipped=reveal&&c.PushClip(pane);
+            if(clipped)c.Offset(pane.x,pane.y);
+            paint(c);
+            if(clipped){c.Offset(0,0);c.PopClip();}
+            if(close){
+                if(hot||down)c.Rounded({w-26,4,20,20},4,0xffffff,down?.15f:.12f);
+                c.Line(w-20,10,w-12,18,0xffffff,.9f,1.2f);c.Line(w-12,10,w-20,18,0xffffff,.9f,1.2f);
+            }
+            if(edges&widget_snap::Left)c.Line(1,radius,1,h-radius,0x0a84ff,.9f,2);
+            if(edges&widget_snap::Right)c.Line(w-1,radius,w-1,h-radius,0x0a84ff,.9f,2);
+            if(edges&widget_snap::Top)c.Line(radius,1,w-radius,1,0x0a84ff,.9f,2);
+            if(edges&widget_snap::Bottom)c.Line(radius,h-1,w-radius,h-1,0x0a84ff,.9f,2);
+        };
+        if(!gpu){
+            // DComp draws on the existing layered HWND. Its low-alpha bitmap owns input.
+            // No second rectangular window can intercept the holes in the mask.
+            gpu=std::make_unique<WidgetGpuPresenter>(window,window);
+            gpu->Visible(ContentVisible());hitDirty=true;
+        }
+        if(pane.x!=mask.x||pane.y!=mask.y||pane.width!=mask.width||pane.height!=mask.height||
+           radius!=maskRadius||(frame.rectangular&&!reveal)!=fullMask||
+           (hit==WidgetHitMode::StaticAlpha&&frame.staticAlpha!=lastGpu.staticAlpha))hitDirty=true;
+        mask=pane;maskRadius=radius;fullMask=frame.rectangular&&!reveal;
+        lastGpu=frame;lastGpu.accepted={};
+        gpu->Submit(std::move(frame),r.right,r.bottom,dpi);
+        if(gpuReady)UpdateMaterial();
+        return true;
+    }
+    void GpuReady(){
+        WidgetGpuResult result;
+        if(!gpu||stopping||!gpu->Take(result))return;
+        stats=std::move(result);stats.readbackBytes=readback;auto accepted=std::move(stats.accepted);
+        if(SUCCEEDED(stats.error)){
+            gpuTime=stats.seconds;
+            if(accepted)accepted();
+            if(gpuReady&&!hitDirty){Report(prefs.acrylic?"gpu-acrylic":"gpu-dcomp");return;}
+            if(canvas->Begin(Width(),Height(),dpi)){
+                if(ports.hitShape){
+                    for(const auto& area:ports.hitShape(Width(),Height()))canvas->Rounded(area,0,0xffffff,1.f/255);
+                }else if(hit==WidgetHitMode::StaticAlpha)lastGpu.paint(*canvas);
+                else canvas->Rounded(mask,fullMask?0:maskRadius,0xffffff,1.f/255);
+                const bool drawn=canvas->Finish(hitBitmap);
+                if(drawn&&hit==WidgetHitMode::StaticAlpha)
+                    for(auto& pixel:hitBitmap.pixels)pixel=(pixel>>24)?0x01000000u:0u;
+                if(drawn&&surface.Present(window,hitBitmap)){
+                    if(display)ShowWindow(display,SW_HIDE);
+                    hitDirty=false;gpuReady=true;Report(prefs.acrylic?"gpu-acrylic":"gpu-dcomp");UpdateMaterial();return;
+                }
+            }
+        }
+        gpuFailed=true;Paint();
+    }
     bool Paint(){
         if(!window||!canvas||stopping)return false;
         const auto w=Width(),h=Height();
+        if(SubmitGpu(w,h))return true;
         if(!canvas->Begin(w,h,dpi))return false;
         // Where a layered window takes the mouse is decided here, by alpha:
         // a widget catches clicks on its visible body and nowhere else.
@@ -200,9 +291,9 @@ struct NativeWidgetWindow::State {
         if(edges&widget_snap::Top)canvas->Line(inset,1,w-inset,1,0x0a84ff,.9f,2);
         if(edges&widget_snap::Bottom)canvas->Line(inset,h-1,w-inset,h-1,0x0a84ff,.9f,2);
         if(!canvas->Finish(bitmap))return false;
-        if(display)return PaintSplit(w,h);
+        if(display){if(gpu)DropGpu();return PaintSplit(w,h);}
         const bool ok=surface.Present(window,bitmap);
-        if(ok)UpdateMaterial();
+        if(ok){if(gpu)DropGpu();UpdateMaterial();}
         return ok;
     }
     // A hitShape widget: the frame shows through the click-through display
@@ -289,6 +380,7 @@ struct NativeWidgetWindow::State {
         auto* s=reinterpret_cast<State*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
         if(message==WM_NCCREATE){s=static_cast<State*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);s->window=hwnd;SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(s));}
         if(!s)return DefWindowProcW(hwnd,message,w,l);
+        if(message==WidgetGpuPresenter::Ready){s->GpuReady();return 0;}
         // Internal guide timers are consumed before a module's WM_TIMER port.
         if(message==WM_TIMER&&(w==SnapTimer||w==RemoteSnapTimer)) {
             KillTimer(hwnd,w);
@@ -360,6 +452,13 @@ struct NativeWidgetWindow::State {
             case WM_ERASEBKGND:return 1;
             case WM_PAINT:{PAINTSTRUCT paint{};BeginPaint(hwnd,&paint);EndPaint(hwnd,&paint);return 0;}
             case WM_PRINTCLIENT:{
+                if(s->gpuReady&&s->lastGpu.paint){
+                    RECT rect{};GetClientRect(hwnd,&rect);
+                    WidgetBitmap capture;
+                    if(SUCCEEDED(WidgetGpuPresenter::Capture(s->lastGpu,rect.right,rect.bottom,s->dpi,s->gpuTime,capture))){
+                        s->readback+=capture.pixels.size()*4;s->stats.readbackBytes=s->readback;s->bitmap=std::move(capture);
+                    }
+                }
                 if(!s->bitmap.pixels.empty()){
                     const auto& frame=s->bitmap;BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
                     info.bmiHeader.biWidth=static_cast<LONG>(frame.width);info.bmiHeader.biHeight=-static_cast<LONG>(frame.height);
@@ -401,6 +500,7 @@ struct NativeWidgetWindow::State {
                 if(!s->stopping&&s->ports.event)s->ports.event(hwnd,message,w,l);
                 return 0;
             case WM_MOVE:
+                if(s->gpu)s->gpu->RefreshRate(WidgetRefreshRate(hwnd));
                 if(s->prefs.acrylic&&!s->stopping&&!s->configuring)s->Paint();
                 if(!s->stopping&&s->ports.event)s->ports.event(hwnd,message,w,l);
                 return 0;
@@ -455,7 +555,7 @@ struct NativeWidgetWindow::State {
                 if(!s->configuring)s->Paint();
                 if(!s->stopping&&s->ports.event)s->ports.event(hwnd,message,w,l);
                 return 0;}
-            case WM_DISPLAYCHANGE:s->WorkAreaChanged();return 0;
+            case WM_DISPLAYCHANGE:if(s->gpu)s->gpu->RefreshRate(WidgetRefreshRate(hwnd));s->WorkAreaChanged();return 0;
             case KongdesktopMaterialStatusChangedMessage:
                 if(!s->stopping){
                     // The first layered foreground may have been submitted
@@ -482,6 +582,16 @@ struct NativeWidgetWindow::State {
     // hitShape widgets only: the display window, its surface and the hit mask.
     HWND display=nullptr;LayeredSurface displaySurface;WidgetBitmap hitBitmap;bool hitDirty=true;
     bool configuring=false,stopping=false,hover=false,closeHover=false,pressed=false,menu=false,resizing=false;
+    std::unique_ptr<WidgetGpuPresenter> gpu;
+    WidgetGpuFrame lastGpu;
+    WidgetGpuResult stats;
+    WidgetHitMode hit=WidgetHitMode::Panel;
+    uint64_t readback=0;
+    std::string lastPath;
+    WidgetRect mask{};
+    float maskRadius=0;
+    double gpuTime=0;
+    bool fullMask=false,gpuReady=false,gpuFailed=false;
     bool placementFailed=false;
     bool visibilityKnown=false,contentVisible=false;
 };
@@ -499,6 +609,9 @@ void NativeWidgetWindow::SetGlassScope(uint32_t scope){
     if(state_->window&&!state_->stopping)state_->Paint();
 }
 bool NativeWidgetWindow::PlacementFailed()const{return state_->placementFailed;}
+const std::string& NativeWidgetWindow::RenderPath()const{return state_->lastPath;}
+WidgetHitMode NativeWidgetWindow::HitMode()const{return state_->hit;}
+const WidgetGpuResult& NativeWidgetWindow::RenderStats()const{return state_->stats;}
 HWND NativeWidgetWindow::Handle()const{return state_->window;}
 void NativeWidgetWindow::BeginMove(HWND hwnd,POINT screenPoint){
     if(GetCapture()==hwnd)ReleaseCapture();

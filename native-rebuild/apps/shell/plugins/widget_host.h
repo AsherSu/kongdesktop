@@ -1,6 +1,6 @@
 #pragma once
 #include "apps/shell/plugins/widget_catalog.h"
-#include "platform/windows/widget_ui/widget_canvas.h"
+#include "platform/windows/widget_ui/widget_gpu_presenter.h"
 #include <windows.h>
 #include "core/performance/performance_metrics.h"
 #include "core/weather/weather.h"
@@ -17,7 +17,7 @@ struct WidgetInputOptions {
 };
 struct WidgetRuntimeStats {
     uint64_t commits=0,layouts=0,repaints=0,samples=0;
-    uint64_t requests=0,ipcBytes=0,cpu100ns=0,workingSetBytes=0;
+    uint64_t requests=0,ipcBytes=0,cpu100ns=0,workingSetBytes=0,binaryPackets=0,decodedBytes=0;
 };
 struct Metrics {
     std::optional<double> cpu,memory,gpu,network;
@@ -83,6 +83,8 @@ public:
     std::optional<LRESULT> Pointer(HWND,UINT message,LPARAM position,WidgetInputOptions options={},unsigned dpi=0);
     bool Draw(platform::windows::WidgetCanvas& canvas,float width,float height,std::vector<LabelLayout>* labels=nullptr,
               WidgetBackground background=WidgetBackground::Fallback);
+    platform::windows::WidgetGpuFrame GpuFrame(float width,float height,WidgetBackground background=WidgetBackground::Transparent);
+    void RenderPath(const char* path)const;
     bool TakeUpdate();
     bool InputPending()const;
     bool Failed() const;

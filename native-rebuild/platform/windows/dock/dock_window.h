@@ -77,6 +77,7 @@ struct DockWindowPorts {
     std::function<codex::Badge()> codexBadge = {};
     std::function<void(const std::string&,bool)> pluginHover = {};
     std::function<void(const std::string&,float,float)> pluginPress = {};
+    std::function<const PluginView*(const std::string&)> pluginView = {};
 };
 // The Dock: a glass bar at desktop level, positioned in the primary work
 // area (bottom-centre by default), with a transparent icon layer above it so icons can magnify past the

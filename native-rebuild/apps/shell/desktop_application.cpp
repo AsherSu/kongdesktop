@@ -1442,8 +1442,8 @@ struct DesktopApplication::State {
     void DrainPendingWork(){
         if(exiting)return;
         if(!managingPlugins&&embedded.Drain(dock.Running(),dynamicIsland.Running(),dynamicIsland.Expanded(),dynamicIsland.AvailablePluginCards())){
-            dock.SetPlugins(embedded.Views(true));
-            dynamicIsland.SetPlugins(embedded.Views(false));
+            dock.SetPlugins(embedded.Views(true,true));
+            dynamicIsland.SetPlugins(embedded.Views(false,true));
         }
         if(!managingPlugins){
             if(auto sample=pluginData.Drain(desktopWidgets.DataFields()|embedded.DataFields(),desktopWidgets.readWeather)){

@@ -1354,6 +1354,14 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-calendar-todo-resource-probe)
 
 # Offscreen production-HLSL regression; WARP makes this independent of capture
+add_executable(kongdesktop-widget-gpu-test widget_gpu_test.cpp)
+target_compile_definitions(kongdesktop-widget-gpu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(kongdesktop-widget-gpu-test PRIVATE kongdesktop-widget-window kongdesktop-dock-runtime kongdesktop-dynamic-island gdiplus ole32)
+set_target_properties(kongdesktop-widget-gpu-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+kongdesktop_enable_native_warnings(kongdesktop-widget-gpu-test)
+add_test(NAME kongdesktop-widget-gpu-test COMMAND kongdesktop-widget-gpu-test)
+set_tests_properties(kongdesktop-widget-gpu-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
 add_executable(kongdesktop-widget-canvas-test widget_canvas_test.cpp)
 add_executable(kongdesktop-almanac-view-test almanac_view_test.cpp)
 add_executable(kongdesktop-today-todo-session-test today_todo_session_test.cpp)

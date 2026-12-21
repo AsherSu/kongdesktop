@@ -1,5 +1,6 @@
 #include "apps/shell/plugins/widget_host.h"
 #include "platform/windows/local_settings_file_store.h"
+#include "platform/windows/widget_ui/layered_surface.h"
 #include "vendor/nlohmann/json.hpp"
 #include <windows.h>
 #include <objbase.h>
@@ -66,7 +67,9 @@ struct Item {
     void Wait(uint64_t samples){
         const auto until=GetTickCount64()+5000;
         while(host.Stats().samples<samples){
-            if(host.Failed()||GetTickCount64()>=until)throw std::runtime_error("benchmark frame failed");
+            if(host.Failed()||GetTickCount64()>=until)throw std::runtime_error(
+                std::string(host.Failed()?"host failed":"frame timeout")+" expected="+std::to_string(samples)+
+                " observed="+std::to_string(host.Stats().samples)+" requests="+std::to_string(host.Stats().requests));
             Sleep(1);
         }
         host.TakeUpdate();
@@ -115,6 +118,73 @@ Json RunLive(const Package& package,unsigned frames){
     return Json{{"mode","live"},{"frames",painted},{"elapsedMs",elapsed*1000},
         {"drawsPerSecond",painted/elapsed},{"samplesPerSecond",(after.samples-before.samples)/elapsed},
         {"requestsPerSecond",(after.requests-before.requests)/elapsed},{"system",measurements.Finish()}};
+}
+// Counts successful submissions. Neither Present nor UpdateLayeredWindow proves scan-out.
+Json RunVisible(const Package& package,unsigned frames,bool gpu,bool automatic){
+    Item item(package,true);
+    const auto hwnd=item.window;
+    SetWindowLongPtrW(hwnd,GWL_EXSTYLE,WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|(gpu?WS_EX_NOREDIRECTIONBITMAP:WS_EX_LAYERED));
+    SetWindowPos(hwnd,HWND_TOP,32,32,package.width,package.height,SWP_FRAMECHANGED|SWP_SHOWWINDOW|SWP_NOACTIVATE);
+    LayeredSurface software;
+    std::unique_ptr<WidgetGpuPresenter> presenter;
+    if(gpu)presenter=std::make_unique<WidgetGpuPresenter>(hwnd,hwnd);
+    WidgetGpuResult result;
+    HRESULT fallback=S_OK;
+    uint64_t submitted=0,first=0,hostCpu=0;
+    WidgetRuntimeStats before{};
+    auto began=Clock::now(),last=began;
+    const auto warmup=began+std::chrono::seconds(3);
+    std::vector<double> intervals,paint;
+    bool dirty=true,measuring=false,rectangular=false;
+    for(;;){
+        MSG msg{};
+        while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+        if(!IsWindow(hwnd)||item.host.Failed())throw std::runtime_error("visible window or host failed");
+        bool complete=false;
+        if(item.host.TakeUpdate()||dirty){
+            dirty=false;
+            if(gpu){
+                auto frame=item.host.GpuFrame(item.width,item.height);rectangular=frame.rectangular;
+                presenter->Submit(std::move(frame),package.width,package.height,96);
+            }
+            else {
+                const auto start=Clock::now();item.Paint();
+                if(!software.Present(hwnd,item.bitmap))throw std::runtime_error("layered present failed");
+                result.drawMs=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
+                ++submitted;complete=true;
+            }
+        }
+        if(gpu&&presenter->Take(result)){
+            if(FAILED(result.error)&&automatic){
+                fallback=result.error;presenter.reset();gpu=false;dirty=true;
+                SetWindowLongPtrW(hwnd,GWL_EXSTYLE,WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_LAYERED);
+                continue;
+            }
+            if(FAILED(result.error))throw std::runtime_error("DComp HRESULT="+std::to_string(result.error));
+            if(result.accepted)result.accepted();
+            submitted=result.presents;complete=true;
+        }
+        const auto now=Clock::now();
+        if(complete){
+            if(measuring){intervals.push_back(std::chrono::duration<double,std::milli>(now-last).count());paint.push_back(result.drawMs);}
+            else if(now>=warmup){measuring=true;began=now;first=submitted;before=item.host.Stats();hostCpu=Cpu(GetCurrentProcess());}
+            last=now;
+            if(measuring&&submitted-first>=frames)break;
+        }
+        if(now-last>std::chrono::seconds(4))throw std::runtime_error("no submission for four seconds (animated package required)");
+        MsgWaitForMultipleObjectsEx(0,nullptr,100,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+    }
+    const auto after=item.host.Stats();
+    const double elapsed=std::chrono::duration<double>(last-began).count();
+    const auto count=submitted-first;
+    const auto cpu=Cpu(GetCurrentProcess())-hostCpu+after.cpu100ns-before.cpu100ns;
+    const auto p95=[](std::vector<double>& v){std::sort(v.begin(),v.end());return v[static_cast<size_t>(std::ceil(v.size()*.95))-1];};
+    return Json{{"requestedMode",automatic?"auto":gpu?"dcomp":"layered"},{"fallbackHRESULT",fallback},
+        {"adapter",std::to_string(result.adapter)},{"reservedBytes",result.reservedBytes},{"mode",gpu?"dcomp":"layered"},{"frames",count},{"submissionsPerSecond",count/elapsed},
+        {"elapsedMs",elapsed*1000},{"cpuMsPerSubmission",cpu/10000./count},{"requests",after.requests-before.requests},
+        {"binaryPackets",after.binaryPackets-before.binaryPackets},{"decodedBytes",after.decodedBytes-before.decodedBytes},
+        {"ipcBytes",after.ipcBytes-before.ipcBytes},{"notifyP95Ms",p95(intervals)},{"drawSubmitP95Ms",p95(paint)},
+        {"cacheHits",result.cacheHits},{"cacheBytes",result.cacheBytes},{"targetHz",result.targetHz},{"rectangular",rectangular},{"displayedFrames",nullptr},{"width",package.width},{"height",package.height}};
 }
 Json Run(const Package& package,unsigned count,unsigned frames,const std::string& mode){
     const auto start=Clock::now();
@@ -184,13 +254,14 @@ int wmain(int argc,wchar_t** argv){
     try{
         const unsigned count=static_cast<unsigned>(_wtoi(argv[2])),frames=static_cast<unsigned>(_wtoi(argv[3]));
         const std::wstring modeArg(argv[4]);
-        const std::string mode=modeArg==L"live"?"live":modeArg==L"static"?"static":modeArg==L"data"?"data":modeArg==L"animation"?"animation":modeArg==L"hidden"?"hidden":"";
-        if(count<1||count>20||frames<1||frames>600||(mode=="live"&&count!=1)||(mode!="live"&&mode!="static"&&mode!="data"&&mode!="animation"&&mode!="hidden"))throw std::runtime_error("invalid benchmark options");
+        const bool automatic=modeArg==L"auto";
+        const std::string mode=automatic?(WidgetGpuPresenter::Requested()?"dcomp":"layered"):modeArg==L"dcomp"?"dcomp":modeArg==L"layered"?"layered":modeArg==L"live"?"live":modeArg==L"static"?"static":modeArg==L"data"?"data":modeArg==L"animation"?"animation":modeArg==L"hidden"?"hidden":"";
+        if(count<1||count>20||frames<1||frames>600||((mode=="dcomp"||mode=="layered"||mode=="live")&&count!=1)||(mode!="dcomp"&&mode!="layered"&&mode!="live"&&mode!="static"&&mode!="data"&&mode!="animation"&&mode!="hidden"))throw std::runtime_error("invalid benchmark options");
         std::string bytes;
         if(!LocalSettingsFileStore{}.ReadBounded(std::filesystem::path(argv[1]).u8string(),MaxPackageBytes,bytes))throw std::runtime_error("package read failed");
         auto package=WidgetCatalog::Parse(bytes);
         if(!package||!package->standalone)throw std::runtime_error("benchmark requires a V2 package");
-        std::cout<<(mode=="live"?RunLive(*package,frames):Run(*package,count,frames,mode)).dump()<<'\n';
+        std::cout<<((mode=="dcomp"||mode=="layered")?RunVisible(*package,frames,mode=="dcomp",automatic):mode=="live"?RunLive(*package,frames):Run(*package,count,frames,mode)).dump()<<'\n';
         CoUninitialize();return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';CoUninitialize();return 1;}
 }

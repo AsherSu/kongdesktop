@@ -112,6 +112,12 @@ export namespace JSX {
     column: Layout
     row: Layout
     stack: Layout
+    /** One GPU layer per widget. On software targets the supplied local PNG is drawn instead. */
+    particles: Omit<Container,"children"> & {
+      preset: "winterTree.v1", fallbackImage: string, count: number, seed?: number, snowCount?: number,
+      rotationSpeed?: number, yaw?: number, tilt?: number, burstId?: number, paused?: boolean, dragRotate?: boolean,
+      bloom?: { intensity: number, levels?: 4 }
+    }
     canvas: Omit<Container,"children"> & { viewBox:[number,number], fps?:number, draw:(ctx:CanvasContext,frame:CanvasFrame)=>void }
     grid: Layout & { columns: GridTrack[], rows?: GridTrack[] }
     image: Omit<Container, "children"> & {

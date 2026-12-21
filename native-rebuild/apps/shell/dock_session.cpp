@@ -286,6 +286,9 @@ struct DockSession::Impl {
                 for(auto& v:pluginViews)if(v.id==id&&v.hover)v.hover(inside);
             },[this](const std::string& id,float x,float y){
                 for(auto& v:pluginViews)if(v.id==id&&v.press)v.press(x,y);
+            },[this](const std::string& id)->const PluginView*{
+                for(const auto& view:pluginViews)if(view.id==id)return &view;
+                return nullptr;
             }};
     }
     std::vector<DisplayMonitor> ReadScreens() const {
@@ -627,7 +630,7 @@ struct DockSession::Impl {
     std::shared_ptr<const WidgetBitmap> Icon(const dock::Item& item) {
         switch (item.kind) {
         case dock::Kind::Plugin:
-            for(const auto& v:pluginViews)if(v.id==item.path)return v.bitmap;
+            for(const auto& v:pluginViews)if(v.id==item.path)return v.Bitmap();
             return {};
         case dock::Kind::Launchpad: return DockArtwork(Artwork::Launchpad);
         case dock::Kind::SystemTray: return DockArtwork(Artwork::ControlCenter);

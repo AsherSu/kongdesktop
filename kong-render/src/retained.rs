@@ -311,7 +311,14 @@ impl Renderer {
             .transpose()?;
         if let Some(patch) = c.patch {
             let tree = self.tree.stage(patch)?;
+            let mut has_particles = false;
             for entry in tree.nodes.values() {
+                if let Some(p) = &entry.node.particles {
+                    if has_particles || !entry.children.is_empty() || !self.assets.contains(&p.fallback_image) {
+                        return Err("expected one leaf particle layer with a packaged fallback image".into());
+                    }
+                    has_particles = true;
+                }
                 if let Some(image) = &entry.node.image {
                     if !self.assets.contains(&image.src) {
                         return Err(format!("missing packaged image: {}", image.src));

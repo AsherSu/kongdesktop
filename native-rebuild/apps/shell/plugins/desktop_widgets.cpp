@@ -178,6 +178,12 @@ struct DesktopWidgets::Instance {
         ports.glass=package.glass;ports.hoverPane=package.glass;
         ports.contentVisibilityChanged=[this](bool visible){if(localMonitor)localMonitor->SetActive(visible);host.Visible(visible);if(owner.visibilityChanged)owner.visibilityChanged();};
         ports.showCloseButton=false;
+        ports.gpuFrame=[this](float w,float h){
+            const auto prefs=window.PreferredBounds();
+            const bool ready=window.MaterialState()==WidgetMaterialState::Ready||prefs.solid||prefs.acrylic;
+            return host.GpuFrame(w,h,prefs.transparent?WidgetBackground::Transparent:ready?WidgetBackground::Ready:WidgetBackground::Fallback);
+        };
+        ports.renderPath=[this](const char* path){host.RenderPath(path);};
         ports.event=[this,showClose=ports.showCloseButton](HWND hwnd,UINT message,WPARAM keys,LPARAM position){
             return host.Input(hwnd,message,keys,position,{showClose,prefs.locked?nullptr:NativeWidgetWindow::BeginMove});
         };
@@ -287,6 +293,19 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
         row["failed"]=r.enabled&&(!active||(*i)->host.Failed());
         row["visible"]=active&&(*i)->window.ContentVisible();
         row["subscriptions"]=active&&(*i)->window.ContentVisible()?(*i)->host.Subscriptions():0u;
+        if(active){
+            const auto& window=(*i)->window;
+            const auto& gpu=window.RenderStats();const auto js=(*i)->host.Stats();
+            const auto& path=window.RenderPath();
+            const auto hit=window.HitMode();
+            row["render"]={{"requestedMode",WidgetRenderPolicy::Name()},{"actualPath",path},
+                {"fallbackReason",path.rfind("software-",0)==0?path.substr(9):""},
+                {"hitMode",hit==WidgetHitMode::FixedShape?"fixed":hit==WidgetHitMode::StaticAlpha?"static-alpha":hit==WidgetHitMode::DynamicAlpha?"dynamic-alpha":"panel"},
+                {"adapter",std::to_string(gpu.adapter)},{"targetHz",gpu.targetHz},{"jsRequests",js.requests},
+                {"ipcBytes",js.ipcBytes},{"cacheHits",gpu.cacheHits},{"cacheBytes",gpu.cacheBytes},
+                {"reservedBytes",gpu.reservedBytes},{"readbackBytes",gpu.readbackBytes},
+                {"submissions",gpu.presents},{"displayedFrames",nullptr},{"error",gpu.error}};
+        }
         reply["instances"].push_back(std::move(row));
     }
     return reply.dump();

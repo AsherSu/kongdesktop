@@ -24,7 +24,7 @@ public:
     bool Drain(bool dock,bool island,bool expanded,unsigned expandedCapacity=5);
     unsigned DataFields()const;
     void Update(const Metrics&);
-    platform::windows::PluginViews Views(bool dock)const;
+    platform::windows::PluginViews Views(bool dock,bool scenes=false)const;
     std::string Configure(const WidgetCatalog&,const Package&,const nlohmann::json& request,unsigned expandedCapacity=5);
 };
 }

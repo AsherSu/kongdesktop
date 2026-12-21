@@ -16,6 +16,7 @@ constexpr UINT Sample=WM_APP+1;
 struct Preview {
     HWND window=nullptr;
     WidgetHost host;
+    std::unique_ptr<WidgetGpuPresenter> gpu;
     WidgetCanvas canvas;
     WidgetBitmap bitmap;
     uint32_t background=0x0b1220;
@@ -80,9 +81,13 @@ struct Preview {
         if(!p)return DefWindowProcW(w,message,wp,lp);
         if(const auto result=p->host.Input(w,message,wp,lp))return *result;
         switch(message){
+        case WM_MOVE:case WM_DISPLAYCHANGE:
+            if(p->gpu)p->gpu->RefreshRate(WidgetRefreshRate(w));
+            break;
         case WM_SIZE:
             p->monitor.SetActive(wp!=SIZE_MINIMIZED);
             p->host.Visible(wp!=SIZE_MINIMIZED);
+            if(p->gpu)p->gpu->Visible(wp!=SIZE_MINIMIZED);
             InvalidateRect(w,nullptr,FALSE);return 0;
         case WM_LBUTTONDBLCLK:p->host.Click();return 0; // V1
         case WM_MOUSEMOVE:{
@@ -95,10 +100,29 @@ struct Preview {
             return 0;
         case NativeWidgetWindow::UpdateMessage:
             if(p->host.TakeUpdate())InvalidateRect(w,nullptr,FALSE);
-            if(p->host.Failed())SetWindowTextW(w,L"脚本错误 · 请运行 cli.mjs check");
+            if(p->host.Failed()){p->gpu.reset();SetWindowTextW(w,L"脚本错误 · 请运行 cli.mjs check");}
             return 0;
+        case WidgetGpuPresenter::Ready:{
+            WidgetGpuResult result;
+            if(p->gpu&&p->gpu->Take(result)){
+                if(FAILED(result.error)){
+                    std::cerr<<"DComp failed, switching to software: "<<result.error<<'\n';
+                    p->gpu.reset();InvalidateRect(w,nullptr,FALSE);
+                }else if(result.accepted)result.accepted();
+            }
+            return 0;
+        }
         case WM_PAINT:{
             PAINTSTRUCT ps{};auto dc=BeginPaint(w,&ps);
+            if(p->gpu&&!p->host.Failed()){
+                RECT rect{};GetClientRect(w,&rect);const auto dpi=GetDpiForWindow(w);
+                const float scale=96.f/dpi;
+                auto frame=p->host.GpuFrame(rect.right*scale,rect.bottom*scale,WidgetBackground::Fallback);
+                if(frame.paint){
+                    p->gpu->Submit(std::move(frame),rect.right,rect.bottom,dpi);
+                    EndPaint(w,&ps);return 0;
+                }
+            }
             p->Draw();
             if(!p->bitmap.pixels.empty()){
                 auto info=p->Info();
@@ -107,7 +131,7 @@ struct Preview {
             }
             EndPaint(w,&ps);return 0;
         }
-        case WM_DESTROY:p->monitor.Stop();p->host.Stop();PostQuitMessage(0);return 0;
+        case WM_DESTROY:p->gpu.reset();p->monitor.Stop();p->host.Stop();PostQuitMessage(0);return 0;
         default:break;
         }
         return DefWindowProcW(w,message,wp,lp);
@@ -314,12 +338,23 @@ int Run(int argc,wchar_t** argv){
         }
         for(int i=output;i<argc;++i){
             if(i>output){p.host.Click();if(!waitForDraw("additional capture"))return 6;}
+            if(p.captureDpi&&WidgetGpuPresenter::Requested()){
+                auto frame=p.host.GpuFrame(static_cast<float>(p.captureWidth),static_cast<float>(p.captureHeight),WidgetBackground::Fallback);
+                if(frame.paint)frame.paint=[draw=std::move(frame.paint),background=p.background,w=p.captureWidth,h=p.captureHeight](WidgetCanvas& c){
+                    c.Rounded({0,0,static_cast<float>(w),static_cast<float>(h)},0,background);draw(c);
+                };
+                WidgetBitmap capture;
+                const auto hr=WidgetGpuPresenter::Capture(frame,p.bitmap.width,p.bitmap.height,p.captureDpi,at.value_or(time)*.001,capture);
+                if(SUCCEEDED(hr))p.bitmap=std::move(capture);
+                else if(WidgetRenderPolicy::Mode()==RenderMode::DComp){std::cerr<<"GPU capture failed: "<<hr<<'\n';return 6;}
+            }
             if(!p.Save(argv[i]))return 6;
             if(p.captureDpi)p.Report();
         }
         DestroyWindow(p.window);return 0;
     }
     if(package->Allowed()&&!p.monitor.Start())return 7;
+    if(WidgetGpuPresenter::Requested())p.gpu=std::make_unique<WidgetGpuPresenter>(p.window,p.window);
     ShowWindow(p.window,SW_SHOW);
     MSG message{};
     while(GetMessageW(&message,nullptr,0,0)>0){TranslateMessage(&message);DispatchMessageW(&message);}

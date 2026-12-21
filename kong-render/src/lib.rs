@@ -27,6 +27,7 @@ enum Kind {
     Grid,
     Image,
     Canvas,
+    Particles,
 }
 
 #[derive(Default, Deserialize, Clone, Copy, PartialEq)]
@@ -124,6 +125,24 @@ struct Typography {
     clamp: u8,
 }
 
+#[derive(Clone, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Particles {
+    preset: String,
+    fallback_image: String,
+    seed: u32,
+    count: u32,
+    snow_count: u32,
+    rotation_speed: f32,
+    yaw: f32,
+    tilt: f32,
+    burst_id: u32,
+    #[serde(default)]
+    drag_rotate: bool,
+    paused: bool,
+    intensity: f32,
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Node {
@@ -165,6 +184,7 @@ struct Node {
     cell: Option<grid::Cell>,
     image: Option<assets::Image>,
     drawing: Option<canvas::Drawing>,
+    particles: Option<Particles>,
     gradient: Option<LinearGradient>,
     #[serde(default)]
     color: Option<String>,
@@ -272,6 +292,18 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
     }
     if let Some(points) = &node.clip_path {
         effects::validate_clip(points)?
+    }
+    if (node.kind == Kind::Particles) != node.particles.is_some() {
+        return Err("invalid particle properties".into());
+    }
+    if let Some(p) = &node.particles {
+        if node.target == 0 || !node.children.is_empty() || p.preset != "winterTree.v1"
+            || p.count == 0 || u64::from(p.count) + u64::from(p.snow_count) > 65536
+            || !(0.0..=3.).contains(&p.intensity) || !(-10.0..=10.).contains(&p.rotation_speed)
+            || !(-65536.0..=65536.).contains(&p.yaw) || !(-1.57..=1.57).contains(&p.tilt)
+        {
+            return Err("invalid particle layer".into());
+        }
     }
     if let Some(drawing) = &node.drawing {
         drawing.validate()?;
@@ -579,6 +611,11 @@ impl Composer<'_> {
             self.next.typography.insert(self.next.ops.len(), style);
         }
         match node.kind {
+            Kind::Particles => {
+                let layer = node.particles.ok_or("missing particle layer")?;
+                self.next.ops.push((7, node.target, x, y, w, h, 0., 1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+            }
             Kind::Canvas => {
                 let drawing = node.drawing.ok_or("missing canvas drawing")?;
                 self.next.ops.push((

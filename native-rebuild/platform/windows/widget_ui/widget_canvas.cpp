@@ -40,8 +40,16 @@ D2D1_RECT_F Rect(WidgetRect r){return D2D1::RectF(r.x,r.y,r.x+r.width,r.y+r.heig
 }
 struct WidgetCanvas::State {
     D2D1_MATRIX_3X2_F effectPrevious{};
-    bool effect=false;
+    bool effect=false,effectLayer=false;
     std::shared_ptr<Factories> factories;
+    ID2D1Bitmap* particles=nullptr; // Borrowed for one draw.
+    struct Layer {
+        std::shared_ptr<const void> id;
+        Com<ID2D1Bitmap1> bitmap;
+        bool used=false;
+    };
+    std::array<Layer,2> layers;
+    uint64_t layerHits=0;
     Com<IWICBitmap> bitmap;
     Com<ID2D1RenderTarget> target;
     Com<ID2D1SolidColorBrush> brush;
@@ -67,7 +75,7 @@ struct WidgetCanvas::State {
     std::map<WrappedKey,std::unique_ptr<WrappedLayout>> wrappedLayouts;
     struct ResourceVariant {
         unsigned width=0,height=0;
-        std::unique_ptr<Com<ID2D1Bitmap>> bitmap;
+        std::shared_ptr<Com<ID2D1Bitmap>> bitmap;
     };
     struct ResourceImage {
         unsigned width=0,height=0;
@@ -188,7 +196,7 @@ WidgetCanvas::WidgetCanvas():state_(std::make_unique<State>()){}
 WidgetCanvas::~WidgetCanvas()=default;
 bool WidgetCanvas::Begin(float width,float height,unsigned dpi){
     auto& s=*state_;
-    if(s.drawing||!dpi||dpi>768||!std::isfinite(width)||!std::isfinite(height)||width<=0||height<=0)return false;
+    if(Gpu()||s.drawing||!dpi||dpi>768||!std::isfinite(width)||!std::isfinite(height)||width<=0||height<=0)return false;
     const double pixelWidth=std::round(static_cast<double>(width)*dpi/96),pixelHeight=std::round(static_cast<double>(height)*dpi/96);
     if(pixelWidth<1||pixelHeight<1||pixelWidth>8192||pixelHeight>8192||pixelWidth*pixelHeight>16777216)return false;
     if(!s.factories){s.factories=AcquireFactories();if(!s.factories)return false;}
@@ -204,20 +212,92 @@ bool WidgetCanvas::Begin(float width,float height,unsigned dpi){
         }
         s.width=w;s.height=h;s.dpi=dpi;++s.generation;
     }
+    StartDraw();
+    return true;
+}
+bool WidgetCanvas::Gpu()const{return state_->target.value&&!state_->bitmap.value;}
+bool WidgetCanvas::BeginGpu(ID2D1DeviceContext* dc,unsigned width,unsigned height,unsigned dpi,ID2D1Bitmap* particles){
+    auto& s=*state_;
+    if(!dc||s.drawing||!width||!height||!dpi||s.bitmap.value)return false;
+    if(!s.target.value){
+        // Paths and stroke styles must belong to the factory that created this device.
+        s.factories=std::make_shared<Factories>();
+        if(!s.factories->Initialize())return false;
+        dc->GetFactory(s.factories->draw.Put());
+        if(FAILED(dc->CreateSolidColorBrush(D2D1::ColorF(1,1,1,1),s.brush.Put())))return false;
+        dc->AddRef();s.target.value=dc;++s.generation;
+    }
+    if(s.target.value!=dc)return false;
+    s.width=width;s.height=height;s.dpi=dpi;s.particles=particles;
+    dc->SetDpi(static_cast<float>(dpi),static_cast<float>(dpi));
+    StartDraw();
+    return true;
+}
+uint64_t WidgetCanvas::LayerHits()const{return state_->layerHits;}
+uint64_t WidgetCanvas::LayerBytes()const{
+    uint64_t bytes=0;
+    for(const auto& layer:state_->layers)if(layer.bitmap.value)bytes+=uint64_t(state_->width)*state_->height*4;
+    return bytes;
+}
+void WidgetCanvas::CachedLayer(unsigned slot,const std::shared_ptr<const void>& identity,const std::function<void()>& draw){
+    auto& s=*state_;
+    const uint64_t bytes=uint64_t(s.width)*s.height*4;
+    if(!Gpu()||!identity||slot>=s.layers.size()||s.clips||s.effect||bytes*(slot+1)>(8u<<20))return draw();
+    D2D1_MATRIX_3X2_F transform;s.target->GetTransform(&transform);
+    if(!D2D1::Matrix3x2F::ReinterpretBaseType(&transform)->IsIdentity())return draw();
+    auto& layer=s.layers[slot];layer.used=true;
+    // Admit only after the same immutable command group survived two frames.
+    if(identity!=layer.id){layer.id=identity;layer.bitmap.Reset();return draw();}
+    auto* dc=static_cast<ID2D1DeviceContext*>(s.target.value);
+    if(!layer.bitmap.value){
+        const auto props=D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_TARGET,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED),
+            static_cast<float>(s.dpi),static_cast<float>(s.dpi));
+        if(FAILED(dc->CreateBitmap(D2D1::SizeU(s.width,s.height),nullptr,0,&props,layer.bitmap.Put())))return draw();
+        Com<ID2D1Image> previous;dc->GetTarget(previous.Put());
+        dc->SetTarget(layer.bitmap.value);dc->Clear(D2D1::ColorF(0,0,0,0));
+        draw();dc->SetTarget(previous.value);
+    }else ++s.layerHits;
+    s.target->DrawBitmap(layer.bitmap.value);
+}
+void WidgetCanvas::InViewport(WidgetRect dest,float width,float height,float opacity,const std::function<void()>& draw){
+    auto& s=*state_;
+    if(!s.drawing||width<=0||height<=0||opacity<=0||!PushClip(dest))return;
+    D2D1_MATRIX_3X2_F previous;s.target->GetTransform(&previous);
+    if(opacity<1)s.target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(),nullptr,D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+        D2D1::Matrix3x2F::Identity(),opacity),nullptr);
+    s.target->SetTransform(D2D1::Matrix3x2F::Scale(dest.width/width,dest.height/height)*
+        D2D1::Matrix3x2F::Translation(dest.x,dest.y)*previous);
+    draw();s.target->SetTransform(previous);
+    if(opacity<1)s.target->PopLayer();
+    PopClip();
+}
+bool WidgetCanvas::DrawParticles(WidgetRect bounds){
+    auto& s=*state_;
+    if(!s.drawing||!s.particles)return false;
+    s.target->DrawBitmap(s.particles,Rect(bounds));
+    return true;
+}
+void WidgetCanvas::StartDraw(){
+    auto& s=*state_;
     s.scale=1;s.offsetX=s.offsetY=0;
     s.target->BeginDraw();s.target->SetTransform(D2D1::Matrix3x2F::Identity());s.target->Clear(D2D1::ColorF(0,0,0,0));
+    for(auto& layer:s.layers)layer.used=false;
     for(auto& drawing:s.drawings)drawing.used=false;
     for(auto& image:s.packageImages)image.used=false;
     for(auto& image:s.preparedImages)image.used=false;
     for(auto& image:s.frameImages)image.used=false;
     s.target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);s.drawing=true;
-    return true;
 }
-bool WidgetCanvas::Finish(WidgetBitmap& out){
-    auto& s=*state_;if(!s.drawing)return false;
+long WidgetCanvas::EndGpuDraw(){return Gpu()?EndDraw():E_UNEXPECTED;}
+long WidgetCanvas::EndDraw(){
+    auto& s=*state_;if(!s.drawing)return E_UNEXPECTED;
+    s.particles=nullptr;
+    for(auto& layer:s.layers)if(!layer.used){layer.id.reset();layer.bitmap.Reset();}
     while(s.clips)PopClip();
     s.drawing=false;
-    if(FAILED(s.target->EndDraw())){s.drawings.clear();s.packageImages.clear();s.images.clear();s.preparedImages.clear();s.frameImages.clear();s.gradients.clear();s.target.Reset();s.brush.Reset();return false;}
+    const auto hr=s.target->EndDraw();
+    if(FAILED(hr)){s.drawings.clear();s.packageImages.clear();s.images.clear();s.preparedImages.clear();s.frameImages.clear();s.gradients.clear();s.target.Reset();s.brush.Reset();return hr;}
     s.preparedImages.erase(std::remove_if(s.preparedImages.begin(),s.preparedImages.end(),
         [](const auto& image){return !image.used;}),s.preparedImages.end());
     s.frameImages.erase(std::remove_if(s.frameImages.begin(),s.frameImages.end(),
@@ -225,6 +305,11 @@ bool WidgetCanvas::Finish(WidgetBitmap& out){
     s.packageImages.erase(std::remove_if(s.packageImages.begin(),s.packageImages.end(),
         [](const auto& image){return !image.used;}),s.packageImages.end());
     s.drawings.erase(std::remove_if(s.drawings.begin(),s.drawings.end(),[](const auto& d){return !d.used;}),s.drawings.end());
+    return S_OK;
+}
+bool WidgetCanvas::Finish(WidgetBitmap& out){
+    auto& s=*state_;
+    if(!s.bitmap.value||FAILED(EndDraw()))return false;
     out.width = s.width;
     out.height = s.height;
     // CopyPixels overwrites the entire frame. Keep the existing storage on same-size draws.
@@ -360,14 +445,15 @@ bool WidgetCanvas::BeginEffect(const std::array<float,6>& matrix,float opacity,c
         sink->EndFigure(D2D1_FIGURE_END_CLOSED);
         if(FAILED(sink->Close()))return false;
     }
-    s.target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(),geometry.value,D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+    s.effectLayer=clipped||opacity<1;
+    if(s.effectLayer)s.target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(),geometry.value,D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
         D2D1::Matrix3x2F::Identity(),opacity),nullptr);
     s.target->SetTransform(D2D1::Matrix3x2F(matrix[0],matrix[1],matrix[2],matrix[3],matrix[4],matrix[5])*s.effectPrevious);
     s.effect=true;return true;
 }
 void WidgetCanvas::EndEffect(){
     auto& s=*state_;if(!s.drawing||!s.effect)return;
-    s.target->SetTransform(s.effectPrevious);s.target->PopLayer();s.effect=false;
+    s.target->SetTransform(s.effectPrevious);if(s.effectLayer)s.target->PopLayer();s.effect=false;
 }
 void WidgetCanvas::Offset(float dx,float dy){
     auto& s=*state_;if(!s.drawing||!std::isfinite(dx)||!std::isfinite(dy))return;
@@ -616,18 +702,44 @@ bool WidgetCanvas::PackagedImage(std::shared_ptr<const WidgetBitmap> pixels,Widg
     ID2D1Bitmap* bitmap=nullptr;
     for(const auto& variant:found->variants)if(variant.width==rw&&variant.height==rh){bitmap=variant.bitmap->value;break;}
     if(!bitmap){
-        Com<IWICBitmap> source;Com<IWICBitmapScaler> scaler;
-        if(FAILED(s.factories->imaging->CreateBitmapFromMemory(pixels->width,pixels->height,GUID_WICPixelFormat32bppPBGRA,
-            pixels->width*4,static_cast<UINT>(pixels->pixels.size()*4),reinterpret_cast<BYTE*>(const_cast<uint32_t*>(pixels->pixels.data())),source.Put())))return false;
-        IWICBitmapSource* filtered=source.value;
-        if(rw<pixels->width||rh<pixels->height){
-            if(FAILED(s.factories->imaging->CreateBitmapScaler(scaler.Put()))||
-               FAILED(scaler->Initialize(source.value,rw,rh,WICBitmapInterpolationModeFant)))return false;
-            filtered=scaler.value;
+        // Only immutable package art is shared. A weak index never keeps a device,
+        // an instance or a texture alive. Compare full pixels on a cold lookup.
+        struct SharedArt {
+            ID2D1Device* device;
+            unsigned width,height;
+            std::weak_ptr<const WidgetBitmap> source;
+            std::weak_ptr<Com<ID2D1Bitmap>> texture;
+        };
+        static thread_local std::vector<SharedArt> art;
+        std::shared_ptr<Com<ID2D1Bitmap>> prepared;
+        Com<ID2D1Device> device;
+        if(Gpu()){
+            static_cast<ID2D1DeviceContext*>(s.target.value)->GetDevice(device.Put());
+            art.erase(std::remove_if(art.begin(),art.end(),[](const auto& item){
+                return item.source.expired()||item.texture.expired();
+            }),art.end());
+            for(const auto& item:art){
+                if(item.device!=device.value||item.width!=rw||item.height!=rh)continue;
+                const auto original=item.source.lock();
+                if(original&&original->width==pixels->width&&original->height==pixels->height&&
+                   original->pixels==pixels->pixels){prepared=item.texture.lock();if(prepared)break;}
+            }
         }
-        auto prepared=std::make_unique<Com<ID2D1Bitmap>>();
-        const auto properties=D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED),96,96);
-        if(FAILED(s.target->CreateBitmapFromWicBitmap(filtered,&properties,prepared->Put())))return false;
+        if(!prepared){
+            Com<IWICBitmap> source;Com<IWICBitmapScaler> scaler;
+            if(FAILED(s.factories->imaging->CreateBitmapFromMemory(pixels->width,pixels->height,GUID_WICPixelFormat32bppPBGRA,
+                pixels->width*4,static_cast<UINT>(pixels->pixels.size()*4),reinterpret_cast<BYTE*>(const_cast<uint32_t*>(pixels->pixels.data())),source.Put())))return false;
+            IWICBitmapSource* filtered=source.value;
+            if(rw<pixels->width||rh<pixels->height){
+                if(FAILED(s.factories->imaging->CreateBitmapScaler(scaler.Put()))||
+                   FAILED(scaler->Initialize(source.value,rw,rh,WICBitmapInterpolationModeFant)))return false;
+                filtered=scaler.value;
+            }
+            prepared=std::make_shared<Com<ID2D1Bitmap>>();
+            const auto properties=D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED),96,96);
+            if(FAILED(s.target->CreateBitmapFromWicBitmap(filtered,&properties,prepared->Put())))return false;
+            if(device.value&&art.size()<128)art.push_back({device.value,rw,rh,pixels,prepared});
+        }
         if(found->variants.size()==2)found->variants.erase(found->variants.begin());
         bitmap=prepared->value;found->variants.push_back({rw,rh,std::move(prepared)});
     }

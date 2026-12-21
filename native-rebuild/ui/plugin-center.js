@@ -14,6 +14,26 @@ function subscriptions(mask){
   return names.filter((name,i)=>name&&(i===9||(mask&(1<<i)))).join(' · ')||'—';
 }
 
+function renderDetails(render){
+  if(!render?.actualPath)return '';
+  const labels={
+    'gpu-dcomp':'GPU · DirectComposition', 'gpu-acrylic':t('GPU · 亚克力','GPU · Acrylic'),
+    'mixed-container':t('GPU 前景 · 混合合成','GPU foreground · Hybrid'),
+    'software-device':t('软件 · 设备异常','Software · Device error'),
+    'software-forced':t('软件 · 手动指定','Software · Forced'),
+    'software-container':t('软件 · 容器兼容','Software · Container compatibility'),
+    'software-acrylic':t('软件 · 亚克力兼容','Software · Acrylic compatibility'),
+    'software-budget':t('软件 · 显存预算','Software · Memory budget'),
+    'software-dynamic-alpha':t('软件 · 动态命中','Software · Dynamic hit testing'),
+    'software-no-scene':t('软件 · 等待场景','Software · Waiting for scene')
+  };
+  const details=[labels[render.actualPath]||render.actualPath];
+  if(render.actualPath.startsWith('gpu-'))details.push(render.targetHz+' Hz',
+    t('提交 ','Submissions ')+render.submissions,t('缓存命中 ','Cache hits ')+render.cacheHits);
+  details.push('IPC '+Math.round(render.ipcBytes/1024)+' KiB');
+  return ' · '+details.join(' · ');
+}
+
 function instanceList(items,instances,diagnostics){
   const rows=[];
   for(const entry of items){
@@ -21,7 +41,7 @@ function instanceList(items,instances,diagnostics){
       const status=instance.overflow?t('卡片已满','No space'):instance.failed?t('运行异常','Error'):!instance.enabled?t('已停用','Disabled'):
         !instance.visible?t('已暂停','Paused'):t('运行中','Running');
       const title=instance.name||entry.name+' · '+instance.instance;
-      const detail=diagnostics?t('订阅字段','Subscriptions')+'  '+subscriptions(instance.subscriptions):
+      const detail=diagnostics?t('订阅字段','Subscriptions')+'  '+subscriptions(instance.subscriptions)+renderDetails(instance.render):
         (entry.slot||t('桌面组件','Desktop'))+'  /  '+entry.name;
       rows.push('<article class="pc-instance"><div><strong>'+h(title)+'</strong><small>'+h(detail)+
         '</small></div><span class="'+(instance.failed?'pc-failed':'')+'">'+status+

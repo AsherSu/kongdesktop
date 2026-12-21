@@ -105,3 +105,28 @@ test("native image contain, cover, stretch, alpha and grid clicks agree at multi
       assert.deepEqual(sample(105,15),[0,0,255,255])
     }
   })
+
+test("particle layers negotiate the capability, keep a software fallback and avoid JS frame ticks",async t=>{
+  const {dir,manifest}=setup(t)
+  const source=count=>`import {widget} from "@kong/widget"
+    export default widget({size:[120,120]},()=> <particles preset="winterTree.v1"
+      count={${count}} snowCount={1070} dragRotate fallbackImage="assets/test.png"/>)`
+  writeFileSync(join(dir,"widget.tsx"),source(41936))
+  const pack=await compile(dir,manifest)
+  assert.ok(pack.manifest.requires.includes("paint.particles"))
+  const host=join(bin,"KongPluginHost.exe")
+  if(!existsSync(host))return
+  const lines=[{hello:1,apiVersion:2,allowed:0,renderer:2},pack,{event:"mount",width:120,height:120,time:0,data:{}}]
+  const result=spawnSync(host,[],{input:lines.map(x=>JSON.stringify(x)).join("\n")+"\n",encoding:"utf8",windowsHide:true,timeout:10000})
+  assert.equal(result.status,0,result.stderr)
+  const [,frame]=result.stdout.trim().split("\n").map(JSON.parse)
+  assert.equal(frame.frameRate,0)
+  assert.equal(frame.patch.put[0][1].particles.count,41936)
+  assert.equal(frame.patch.put[0][1].particles.dragRotate,true)
+  assert.equal(frame.patch.put[0][1].particles.fallbackImage,"assets/test.png")
+  const output=join(dir,"fallback.png")
+  cli("capture",dir,"--out",output)
+  assert.equal(PNG.sync.read(readFileSync(output)).width,120)
+  writeFileSync(join(dir,"widget.tsx"),source(65536))
+  assert.notEqual(command("check",dir).status,0)
+})

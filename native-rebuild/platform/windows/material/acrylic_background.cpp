@@ -457,15 +457,15 @@ void SetAcrylicSettings(std::uint32_t scope, const AcrylicSettings* settings) {
 
 AcrylicSettings AcrylicSettingsFor(std::uint32_t scope) { return Runtime().Settings(scope); }
 
-void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
+std::shared_ptr<const WidgetBitmap> PrepareAcrylicImage(HWND window, std::uint32_t scope,
     WidgetRect bounds, float radius, const POINT* screenOrigin, float innerRadius,
     unsigned dpiOverride, unsigned rasterLimit) {
     if (!window || !std::isfinite(bounds.x) || !std::isfinite(bounds.y) || !std::isfinite(radius) ||
         !std::isfinite(innerRadius) || !std::isfinite(bounds.width) || !std::isfinite(bounds.height) ||
-        bounds.width <= 0 || bounds.height <= 0) return;
+        bounds.width <= 0 || bounds.height <= 0) return {};
     POINT origin{};
     if (screenOrigin) origin = *screenOrigin;
-    else if (!ClientToScreen(window, &origin)) return;
+    else if (!ClientToScreen(window, &origin)) return {};
     const unsigned dpi = dpiOverride ? dpiOverride : GetDpiForWindow(window);
     const double scale = (dpi ? dpi : 96) / 96.0;
     const double left = origin.x + bounds.x * scale, top = origin.y + bounds.y * scale;
@@ -486,11 +486,21 @@ void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
             runtime.Remember(window, key, image);
         } catch (...) {}
     }
+    return image;
+}
+void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
+    WidgetRect bounds, float radius, const POINT* screenOrigin, float innerRadius,
+    unsigned dpiOverride, unsigned rasterLimit) {
+    if(!window||!std::isfinite(bounds.x)||!std::isfinite(bounds.y)||!std::isfinite(radius)||
+        !std::isfinite(innerRadius)||!std::isfinite(bounds.width)||!std::isfinite(bounds.height)||
+        bounds.width<=0||bounds.height<=0)return;
+    auto image=PrepareAcrylicImage(window,scope,bounds,radius,screenOrigin,innerRadius,dpiOverride,rasterLimit);
     if (!image || !canvas.ImageFrame(image, bounds)) {
-        const float alpha = std::max(1.f / 255.f, key.settings.opacity / 100.f);
+        const auto settings=AcrylicSettingsFor(scope);
+        const float alpha = std::max(1.f / 255.f, settings.opacity / 100.f);
         if (innerRadius > 0) canvas.AnnularSector(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
-            innerRadius, radius, 0, 359.999f, key.settings.color, alpha);
-        else canvas.Rounded(bounds, radius, key.settings.color, alpha);
+            innerRadius, radius, 0, 359.999f, settings.color, alpha);
+        else canvas.Rounded(bounds, radius, settings.color, alpha);
     }
 }
 

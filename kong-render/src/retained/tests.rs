@@ -606,3 +606,23 @@ fn canvas_repaint_reuses_geometry_and_rejects_invalid_paint_atomically() {
     batch["frameRate"] = json!(145);
     assert!(r.commit(&batch.to_string(), 120., 120., 2).is_err());
 }
+
+#[test]
+fn particle_layer_is_bounded_and_requires_a_valid_fallback() {
+    let mut r = Renderer::default();
+    let mut p = json!({"preset":"winterTree.v1","seed":2412,"count":41936,"snowCount":1070,
+        "rotationSpeed":0.094,"yaw":0,"tilt":0.062,"burstId":0,"paused":false,
+        "intensity":1,"fallbackImage":"assets/tree.png"});
+    let commit = |p: &Value| json!({"dependencies":0,"patch":{"root":1,"put":[
+        [1,{"type":"particles","particles":p},[],1]],"remove":[]}}).to_string();
+    assert!(r.commit(&commit(&p), 560., 448., 0).is_err());
+    r.assets.insert("assets/tree.png".into());
+    r.commit(&commit(&p), 560., 448., 0).unwrap();
+    assert!(!r.sample(1));
+    assert_eq!(r.ops[0].0, 7);
+    p["count"] = json!(u32::MAX);
+    assert!(r.commit(&commit(&p), 560., 448., 1).is_err());
+    p["count"] = json!(10);
+    p["preset"] = json!("unknown");
+    assert!(r.commit(&commit(&p), 560., 448., 1).is_err());
+}

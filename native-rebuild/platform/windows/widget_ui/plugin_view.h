@@ -8,12 +8,18 @@ struct ContainerTheme {
     float opacity=0,radius=34;
     int speed=0;
 };
+struct WidgetGpuFrame;
 struct PluginView {
     std::string id,name,slot;
     std::shared_ptr<const WidgetBitmap> bitmap;
     std::function<void(float,float)> press;
     std::function<void(bool)> hover;
     ContainerTheme theme;
+    std::shared_ptr<const WidgetGpuFrame> scene={};
+    float width=0,height=0;
+    std::function<std::shared_ptr<const WidgetBitmap>()> raster={};
+    std::function<void(const char*)> report={};
+    std::shared_ptr<const WidgetBitmap> Bitmap() const {return bitmap?bitmap:raster?raster():nullptr;}
 };
 using PluginViews=std::vector<PluginView>;
 }

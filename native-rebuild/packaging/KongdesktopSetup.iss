@@ -123,8 +123,10 @@ Source: "{#SourceDir}\KongdesktopMinimize.SOURCES.md"; DestDir: "{app}"; Flags: 
 #if FileExists(SourceDir + "\wallpaper-runtime\mpv.exe")
 Source: "{#SourceDir}\wallpaper-runtime\mpv.exe"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 Source: "{#SourceDir}\wallpaper-runtime\d3dcompiler_43.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
-Source: "{#SourceDir}\wallpaper-runtime\kongdesktop-mpv-stream.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 Source: "{#SourceDir}\wallpaper-runtime\VALIDATION-ONLY.txt"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
+#endif
+#if FileExists(SourceDir + "\wallpaper-runtime\kongdesktop-mpv-stream.dll")
+Source: "{#SourceDir}\wallpaper-runtime\kongdesktop-mpv-stream.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 #endif
 Source: "{#SourceDir}\taskbar-runtime\*"; DestDir: "{app}\taskbar-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\AcceptanceNotes.txt"; DestDir: "{app}"; Flags: ignoreversion

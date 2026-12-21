@@ -22,7 +22,18 @@ struct EmbeddedWidgets::Instance {
     std::shared_ptr<const WidgetBitmap> bitmap;
     bool Dock()const{return package.slot.rfind("dock.",0)==0;}
     ContainerTheme theme;
+    std::shared_ptr<const WidgetGpuFrame> scene;
+    std::string lastPath;
     void Paint(){
+        bitmap.reset();scene.reset();
+        if(!failed){
+            auto snapshot=host.GpuFrame(width,height,WidgetBackground::Ready);
+            if(snapshot.paint)scene=std::make_shared<WidgetGpuFrame>(std::move(snapshot));
+        }
+        if(!scene)Raster();
+    }
+    void Raster(){
+        if(bitmap)return;
         if(!canvas.Begin(width,height,192))return;
         const bool ok=!failed&&host.Draw(canvas,width,height,nullptr,WidgetBackground::Ready);
         auto next=std::make_shared<WidgetBitmap>();
@@ -157,14 +168,25 @@ unsigned EmbeddedWidgets::DataFields()const{
 void EmbeddedWidgets::Update(const Metrics& sample){
     for(auto& i:instances_)if(i->visible&&i->host.Subscriptions())i->host.Update(sample);
 }
-PluginViews EmbeddedWidgets::Views(bool dock)const{
+PluginViews EmbeddedWidgets::Views(bool dock,bool scenes)const{
     PluginViews result;
     for(auto& i:instances_)if(dock==i->Dock()){
         const auto& p=i->package;
         std::weak_ptr<Instance> ref=i;
+        if(!scenes&&i->scene)i->Raster();
         result.push_back({i->record.id,i->record.name.empty()?p.name:i->record.name,p.slot,i->bitmap,
             [ref](float x,float y){if(auto item=ref.lock())item->host.Press(x*item->width,y*item->height);},
             [ref](bool inside){if(auto item=ref.lock())item->host.Hover(inside);},i->theme});
+        if(scenes&&i->scene){
+            auto& view=result.back();view.scene=i->scene;view.width=i->width;view.height=i->height;
+            view.raster=[ref]()->std::shared_ptr<const WidgetBitmap>{
+                if(auto item=ref.lock()){item->Raster();return item->bitmap;}
+                return {};
+            };
+            view.report=[ref](const char* path){
+                if(auto item=ref.lock();item&&item->lastPath!=path){item->lastPath=path;item->host.RenderPath(path);}
+            };
+        }
     }
     return result;
 }
@@ -255,6 +277,12 @@ std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Packag
         }
         row["visible"]=active&&((*i)->visible||!p.theme.empty());
         row["subscriptions"]=active&&(*i)->visible?(*i)->host.Subscriptions():0u;
+        if(active&&p.theme.empty()){
+            const auto& path=(*i)->lastPath;const auto stats=(*i)->host.Stats();
+            row["render"]={{"requestedMode",WidgetRenderPolicy::Name()},{"actualPath",path},
+                {"fallbackReason",path.rfind("software-",0)==0?path.substr(9):""},
+                {"jsRequests",stats.requests},{"ipcBytes",stats.ipcBytes},{"displayedFrames",nullptr}};
+        }
         reply["instances"].push_back(std::move(row));
     }
     return reply.dump();

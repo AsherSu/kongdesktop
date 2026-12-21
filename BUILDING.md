@@ -1,5 +1,22 @@
 # 构建说明
 
+## GitHub Actions 发布
+
+将 [Windows Release 工作流](.github/workflows/release.yml) 合入默认分支后，可以通过以下方式生成 Windows x64 Release。
+
+| 触发方式 | 结果 |
+|---|---|
+| 推送任意 Tag，例如先执行 `git tag v1.0.0`，再执行 `git push origin v1.0.0` | 构建该提交，测试通过后发布到对应的 GitHub Release |
+| 打开 **Actions → Windows Release → Run workflow**，选择分支并留空 `tag` | 仅打包，在本次运行的 **Artifacts** 中下载 `Kongdesktop-win-x64` |
+| 手动运行并填写 `tag` | 在所选提交上创建 Tag 并发布。已有 Tag 必须指向同一提交，已有同名附件不会被覆盖 |
+
+构建产物包括 `KongdesktopSetup-*.exe`、`Kongdesktop-*-win-x64.zip`、`KongdesktopWidgetSDK-*.zip` 和 `SHA256SUMS.txt`。
+Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源码，发布前请确认版本号。只有发布任务申请 `contents: write`，使用仓库的 `GITHUB_TOKEN`，无需配置个人令牌。
+
+[CI 打包脚本](native-rebuild/tools/package-release.ps1) 生成未签名版本，使用桌面通知回退模式。便携版需要已安装 WebView2 Runtime，安装程序附带经过签名和哈希校验的微软引导程序。CI 包含自编译的壁纸插件，使用动态壁纸还需将 `mpv.exe` 和 `d3dcompiler_43.dll` 放到程序目录的 `wallpaper-runtime/` 下。下文第 4 节的本地验收流程单独使用已固定哈希的播放器。
+
+## 本地构建
+
 只支持在 Windows x64 上构建，产物是 x64 程序。以下版本是官方构建实际使用的版本；更新的版本通常也可以，
 但不保证与官方安装包逐字节一致。
 

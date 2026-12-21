@@ -2,6 +2,7 @@
 use kong_render::{Renderer, Scene};
 use rquickjs::{Context, Function, Runtime};
 use serde::Deserialize;
+mod patch_wire;
 mod fields;
 use std::{
     cell::Cell,
@@ -86,8 +87,8 @@ fn line(input: &mut impl BufRead, limit: usize) -> Result<Option<String>, String
 fn read_package(
     input: &mut impl BufRead,
     output: &mut impl Write,
-) -> Result<(serde_json::Value, u32, bool), String> {
-    let contract: serde_json::Value =
+) -> Result<(serde_json::Value, u32, bool, bool), String> {
+    let mut contract: serde_json::Value =
         serde_json::from_str(include_str!("../../kong-plugin-sdk/schema/contract.json"))
             .map_err(|e| e.to_string())?;
     let mut read = || -> Result<serde_json::Value, String> {
@@ -98,6 +99,7 @@ fn read_package(
     let mut package = read()?;
     let mut grant = None;
     let mut local_render = false;
+    let mut binary = false;
     if package.get("hello").is_some() {
         if package["hello"] != contract["protocol"]
             || package["apiVersion"] != contract["apiVersion"]
@@ -111,6 +113,8 @@ fn read_package(
                 .filter(|n| *n <= 0x3fffffff)
                 .ok_or("invalid grants")? as u32,
         );
+        binary = local_render && package["patchWire"] == 1;
+        if binary { contract["patchWire"] = serde_json::json!(1); }
         writeln!(output, "{contract}")
             .and_then(|_| output.flush())
             .map_err(|e| e.to_string())?;
@@ -123,7 +127,7 @@ fn read_package(
         return Err("invalid V1 package".into());
     }
     if m["apiVersion"] == 1 && grant.is_none() {
-        return Ok((package, 0, false));
+        return Ok((package, 0, false, false));
     }
     if m["apiVersion"] != contract["apiVersion"] {
         return Err("unsupported widget API version".into());
@@ -139,7 +143,7 @@ fn read_package(
         }
     }
     let allowed = field_mask(&m["permissions"])? & grant.unwrap_or(u32::MAX);
-    Ok((package, allowed, local_render))
+    Ok((package, allowed, local_render, binary))
 }
 
 // Console output never writes to the pipe from JS. Drain bounded, quoted
@@ -178,7 +182,8 @@ fn run() -> Result<(), String> {
         .is_some_and(|arg| arg == "--console");
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
-    let (package, allowed, local_render) = read_package(&mut input, &mut output)?;
+    let mut patches = patch_wire::PatchWriter::default();
+    let (package, allowed, local_render, binary) = read_package(&mut input, &mut output)?;
     let script = package["script"].as_str().ok_or("missing script")?;
     let v2 = package["manifest"]["apiVersion"] == 2;
     let rt = Runtime::new().map_err(|e| e.to_string())?;
@@ -249,6 +254,10 @@ fn run() -> Result<(), String> {
         let mut uses_sample_time=false;
         let mut clock_override=None;
         while let Some(raw) = line(&mut input, 131072)? {
+            if binary && raw.trim() == "repeat-patch" {
+                patches.resend(&mut output).map_err(|e|e.to_string())?;
+                continue;
+            }
             let mut ms = clock_override.unwrap_or(start.elapsed().as_millis() as u64);
             if raw.trim() != "tick" {
                 let mut request: Input = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
@@ -299,7 +308,8 @@ fn run() -> Result<(), String> {
                             struct Header { dependencies: u32, #[serde(default)] clock:bool }
                             let header: Header=serde_json::from_str(&tree).map_err(|e|e.to_string())?;
                             dependencies=header.dependencies & allowed;uses_sample_time=header.clock;
-                            writeln!(output,"{tree}").and_then(|_|output.flush()).map_err(|e|e.to_string())?;
+                            if binary { patches.send(&mut output,&tree).map_err(|e|e.to_string())?; }
+                            else { writeln!(output,"{tree}").and_then(|_|output.flush()).map_err(|e|e.to_string())?; }
                             continue;
                         }
                         renderer.commit(&tree,request.width,request.height,ms)?;
@@ -311,7 +321,8 @@ fn run() -> Result<(), String> {
                 if !v2 {scene.bind(&request.data, ms)?;}else if !local_render {renderer.update_bindings(&request.data,ms)?;}
             }
             if local_render {
-                writeln!(output,"null").and_then(|_|output.flush()).map_err(|e|e.to_string())?;
+                if binary { patches.send(&mut output,"null").map_err(|e|e.to_string())?; }
+                else { writeln!(output,"null").and_then(|_|output.flush()).map_err(|e|e.to_string())?; }
                 continue;
             }
             let (active, ops) = if v2 {

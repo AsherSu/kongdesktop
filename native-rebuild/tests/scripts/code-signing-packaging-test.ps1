@@ -50,7 +50,9 @@ $cmakeProbe = Join-Path $root 'read-publisher.cmake'
 Check ($LASTEXITCODE -eq 0) 'The exact Publisher CMake cache must parse.'
 Check ([IO.File]::ReadAllText((Join-Path $root 'publisher.txt')) -ceq $context.Subject) 'CMake must preserve quotes, dollar signs, Unicode-safe text and semicolons in the certificate Subject.'
 $owned = @(Get-KongdesktopOwnedSigningFiles)
-Check ($owned.Count -eq 11 -and @($owned | Sort-Object -Unique).Count -eq 11) 'The owned product allowlist must be complete and unique.'
+Check ($owned.Count -eq 12 -and @($owned | Sort-Object -Unique).Count -eq 12) 'The owned product allowlist must be complete and unique.'
+$releaseProducts = @(Get-KongdesktopOwnedSigningFiles -WithoutMusicHost)
+Check ($releaseProducts.Count -eq 11 -and 'KongdesktopMusicHost.exe' -notin $releaseProducts -and 'KongPluginHost.exe' -in $releaseProducts) 'Release packaging must retain the widget host and omit the retired music host.'
 Check (@($owned | Where-Object {$_ -match 'taskbar|WebView|mpv\.exe|d3dcompiler|test'}).Count -eq 0) 'Pinned third-party binaries and test programs must not be selected for signing.'
 
 # These are explicit mocks: no certificate store, private-key provider or real

@@ -1,6 +1,6 @@
 #pragma once
 #include "core/widget/widget_preferences.h"
-#include "platform/windows/widget_ui/widget_canvas.h"
+#include "platform/windows/widget_ui/widget_gpu_presenter.h"
 #include "platform/windows/material/widget_material_runtime.h"
 #include <functional>
 #include <memory>
@@ -64,6 +64,8 @@ struct WidgetWindowPorts {
     // "新建天气" and the like: shown at the top of the default right-click
     // menu when set; choosing it sends WidgetAction::Create.
     std::wstring createLabel={};
+    std::function<WidgetGpuFrame(float,float)> gpuFrame={};
+    std::function<void(const char*)> renderPath={};
     bool supportsNoMaterial=true;
 };
 inline WidgetWindowPorts WithCreate(WidgetWindowPorts ports,std::wstring label){ports.createLabel=std::move(label);return ports;}
@@ -84,6 +86,9 @@ public:
     // surface that as its own error instead of a generic start failure.
     bool PlacementFailed()const;
     HWND Handle()const;
+    const std::string& RenderPath()const;
+    WidgetHitMode HitMode()const;
+    const WidgetGpuResult& RenderStats()const;
     static void BeginMove(HWND hwnd,POINT screenPoint);
     widget::Preferences Bounds()const;
     // Screen rectangle Place would use, including monitor fitting, without moving the HWND.

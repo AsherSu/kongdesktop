@@ -88,6 +88,9 @@ struct PerformanceSession::Impl{
             [this]{Updated();},
             [this]{if(!stopped&&!applying&&this->notify)this->notify(State(),false);}
         };
+        ports.gpuFrame=[this](float w,float h){return host.GpuFrame(w,h,window.PreferredBounds().transparent?
+            plugins::WidgetBackground::Transparent:plugins::WidgetBackground::Fallback);};
+        ports.renderPath=[this](const char* path){host.RenderPath(path);};
         ports.contentVisibilityChanged=[this](bool visible){monitor.SetActive(visible);host.Visible(visible);};
         ports.event=[this](HWND,UINT message,WPARAM,LPARAM)->std::optional<LRESULT>{
             if(message==WM_LBUTTONDBLCLK&&host.Active()){host.Click();return 0;}

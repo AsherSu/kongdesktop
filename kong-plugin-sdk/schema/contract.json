@@ -12,7 +12,8 @@
     "bar",
     "grid",
     "image",
-    "canvas"
+    "canvas",
+    "particles"
   ],
   "renderer": 2,
   "rootEvents": [
@@ -59,6 +60,7 @@
     "layout.grid",
     "paint.image",
     "paint.canvas",
+    "paint.particles",
     "paint.material",
     "canvas.frames",
     "canvas.highRefresh",

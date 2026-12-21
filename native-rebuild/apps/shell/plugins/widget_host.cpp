@@ -5,6 +5,7 @@
 #include "plugin_runtime_log.h"
 #include "widget_contract.h"
 #include "widget_scene.h"
+#include "widget_patch_wire.h"
 #include "widget_state.h"
 #include "widget_media.h"
 #include "widget_docker.h"
@@ -100,6 +101,9 @@ struct Attributes {
 struct Child {
     Handle job,writer,reader,process;
     uint64_t requests=0,ipcBytes=0;
+    bool binary=false;
+    PatchWire wire;
+    uint64_t rawBytes=0,packets=0;
     PTP_TIMER watchdog=nullptr;
     ~Child(){
         if(watchdog){
@@ -175,11 +179,37 @@ struct Child {
             throw std::runtime_error("plugin write failed");
     }
     std::string Read(size_t limit=61440){
-        char bytes[4096];std::string result;
+        char bytes[4096];std::string result;bool retried=false;
         while(result.size()<limit){
             DWORD n=0;
             if(!ReadFile(reader.value,bytes,sizeof(bytes),&n,nullptr)||!n)break;
             result.append(bytes,n);
+            if(binary){
+                size_t start=0;
+                if(result[0]=='@'){
+                    const auto tab=result.find('\t');
+                    if(tab==std::string::npos&&result.size()<=14336)continue;
+                    if(tab>14336)throw std::runtime_error("invalid console prefix");
+                    start=tab+1;
+                }
+                const auto packet=std::string_view(result).substr(start);
+                // stderr shares the pipe. Preserve only the explicit console prefix if
+                // the worker exits with a diagnostic instead of a binary response.
+                if(packet.size()>=4&&packet.substr(0,4)!="KGP1"){
+                    if(start){result.resize(start);return result;}
+                    throw std::runtime_error("missing binary widget response");
+                }
+                if(packet.size()<PatchWire::Header||packet.size()<PatchWire::Size(packet))continue;
+                std::string body;
+                try{body=wire.Decode(packet);}
+                catch(const PatchWire::MissingBase&){
+                    if(retried)throw;
+                    retried=true;ipcBytes+=packet.size()+13;
+                    result.resize(start);Write("repeat-patch");continue;
+                }
+                ipcBytes+=result.size();rawBytes+=body.size();++packets;
+                result.resize(start);result+=body;return result;
+            }
             if(result.back()=='\n')return result;
         }
         throw std::runtime_error("plugin frame failed");
@@ -187,11 +217,14 @@ struct Child {
     void Load(const Package& package){
         if(package.standalone){
             static const Json local=Json::parse(WidgetContract);
-            Write(Json{{"hello",local.at("protocol")},{"apiVersion",local.at("apiVersion")},
+            wchar_t option[8]{};
+            const bool negotiate=GetEnvironmentVariableW(L"KONG_WIDGET_PATCH_WIRE",option,8)!=1||option[0]!=L'0';
+            Write(Json{{"patchWire",negotiate?1:0},{"hello",local.at("protocol")},{"apiVersion",local.at("apiVersion")},
                        {"renderer",local.at("renderer")},{"allowed",package.Allowed()}}.dump());
             const auto runtime=Json::parse(Read());
             if(runtime.at("renderer")!=local.at("renderer")||runtime.at("protocol")!=local.at("protocol")||runtime.at("apiVersion")!=local.at("apiVersion"))
                 throw std::runtime_error("incompatible plugin host");
+            binary=negotiate&&runtime.value("patchWire",0)==1;
             const auto& features=runtime.at("features");
             const auto document=Json::parse(package.bytes);
             const auto& manifest=document.at("manifest");
@@ -221,8 +254,42 @@ struct Op {
     bool clippedPath=false;
     std::vector<std::array<float,2>> clipPath;
 };
+// A group can be reused only if every paint input (including image ownership)
+// still matches. Dynamic paths, filters and transforms are explicit boundaries.
+bool Stable(const Op& op){
+    return (op.kind==1||op.kind==2||op.kind==5)&&op.gradient.stops.empty()&&!op.clippedPath&&
+        op.opacity==1&&op.transform==std::array<float,6>{1,0,0,1,0,0};
+}
+bool SamePaint(const Op& a,const Op& b){
+    auto rect=[](WidgetRect x,WidgetRect y){return x.x==y.x&&x.y==y.y&&x.width==y.width&&x.height==y.height;};
+    return Stable(b)&&a.kind==b.kind&&a.color==b.color&&rect(a.bounds,b.bounds)&&a.size==b.size&&
+        a.fraction==b.fraction&&a.label==b.label&&a.align==b.align&&a.weight==b.weight&&a.wrap==b.wrap&&
+        a.truncate==b.truncate&&a.clamp==b.clamp&&a.image==b.image&&a.clip.has_value()==b.clip.has_value()&&
+        (!a.clip||rect(*a.clip,*b.clip));
+}
+struct PaintGroup {size_t start=0,end=0;std::shared_ptr<const void> identity;};
 struct List {
+    std::array<PaintGroup,2> groups;
+    void Group(const List* previous){
+        size_t slot=0;
+        // Keep a moving label or changing value from invalidating an entire row.
+        auto reusable=[&](size_t i){return Stable(ops[i])&&(!previous||i>=previous->ops.size()||
+            (Stable(previous->ops[i])&&SamePaint(ops[i],previous->ops[i])));};
+        for(size_t i=0;i<ops.size()&&slot<groups.size();){
+            if(!reusable(i)){++i;continue;}
+            const auto start=i;bool image=false;
+            while(i<ops.size()&&reusable(i)){image|=ops[i].kind==5;++i;}
+            if(!image&&i-start<2)continue;
+            auto& group=groups[slot];group.start=start;group.end=i;
+            if(previous&&previous->groups[slot].start==start&&previous->groups[slot].end==i&&
+                std::equal(ops.begin()+start,ops.begin()+i,previous->ops.begin()+start,SamePaint))
+                group.identity=previous->groups[slot].identity;
+            else group.identity=std::make_shared<int>(0);
+            ++slot;
+        }
+    }
     std::vector<Op> ops;
+    std::optional<WidgetParticles> particles;
     std::vector<scene::Hit> hits;
     bool legacy=false;
     uint64_t processed=0;
@@ -230,6 +297,7 @@ struct List {
 struct Renderer {
     std::unique_ptr<scene::Worker,decltype(&scene::kong_scene_destroy)> handle{
         scene::kong_scene_create(),scene::kong_scene_destroy};
+    std::shared_ptr<List> previousList;
     std::map<std::string,std::shared_ptr<const WidgetBitmap>> images;
     static int Asset(void* context,const char* path,size_t bytes,uint32_t w,uint32_t h,const uint32_t* data,size_t count) noexcept {
         try {
@@ -290,7 +358,7 @@ struct Renderer {
         for(size_t i=0;i<result.count;++i){
             const auto& op=result.ops[i];
             list->ops.push_back({static_cast<int>(op.kind),op.color,{op.x,op.y,op.w,op.h},op.size,op.fraction,
-                                 op.kind==6?std::wstring{}:text::Wide(std::string(op.label,op.bytes)),
+                                 op.kind>=6?std::wstring{}:text::Wide(std::string(op.label,op.bytes)),
                                  static_cast<WidgetTextAlign>(op.align),static_cast<WidgetTextWeight>(op.weight),
                                  op.truncate!=0,op.wrap!=0,op.clamp,
                                  op.clipped?std::optional<WidgetRect>{{op.clipX,op.clipY,op.clipW,op.clipH}}:std::nullopt});
@@ -302,6 +370,12 @@ struct Renderer {
                 if(op.visual.clip.count>288)throw std::runtime_error("clip polygon count");
                 for(uint32_t j=0;j<op.visual.clip.count;++j)
                     target.clipPath.push_back({op.visual.clip.points[j][0],op.visual.clip.points[j][1]});
+            }
+            if(op.kind==7){
+                const auto p=Json::parse(op.label,op.label+op.bytes);
+                target.image=images.at(p.at("fallbackImage").get<std::string>());
+                list->particles=WidgetParticles{op.color,p.at("seed"),p.at("count"),p.at("snowCount"),p.at("burstId"),
+                    p.at("rotationSpeed"),p.at("yaw"),p.at("tilt"),p.at("intensity"),p.at("paused"),target.bounds,p.at("dragRotate")};
             }
             if(op.kind==6){
                 const std::string raw(op.label,op.bytes);auto drawing=Drawing(raw);
@@ -320,6 +394,7 @@ struct Renderer {
             for(uint32_t j=0;j<g.count;++j)gradient.stops.push_back({g.stops[j].offset,g.stops[j].rgba});
         }
         drawings=std::move(nextDrawings);
+        list->Group(previousList.get());previousList=list;
         if(result.hitCount)list->hits.assign(result.hits,result.hits+result.hitCount);
         return list;
     }
@@ -384,7 +459,8 @@ void Replay(WidgetCanvas& c,const Op& op,bool standalone,std::vector<LabelLayout
     }
     if(r.width<=0||r.height<=0)return;
     const float shortSide=std::min(r.width,r.height),x=r.x+r.width/2,y=r.y+r.height/2;
-    if(GpuGeometry(c,op)){
+    if(op.kind==7&&!c.DrawParticles(r))c.PackagedImage(op.image,r,2,1,0);
+    if(!c.Gpu()&&GpuGeometry(c,op)){
         const auto inner=shortSide/2-op.size;
         if(op.kind==3&&inner>0)c.Text(op.label,r,std::min(24.f,inner*.65f),0xffffff,1,true,WidgetTextAlign::Center);
         return;
@@ -463,6 +539,11 @@ struct WidgetHost::State {
         }
     };
     std::optional<DragCandidate> drag;
+    struct Orbit {float x,y,yaw,tilt;bool moved=false;};
+    std::optional<Orbit> orbit;
+    uint32_t orbitTarget=0;
+    float yawOffset=0,tiltOffset=0;
+    std::shared_ptr<int> lifetime=std::make_shared<int>(0);
     std::shared_ptr<List> displayed; // UI thread only, never hit-test a queued frame
     uint32_t Hit(float x,float y,uint32_t mask)const{
         if(!displayed||x<0||y<0||x>=width||y>=height)return 0;
@@ -487,6 +568,7 @@ struct WidgetHost::State {
         pressed=0;
     }
     void CancelPress(){
+        orbit.reset();
         if(!pressed&&!drag)return;
         drag.reset();
         CancelClick();
@@ -663,6 +745,7 @@ struct WidgetHost::State {
                 std::shared_ptr<List> next;
                 if(package.standalone){
                     std::string commit;
+                    Json payload;
                     if(direct){
                         bindingCommit["values"]=bindingValues;
                         commit=bindingCommit.dump();
@@ -670,29 +753,34 @@ struct WidgetHost::State {
                         failure="response-failed";
                         child.Arm();
                         child.Write(request);++child.requests;child.ipcBytes+=request.size();
-                        commit=ReadFrame();child.ipcBytes+=commit.size();
+                        commit=ReadFrame();if(!child.binary){child.ipcBytes+=commit.size();child.rawBytes+=commit.size();}
                         child.Disarm();
                         while(!commit.empty()&&(commit.back()=='\n'||commit.back()=='\r'))commit.pop_back();
-                        if(commit=="null")continue;
-                        failure="invalid-frame";
-                        if(commit.empty())throw std::runtime_error("empty commit");
-                        auto payload=Json::parse(commit);
-                        if(payload.contains("values"))throw std::runtime_error("reserved host binding field");
-                        sampleClock=payload.value("clock",false);
-                        bindings=payload.value("bindings",0u);
-                        bindingOnly=bindings&&!payload.value("dependencies",0u)&&!payload.value("clock",false)&&!payload.value("frameRate",0u);
-                        if(bindings){
-                            payload["values"]=bindingValues;
-                            commit=payload.dump();
-                            bindingCommit=Json{{"dependencies",0},{"bindings",bindings}};
-                            if(payload.contains("scale"))bindingCommit["scale"]=payload["scale"];
+                        // A replay tick without a changed script scene must still sample retained animations.
+                        if(commit=="null"){
+                            if(!replay)continue;
+                            commit.clear();
+                        }else{
+                            failure="invalid-frame";
+                            if(commit.empty())throw std::runtime_error("empty commit");
+                            payload=Json::parse(commit);
+                            if(payload.contains("values"))throw std::runtime_error("reserved host binding field");
+                            sampleClock=payload.value("clock",false);
+                            bindings=payload.value("bindings",0u);
+                            bindingOnly=bindings&&!payload.value("dependencies",0u)&&!payload.value("clock",false)&&!payload.value("frameRate",0u);
+                            if(bindings){
+                                payload["values"]=bindingValues;
+                                commit=payload.dump();
+                                bindingCommit=Json{{"dependencies",0},{"bindings",bindings}};
+                                if(payload.contains("scale"))bindingCommit["scale"]=payload["scale"];
+                            }
                         }
                     }
                     unsigned dependencies=0;
                     failure="invalid-frame";
                     next=renderer.Sample(commit,oldWidth,oldHeight,frameTime,active,dependencies);
-                    if(!commit.empty()){
-                        const auto value=Json::parse(commit);
+                    if(!payload.is_null()){
+                        const auto& value=payload;
                         failure="storage-failed";
                         if(value.contains("storage")&&!value["storage"].is_null()&&!storage.Save(value["storage"]))
                             throw std::runtime_error("state persistence failed");
@@ -754,7 +842,7 @@ struct WidgetHost::State {
                     if(!rendered){Log("ready","info",subscriptions.load());rendered=true;}
                     next->processed=actionResults.empty()?processed:0;
                     {std::lock_guard guard(mutex);frame=std::move(next);stats=renderer.stats;
-                     stats.requests=child.requests;stats.ipcBytes=child.ipcBytes;}
+                     stats.requests=child.requests;stats.ipcBytes=child.ipcBytes;stats.binaryPackets=child.packets;stats.decodedBytes=child.rawBytes;}
                     Notify();
                 }
             }
@@ -945,7 +1033,7 @@ bool WidgetHost::Wheel(float x,float y,float deltaY,WidgetInputOptions options){
 }
 std::optional<LRESULT> WidgetHost::Input(HWND hwnd,UINT message,WPARAM wp,LPARAM lp,WidgetInputOptions options){
     if(!state_||!state_->package.standalone)return {};
-    if(Failed()||(message==WM_MOUSEMOVE&&state_->drag&&!(wp&MK_LBUTTON))){
+    if(Failed()||(message==WM_MOUSEMOVE&&(state_->drag||state_->orbit)&&!(wp&MK_LBUTTON))){
         state_->CancelPress();return {};
     }
     if(message==WM_KILLFOCUS){
@@ -981,6 +1069,20 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     const auto focus=close?0:s.Hit(x,y,scene::Focus);
     const bool legacy=s.displayed&&s.displayed->legacy;
     POINT point{GET_X_LPARAM(position),GET_Y_LPARAM(position)};
+    if(s.orbit&&(message==WM_MOUSEMOVE||message==WM_LBUTTONUP)){
+        if(GetCapture()!=hwnd){s.CancelPress();return 0;}
+        auto& orbit=*s.orbit;
+        const float dx=x-orbit.x,dy=y-orbit.y;
+        if(orbit.moved||dx*dx+dy*dy>=16){
+            orbit.moved=true;
+            s.yawOffset=std::remainder(orbit.yaw+dx*.012f,6.2831853f);
+            s.tiltOffset=std::clamp(orbit.tilt+dy*.004f,-.65f,.65f);
+            s.Notify(); // Rotate the retained layer without a frame callback or an IPC round trip.
+            if(message==WM_LBUTTONUP)s.CancelPress();
+            return 0;
+        }
+        if(message==WM_LBUTTONUP)s.orbit.reset();
+    }
     if(s.drag&&(message==WM_MOUSEMOVE||message==WM_LBUTTONUP)){
         if(!options.beginMove||GetCapture()!=hwnd||!ClientToScreen(hwnd,&point)){
             s.CancelPress();return 0;
@@ -1006,7 +1108,11 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
         SetCapture(hwnd);
         if(GetCapture()==hwnd){
             s.pressed=press;
-            if(options.beginMove&&ClientToScreen(hwnd,&point)){
+            const auto& layer=s.displayed->particles;
+            if(press&&s.orbitTarget==press&&layer&&layer->target==press&&layer->dragRotate&&
+               std::abs(x-layer->bounds.x-layer->bounds.width*.5f)<layer->bounds.width*.29f){
+                s.orbit=State::Orbit{x,y,s.yawOffset,s.tiltOffset};
+            }else if(options.beginMove&&ClientToScreen(hwnd,&point)){
                 s.drag=State::DragCandidate{point,
                     std::max(1,GetSystemMetricsForDpi(SM_CXDRAG,dpi)),
                     std::max(1,GetSystemMetricsForDpi(SM_CYDRAG,dpi))};
@@ -1032,6 +1138,100 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     }
     return {};
 }
+namespace {
+void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,bool standalone,std::vector<LabelLayout>* labels){
+    auto range=[&](size_t start,size_t end){
+        std::optional<WidgetRect> batchClip;
+        auto flush=[&]{if(batchClip){c.PopClip();batchClip.reset();}};
+        for(size_t i=start;i<end;++i){
+            const auto& op=frame->ops[i];
+            const bool effect=op.opacity!=1||op.clippedPath||op.transform!=std::array<float,6>{1,0,0,1,0,0};
+            // Adjacent commands with identical clip state share one clip stack
+            // entry. Never reorder translucent draws or merge effect groups.
+            if(batchClip&&(effect||!op.clip||op.clip->x!=batchClip->x||op.clip->y!=batchClip->y||
+                op.clip->width!=batchClip->width||op.clip->height!=batchClip->height))flush();
+            if(effect&&!c.BeginEffect(op.transform,op.opacity,op.clipPath,op.clippedPath))continue;
+            if(op.clip){
+                const auto& r=*op.clip;
+                if(r.width<=0||r.height<=0||op.bounds.x>=r.x+r.width||op.bounds.y>=r.y+r.height||
+                   op.bounds.x+op.bounds.width<=r.x||op.bounds.y+op.bounds.height<=r.y||(!batchClip&&!c.PushClip(r))){
+                    if(effect)c.EndEffect();
+                    continue;
+                }
+                batchClip=r;
+            }
+            Replay(c,op,standalone,labels);
+            if(effect){flush();c.EndEffect();}
+        }
+        flush();
+    };
+    size_t next=0;
+    if(c.Gpu()&&!labels)for(unsigned slot=0;slot<frame->groups.size();++slot){
+        const auto& group=frame->groups[slot];if(!group.identity)break;
+        range(next,group.start);
+        c.CachedLayer(slot,group.identity,[&]{range(group.start,group.end);});
+        next=group.end;
+    }
+    range(next,frame->ops.size());
+}
+}
+void WidgetHost::RenderPath(const char* path)const{if(state_)state_->Log(path);}
+WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background){
+    if(!state_||Failed())return {};
+    std::shared_ptr<List> frame;
+    {
+        std::lock_guard lock(state_->mutex);
+        if(w!=state_->width||h!=state_->height){
+            state_->width=w;state_->height=h;state_->dirty=true;state_->cv.notify_one();
+        }
+        frame=state_->frame;
+    }
+    if(!frame)return {};
+    WidgetGpuFrame snapshot;
+    snapshot.particles=frame->particles;
+    if(!frame->particles&&!frame->ops.empty()&&std::all_of(frame->ops.begin(),frame->ops.end(),
+        [](const Op& op){return op.kind==5&&Stable(op);}))snapshot.staticAlpha=frame;
+    // An opaque full-bleed background also catches the square corners.
+    snapshot.rectangular=std::any_of(frame->ops.begin(),frame->ops.end(),[&](const auto& op){
+        return op.kind==1&&op.size==0&&op.opacity==1&&!op.clip&&!op.clippedPath&&op.gradient.stops.empty()&&
+            op.transform==std::array<float,6>{1,0,0,1,0,0}&&op.bounds.x<=0&&op.bounds.y<=0&&
+            op.bounds.width+op.bounds.x>=w-.01f&&op.bounds.height+op.bounds.y>=h-.01f;
+    });
+    if(snapshot.particles&&snapshot.particles->target==state_->orbitTarget){
+        snapshot.particles->yaw+=state_->yawOffset;
+        snapshot.particles->tilt=std::clamp(snapshot.particles->tilt+state_->tiltOffset,-1.57f,1.57f);
+    }
+    const auto focus=state_->focusRing?state_->focus:0;
+    std::optional<uint32_t> panel;
+    if(background!=WidgetBackground::Transparent){
+        if(!state_->package.materialFallback&&state_->themeSolid)panel=0x17202eff;
+        if(state_->package.materialFallback&&(!state_->package.glass||background==WidgetBackground::Fallback))panel=*state_->package.materialFallback;
+    }
+    snapshot.paint=[frame,focus,panel,w,h,standalone=state_->package.standalone](WidgetCanvas& c){
+        if(panel)c.Rounded({0,0,w,h},16,*panel>>8,(*panel&255)/255.f);
+        PaintFrame(c,frame,standalone,nullptr);
+        if(focus)for(const auto& hit:frame->hits)if(hit.target==focus&&hit.w>=5&&hit.h>=5){
+            c.DashedRounded({hit.x+1,hit.y+1,hit.w-2,hit.h-2},4,0x9adfff,1,1.5f);break;
+        }
+    };
+    snapshot.accepted=[this,frame,life=std::weak_ptr<int>(state_->lifetime)]{
+        if(life.expired()||!state_||life.lock()!=state_->lifetime)return;
+        const auto target=frame->particles?frame->particles->target:0;
+        if(state_->orbitTarget!=target){
+            state_->orbitTarget=target;state_->yawOffset=state_->tiltOffset=0;state_->orbit.reset();
+        }
+        // An input can scroll a new row under a stationary pointer. Re-hit only
+        // after an action, never in response to a hover animation itself.
+        const bool recheck=!state_->displayed||state_->displayed->processed!=frame->processed;
+        state_->displayed=frame;
+        if(recheck)state_->RefreshHover();
+        if(!state_->Focused()&&state_->focus)state_->SetTarget(0,false);
+        if(state_->pressed&&std::none_of(frame->hits.begin(),frame->hits.end(),[&](const auto& hit){
+            return hit.target==state_->pressed&&(hit.events&(scene::Press|scene::PointerDown|scene::PointerUp));
+        }))state_->LeaveTarget();
+    };
+    return snapshot;
+}
 bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* labels,WidgetBackground background){
     if(labels)labels->clear();
     if(!state_||(!state_->package.standalone&&Failed()))return false;
@@ -1042,7 +1242,6 @@ bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* 
         }
     }
     std::shared_ptr<List> frame;
-    WidgetRuntimeStats stats;
     {
         std::lock_guard lock(state_->mutex);
         if(w!=state_->width||h!=state_->height){
@@ -1051,20 +1250,8 @@ bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* 
         frame=state_->frame;
     }
     if(!frame)return false;
-    for(const auto& op:frame->ops){
-        const bool effect=op.opacity!=1||op.clippedPath||op.transform!=std::array<float,6>{1,0,0,1,0,0};
-        if(effect&&!c.BeginEffect(op.transform,op.opacity,op.clipPath,op.clippedPath))continue;
-        if(op.clip){
-            const auto& r=*op.clip;
-            if(r.width<=0||r.height<=0||op.bounds.x>=r.x+r.width||op.bounds.y>=r.y+r.height||
-               op.bounds.x+op.bounds.width<=r.x||op.bounds.y+op.bounds.height<=r.y||!c.PushClip(r)){
-                if(effect)c.EndEffect();continue;
-            }
-        }
-        Replay(c,op,state_->package.standalone,labels);
-        if(op.clip)c.PopClip();
-        if(effect)c.EndEffect();
-    }
+    state_->orbitTarget=0;state_->orbit.reset();
+    PaintFrame(c,frame,state_->package.standalone,labels);
     // An input can scroll a new row under a stationary pointer. Re-hit only
     // after an action, never in response to a hover animation itself.
     const bool recheck=!state_->displayed||state_->displayed->processed!=frame->processed;
