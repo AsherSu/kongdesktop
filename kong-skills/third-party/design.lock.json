@@ -1,0 +1,3948 @@
+[
+  {
+    "repository": "pbakaus/impeccable",
+    "revision": "e5dff61ece40654c2c8e7eb0b8149eab3c3b25f7",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "impeccable",
+        "path": ".agents/skills/impeccable/SKILL.md",
+        "sha256": "903ebc632bb33cc27010f1f678c9b90bb1fb3555e3e006b6417c1fe820975815"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "repository": "nextlevelbuilder/ui-ux-pro-max-skill",
+    "revision": "9e49c6c9fe950f558a5f0806ad02ff81a6f61227",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "banner-design",
+        "path": ".claude/skills/banner-design/SKILL.md",
+        "sha256": "ccb89ddc848f60bfe630cb19dfe3e062df94a029467a9b15259f2761019ac5c4"
+      },
+      {
+        "name": "brand",
+        "path": ".claude/skills/brand/SKILL.md",
+        "sha256": "1c24139633e2ebf11da4f97eaeb1c0564f8658a40b3ad779387a5b8c6cb76dbc"
+      },
+      {
+        "name": "design-system",
+        "path": ".claude/skills/design-system/SKILL.md",
+        "sha256": "8aa5ff93320559a6e5289d37b6b06b3307737dbfb4a6f3fc44135c705613c511"
+      },
+      {
+        "name": "design",
+        "path": ".claude/skills/design/SKILL.md",
+        "sha256": "b7ac835b324ecdf8f21ce790e61b6fc9bd11ca793cb130eacd3d4d10bdd16b32"
+      },
+      {
+        "name": "slides",
+        "path": ".claude/skills/slides/SKILL.md",
+        "sha256": "86c07f19ec09f79441d3837e909cfcd51034b83bdcc88094c15e652be1e765cb"
+      },
+      {
+        "name": "ui-styling",
+        "path": ".claude/skills/ui-styling/SKILL.md",
+        "sha256": "625e302c60ee8f2e22d56cbe638c4a739e2657f566dae42689503ad517c30f1e"
+      },
+      {
+        "name": "ui-ux-pro-max",
+        "path": ".claude/skills/ui-ux-pro-max/SKILL.md",
+        "sha256": "da9076af213b8cf93043cd80501dc45845713e9ba83dec2c1b4bdf797188e6df"
+      }
+    ],
+    "licenses": [
+      ".claude/skills/ui-styling/LICENSE.txt",
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Leonxlnx/taste-skill",
+    "revision": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "taste-copywriting",
+        "path": "skills/taste-copywriting/SKILL.md",
+        "sha256": "2066e934cad8567d3350055a645802d09f76a4312b77f13d16d21547e8869fbe"
+      },
+      {
+        "name": "design-taste-frontend",
+        "path": "skills/taste-skill/SKILL.md",
+        "sha256": "eb02bf1f1b24813f44bcf548d7036327dd0860379e2fc8699a2b1bbfb8c71e78"
+      },
+      {
+        "name": "taste-brand-mark",
+        "path": "skills/taste-skill/subskills/brand-mark/SKILL.md",
+        "sha256": "bcebe24bf2ce1e6900b28555383fc1815f99c2b7f62dd37b27e5f46eceb03406"
+      },
+      {
+        "name": "taste-style-character",
+        "path": "skills/taste-skill/subskills/character/SKILL.md",
+        "sha256": "061de81f6120e5a783ffd6f6af404aad86a18cf37101ab1bb598b21b298a3392"
+      },
+      {
+        "name": "taste-data-picture",
+        "path": "skills/taste-skill/subskills/data-picture/SKILL.md",
+        "sha256": "31e3ce55dbb4816bc1f1d807764725a036e56f00ade603dfd28e3062a45ed232"
+      },
+      {
+        "name": "taste-illustrate",
+        "path": "skills/taste-skill/subskills/illustrate/SKILL.md",
+        "sha256": "abe10a9c54c72269611fb891b42f62e540ee99148d9572b0b5327b747122fbb5"
+      },
+      {
+        "name": "taste-image-direction",
+        "path": "skills/taste-skill/subskills/image-direction/SKILL.md",
+        "sha256": "5fc6c7ba4906228641f61ddb258af5e579aaa913603cf121a4f0cded8435b408"
+      },
+      {
+        "name": "taste-style-index",
+        "path": "skills/taste-skill/subskills/index/SKILL.md",
+        "sha256": "68b6e5c8359a37ccdec4b16de5adc79e567b4b209d4d0ced62b0719377a84e0d"
+      },
+      {
+        "name": "taste-mascot",
+        "path": "skills/taste-skill/subskills/mascot/SKILL.md",
+        "sha256": "e078f8d00f7e8ade6074e4ae98ebf15a1cf01ff59fa35c7d843769484753a09a"
+      },
+      {
+        "name": "taste-style-objects",
+        "path": "skills/taste-skill/subskills/objects/SKILL.md",
+        "sha256": "8e30cabb0421e8d0869b942b3e574accaa4164d5b2a569394f665a0ddb8290ce"
+      },
+      {
+        "name": "taste-style-operations",
+        "path": "skills/taste-skill/subskills/operations/SKILL.md",
+        "sha256": "fe91f171d7b388cdf3c5e4e7480394d66cd946d9013c8b048e2b4bc597d7e6cb"
+      },
+      {
+        "name": "taste-style-photographic",
+        "path": "skills/taste-skill/subskills/photographic/SKILL.md",
+        "sha256": "2f75848c8ed9f4e2d8d72620410cbdfb5fa89bbc3a0252499bfac9e0d492b986"
+      },
+      {
+        "name": "taste-style-print",
+        "path": "skills/taste-skill/subskills/print/SKILL.md",
+        "sha256": "e22ef2b77a9f3c30c6a90c26d9971316ec78ea96b9d4873c085206489c25baf4"
+      },
+      {
+        "name": "taste-style-signal",
+        "path": "skills/taste-skill/subskills/signal/SKILL.md",
+        "sha256": "f7993750f17a0359790636eca740ffe698aba376e5fb098987e757436ba5f868"
+      },
+      {
+        "name": "taste-style-space",
+        "path": "skills/taste-skill/subskills/space/SKILL.md",
+        "sha256": "75ddabe38c3843f89e65365b4f911bc351e654721cd5501eb63f6d263c5aa594"
+      },
+      {
+        "name": "taste-style-type",
+        "path": "skills/taste-skill/subskills/type/SKILL.md",
+        "sha256": "47d995924c685157ad046570830bbf7ee45107578d50f76934ecc63772f86317"
+      },
+      {
+        "name": "taste-style-workspace",
+        "path": "skills/taste-skill/subskills/workspace/SKILL.md",
+        "sha256": "02cd2bb47142d31e552a7e36b69a36c6c13ff245f7e1bc4869d2b97ece55c5e5"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Nutlope/hallmark",
+    "revision": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "hallmark",
+        "path": "skills/hallmark/SKILL.md",
+        "sha256": "25a1ff92d925b2389e8409f42fb8ad7e033fceca8b5d1f07ed4ca4c28da53dc3"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/hallmark/LICENSE"
+    ]
+  },
+  {
+    "repository": "heydamir/unslop",
+    "revision": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "unslop",
+        "path": "skills/unslop/SKILL.md",
+        "sha256": "fba6d17aefcc4035d883821f02766e01063b46d40ac7e5a492c1d5e97c4e3daf"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "alchaincyf/huashu-design",
+    "revision": "6ac2c1cd578d84efe7064cafaaf8b99e152785d8",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "huashu-design",
+        "path": "SKILL.md",
+        "sha256": "b7cbdeccff28c339673457bcab7cc5a8961b45cef65f1dda32e3f8b27b370bde"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "elayadesign/ai-design-skills",
+    "revision": "456d9e0d3e2d84c748bb143c6ca3d90c45e16213",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "figma-designer",
+        "path": "skills/figma-designer/SKILL.md",
+        "sha256": "8dceb81be0d747d9f6aab4ca0e590f6c07a41665d3b60cb16689eda2ee56e312"
+      },
+      {
+        "name": "landing-page-design",
+        "path": "skills/landing-page-design/SKILL.md",
+        "sha256": "0c0ad9323121c0cc4f52b637f64a3a446016f065ae9ebf012dab210559f03d5f"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "jakubkrehel/skills",
+    "revision": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "afk",
+        "path": "skills/afk/SKILL.md",
+        "sha256": "6b63cd7d5ca695a5edbbce9b829e6bef77fc0c71b0d6c855b92a53763cdc6c53"
+      },
+      {
+        "name": "better-accessibility",
+        "path": "skills/better-accessibility/SKILL.md",
+        "sha256": "61e2d7a619c3f9dcc8377fff0b7a4052e96e9e1307b75af0343f6da6105a2602"
+      },
+      {
+        "name": "better-colors",
+        "path": "skills/better-colors/SKILL.md",
+        "sha256": "2cf6ea56e3dd6acae58f4d87c738ef1c636d37cc49e74544da5995f15c9f2889"
+      },
+      {
+        "name": "better-interface",
+        "path": "skills/better-interface/SKILL.md",
+        "sha256": "a2a33cad3cd3d9192fcf959a83af09d933f468e166825d8b9ea99f05e6e27120"
+      },
+      {
+        "name": "better-layout",
+        "path": "skills/better-layout/SKILL.md",
+        "sha256": "1678ef28c62e5d915fc216f318d629ca48cc213be24e3adad0a56ce25625506e"
+      },
+      {
+        "name": "better-motion",
+        "path": "skills/better-motion/SKILL.md",
+        "sha256": "9a8057a10f43feea51acb720122d8c4100c922ede0a65fd8ed966c931a5e4c3c"
+      },
+      {
+        "name": "better-typography",
+        "path": "skills/better-typography/SKILL.md",
+        "sha256": "b3ce4facc8a774baa5b456d1f1958e91bf4b12e489789ea4308a25dcdc9bf2b4"
+      },
+      {
+        "name": "better-ui",
+        "path": "skills/better-ui/SKILL.md",
+        "sha256": "6e1d613ee9f8fd03cbfb9eb321252855779e88cff2c941e18f84b31f35faaff1"
+      },
+      {
+        "name": "better-writing",
+        "path": "skills/better-writing/SKILL.md",
+        "sha256": "1dee72c6b813789811fd17b635b0e9ee398babf33d5a1768c5a3964e86455af1"
+      },
+      {
+        "name": "break",
+        "path": "skills/break/SKILL.md",
+        "sha256": "ea286368b3458b2b13080f41cfc215d90d42813038740ab9bec1d8addce38ec4"
+      },
+      {
+        "name": "build-design",
+        "path": "skills/build-design/SKILL.md",
+        "sha256": "07f99a2c735de9bfd8cfae0fa52326188ca7e01a5069916c59cb8ce9c5a694dc"
+      },
+      {
+        "name": "explain-interface",
+        "path": "skills/explain-interface/SKILL.md",
+        "sha256": "30d06b8e984be57675376bfc6a59288a88449f6372e1959d7935adb04ffd66a1"
+      },
+      {
+        "name": "interface-review",
+        "path": "skills/interface-review/SKILL.md",
+        "sha256": "51d38e6a44a6580db709d76c15ffe496539a6456c53318167f4198e43d42ed15"
+      },
+      {
+        "name": "state-machine",
+        "path": "skills/state-machine/SKILL.md",
+        "sha256": "79adb1298e14a3d891b4ed0fc9ad8a857667b37986ed5c835f87e3dd60bf74ba"
+      },
+      {
+        "name": "upskill",
+        "path": "skills/upskill/SKILL.md",
+        "sha256": "1c55175901efdf863d55332aa45c72d93fc47104d09d32e285c5f3df21760b39"
+      },
+      {
+        "name": "variant",
+        "path": "skills/variant/SKILL.md",
+        "sha256": "59a516a25557ac9c2028967ce6f87637debef6da0ac215ae10b6f6d56ddb9cce"
+      },
+      {
+        "name": "viewport-audit",
+        "path": "skills/viewport-audit/SKILL.md",
+        "sha256": "b31ec987ca4869bad79f28c530e0b8666b52af213d235f2f6f8229d3fcbedb9e"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "miqdadbadjuber/anti-slop",
+    "revision": "39f240b9d6fbc435ea77ab640dfd1b1df9dc54af",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "antislop-code",
+        "path": "skills/antislop-code/SKILL.md",
+        "sha256": "1ed496040c24dc9f2fda29d4f57a4e8088edb597604439ae1effb597964fd387"
+      },
+      {
+        "name": "antislop-copywriting",
+        "path": "skills/antislop-copywriting/SKILL.md",
+        "sha256": "7c038c3e4cf5d563acb60b3386938f7bad67108a76bb7f2f924ec94bffdba076"
+      },
+      {
+        "name": "antislop-human",
+        "path": "skills/antislop-human/SKILL.md",
+        "sha256": "3fb3bb27fa196d1ab4e1515ea0d201c25f015462aad31b702c20c536e25f1d4b"
+      },
+      {
+        "name": "antislop-layoutmobile",
+        "path": "skills/antislop-layoutmobile/SKILL.md",
+        "sha256": "205c8e0785b4baa5ea53815526ff11e0225c53a4d8c97c3cfa29f2f58a1ed7ce"
+      },
+      {
+        "name": "antislop-pixel",
+        "path": "skills/antislop-pixel/SKILL.md",
+        "sha256": "6feca4edbc5d68459b3a18d472bb91bde35d34e615c95afa1c9a8261a43d32f4"
+      },
+      {
+        "name": "antislop-ui",
+        "path": "skills/antislop-ui/SKILL.md",
+        "sha256": "81f527d1c8449e558157f9bb7e09209072095367d824868f798397de9250ebb5"
+      },
+      {
+        "name": "antislop",
+        "path": "skills/antislop/SKILL.md",
+        "sha256": "9b57991a3b98baa465c81d91223151cb68d46ebd674c72372a80f0f3ceb041a0"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/antislop-human/LICENSE-web-quality-skills",
+      "skills/antislop-ui/LICENSE-web-quality-skills"
+    ]
+  },
+  {
+    "repository": "Dammyjay93/interface-design",
+    "revision": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "interface-design",
+        "path": ".claude/skills/interface-design/SKILL.md",
+        "sha256": "720b31a31276e899fbe3006a33cbfeaceb77a73ba4c27b80d29afd38c8b7b208"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "erkamyaman/unslop-anything",
+    "revision": "048f9c5c2d09a82b91333ec63e40239123dc82d8",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "unslop-anything",
+        "path": "skills/unslop-anything/SKILL.md",
+        "sha256": "2660fd9b6f1284ca53c731b0dcf116e2bbc571674c134c4e166e92ef097c5bdc"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "oil-oil/oil-ui",
+    "revision": "5c8578209764900df93fba6762cd74ba88e23cab",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "oil-ui",
+        "path": "SKILL.md",
+        "sha256": "937439f4d690dd88d56482da0d3df93f5b33716ba700ff936a7126adea73408a"
+      },
+      {
+        "name": "oil-motion-effect",
+        "path": "skills/oil-motion-effect/SKILL.md",
+        "sha256": "080b1e011554632166d56396fcd2b1439f492e4342431d5ab833b53903076ac8"
+      },
+      {
+        "name": "oil-ux",
+        "path": "skills/oil-ux/SKILL.md",
+        "sha256": "d2def08f4f4010e6a567acb4da83c37d935cef281bb2aa1851ab3de85e178083"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/oil-motion-effect/LICENSE",
+      "skills/oil-ux/LICENSE"
+    ]
+  },
+  {
+    "repository": "ibelick/skills",
+    "revision": "301548b627b2415413756e85203f1cd1d47b77b4",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "baseline-ui",
+        "path": "skills/baseline-ui/SKILL.md",
+        "sha256": "fea3322f36d58fdafafce2aef56e4556dd2ac7b20876b7dff7d8be7f25fa597f"
+      },
+      {
+        "name": "component-canvas",
+        "path": "skills/component-canvas/SKILL.md",
+        "sha256": "ef2d4b55a2ab83b5e00f0e7f13d7e5efd84a2743dac701d1854fafd9d09418ea"
+      },
+      {
+        "name": "create-canvas",
+        "path": "skills/create-canvas/SKILL.md",
+        "sha256": "a2043194d190b49f3aaebdd85de3466d689f87fb6c2b54207635088dba7de5d4"
+      },
+      {
+        "name": "create-design-md",
+        "path": "skills/create-design-md/SKILL.md",
+        "sha256": "adba4fa94a9ca0291811ac26405e8fe15c1a6375743a80971c6f895bb837eeed"
+      },
+      {
+        "name": "device-frames",
+        "path": "skills/device-frames/SKILL.md",
+        "sha256": "fb743a64a514880d28a2c36433e14bab5564d92cd658b9e949c52ea32b8edb3d"
+      },
+      {
+        "name": "extract-taste",
+        "path": "skills/extract-taste/SKILL.md",
+        "sha256": "ececde6ca106351c7c5953f316c4a1db88675825907fca8fa9e6a0200004d552"
+      },
+      {
+        "name": "filming-software",
+        "path": "skills/filming-software/SKILL.md",
+        "sha256": "8dfe14861f02fb05902dce8cefdc17694bca5d882e2e0171016bfb90134360b8"
+      },
+      {
+        "name": "find-references",
+        "path": "skills/find-references/SKILL.md",
+        "sha256": "49dd1c9f376c481ed1fc63c701ef867329e0258786920b63eea1679724823081"
+      },
+      {
+        "name": "fixing-accessibility",
+        "path": "skills/fixing-accessibility/SKILL.md",
+        "sha256": "549261e8a53b53a1a20c0ddbf736821e5fc0876ad82eee76e0efab8e9ee9dadf"
+      },
+      {
+        "name": "fixing-metadata",
+        "path": "skills/fixing-metadata/SKILL.md",
+        "sha256": "b8315ff95a92dcfa48c33e2b4838a31d9448bd46252aab45726549ce865d6547"
+      },
+      {
+        "name": "fixing-motion-performance",
+        "path": "skills/fixing-motion-performance/SKILL.md",
+        "sha256": "0a2d654902bc04263ce68c8c02967ef03f17b482e855360a5463211d99d7baa9"
+      },
+      {
+        "name": "improve-ui",
+        "path": "skills/improve-ui/SKILL.md",
+        "sha256": "fa2ac808f6d9dab7bb3620880b014d2c18e227e5b006102856038096e573e69a"
+      },
+      {
+        "name": "photographing-software",
+        "path": "skills/photographing-software/SKILL.md",
+        "sha256": "999bc9130229c4af59c787a5b475f4fbb7f93656e4f9707d772d78d5a41aba1a"
+      },
+      {
+        "name": "refine-taste",
+        "path": "skills/refine-taste/SKILL.md",
+        "sha256": "de87769b5feaebc5ff84523c4fa55a6a16869fe96e5538b84eec2e311904308a"
+      },
+      {
+        "name": "session-reels",
+        "path": "skills/session-reels/SKILL.md",
+        "sha256": "112dc22178469850cfe7b7afc986535dbca770719beb1981dba7b644828abf6c"
+      },
+      {
+        "name": "ui-skills-root",
+        "path": "skills/ui-skills-root/SKILL.md",
+        "sha256": "d4e1033f910467164a9cd3931277c1b309cb87c6d23cb5f184a65bfdf92b1c9c"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "plugin87/ux-ui-agent-skills",
+    "revision": "d0ee2fa38edea5eba0b3d3a4a43f6b7e9ab923a6",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "a11y-audit",
+        "path": ".claude/skills/a11y-audit/SKILL.md",
+        "sha256": "246a08b00c3e09dd60e4162178a1ad3c4cdb43a0b5cc282be0fcb3251f2d511f"
+      },
+      {
+        "name": "apply-aesthetic",
+        "path": ".claude/skills/apply-aesthetic/SKILL.md",
+        "sha256": "9e1d598d4e778a31ddb82425b8bc6e98067a72cebb3885a066d6a91956837c19"
+      },
+      {
+        "name": "brandkit",
+        "path": ".claude/skills/brandkit/SKILL.md",
+        "sha256": "cd366734d0a3fca7dd48674e9bb7272f4c418b506de25c7f8d05d05a48b675e7"
+      },
+      {
+        "name": "critique",
+        "path": ".claude/skills/critique/SKILL.md",
+        "sha256": "c8abd0aa69cb444b7567061d8663e289f8ff66b6e6dc6bd9dbe50190dc0f20e5"
+      },
+      {
+        "name": "data-dashboard",
+        "path": ".claude/skills/data-dashboard/SKILL.md",
+        "sha256": "c2f2f0ef8b91e1dff5f32ea3afbfb126cb261ef9740908cb746457222db4aa43"
+      },
+      {
+        "name": "design-code",
+        "path": ".claude/skills/design-code/SKILL.md",
+        "sha256": "5e01a4abc2c961cb762c16fef0e51dff2d33e44b97a06f448855c75f23dec576"
+      },
+      {
+        "name": "design-component",
+        "path": ".claude/skills/design-component/SKILL.md",
+        "sha256": "b1f6794047abeff0755829bcdd3bdb383666d4470ab65960a352d8554cdc2c73"
+      },
+      {
+        "name": "design-doctrine",
+        "path": ".claude/skills/design-doctrine/SKILL.md",
+        "sha256": "5ae0698bc666b5c363e8c3d62be26025e24169facb14af9b4cc628c76d4e67e6"
+      },
+      {
+        "name": "design-qa",
+        "path": ".claude/skills/design-qa/SKILL.md",
+        "sha256": "aa66133abb5593124f9c0e9eed4349cee81845ea77b9e393ffccd28a295b5f28"
+      },
+      {
+        "name": "design-review",
+        "path": ".claude/skills/design-review/SKILL.md",
+        "sha256": "72f2f5c3dd75c5c866ab8ab64ce9ef53ea88ed1e44d8759e29437dc4ece1442d"
+      },
+      {
+        "name": "design-screen",
+        "path": ".claude/skills/design-screen/SKILL.md",
+        "sha256": "ecf75f00d207a3d8767f1c0360114ccfa15d546f8c3715bee9fe1201fc636d17"
+      },
+      {
+        "name": "design-tokens",
+        "path": ".claude/skills/design-tokens/SKILL.md",
+        "sha256": "810eacef5a3d1919d201718ff37880f15159b1e7819fefe9554840de45845590"
+      },
+      {
+        "name": "figma-integration",
+        "path": ".claude/skills/figma-integration/SKILL.md",
+        "sha256": "558aa03bdd844279af2c82b787e2281090bec9e24f7c3440985687958347fabf"
+      },
+      {
+        "name": "gate",
+        "path": ".claude/skills/gate/SKILL.md",
+        "sha256": "a199eb52a507b6a1dafa2f8e356c7a0629ab4298c791d0f7dd804bef143f92be"
+      },
+      {
+        "name": "governance",
+        "path": ".claude/skills/governance/SKILL.md",
+        "sha256": "f066523449f27c56423d1f9c7fd112cce4838929f58ca9e66f2321ea694932e3"
+      },
+      {
+        "name": "grill-me",
+        "path": ".claude/skills/grill-me/SKILL.md",
+        "sha256": "8cfd378fc8dca9b1940326b198657ea9c41954f662967ec243afa3e48a2a3f9d"
+      },
+      {
+        "name": "image-to-code",
+        "path": ".claude/skills/image-to-code/SKILL.md",
+        "sha256": "0c2b0525ccc49c47069868aebe9c55ef7ddd24d94ad3d63313d378084d7a3d51"
+      },
+      {
+        "name": "migrate-design-system",
+        "path": ".claude/skills/migrate-design-system/SKILL.md",
+        "sha256": "df12899729ba83d7db8f88f643f7beefb3aae35d6091a33e72b3809c0eb1e966"
+      },
+      {
+        "name": "observe",
+        "path": ".claude/skills/observe/SKILL.md",
+        "sha256": "bfbe002cc0c77ad2bc374a9657c7f5ad69901623051a156443dc9042dfe13a95"
+      },
+      {
+        "name": "performance",
+        "path": ".claude/skills/performance/SKILL.md",
+        "sha256": "2f35c405d876ca0491631f60cd72cba05404263277221299d1d766b5c7804d89"
+      },
+      {
+        "name": "prototype",
+        "path": ".claude/skills/prototype/SKILL.md",
+        "sha256": "a336a217d845aa1d4d55dc48fa2d3c7a3dcc639d1a371c38ff2f14cdc2479f02"
+      },
+      {
+        "name": "redesign",
+        "path": ".claude/skills/redesign/SKILL.md",
+        "sha256": "53d80e568579c861bd104832af03ce810457679d7f722fa4186521ea9a55c866"
+      },
+      {
+        "name": "scaffold-project",
+        "path": ".claude/skills/scaffold-project/SKILL.md",
+        "sha256": "63fcf98cdbb8ffc1fee923a8c22a9d8b182d2202c6a45a363774e13e56e161f9"
+      },
+      {
+        "name": "ship",
+        "path": ".claude/skills/ship/SKILL.md",
+        "sha256": "042273851d6be89771ecf760a595b7902a70a669e99fb0a62b0e53486faf8dc8"
+      },
+      {
+        "name": "token-build",
+        "path": ".claude/skills/token-build/SKILL.md",
+        "sha256": "e6ba7a0457d64056e1d35404794dfd9f61269816f2a354c405445efff6039e1f"
+      },
+      {
+        "name": "ux-writing",
+        "path": ".claude/skills/ux-writing/SKILL.md",
+        "sha256": "a52ca29a7cda59d43c004474260656d4231cc2e725b10e775539428dce2eaebe"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "juliobsz/skills",
+    "revision": "9532295aa6e02a84225c5f41dcbe81386e8e1ca6",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "awwwards",
+        "path": "awwwards/SKILL.md",
+        "sha256": "87f9e001615cbe13188025c1c7f534ed797ea48be86335cf809ee5cbc34bf9aa"
+      },
+      {
+        "name": "jury",
+        "path": "jury/SKILL.md",
+        "sha256": "3257a2bf36e5b8d6d8e5e3876dffda0468630baf7f8d78986c198db9b9fd8750"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "felipebasurto/unslop-ui",
+    "revision": "b3338b7d4a4c193cd49ed13569fba6a7e5d91042",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "unslop-ui",
+        "path": "skills/unslop-ui/SKILL.md",
+        "sha256": "65718e0202be0247c2b145cd8954de0174a4b594f15f49f2af629214584dae51"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "superdesigndev/superdesign-skill",
+    "revision": "f9f05cd988c247dce6c072eaf9ac6b162f2ffc4b",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "superdesign",
+        "path": "skills/superdesign/SKILL.md",
+        "sha256": "f782f8776dbf7277cea88d77ea6dfc35bc0437b02a094ef79bbcfc716ef8c567"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "bitjaru/styleseed",
+    "revision": "6f890b33f7e0515370dda30f8016634981bc7aff",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "styleseed",
+        "path": "skills/styleseed/SKILL.md",
+        "sha256": "84b77a89d2652ef39f9a2e464d33197c199740ea9ef8a899a0bb89d71e2dfe09"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "AThevon/genjutsu",
+    "revision": "c4264abb1e6776c9d0e036e33d720721545d518f",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "canvas-generative",
+        "path": "skills/_jutsu/canvas-generative/SKILL.md",
+        "sha256": "ed1c384706688bff70ddc165ef8ffe2aa6ddbc9dac06ff9c3bccb44d6f522e21"
+      },
+      {
+        "name": "compose-graphics",
+        "path": "skills/_jutsu/compose-graphics/SKILL.md",
+        "sha256": "6e022c3e18a5611722b2a7d554c9a22b13ed9c0c9f785857187eebf1bee404cf"
+      },
+      {
+        "name": "compose-motion",
+        "path": "skills/_jutsu/compose-motion/SKILL.md",
+        "sha256": "abdb1d53ffa83a5ab6ccafd435a9f130d73a08afecd22fc6df19d53000293f35"
+      },
+      {
+        "name": "compose-multiplatform",
+        "path": "skills/_jutsu/compose-multiplatform/SKILL.md",
+        "sha256": "a92bd631372d0d5d1500f20d2609bfeb139e3303840eabade51149c85f7f1a36"
+      },
+      {
+        "name": "css-native",
+        "path": "skills/_jutsu/css-native/SKILL.md",
+        "sha256": "d6869299cc76cf10fb88888791e64cd9648049a838371ec26ce27b9c6845abf8"
+      },
+      {
+        "name": "design-audit",
+        "path": "skills/_jutsu/design-audit/SKILL.md",
+        "sha256": "2fece54e0d0cd005afa36bb259beaead511ebb8a5edbfbd3ec9213f9cf3b3b16"
+      },
+      {
+        "name": "desktop-principles",
+        "path": "skills/_jutsu/desktop-principles/SKILL.md",
+        "sha256": "23a54e63b4f430994ad45d0567d169a6d6332523908876dd336153eac5decb34"
+      },
+      {
+        "name": "framer-motion",
+        "path": "skills/_jutsu/framer-motion/SKILL.md",
+        "sha256": "9cab4c969621e47e91a7455bf4c65d591f9da560918a641a4baf2270b4e9430d"
+      },
+      {
+        "name": "gsap",
+        "path": "skills/_jutsu/gsap/SKILL.md",
+        "sha256": "3bb575e5b5f68afc02d1c6f7538eb3e9c4f3086791f5a588d0d70bcab8857ea9"
+      },
+      {
+        "name": "mobile-principles",
+        "path": "skills/_jutsu/mobile-principles/SKILL.md",
+        "sha256": "fcb80d415f04999cfa668630d298cbd22390daa48345ac83f890812169c8e3be"
+      },
+      {
+        "name": "motion-principles",
+        "path": "skills/_jutsu/motion-principles/SKILL.md",
+        "sha256": "da789e4612bf6b8e192769f2e766a10c54ca2648341a6d067e91999d878fa0f9"
+      },
+      {
+        "name": "orchestration",
+        "path": "skills/_jutsu/orchestration/SKILL.md",
+        "sha256": "08899e2e385c49c67423378db153f3b4df4d8005c30343b7541f53c04f8dd9f3"
+      },
+      {
+        "name": "room",
+        "path": "skills/_jutsu/room/SKILL.md",
+        "sha256": "d422b399e88d018b7db40113ba6b963af3c830401cca1189108151979864bbae"
+      },
+      {
+        "name": "swiftui-graphics",
+        "path": "skills/_jutsu/swiftui-graphics/SKILL.md",
+        "sha256": "bdd55686860216c56c9f01790815f97c015708d56eb3b625be9e6aff9c66a55d"
+      },
+      {
+        "name": "swiftui-motion",
+        "path": "skills/_jutsu/swiftui-motion/SKILL.md",
+        "sha256": "4b1affe4fedf8b91b357b0f9832191289c7bf104c9d9b1917c40be6ffdbe24a4"
+      },
+      {
+        "name": "tells",
+        "path": "skills/_jutsu/tells/SKILL.md",
+        "sha256": "dd1a7baeac21418b6804474fc7f8131b7378eb209a1fb4c139fc4ecfcce1cd83"
+      },
+      {
+        "name": "threejs-r3f",
+        "path": "skills/_jutsu/threejs-r3f/SKILL.md",
+        "sha256": "bfa2cfcfb5f804cf970f4c80228410395f88e46de567aaccdbfd16e123d2dc26"
+      },
+      {
+        "name": "ui-ux-pro-max",
+        "path": "skills/_jutsu/ui-ux-pro-max/SKILL.md",
+        "sha256": "506136c567494cb6dc1e5ee99a328b0009cd10ef42d4df42710507b86acc08ba"
+      },
+      {
+        "name": "bunshin",
+        "path": "skills/bunshin/SKILL.md",
+        "sha256": "f0a56907d5681fa7a817dc91dd11b4c9a5658d23c692db0fce02afeafc0c9619"
+      },
+      {
+        "name": "cast",
+        "path": "skills/cast/SKILL.md",
+        "sha256": "063c4cfd68983dade6db47e748be5673b4aa1ccffdd48c88b40c620f45879f34"
+      },
+      {
+        "name": "paint",
+        "path": "skills/paint/SKILL.md",
+        "sha256": "b0a4170268b46b54ddabec5ec5f5995be82cb2aa87bcbd1892249b6d9b5005b5"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/_jutsu/ui-ux-pro-max/LICENSE-upstream.txt"
+    ]
+  },
+  {
+    "repository": "joeseesun/qiaomu-design",
+    "revision": "ccd9cecb5b1f1e994eebf7bd814f2f0c35fe3bea",
+    "category": "界面美术方向与改版",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "qiaomu-design",
+        "path": "SKILL.md",
+        "sha256": "1a2f8f7c7a31f6cfeb7f1d21d2f3362164cf027fae81e2f9f8b9a3f452f1ce0f"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "dickwu/apple-design-skill",
+    "revision": "6ef25f5a67e3dc30638046d2fb8820db5e203c5d",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "apple-design",
+        "path": "SKILL.md",
+        "sha256": "18d02ee7de4fe4df94803765ca607c248c92a7e875eca9bea4bb710c9e0fc4e1"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "repository": "ParthJadhav/app-store-screenshots",
+    "revision": "6c45ef6368b3f818a30eaceeacc9153acddfec7d",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "app-store-screenshots",
+        "path": "skills/app-store-screenshots/SKILL.md",
+        "sha256": "12110a5388b4bfa85796758ada7579fc21172a42d04f51cfc49ca9c859123969"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "dominikmartn/nothing-design-skill",
+    "revision": "6bec3c79022db860c739531e1c3bcecef3922d89",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "nothing-design",
+        "path": "nothing-design/SKILL.md",
+        "sha256": "64275c2031790e64bdc95e77fd87f75afc6f5d73989a5d1b2a766ee161059ad1"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "komako-workshop/stringers",
+    "revision": "b15986ec3b17fd6ddfb86b3cffe04e9b63d9439d",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "stringers",
+        "path": "skills/stringers/SKILL.md",
+        "sha256": "85e8502ef63572b0195b289d36e3dbc91bd500c8ad85dcbcf6140631a05cfda5"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "hamen/material-3-skill",
+    "revision": "14385f2bf3804d8779f8b4db2604211f1e70b4c1",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "material-3",
+        "path": "skills/material-3/SKILL.md",
+        "sha256": "5bbd6a903bb3839561c496b6edac04dcdd414fe0669e4910a7dba44acdf0ee7f"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "abdiraimov-otabek/dashboard-design-skill",
+    "revision": "16253ae8fdb9a04c397baa3f58afc1de90b82d06",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "dashboard-design",
+        "path": "skills/dashboard-design/SKILL.md",
+        "sha256": "1d7b903074315b084d1b38987488db5e6c913986c65db90b19f2f96bbb99754b"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Leonxlnx/taste-skill-classics",
+    "revision": "5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305",
+    "category": "特定界面风格与平台",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "industrial-brutalist-ui",
+        "path": "skills/brutalist-skill/SKILL.md",
+        "sha256": "8b96e9a6fedd905066f6acd3fdbf157dd5510074fbefde331e26a7132fe1b99b"
+      },
+      {
+        "name": "gpt-taste",
+        "path": "skills/gpt-tasteskill/SKILL.md",
+        "sha256": "7d630a777b980971521c4a7619a631aa67dd6f713592e57c12473a8caa505238"
+      },
+      {
+        "name": "minimalist-ui",
+        "path": "skills/minimalist-skill/SKILL.md",
+        "sha256": "5746722f8f0e70154790123247efc3f4711c301cbfc1bf2400d5c6d7ab042f99"
+      },
+      {
+        "name": "high-end-visual-design",
+        "path": "skills/soft-skill/SKILL.md",
+        "sha256": "b981812482285acffba3a8d4d762c2af3d3e7b88350cb6816fdbd583e825e973"
+      },
+      {
+        "name": "stitch-design-taste",
+        "path": "skills/stitch-skill/SKILL.md",
+        "sha256": "c8b140c2db87e23a7bfe06b1bac891b95dcb5f1401560d6a2f8f7dc70a3f4cbd"
+      },
+      {
+        "name": "design-taste-frontend-v1",
+        "path": "skills/taste-skill-v1/SKILL.md",
+        "sha256": "37251703683f2f5407062b822133d379e4a020612940561eb4fba89a750d2328"
+      },
+      {
+        "name": "design-taste-frontend-v2-experimental",
+        "path": "skills/taste-skill-v2-experimental/SKILL.md",
+        "sha256": "2298b5a24b44fc8e6aeed996a48c2beebe2f9b89f7c1eb924824b92b79341971"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "wheresryan22/anatomy",
+    "revision": "1482e8469b0a9e0d8cc18ea2740a01423d29ae80",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "anatomy",
+        "path": "SKILL.md",
+        "sha256": "3423ada45a05033bb6e320dfc3b3ac832569969a5afb059bbfc9096c5cf0c71b"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "helloianneo/ian-xiaohei-illustrations",
+    "revision": "0741fd1a914883e2e3b39233d046310b8ac11193",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "ian-xiaohei-illustrations",
+        "path": "ian-xiaohei-illustrations/SKILL.md",
+        "sha256": "54ff046da98d9a0a4a3b6c3ddf5b9fb3c832bdee41baa97abeac0cc9c402d60b"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "repository": "kaankiziltug/logo-design-skill",
+    "revision": "9e92d677c1c4b971c13f492d62d81a3de7d27442",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "logo-design",
+        "path": "skills/logo-design/SKILL.md",
+        "sha256": "65ec4bd58732e8cc11e244724e8666de78764b973f6d3b03b233904639cf47c6"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "yang0/handraw-style",
+    "revision": "08746cb634eb58579081276c7864042ac4d074cc",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "handdraw-style-prompter",
+        "path": "SKILL.md",
+        "sha256": "b71e6ea880318318c7e6e6d1fa081b2a344e78c99db1725ab2abc66d4e6564c0"
+      },
+      {
+        "name": "article-cover-designer",
+        "path": "skills/article-cover-designer/SKILL.md",
+        "sha256": "0777770d74497a7dd3ff3c7312083124f2d99fb4eddc250b369e03c81be62b94"
+      },
+      {
+        "name": "article-illustration-planner",
+        "path": "skills/article-illustration-planner/SKILL.md",
+        "sha256": "99b0220cb4ce1b1971501c5ad36bed2bb1fbe20fdd3d25a3327e62b34a705633"
+      },
+      {
+        "name": "community-share",
+        "path": "skills/community-share/SKILL.md",
+        "sha256": "4889eb28716452081d53d38302366831e0e7687075153042a5fad6a82f2bfb17"
+      },
+      {
+        "name": "couple-photo-orchestrator",
+        "path": "skills/couple-photo-orchestrator/SKILL.md",
+        "sha256": "89220f26cdbd3247903a1099a28d4244d969acd29e8a64a6d71b8be22f1e7821"
+      },
+      {
+        "name": "editorial-hairstylist",
+        "path": "skills/couple-photo-orchestrator/skills/hairstyle/SKILL.md",
+        "sha256": "0580da3f196e50fb23fc74a81c417fbc157f498a3d9335cc463a42d2de4ad631"
+      },
+      {
+        "name": "couple-photo-wardrobe-board",
+        "path": "skills/couple-photo-orchestrator/skills/huanzhuang/SKILL.md",
+        "sha256": "a15ae2a8d90655b2f7a913167036b155dd7307c98aa9c8c141cc2f7b6c852f52"
+      },
+      {
+        "name": "couple-photo-requirements-planner",
+        "path": "skills/couple-photo-orchestrator/skills/kefu/SKILL.md",
+        "sha256": "bba7992cac564d4f969c58c502b64fd15a77ebdf6eaad786c6920029ccfbe7a4"
+      },
+      {
+        "name": "editorial-makeup-artist",
+        "path": "skills/couple-photo-orchestrator/skills/makeup/SKILL.md",
+        "sha256": "bda61b23d3e920e3e556f6ae2072205719a7924c20e1a88278ba7db369d47ed5"
+      },
+      {
+        "name": "reference-beauty-prep",
+        "path": "skills/couple-photo-orchestrator/skills/meihua/SKILL.md",
+        "sha256": "40d5e2206fe35f32ebbc4a81518b81e4eba1a7d1447d50c4de6f6bc148b88b00"
+      },
+      {
+        "name": "couple-photo-shooting-planner",
+        "path": "skills/couple-photo-orchestrator/skills/paishe/SKILL.md",
+        "sha256": "b5ed6d4b17244b93b2963abf69657c73a07472d1afe94601e34f245e690b0e23"
+      },
+      {
+        "name": "couple-photo-orchestrator",
+        "path": "skills/couple-photo-orchestrator/skills/zongkong/SKILL.md",
+        "sha256": "46eac76adf56607adacf47bad1a0f2e4c255f6f0e5573f2cb2ddc5affbf605aa"
+      },
+      {
+        "name": "custom-asset-manager",
+        "path": "skills/custom-asset-manager/SKILL.md",
+        "sha256": "c3b39c0f9c324dab0b33ff517ced97a216a9eeab01e6cb28989b5df0d2254566"
+      },
+      {
+        "name": "handraw-skill",
+        "path": "skills/handdraw-style-prompter/SKILL.md",
+        "sha256": "4c71812c74dea0efa21818b4b5392ee1a05918d18314ab45c570a2a90c2e51da"
+      },
+      {
+        "name": "ip-designer",
+        "path": "skills/ip-designer/SKILL.md",
+        "sha256": "91b211737d54beced5f2150b75021a7f5c70f992d68dc5c0c571a21512a1d5a6"
+      },
+      {
+        "name": "layout-library-importer",
+        "path": "skills/layout-library-importer/SKILL.md",
+        "sha256": "7bbb9823e2718d4f92333c6508ca85422ab871cdccd39800bfd5edba1defac8b"
+      },
+      {
+        "name": "handraw-personal-library",
+        "path": "skills/personal-library/SKILL.md",
+        "sha256": "aafbcb320adfcd12c2629928ac1f3dc3d5fd72e31f52a24501e8b2ba141fb1d1"
+      },
+      {
+        "name": "poster-prompt-generator",
+        "path": "skills/poster-prompt-generator/SKILL.md",
+        "sha256": "3b555f490ce134be861550c6716485110e8b240b1422b3388dc0e86ce4cd22ec"
+      },
+      {
+        "name": "release-illustration-planner",
+        "path": "skills/release-illustration-planner/SKILL.md",
+        "sha256": "742334e25ce35244bb441c43ac8359e7e9817a01c0d643c5552caa293f78d52c"
+      },
+      {
+        "name": "style-business-analyzer",
+        "path": "skills/style-business-analyzer/SKILL.md",
+        "sha256": "6e6bed869663836e1882631e663f20823f8a76af5065c0de05932fe220c1bfdd"
+      },
+      {
+        "name": "style-fusion-prompter",
+        "path": "skills/style-fusion-prompter/SKILL.md",
+        "sha256": "51c5f599a209243356f9f3bbd22ca16ed7cd3403e5367afd64bd742a3675a19f"
+      },
+      {
+        "name": "style-library-importer",
+        "path": "skills/style-library-importer/SKILL.md",
+        "sha256": "668ba8ae1600d7e9dbb666381b26463e3d7ff25d4ce183644df1235fc4d55824"
+      },
+      {
+        "name": "tweet-style-importer",
+        "path": "skills/tweet-style-importer/SKILL.md",
+        "sha256": "5b4365af84e5b4df8e7e82a6c42899172d002d22b45ea8dc48123c85dda43c65"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "LiamGvchi/gc-minimal-zine-poster",
+    "revision": "ddb0d66b24a94f9c4fdd1f02835a836a2db3774e",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "gc-minimal-zine-poster-v0-3",
+        "path": "SKILL.md",
+        "sha256": "89c7dc90c9aa80ba020c55e54b7de2fa2b49b49d20c240b150cd79ebea59775d"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "isjiamu/gzh-design-skill",
+    "revision": "750a50dffdc4abb5e853b98136dad13a57e64ce3",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "gzh-design",
+        "path": "SKILL.md",
+        "sha256": "f5bfc70b507bb5707244780ab98ba635866083ecfacf19c84a8c1f1df73df31c"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "alexgreensh/anidoodle",
+    "revision": "4c782c89199ed27ab6394b9b1a744eb61e9fc159",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "anidoodle",
+        "path": "skills/anidoodle/SKILL.md",
+        "sha256": "419f0a1e3f2d0d427ba8015f3d9a12ed572f85361a8d1f59a32391bb147ae207"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE"
+    ]
+  },
+  {
+    "repository": "threerocks/hand-drawn-styles",
+    "revision": "d46969e8d975f32644010df4917ef0313aac23c8",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "hand-drawn",
+        "path": "SKILL.md",
+        "sha256": "39b2d6147e0b1bf183d14587d31e1c94ce47993ffeb2b70eb72ae2aa55d242f8"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "c-narcissus/paper-framework-figure-studio-pro",
+    "revision": "77557418b4ca8c24fa8961206bf9b8f7f6d030e1",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "paper-framework-figure-studio-pro",
+        "path": "SKILL.md",
+        "sha256": "574c4fff9598c35926561aae0a6d363027b6f678652c5b4ca20e1c18728cd9ae"
+      }
+    ],
+    "archive": "paper-framework-figure-studio-pro-v3.2.15f-skill.zip",
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "kubai087/kubai-icons",
+    "revision": "daa53092de6b6d714ec0d773b0e0e0f662779687",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "kubai-icons",
+        "path": "SKILL.md",
+        "sha256": "318123888dc89b512f1eddd785704d79b0882a9088c2d9f1894c9f631da4fe95"
+      },
+      {
+        "name": "kubai-duotone",
+        "path": "styles/duotone/SKILL.md",
+        "sha256": "89b3c431be6457cdea04984c769610a24f260d43359d95daed2a63b2b8a5896f"
+      },
+      {
+        "name": "kubai-line",
+        "path": "styles/line/SKILL.md",
+        "sha256": "8df16545093c2ab019d23aacf5645508d128500d2c2b0bd2c50fd1ac052f5590"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "licenses/LICENSE-ICONS",
+      "licenses/LICENSE-SITE"
+    ]
+  },
+  {
+    "repository": "liangdabiao/ecom-details-image",
+    "revision": "fb502cca8d7bf06b8dd110be505986a24d4ebf0d",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "ecom-details-image",
+        "path": "SKILL.md",
+        "sha256": "a6e0fbe6748ca5b54c2ededeb262a48894988a3d9f2074e4a2dbaf7124e60c58"
+      }
+    ],
+    "licenses": []
+  },
+  {
+    "repository": "oil-oil/beautify-github-readme",
+    "revision": "dbd18b6070ccbed50cd4d9d31fc051f6b4641a65",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "beautify-github-readme",
+        "path": "skills/beautify-github-readme/SKILL.md",
+        "sha256": "89af79d9c21ee40843389cfce6a95566c87d714846b7492beb84632a6ef4d6eb"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "dacnay816y62-hub/cinema-dna-21x9x3",
+    "revision": "abe01c53c22ad4fbe85458e88ecd476890f90461",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "cinema-dna-21x9x3",
+        "path": "SKILL.md",
+        "sha256": "c60c55061980607a4f809036f8d3d4c43a0ab97cdd4cfeb8185e7a13bfd5df63"
+      },
+      {
+        "name": "影视工业级宽银幕分镜",
+        "path": "jimeng/影视工业级宽银幕分镜/SKILL.md",
+        "sha256": "a2be9640c1be73e2587bba4886f62970d41951182996db7bc380efd5dfe91383"
+      }
+    ],
+    "licenses": []
+  },
+  {
+    "repository": "op7418/guizang-material-illustration",
+    "revision": "cf26e194ce075cd205329abab29cc71fda3e78b2",
+    "category": "平面设计与插画",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "guizang-material-illustration",
+        "path": "SKILL.md",
+        "sha256": "adbf6d66892184c24657f4a2dabae23952bc5235be484afa951034fa4f486661"
+      }
+    ],
+    "licenses": []
+  },
+  {
+    "repository": "Jaksenc/icon-design",
+    "revision": "da41f91f2d72e467571eb4332a8c0d113279b795",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "icon-design",
+        "path": "skills/icon-design/SKILL.md",
+        "sha256": "b92287dfbf65107f0a4a950722fe4fc5849a03f886525945e51e5fc33ec4a5e2"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "pyang5166/gbro-cover-design",
+    "revision": "8d1a0a5487e9ee6539b2b0a471b58469aadfedd6",
+    "category": "平面设计与插画",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "gbro-cover-design",
+        "path": "SKILL.md",
+        "sha256": "f7bb698bd5ca3386a0fe7bb12947b25158e196708b41396bcc8311aaef66d793"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "pixelfx",
+        "path": "skills/pixelfx/SKILL.md",
+        "sha256": "b8210917cf4218fbc7d64a07ec4eed4b7888981df3a0224a4681f3547e0f09c5"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "repository": "EL4CTEO/blender-skills",
+    "revision": "164b01d081a3a45920402b527c0dddb4b02a3b14",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "blender-addon-development",
+        "path": "skills/blender-addon-development/SKILL.md",
+        "sha256": "2047c1a60fbb7c69a7b3deabeabfe6b751971fcf8c46160d71f92ca27cef55b9"
+      },
+      {
+        "name": "blender-animation",
+        "path": "skills/blender-animation/SKILL.md",
+        "sha256": "1db9d286127ee2f97432434dc3cd03ea2d5029c66c766316342e761fe91bb550"
+      },
+      {
+        "name": "blender-asset-qa",
+        "path": "skills/blender-asset-qa/SKILL.md",
+        "sha256": "9cb0a903481c70125296b768ece894d1d5970c678f5e022eadd65bd162aa03be"
+      },
+      {
+        "name": "blender-camera-framing",
+        "path": "skills/blender-camera-framing/SKILL.md",
+        "sha256": "67525faafe6c16f05c9fcd314079ffd7e5afd33bafd657ca373e471688e7e575"
+      },
+      {
+        "name": "blender-character-rigging",
+        "path": "skills/blender-character-rigging/SKILL.md",
+        "sha256": "197eb8fa540fbb6b25017be07de4d60e3c4d09d40895e76f9601cb6035940c2d"
+      },
+      {
+        "name": "blender-clothing",
+        "path": "skills/blender-clothing/SKILL.md",
+        "sha256": "fbacb512a28046b1939ac6322d1b5be8d6126bee9e48c9be19350e21c36099ab"
+      },
+      {
+        "name": "blender-compositing",
+        "path": "skills/blender-compositing/SKILL.md",
+        "sha256": "442b7fc0cf51f4f36933d34fdc0471252b556b577cd63d08747290d29aec3d20"
+      },
+      {
+        "name": "blender-core",
+        "path": "skills/blender-core/SKILL.md",
+        "sha256": "e4e0b1a2f5a65da6f0668643ad5cc184261282f9df9c0c77aedf55fc487a60d8"
+      },
+      {
+        "name": "blender-environment-kits",
+        "path": "skills/blender-environment-kits/SKILL.md",
+        "sha256": "d2a63a1735b3fe9f2c7adf6023af19475ce85d94d071f986cea41fb1b435f1a7"
+      },
+      {
+        "name": "blender-export-pipelines",
+        "path": "skills/blender-export-pipelines/SKILL.md",
+        "sha256": "a751f2aaba780bd79b1bcf91925f47a9bc8ebcd5d74bab6031b5dca641cec025"
+      },
+      {
+        "name": "blender-facial-shapekeys",
+        "path": "skills/blender-facial-shapekeys/SKILL.md",
+        "sha256": "1ef55bb901316d528a103927b957e6edf59077d5b34947dd458578c5c1adabfc"
+      },
+      {
+        "name": "blender-game-optimization",
+        "path": "skills/blender-game-optimization/SKILL.md",
+        "sha256": "faaa3fa9beb40ec192d8578905163f86699e297d044a664f57faf527fdc1a225"
+      },
+      {
+        "name": "blender-gaussian-splats",
+        "path": "skills/blender-gaussian-splats/SKILL.md",
+        "sha256": "a6035e9c2f5c5080ce5a03b5c59d88d790e2215a7fab5c5f41d7e35582ce70f7"
+      },
+      {
+        "name": "blender-geometry-nodes",
+        "path": "skills/blender-geometry-nodes/SKILL.md",
+        "sha256": "c49a76ba0cb1606f81c54f873fce5ecc5257b9f5a78c0ffc3cd0396511ab3c80"
+      },
+      {
+        "name": "blender-hair-grooming",
+        "path": "skills/blender-hair-grooming/SKILL.md",
+        "sha256": "ed3c74ce6f41b320ef546fb27be3a3a15989e9f071874f4f49de2e08c9fc8c50"
+      },
+      {
+        "name": "blender-hardsurface-modeling",
+        "path": "skills/blender-hardsurface-modeling/SKILL.md",
+        "sha256": "125be381fb2928c883ff50b53c7bda3cd953863d385ff36bb577208d4ff9e183"
+      },
+      {
+        "name": "blender-lighting-lookdev",
+        "path": "skills/blender-lighting-lookdev/SKILL.md",
+        "sha256": "a02c94462ffa08ca4e05a02583e2ba6b96cec5c69ef2770a4764ea83c76b5e92"
+      },
+      {
+        "name": "blender-pbr-materials",
+        "path": "skills/blender-pbr-materials/SKILL.md",
+        "sha256": "7f84775b4f4a39df35a912c76693dd9ea8aab755ff32738b104b7bc711e7a86d"
+      },
+      {
+        "name": "blender-pipeline-automation",
+        "path": "skills/blender-pipeline-automation/SKILL.md",
+        "sha256": "145436a3c32d4e404188a1ae106681bb71661ded11b8b4b646b91af9edd2492d"
+      },
+      {
+        "name": "blender-rendering",
+        "path": "skills/blender-rendering/SKILL.md",
+        "sha256": "799bf39d443c26916a3cffdc146efc00bf9406611d6e68e6aa69cd769dfba9bc"
+      },
+      {
+        "name": "blender-retopology-uv",
+        "path": "skills/blender-retopology-uv/SKILL.md",
+        "sha256": "3c107eb9713e8d72ff9a38d38ad230f1a104126b3bedf49bc09405de2143bbd9"
+      },
+      {
+        "name": "blender-scene-setup",
+        "path": "skills/blender-scene-setup/SKILL.md",
+        "sha256": "1dcc2045d9dc7563b11a6abf27069a1a9d4788fedb4ad2297cb5ea2f5d7677d5"
+      },
+      {
+        "name": "blender-sculpting",
+        "path": "skills/blender-sculpting/SKILL.md",
+        "sha256": "36f6ae8d17b29e600d40f3b800f52ad195714e61512dde393f64470655079165"
+      },
+      {
+        "name": "blender-simulation",
+        "path": "skills/blender-simulation/SKILL.md",
+        "sha256": "17b9ec2b1a4461e3a9e59e1507ee3f47aa18286d5f5a36dd0ada237498a671bb"
+      },
+      {
+        "name": "blender-stylized-npr",
+        "path": "skills/blender-stylized-npr/SKILL.md",
+        "sha256": "f87e3839200530a4d5d2938c07393abd93e3ba0c1b26818195347fd81bc376cf"
+      },
+      {
+        "name": "blender-texture-baking",
+        "path": "skills/blender-texture-baking/SKILL.md",
+        "sha256": "ce5ef7a5a9cbdf801f795283e477b9b4cacd0c838ca49b8c5b0bb7fd75b217d4"
+      },
+      {
+        "name": "blender-video-editing",
+        "path": "skills/blender-video-editing/SKILL.md",
+        "sha256": "a1eb8ac9db06dd93198cdad9ee6cf81eab8dd6579755fd7834e1a0d1fa791d95"
+      },
+      {
+        "name": "blender-weather-fx",
+        "path": "skills/blender-weather-fx/SKILL.md",
+        "sha256": "cee477cba638bc7d368e4bd945ef529c85c2c4701ec1852162ad8d403f23237c"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "elvarofficial/teardown",
+    "revision": "a91262ac1109051e014662d42ecb0b7bc1f113b1",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "teardown",
+        "path": "SKILL.md",
+        "sha256": "9395e463e8ff733c4cadafe8dafeceb72fd462a2a1fc89a58c17d3b756b5929b"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "xikhar/papercraft",
+    "revision": "d47993ebd53cb26e9ea9ad8af4a145ef8bfe033b",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "papercraft",
+        "path": "skills/papercraft/SKILL.md",
+        "sha256": "087b63be429c6fa42a4351759cbb39738377eb4f39e786c64df5cbfcffde4904"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "aldegad/sprite-gen",
+    "revision": "927b393b3a105346d21c9feff90345974e3d4d62",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "sprite-gen",
+        "path": "SKILL.md",
+        "sha256": "c7d01644aff7d92cbaa54b9955e2f31c78c31c26186a853ba1738653f8d38ea5"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE"
+    ]
+  },
+  {
+    "repository": "majidmanzarpour/threejs-game-skills",
+    "revision": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "threejs-3d-generator",
+        "path": "skills/threejs-3d-generator/SKILL.md",
+        "sha256": "68af745f255810e0e5160bd735c2a1a926ca449f27df94b530a84bc0a02b22b1"
+      },
+      {
+        "name": "threejs-aaa-graphics-builder",
+        "path": "skills/threejs-aaa-graphics-builder/SKILL.md",
+        "sha256": "754ff45a1c6ab30f9d2549ed30a1c4a7a7d3ef53b220a5eed22449b6d633a761"
+      },
+      {
+        "name": "threejs-aaa-vfx-builder",
+        "path": "skills/threejs-aaa-vfx-builder/SKILL.md",
+        "sha256": "c89f42e70de6ec546b90784e193a09de8add05a51589564f90c4030471b4dc7c"
+      },
+      {
+        "name": "threejs-audio-generator",
+        "path": "skills/threejs-audio-generator/SKILL.md",
+        "sha256": "ce79f7127d75cead4106d15a50478ce9cc3f25a75422a0c93ed4632acc961ba6"
+      },
+      {
+        "name": "threejs-debug-profiler",
+        "path": "skills/threejs-debug-profiler/SKILL.md",
+        "sha256": "3973ba906d2de0a6ef2cabb3f26de4a862cd08d1f93d99f3f50769542a0bb7ce"
+      },
+      {
+        "name": "threejs-game-director",
+        "path": "skills/threejs-game-director/SKILL.md",
+        "sha256": "de4137513f38866f367b6cf1a215c83093103c99df9f809b1f71017c660f4d77"
+      },
+      {
+        "name": "threejs-game-ui-designer",
+        "path": "skills/threejs-game-ui-designer/SKILL.md",
+        "sha256": "98cc04b8dbcb7c300a46514fca2e01501b387becbd2b92fa5e3901906540da00"
+      },
+      {
+        "name": "threejs-gameplay-systems",
+        "path": "skills/threejs-gameplay-systems/SKILL.md",
+        "sha256": "b9c04382ae41c46c251765c9913112c17e6cfdb575fd62d6486cda6362b2926a"
+      },
+      {
+        "name": "threejs-image-generator",
+        "path": "skills/threejs-image-generator/SKILL.md",
+        "sha256": "da0db13966b30c9d0dcd3df8037aef6d20c36ad49b21355b265e2e1d93e83cac"
+      },
+      {
+        "name": "threejs-qa-release",
+        "path": "skills/threejs-qa-release/SKILL.md",
+        "sha256": "93bac8141c4ccb2618748f6f5b2266bad7609bb03a3a4118f3b4e5660c0e530e"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "xikhar/pixelcore",
+    "revision": "8c77ab403d5a7bcc9e23e34b65d0e24f82d043ac",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "pixelcore",
+        "path": "skills/pixelcore/SKILL.md",
+        "sha256": "7aeed0653197d78d8e1ecef8b634350cbd24a4b4896b90c0139793fda8cc7175"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "achimala/dream-loop",
+    "revision": "9bddb901f7d071cfefdd21e264267c757177a9df",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "dream-loop",
+        "path": "SKILL.md",
+        "sha256": "6f736c4d663e5b394fb322035a2d28f197f02372e4479762b127d2c954738054"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "EverettFish/holo-card-studio",
+    "revision": "cce97187874f8aac53ab8374ed1d4decaa6c0116",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "holo-card-studio",
+        "path": "SKILL.md",
+        "sha256": "c1e1a07516280c6e52df7a7866e41d19d9763131cdffd18638a3b0b4ac89f8a5"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "viettranx/3dviz-pro-max",
+    "revision": "d077e0e68915c25be8e71d74684d3144fd1c2aca",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "3dviz-pro-max",
+        "path": "skills/3dviz-pro-max/SKILL.md",
+        "sha256": "ddc78a19bb16161e5b11839a7b22aafeaae591f88dd2d9eea12c171b68eed8c7"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "cayden970207/nb3-pixel-character-craft",
+    "revision": "519beae0b306bdc26e19b371b8ad16fd8456d641",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "nb3-pixel-character-craft",
+        "path": "SKILL.md",
+        "sha256": "1c19eed206ef06a806a8445ed7369409f985f8ea146963cd14e802b0107b8d1c"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Moh4696/inkworks-skill",
+    "revision": "8769b7d4191088a94448294d7bd28ae84d34906c",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "inkworks",
+        "path": "skills/inkworks/SKILL.md",
+        "sha256": "b37bd7c3fa9fc390399757f582a5aa76f5cbcee4ede5ae0337e36b7754c56c17"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "guiguiyan930-source/game-ui-design-workflow",
+    "revision": "1ec604638dd1a27198576206eb3e47632725a078",
+    "category": "游戏美术与立体场景",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "game-ui-asset-pipeline",
+        "path": "skills/game-ui-asset-pipeline/SKILL.md",
+        "sha256": "d97a7075056dfe89bcb650159dbcd754b0cfb8e0323f3e7b2362b64efa736678"
+      },
+      {
+        "name": "game-ui-component-breakdown",
+        "path": "skills/game-ui-component-breakdown/SKILL.md",
+        "sha256": "4a7dabe3da6949b838a3095f7df75d94de0b624fc7540e07b5ea5c3a201300cd"
+      },
+      {
+        "name": "game-ui-extension",
+        "path": "skills/game-ui-extension/SKILL.md",
+        "sha256": "e2d963ba90a0f65818a227ad2d281c5495d856553247ddcdd02b836dc207ae86"
+      },
+      {
+        "name": "game-ui-page-generator",
+        "path": "skills/game-ui-page-generator/SKILL.md",
+        "sha256": "a3058c32aa0874d211b45eba7e4e31a69d9d5c2a8dd1ffeb00baaf193079436e"
+      },
+      {
+        "name": "game-ui-product-design",
+        "path": "skills/game-ui-product-design/SKILL.md",
+        "sha256": "b88025acc08e4218439f5208a01a1b73ee26b1e8d974bef1f013339fa4ac2f19"
+      },
+      {
+        "name": "game-ui-specification",
+        "path": "skills/game-ui-specification/SKILL.md",
+        "sha256": "7800dec38e3434798c887f0acb79ff00705e92e54c19b7a1167c8f0831a7985c"
+      },
+      {
+        "name": "game-ui-sprite-sheet-splitter",
+        "path": "skills/game-ui-sprite-sheet-splitter/SKILL.md",
+        "sha256": "0ade5ffa92adffcb44d3533a6664748800b81e0428e4b458a10892fa6123701f"
+      },
+      {
+        "name": "game-ui-workflow",
+        "path": "skills/game-ui-workflow/SKILL.md",
+        "sha256": "53ec23cb6780e11936d3623828d896fe8a473a9e348e42d46b56213ff50bd9c2"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "emilkowalski/skills",
+    "revision": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "animate-expo",
+        "path": "skills/animate-expo/SKILL.md",
+        "sha256": "3abfc71f1594215e65bee5affae5838869e2bd466c9ecf605e06771ba308c1d7"
+      },
+      {
+        "name": "animate",
+        "path": "skills/animate/SKILL.md",
+        "sha256": "939215f29270167564e16538112ab4c4a344427665afe4c8d30cbf5b1d7c5e79"
+      },
+      {
+        "name": "animation-performance",
+        "path": "skills/animation-performance/SKILL.md",
+        "sha256": "dbe7b3e2291ca5aeab851f846d5de8a10792e8f191f77c64e9b2c957c529fea0"
+      },
+      {
+        "name": "animation-vocabulary",
+        "path": "skills/animation-vocabulary/SKILL.md",
+        "sha256": "223da1a4a53b65ee3ef4d070ee733c807a00040c35708f3e0252fdf2f5cfad64"
+      },
+      {
+        "name": "apple-design",
+        "path": "skills/apple-design/SKILL.md",
+        "sha256": "9f2bcfe67110632119406acc2582a13a7c3d5e04f92cb71f6c67edac2bae7ed1"
+      },
+      {
+        "name": "ask-emil",
+        "path": "skills/ask-emil/SKILL.md",
+        "sha256": "ebdf5e00f2b9f2c22fab4838918479ccda16168f3974c0cf39e1e6f24fb7e062"
+      },
+      {
+        "name": "ask-sonner",
+        "path": "skills/ask-sonner/SKILL.md",
+        "sha256": "3663d2c7c47eb51c324cc95e5e842a26d954b8cf646f373afabb6f87cb3abcfb"
+      },
+      {
+        "name": "break-ui",
+        "path": "skills/break-ui/SKILL.md",
+        "sha256": "350dec2a6b65dfa36d247e2d7091cb8a9fd121254b0a9a6f11f54c04f3de0683"
+      },
+      {
+        "name": "choreograph",
+        "path": "skills/choreograph/SKILL.md",
+        "sha256": "3e59090b754b2782e4a12d1f592f972b631d2c7718934e9b5ae27bb3a0276072"
+      },
+      {
+        "name": "emil-design-eng",
+        "path": "skills/emil-design-eng/SKILL.md",
+        "sha256": "4227d85116f3aedbfaf59bead116ce21dbb7071d5134551ae8cca5dc2a52c6a8"
+      },
+      {
+        "name": "find-animation-opportunities",
+        "path": "skills/find-animation-opportunities/SKILL.md",
+        "sha256": "ad03701cf21e0400f6f207ba30e4deed5258a77fb5f649e41bded6efdcdad3d4"
+      },
+      {
+        "name": "fix-layout-shift",
+        "path": "skills/fix-layout-shift/SKILL.md",
+        "sha256": "b94972d62d55869c9ca6c69bcc24f5f00f5d8bd21051f6f76fab54cf46c39d87"
+      },
+      {
+        "name": "gestures",
+        "path": "skills/gestures/SKILL.md",
+        "sha256": "7fc38441b4ee9b1cb23c19f57ea879c26c043a247d289979ac91368b1787a6ea"
+      },
+      {
+        "name": "improve-animations",
+        "path": "skills/improve-animations/SKILL.md",
+        "sha256": "d85710d9046371d32fe11f7694ddea7f28d3af92bccf50dd0bb13f11626befb4"
+      },
+      {
+        "name": "interrupt-ui",
+        "path": "skills/interrupt-ui/SKILL.md",
+        "sha256": "b59edeb59f36e892500a279f3cc51f5b5ef4ed227ebfc3e63b223ac97eecc906"
+      },
+      {
+        "name": "learn-taste",
+        "path": "skills/learn-taste/SKILL.md",
+        "sha256": "adb601981b0b5da94fddff3138d8d3b65ba704a3c6f4a7058ac7c63aab32f1fd"
+      },
+      {
+        "name": "mobile-native",
+        "path": "skills/mobile-native/SKILL.md",
+        "sha256": "153a52f33f1dbe992404a05139616fb9e1c227fee4e81d5a0513780a5caf0331"
+      },
+      {
+        "name": "pick-ui-library",
+        "path": "skills/pick-ui-library/SKILL.md",
+        "sha256": "6a563113a951c2b06a2c67065070abab88e5ddc75ee1b44b75dec525c31308fc"
+      },
+      {
+        "name": "prototype",
+        "path": "skills/prototype/SKILL.md",
+        "sha256": "2b70c6a84f7dea0edee9be47987684437ebc7aa7d999c0b889b146318bd549b4"
+      },
+      {
+        "name": "remove-animations",
+        "path": "skills/remove-animations/SKILL.md",
+        "sha256": "92604ae1de1f390253b9ddf8287e761df2408d66b458cae3d7a1ecf7a6816792"
+      },
+      {
+        "name": "review-animations",
+        "path": "skills/review-animations/SKILL.md",
+        "sha256": "1b883627bc5b1fc7ed0b37dd5277ca37195b678e0474429af91129a179235d2f"
+      },
+      {
+        "name": "ui-research",
+        "path": "skills/ui-research/SKILL.md",
+        "sha256": "1b1694284005af7a90751904d1e2710964b83d8694d67c64b89e5eb13499bb89"
+      },
+      {
+        "name": "write-swift",
+        "path": "skills/write-swift/SKILL.md",
+        "sha256": "92a6b1b66e42e1e9b7c5816d79e48c8fc5636ba25663b5917b0c1abf167f50bf"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "greensock/gsap-skills",
+    "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "gsap-core",
+        "path": "skills/gsap-core/SKILL.md",
+        "sha256": "3887b47e050ab5afbe2a9a820f23d39fa02ab785e06a343be44c6f91d84d12b3"
+      },
+      {
+        "name": "gsap-frameworks",
+        "path": "skills/gsap-frameworks/SKILL.md",
+        "sha256": "842d9d3659ec3ddc8abbdc524708f8facf81f468ac25d0577f48c759c4fa31e6"
+      },
+      {
+        "name": "gsap-performance",
+        "path": "skills/gsap-performance/SKILL.md",
+        "sha256": "cb5408d6fba707aabcbfe3320317a14c1f8fca6070074e5261047930f50d441e"
+      },
+      {
+        "name": "gsap-plugins",
+        "path": "skills/gsap-plugins/SKILL.md",
+        "sha256": "5838b856c74c07fbc9fa99b6dfd1eee34ea554c3e530c30e0d58014b707d70a4"
+      },
+      {
+        "name": "gsap-react",
+        "path": "skills/gsap-react/SKILL.md",
+        "sha256": "88e2a5312b45e8cc7b3c496637ff5bc9af2ae9c925b555c8b235b34cbc989d74"
+      },
+      {
+        "name": "gsap-scrolltrigger",
+        "path": "skills/gsap-scrolltrigger/SKILL.md",
+        "sha256": "9351b6666a4749c0740406ea363aaccb99a087ff45cc5e8b99a0f367facf3ef4"
+      },
+      {
+        "name": "gsap-timeline",
+        "path": "skills/gsap-timeline/SKILL.md",
+        "sha256": "1a8b0f39cc4be3ed3d834b89672e4ae2f151b901dc3450bebf10bbc45379fe02"
+      },
+      {
+        "name": "gsap-utils",
+        "path": "skills/gsap-utils/SKILL.md",
+        "sha256": "1927bcc4ea95b38203404ad5ea1d060b15c4a886c65ae53e885ff1793aabe0ba"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "oso95/scroll-world",
+    "revision": "71cc36d3bb150248ae36a2c552f9cbf88802a79c",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "scroll-world",
+        "path": "skills/scroll-world/SKILL.md",
+        "sha256": "e56fe396c1fa258278289cfa9cbf17253519f11f4856535f7709dd2368e3e65e"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Jakubantalik/transitions.dev",
+    "revision": "c9e195088f3d7018d29f859e0e6d1d7d8634355a",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "transitions-dev",
+        "path": "skills/transitions-dev/SKILL.md",
+        "sha256": "0e0e4f877751a4850e6ff876edf53307d43971b7e5b16899e1e08e7a96ca2843"
+      },
+      {
+        "name": "transitions-ds",
+        "path": "skills/transitions-ds/SKILL.md",
+        "sha256": "b2ed47472507f1ad6d33be4498e673930083d367a9487b9708b5bbf92d39d6be"
+      },
+      {
+        "name": "transitions-polish",
+        "path": "skills/transitions-polish/SKILL.md",
+        "sha256": "cd7ca4bb79acb72fa1951bb79f5251570e2ef9d290c0ddf9a83a097067226cfa"
+      },
+      {
+        "name": "transitions-ui-generation",
+        "path": "skills/transitions-ui-generation/SKILL.md",
+        "sha256": "8ee57226d88f03f5a45104207a8435b53e8b8717ed635aa50686c8b3af7df9bb"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/transitions-dev/LICENSE.txt",
+      "skills/transitions-ds/LICENSE.txt",
+      "skills/transitions-polish/LICENSE.txt",
+      "skills/transitions-ui-generation/LICENSE.txt"
+    ]
+  },
+  {
+    "repository": "nateherkai/scroll-craft",
+    "revision": "75d81f74e83692add18cd7a8a8e078b8a887a579",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "scroll-craft",
+        "path": "plugins/nateherk-design/skills/scroll-craft/SKILL.md",
+        "sha256": "6e798bb51c3dcbe4f35f098dcdd3cdd20d08e538a33993bcae909c9fd0a500a1"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "NiazMorshed2007/reanimate",
+    "revision": "3f7a55a2986a84ca2173e86ee9127eefe31d046d",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "reanimate",
+        "path": "skills/reanimate/SKILL.md",
+        "sha256": "dec8499d220918750de9d5ca14162f7fe5bf96edda84dbf851355545e1adedc8"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/reanimate/LICENSE"
+    ]
+  },
+  {
+    "repository": "oil-oil/oil-motion",
+    "revision": "e89f2344c6f532d3da2c71e66ddf84c801cc1662",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "oil-motion",
+        "path": "SKILL.md",
+        "sha256": "1dabd41d950cba02921e198a47bb0fcc5c99e0d25a89a6905954618e0ae4dc56"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "scrolltide/ai-studio-skill",
+    "revision": "c8c10b236cb6be5ad3bb30e31b51bfe521ad23a8",
+    "category": "网页动效与交互",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "scrolltide-ai-studio",
+        "path": "skills/scrolltide-ai-studio/SKILL.md",
+        "sha256": "74f59d0fed084911e91b6ea1f1f68b01e2393a621572c4dee908bcc48fb66181"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "kylezantos/design-motion-principles",
+    "revision": "4a9ca879f24a361f4dca4174fe2da0f67b5ddee3",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "design-motion-principles",
+        "path": "skills/design-motion-principles/SKILL.md",
+        "sha256": "599f42dbf011df38f3fcaf1497533af447d91cf97443b92439455af103c25b2e"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "JDhruv14/line-art-animation",
+    "revision": "f9be468823ce9efa763be038dca1a90077d2404e",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "line-art-animation",
+        "path": "SKILL.md",
+        "sha256": "5c26596f660a57fcbd959e053704323c47d82e99a29cc27179ec71f1a3d12028"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "rossark0/rossark-motion-skill",
+    "revision": "a64ec1782915f14fd8c31ee08df1d2574d81b0d1",
+    "category": "网页动效与交互",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "rossark-motion-skill",
+        "path": "SKILL.md",
+        "sha256": "b8b452830050ed506fbd44c22105a71d88e3acfcf26ddfc152c7c382b55e5b88"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "zarazhangrui/frontend-slides",
+    "revision": "9906a34d640d2111f724544cbc50f7f130569ae1",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "frontend-slides",
+        "path": "SKILL.md",
+        "sha256": "832994fe1dfcce2aa7ceca9a1b7b708eca94becef242713999855f4e946cf4d5"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Vincentwei1021/video-shotcraft",
+    "revision": "ea1eaab4ede71761e7c12ae0ddfb00d364e845b0",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "video-shotcraft",
+        "path": "SKILL.md",
+        "sha256": "22be36b6b58a2a9c7af041179b5fa1af4aa89e89e255a9683cc2f5b7ed966dba"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "lewislulu/html-ppt-skill",
+    "revision": "fd1629067909ff55b36b905476de4e5f26062a1f",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "html-ppt",
+        "path": "SKILL.md",
+        "sha256": "d30ff36b80424e2d19df9bf99f0bd4c9573335740ae8674f046b876c74193d86"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "geeklee/srt-whiteboard-animation",
+    "revision": "696a7243c0e6ffb6827676e539c2ca5ebae2bf6b",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "srt-whiteboard-animation",
+        "path": "SKILL.md",
+        "sha256": "0778b795cc53856b4841eb5ce65d879936bacaf79840a17b188011edd7caab11"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "bangtutorial/bang-motion",
+    "revision": "c1aa65e921c970d858705fcb4a53a8294d1a4131",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "bang-motion",
+        "path": "SKILL.md",
+        "sha256": "c4782d6002ed2fda3d4dd0acf82a925f7aaf78a11bbb9c6e981763c587cd36de"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Alisa0808/vox-director",
+    "revision": "6a85a7c341610442a6a5b1885e6e0217ab82a11f",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "vox-director",
+        "path": "SKILL.md",
+        "sha256": "ece06bfc996bd929b681c26a9359c37f05de96bde2f660b8d23afce72d9405eb"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "DozenTwelve/Papermorph",
+    "revision": "d4b436b81f733fcae8f7adf9214fd1df7b20b771",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "papermorph",
+        "path": ".claude/skills/papermorph/SKILL.md",
+        "sha256": "eb89ff24039e78d1e11d8c2d1a62da41cacf4d928511bcae9e5ff2b23d85ab29"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Vincentwei1021/video-talkcraft",
+    "revision": "60ddf8da235a8746b00100b4922f84ce594ea64d",
+    "category": "演示与动画美术",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "video-talkcraft",
+        "path": "SKILL.md",
+        "sha256": "f813fdeb45ec61e7b453e2f51205f6eb9a1e29a8999cbd6f5b47907fefbe390c"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "gnipbao/story-to-handdrawn-video",
+    "revision": "198aefa9b298af3a20d3bd757c93433623d38ccd",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "story-to-handdrawn-video",
+        "path": "skill-package/story-to-handdrawn-video/SKILL.md",
+        "sha256": "bdd0ee0c779befc50d9b35707f2361e05e85e9a8226d1743bf46583e723db5c3"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "XiaoyeCodes/code-animation-prompts",
+    "revision": "2e6396abb45c2d183e91bc5a6583597411860217",
+    "category": "演示与动画美术",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "code-animation-prompts",
+        "path": "skills/code-animation-prompts/SKILL.md",
+        "sha256": "3986f3ba7f83f12d4d4d06514d5d6429a9b168f42b79ed2ba60efe9ea1eb3d4c"
+      }
+    ],
+    "licenses": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "repository": "charlie947/motion-graphics-skills",
+    "revision": "229022ebca76972e119e36ada23a1648d51665ab",
+    "category": "演示与动画美术",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "animated-chart",
+        "path": "skills/animated-chart/SKILL.md",
+        "sha256": "032b99ae8de1651ca6437d9fdb89ee20c696e328f23d16870749144989db0460"
+      },
+      {
+        "name": "apple-launch-film",
+        "path": "skills/apple-launch-film/SKILL.md",
+        "sha256": "3923ff37bc6f830d85d882de81c029f4d1be1435bcbd292c58bd3ad5f1d83295"
+      },
+      {
+        "name": "brand-intake",
+        "path": "skills/brand-intake/SKILL.md",
+        "sha256": "76d2d615e147150946375cf978286b1ca1fea560bf276d7df5943587bc0963e3"
+      },
+      {
+        "name": "launch-video",
+        "path": "skills/launch-video/SKILL.md",
+        "sha256": "88e1c4648bd4e20509c33ca7ac1fd220efa3d2281debd0d10126b4cdd2abc4c8"
+      },
+      {
+        "name": "loop-cover",
+        "path": "skills/loop-cover/SKILL.md",
+        "sha256": "a14fc83df6f23abc17ed2a1715d1288d14da956892087dd92cb2b646c5f1a00f"
+      },
+      {
+        "name": "milestone-reveal",
+        "path": "skills/milestone-reveal/SKILL.md",
+        "sha256": "5b56d927559f98f810c3c8c7cb8f712fd997ee29c76191472cea8eec66b24d14"
+      },
+      {
+        "name": "model-showdown",
+        "path": "skills/model-showdown/SKILL.md",
+        "sha256": "76c3cffbea8a261b6f4604f1be50ea449ee438f049adf4a94fe0f0f273b62119"
+      },
+      {
+        "name": "motion-brief-writer",
+        "path": "skills/motion-brief-writer/SKILL.md",
+        "sha256": "2e0c0035bf1b5a5031d29dd9ad593bd53d60b14917d77d4834cb0a1811efafcb"
+      },
+      {
+        "name": "motion-effects",
+        "path": "skills/motion-effects/SKILL.md",
+        "sha256": "576540bd2e6a4b7e134ec621eaf4d74e6edaaa02b9a4f04daef364bea20566d9"
+      },
+      {
+        "name": "motion-prompt-writer",
+        "path": "skills/motion-prompt-writer/SKILL.md",
+        "sha256": "3855808a64957cb0fdb2921df391f5b54adfed5437d345bed1c609e53cd329f5"
+      },
+      {
+        "name": "newsletter-promo",
+        "path": "skills/newsletter-promo/SKILL.md",
+        "sha256": "57ebc05185a1354b128309f54ea06eb4c57e30311ccf08b3071b4fcfe79fc16a"
+      },
+      {
+        "name": "reel-export",
+        "path": "skills/reel-export/SKILL.md",
+        "sha256": "aed76fe0e6641bddedd9fd97ebc979e59c98488de11cdac2887f5196e3f5b9ca"
+      },
+      {
+        "name": "reference-to-motion",
+        "path": "skills/reference-to-motion/SKILL.md",
+        "sha256": "3e20be9e8c0479dcee20d6216bcf5b6352a688bbb053d5abf72927dcf765ba8a"
+      },
+      {
+        "name": "title-sequence-3d",
+        "path": "skills/title-sequence-3d/SKILL.md",
+        "sha256": "80434f53a33b4c8b83c30d6e2288a137530fcaf51b82b0c9cc0872ca976e3205"
+      },
+      {
+        "name": "vox-explainer",
+        "path": "skills/vox-explainer/SKILL.md",
+        "sha256": "8e4066d59fc71f94f7ec82ebc21965cc44372809c4ce77b5b466dc9d7f9c9606"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "op7418/guizang-product-video-skill",
+    "revision": "18842e0f49a9eb2b8c00cc065ec37b314e235aaa",
+    "category": "演示与动画美术",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "guizang-product-video-skill",
+        "path": "SKILL.md",
+        "sha256": "bbc1dc661af2a70156bdb781f8c125ef9f2a4e5cd14912511a1fcbea2d0513c7"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "assets/fallback/LICENSE.CodePilot",
+      "assets/starter/LICENSE",
+      "assets/starter/NOTICE.md"
+    ]
+  },
+  {
+    "repository": "anthropics/skills",
+    "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "algorithmic-art",
+        "path": "skills/algorithmic-art/SKILL.md",
+        "sha256": "3bc4092c09804853186524c826bc0621b940bb6122c05b84496dff95388e6eef"
+      },
+      {
+        "name": "brand-guidelines",
+        "path": "skills/brand-guidelines/SKILL.md",
+        "sha256": "1120b3769e2985cefb3d25be981b1f914abeba57ae079b83c20c666c164fa9fe"
+      },
+      {
+        "name": "frontend-design",
+        "path": "skills/frontend-design/SKILL.md",
+        "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+      },
+      {
+        "name": "slack-gif-creator",
+        "path": "skills/slack-gif-creator/SKILL.md",
+        "sha256": "2efca615ce55a3edd8fc05c779068a8085816617991987e446606403cd3abb22"
+      },
+      {
+        "name": "theme-factory",
+        "path": "skills/theme-factory/SKILL.md",
+        "sha256": "c35893e221e28895c52143cc11bf30e41a44817796b39d4b15727dadc9796552"
+      },
+      {
+        "name": "web-artifacts-builder",
+        "path": "skills/web-artifacts-builder/SKILL.md",
+        "sha256": "81c5002c6643b0de7b8710b00e7a9038daa6fb9b68d59870ee6adb12da8d10f8"
+      },
+      {
+        "name": "canvas-design",
+        "path": "skills/canvas-design/SKILL.md",
+        "existing": "canvas-design/SKILL.md",
+        "sha256": "a1f288079624402f30682753c1d43920b6664785698d21d3e7aa197450a6448b"
+      }
+    ],
+    "licenses": [
+      "skills/algorithmic-art/LICENSE.txt",
+      "skills/brand-guidelines/LICENSE.txt",
+      "skills/frontend-design/LICENSE.txt",
+      "skills/slack-gif-creator/LICENSE.txt",
+      "skills/theme-factory/LICENSE.txt",
+      "skills/web-artifacts-builder/LICENSE.txt"
+    ]
+  },
+  {
+    "repository": "garrytan/gstack",
+    "revision": "7a96b7f1c4ceb4474318f07cd7f5f41dbb9e4f33",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "design-consultation",
+        "path": "design-consultation/SKILL.md",
+        "sha256": "8cbbd17fdd1c63a2daf78562182b9c1975fc86ae2a08b147dc0ab8626a96da10"
+      },
+      {
+        "name": "design-html",
+        "path": "design-html/SKILL.md",
+        "sha256": "f23ffa2ac6587ffd0d53fdf1566350c6d4656a78991a7c5aa57b6dbe36e10a88"
+      },
+      {
+        "name": "design-motion",
+        "path": "design-motion/SKILL.md",
+        "sha256": "d7485a1b7a852a011c2a1d2525ac489ab223c6d5e6fbb1b3a748141b80129691"
+      },
+      {
+        "name": "design-review",
+        "path": "design-review/SKILL.md",
+        "sha256": "dca04e81702aab7cb0f5e617e8b36fe9f6e61fe3b19c61c7693a5eada4fb7883"
+      },
+      {
+        "name": "design-shotgun",
+        "path": "design-shotgun/SKILL.md",
+        "sha256": "2e29182677dc5d049c48c9b62b2d19a14d9a250969a1e295d5470205ba00267d"
+      },
+      {
+        "name": "design-taste",
+        "path": "design-taste/SKILL.md",
+        "sha256": "472a43d83d00900fd45d2d970d9c12485f9b0ef3d7fc6235d5458625c426e361"
+      },
+      {
+        "name": "ios-design-review",
+        "path": "ios-design-review/SKILL.md",
+        "sha256": "497e47aff7be5555bb54a3a5d27bdf16eb1387962b1e4c81b62e59cae037c852"
+      },
+      {
+        "name": "plan-design-review",
+        "path": "plan-design-review/SKILL.md",
+        "sha256": "0be859d117dad98a4ec5828ae71503b38ba8b4dbc85fa3ab07bb2d28d598b5ee"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "repository": "heygen-com/hyperframes",
+    "revision": "1be90384bc2d82275a4b9793c113a2115384e653",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "captions-overlay",
+        "path": ".agents/skills/captions-overlay/SKILL.md",
+        "sha256": "95edff863c75088bb9f603790fb9991e5ef1a2b1887ecff04e499031c7e46655"
+      },
+      {
+        "name": "changelog-video",
+        "path": ".agents/skills/changelog-video/SKILL.md",
+        "sha256": "44c97c2e6b3d75db59ae7d4131b8ff6d6f143e82f90c418b414e26529f70c99e"
+      },
+      {
+        "name": "cut-the-curve",
+        "path": ".agents/skills/cut-the-curve/SKILL.md",
+        "sha256": "542ec8ca6bd798556aa25d61f60e8bbf79e6b883918d47578e60f8f03a6a8a8a"
+      },
+      {
+        "name": "motion-doctrine",
+        "path": ".agents/skills/motion-doctrine/SKILL.md",
+        "sha256": "d4d20aa33a57784154ffe55b83424037842269e59cc1e821c1b18bd541877142"
+      },
+      {
+        "name": "oversized-cursor",
+        "path": ".agents/skills/oversized-cursor/SKILL.md",
+        "sha256": "a176b1f251c37908a3a4dc88c76fb389b100a33447b7d2743e4c9acc08a252fe"
+      },
+      {
+        "name": "seam-craft",
+        "path": ".agents/skills/seam-craft/SKILL.md",
+        "sha256": "c5aa27c6d6c088fa0bec2941692927975dcd382bc568f6f0ba8518e049e092fe"
+      },
+      {
+        "name": "agent-wrapped",
+        "path": "skills/community/agent-wrapped/SKILL.md",
+        "sha256": "ad9bb682dacc672edb8e2b939832f27a3c0d390954e43efe6b02d17c0080ff0c"
+      },
+      {
+        "name": "figma",
+        "path": "skills/figma/SKILL.md",
+        "sha256": "6212cf049e57de41371259805cd62620e0020ad5ae53946b245680ec6b6e8444"
+      },
+      {
+        "name": "hyperframes-cli",
+        "path": "skills/hyperframes-cli/SKILL.md",
+        "sha256": "9fa1ad2f17ccc8428cb6703df5f9d1081a4b1ea917802bde4f2c3bfcd2fde5fe"
+      },
+      {
+        "name": "hyperframes-registry",
+        "path": "skills/hyperframes-registry/SKILL.md",
+        "sha256": "88a79201ff0d08bc6da0153023270de885adeb4e883b260cce2ad49ad3ea4e78"
+      },
+      {
+        "name": "hyperframes",
+        "path": "skills/hyperframes/SKILL.md",
+        "sha256": "3fcd3e5ce61a802211f37565cacf77e93ec20bb82a75c0f59d62a70b5b5927ea"
+      },
+      {
+        "name": "media-use",
+        "path": "skills/media-use/SKILL.md",
+        "sha256": "da37a56a785cf3bcbea95406a78a2d0e6c0232463fa8febd45558c56db2568e2"
+      },
+      {
+        "name": "remotion-to-hyperframes",
+        "path": "skills/remotion-to-hyperframes/SKILL.md",
+        "sha256": "c3be4f0dc18e12279cbe23e284b8723c7976d9e058dc726135dca0d6e5bf469e"
+      },
+      {
+        "name": "reverse-any-video",
+        "path": "skills/reverse-any-video/SKILL.md",
+        "sha256": "3f9d4c20b762d3b710ebcaeab8748a6db17c4d25ce9d83a6e77896598960194a"
+      },
+      {
+        "name": "slideshow",
+        "path": "skills/slideshow/SKILL.md",
+        "sha256": "5a7cf5e68e3c14183a84830265569735d71c22d38d73f0abc2cd4fb4b83389e7"
+      },
+      {
+        "name": "style-sampling",
+        "path": "skills/style-sampling/SKILL.md",
+        "sha256": "c3176cb65a138c5efd0c126024d6d357c88a90e0b598bf016bc5584261255e31"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "vercel-labs/agent-skills",
+    "revision": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "category": "综合仓库中的设计技能",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "vercel-react-view-transitions",
+        "path": "skills/react-view-transitions/SKILL.md",
+        "sha256": "1a7db5ba5ee3dfd31f213568f95e5c5d6d7bb37b3db2b56ca8ece53a4f1e472a"
+      },
+      {
+        "name": "web-design-guidelines",
+        "path": "skills/web-design-guidelines/SKILL.md",
+        "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
+      }
+    ],
+    "licenses": []
+  },
+  {
+    "repository": "JimLiu/baoyu-skills",
+    "revision": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "baoyu-article-illustrator",
+        "path": "skills/baoyu-article-illustrator/SKILL.md",
+        "sha256": "1c9ee6c39acca81c393aee35bbeead14c4423dd7746b8c51a5944191d19be265"
+      },
+      {
+        "name": "baoyu-comic",
+        "path": "skills/baoyu-comic/SKILL.md",
+        "sha256": "f180f8220cfb69d02bf8ad5d272d45234c1a037ab31e9facce6c46b73630e04d"
+      },
+      {
+        "name": "baoyu-compress-image",
+        "path": "skills/baoyu-compress-image/SKILL.md",
+        "sha256": "e93d107e4ffa1c27f213880e7f830961a6bab07e43a1695aae12314851e09d2c"
+      },
+      {
+        "name": "baoyu-cover-image",
+        "path": "skills/baoyu-cover-image/SKILL.md",
+        "sha256": "440c753f28545766b0f8c17087bb403ac24ab71669e504c81171872097d87ddf"
+      },
+      {
+        "name": "baoyu-diagram",
+        "path": "skills/baoyu-diagram/SKILL.md",
+        "sha256": "cad323126d00c70da03ea5ea2de13b3fa76d3b430788f6d8d2573a6b3ed03a06"
+      },
+      {
+        "name": "baoyu-image-gen",
+        "path": "skills/baoyu-image-gen/SKILL.md",
+        "sha256": "c92cc35968807c179015f5f5751bb060bd6d64624dd4631bcaeb1f3378d33e8e"
+      },
+      {
+        "name": "baoyu-infographic",
+        "path": "skills/baoyu-infographic/SKILL.md",
+        "sha256": "c65cb4a14cb3b91390606808555887a32bfbae3137b37e44c05247bbd432ba40"
+      },
+      {
+        "name": "baoyu-slide-deck",
+        "path": "skills/baoyu-slide-deck/SKILL.md",
+        "sha256": "130267194669ed1d5a49e188ab4f9386e5e1751f4937bfa66a8aaf95643aea06"
+      },
+      {
+        "name": "baoyu-xhs-images",
+        "path": "skills/baoyu-xhs-images/SKILL.md",
+        "sha256": "03cf6ace98316c8d2caaaa6209b4ec8e5c6656f2f8075cdf1367dce891c5202f"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "google-labs-code/stitch-skills",
+    "revision": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "stitch::react-components",
+        "path": "plugins/stitch-build/skills/react-components/SKILL.md",
+        "sha256": "40f321c73f9604a449d696f4d8893939d260eb83f9f405d1893a432f279f844c"
+      },
+      {
+        "name": "stitch::react-native",
+        "path": "plugins/stitch-build/skills/react-native/SKILL.md",
+        "sha256": "0cb599f3c9950946679ce4769d7d6048378a0251f8ecb722a75451115fbbc070"
+      },
+      {
+        "name": "react-vite-dashboard",
+        "path": "plugins/stitch-build/skills/react-vite-dashboard/SKILL.md",
+        "sha256": "56d34e44c11c0e2d5aeeaae94f3be3c961a3ce2aa6de58e4f82e0ab204c8226d"
+      },
+      {
+        "name": "remotion",
+        "path": "plugins/stitch-build/skills/remotion/SKILL.md",
+        "sha256": "d167a67af610b02c59a06740abddfcd64c1123e947cd723ede16120f1b296b9b"
+      },
+      {
+        "name": "shadcn-ui",
+        "path": "plugins/stitch-build/skills/shadcn-ui/SKILL.md",
+        "sha256": "847e0801f0b1c1e537b07185efb4ab38ea2c4c9cbc0c1f91818796b11f394f80"
+      },
+      {
+        "name": "stitch::code-to-design",
+        "path": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+        "sha256": "3640806d86366341cc2558cd84816a875021601d30a34d266b57f7c1ab003a64"
+      },
+      {
+        "name": "stitch::extract-design-md",
+        "path": "plugins/stitch-design/skills/extract-design-md/SKILL.md",
+        "sha256": "479b62716bcd90e239a0e6766d490050b2281e12f6cd2cd58f86b29fe6a323ba"
+      },
+      {
+        "name": "stitch::extract-static-html",
+        "path": "plugins/stitch-design/skills/extract-static-html/SKILL.md",
+        "sha256": "e35a7688b3da2ccf067f5a6168e155ab25c6fbf32de7fa0b9a4b6ba472007a1a"
+      },
+      {
+        "name": "stitch::generate-design",
+        "path": "plugins/stitch-design/skills/generate-design/SKILL.md",
+        "sha256": "caabe2724b9e1b3187e1482b5982e4f46724017c8ebe90855f0fceeae6e011b0"
+      },
+      {
+        "name": "stitch::manage-design-system",
+        "path": "plugins/stitch-design/skills/manage-design-system/SKILL.md",
+        "sha256": "aa062c0f36079fc845ebf0ca651c13f7fdc601172064c4d8d02947f033785eb7"
+      },
+      {
+        "name": "stitch::upload-to-stitch",
+        "path": "plugins/stitch-design/skills/upload-to-stitch/SKILL.md",
+        "sha256": "83a542da88598c7a09b57ad4e0db981519c3a07466830b8496cf9a204e98f5b5"
+      },
+      {
+        "name": "design-md",
+        "path": "plugins/stitch-utilities/skills/design-md/SKILL.md",
+        "sha256": "e152f827e350308f8fe3288229b4bdb059c1fb3079aca20b3d92e0d94c589a62"
+      },
+      {
+        "name": "enhance-prompt",
+        "path": "plugins/stitch-utilities/skills/enhance-prompt/SKILL.md",
+        "sha256": "ccb200c798072438b642b1fa6a5c515563159e2fab3d56e813d76d8afa9a7ce6"
+      },
+      {
+        "name": "site-md",
+        "path": "plugins/stitch-utilities/skills/site-md/SKILL.md",
+        "sha256": "679a0020ea2fbfdc4c4db84c32936eaea203263ebccb4d217eff1cf418d3de60"
+      },
+      {
+        "name": "stitch-loop",
+        "path": "plugins/stitch-utilities/skills/stitch-loop/SKILL.md",
+        "sha256": "d4f552be2aeef76ae370f903dda478238fdc1b9afd836d6f5640049cd2f2a6bf"
+      },
+      {
+        "name": "taste-design",
+        "path": "plugins/stitch-utilities/skills/taste-design/SKILL.md",
+        "sha256": "0defa03017d146592053a86dc5c004fb4f4ea0df97771aaa813ebaab3bf6f339"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "ConardLi/garden-skills",
+    "revision": "bd5d426380cf7cded41104f271a819be55c6068b",
+    "category": "综合仓库中的设计技能",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "beautiful-article",
+        "path": "skills/beautiful-article/SKILL.md",
+        "sha256": "0ca56194c1c799ce1cee785f35d108b56564720f721803f4a7a57ffe6ecc0118"
+      },
+      {
+        "name": "figure-studio",
+        "path": "skills/figure-studio/SKILL.md",
+        "sha256": "4ec4aa912e4d2938fcf05bbadc5854fb2fd0aa72172865576e9512aff8911265"
+      },
+      {
+        "name": "gpt-image-2",
+        "path": "skills/gpt-image-2/SKILL.md",
+        "sha256": "919cfb275970571cbf4b87657fbc8d5609076c45f6e07f678ac2ef4789b5feb1"
+      },
+      {
+        "name": "motion-showreel",
+        "path": "skills/motion-showreel/SKILL.md",
+        "sha256": "deac1b3b7080e4b4bc8d6caf1c8b2d062cc41459fdd0ff670253d7c28d68d08e"
+      },
+      {
+        "name": "web-design-engineer",
+        "path": "skills/web-design-engineer/SKILL.md",
+        "sha256": "00633aa430281e9921c35bb181ab233879d2a21e999d605fc330258a54e26df1"
+      },
+      {
+        "name": "web-video-presentation",
+        "path": "skills/web-video-presentation/SKILL.md",
+        "sha256": "0197b0dcbaad0a018ed645cb6ea241dda54c509d920a1b49ba3d516cc0f57f34"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "remotion-dev/skills",
+    "revision": "2d814248b8204fd4ee081ec67a8d334f020a3b88",
+    "category": "综合仓库中的设计技能",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "remotion-best-practices",
+        "path": "skills/remotion-best-practices/SKILL.md",
+        "sha256": "7ebba2ec3c329c5f5602271e65ce4444fe1fafb0f37fac3f9cdb6fad9a752768"
+      },
+      {
+        "name": "remotion-captions",
+        "path": "skills/remotion-captions/SKILL.md",
+        "sha256": "18e34869f5bbd99f0723231847554a758e4ccf76c9d9008a9cb79c72fedf8298"
+      },
+      {
+        "name": "remotion-create",
+        "path": "skills/remotion-create/SKILL.md",
+        "sha256": "bcc9f0daa8d431198c5fef5b656c38c7d4ae63d9a4037c5b787c1742cf82d49c"
+      },
+      {
+        "name": "remotion-docs",
+        "path": "skills/remotion-docs/SKILL.md",
+        "sha256": "b4b133f4a2120ab3428c84223ce65f816f02cd0b83d77cc7235f6f110469f2d6"
+      },
+      {
+        "name": "remotion-elements",
+        "path": "skills/remotion-elements/SKILL.md",
+        "sha256": "20296d2f625180390d4280ef89e406f9e37cf10b50e73b653ba464ccecb73c37"
+      },
+      {
+        "name": "remotion-interactivity",
+        "path": "skills/remotion-interactivity/SKILL.md",
+        "sha256": "7402688513412221edcb3a6fc7390f84050e538a3540c63a32f3e14b3765ce90"
+      },
+      {
+        "name": "remotion-license",
+        "path": "skills/remotion-license/SKILL.md",
+        "sha256": "3cccec19d1b00fc2873fb9f689b7d7296ba0010c0c104d8d5ccce470f393042d"
+      },
+      {
+        "name": "remotion-maps",
+        "path": "skills/remotion-maps/SKILL.md",
+        "sha256": "fc31e379c079ebcc566b59d6f66136b2a41e128706b06d560d4515b5e86a7618"
+      },
+      {
+        "name": "remotion-markup",
+        "path": "skills/remotion-markup/SKILL.md",
+        "sha256": "81788c9a2456ee061b297f8785274370bbf3210eca81f352a442c25a97901479"
+      },
+      {
+        "name": "remotion-multimedia",
+        "path": "skills/remotion-multimedia/SKILL.md",
+        "sha256": "d8e25de1afe3c10d3b9c045985956274e8af7a9c49a5ce988ea1be5eed276687"
+      },
+      {
+        "name": "remotion-render",
+        "path": "skills/remotion-render/SKILL.md",
+        "sha256": "c73e89afba4a822f9e715a9e3a9c8a4ce5594a1580d2691199fb9e4df12a9b4b"
+      },
+      {
+        "name": "remotion-saas",
+        "path": "skills/remotion-saas/SKILL.md",
+        "sha256": "128573246b083930381174451d216b3de5c7c150a57fb60b1801cfc215315bb9"
+      },
+      {
+        "name": "remotion-studio",
+        "path": "skills/remotion-studio/SKILL.md",
+        "sha256": "2af4509236c0d19c9763c9a2544899df403fe23cde258d48e0f9c0376de326a3"
+      },
+      {
+        "name": "remotion-upgrade",
+        "path": "skills/remotion-upgrade/SKILL.md",
+        "sha256": "594b864f33583837cc949267845a236e9f61d3eca46c0ef69f6f81c9ee959108"
+      }
+    ],
+    "licenses": []
+  },
+  {
+    "repository": "op7418/dsh-guizang-design",
+    "revision": "579c8e3441a88765224b0c2bfbaf50cf5614a225",
+    "category": "综合仓库中的设计技能",
+    "distribution": "local",
+    "skills": [
+      {
+        "name": "guizang-voice",
+        "path": "own-skills/guizang-voice/SKILL.md",
+        "sha256": "730e710dd77231dfc57001f0cd5621d5fa11eba87fdc8925ed33d307e9309093"
+      },
+      {
+        "name": "guizang-page-skill",
+        "path": "skills/guizang-page-skill/SKILL.md",
+        "sha256": "108593bacaa43af06e371f12e275c8cd0f9cea6a1afa3357c9d089866aa41606"
+      },
+      {
+        "name": "guizang-ppt-skill",
+        "path": "skills/guizang-ppt-skill/SKILL.md",
+        "sha256": "1c2c70d153c401be00ef4a1cd1b1cea31169c943450c4ba0e1ac504041c7f9bd"
+      },
+      {
+        "name": "guizang-social-card-skill",
+        "path": "skills/guizang-social-card-skill/SKILL.md",
+        "sha256": "cb23d959fb7fd4ab44db9ea6da5e2696e21271db92e91b7fc8e63fc7ebc0b4f5"
+      },
+      {
+        "name": "humanizer-zh",
+        "path": "skills/humanizer-zh/SKILL.md",
+        "sha256": "95627fd4437d886f98032ccc62d79136e6310f1fc04e354bb86431795ff206df"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "skills/guizang-page-skill/LICENSE",
+      "skills/guizang-ppt-skill/LICENSE",
+      "skills/guizang-social-card-skill/LICENSE",
+      "skills/humanizer-zh/LICENSE"
+    ]
+  },
+  {
+    "repository": "VoltAgent/awesome-design-md",
+    "revision": "990a5dcc995de6690a4af28ad65c2cad0b2eb475",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "google-labs-code/design.md",
+    "revision": "326ec860e51fce0241ce4d750df0fe880a374759",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "ibelick/ui-skills",
+    "revision": "e3749bd015f58eb4befb7f108aed7fa507a40eec",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "VoltAgent/awesome-claude-design",
+    "revision": "26f04e38e43cb12e9cc0e4a94b4a348ad80f955f",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "dembrandt/dembrandt",
+    "revision": "2add5ae76d3d89eae05e546ab64423ad4f205dcf",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "bergside/awesome-design-skills",
+    "revision": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+    "category": "设计资源与目录",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "agentic",
+        "path": "skills/agentic/SKILL.md",
+        "sha256": "0533b39444aaf29d9d844db0861c7e76a54d6c559cf0eeb738a0f55653c53a80"
+      },
+      {
+        "name": "ant",
+        "path": "skills/ant/SKILL.md",
+        "sha256": "fc41a557d73e0d1e099eec8968e20553d08882018367343078e0b7aca9e02bf1"
+      },
+      {
+        "name": "artistic",
+        "path": "skills/artistic/SKILL.md",
+        "sha256": "e65f4d4c7291bc5cfd1f65e7af8761ab73f6d0b515fa42db2c58f1701168b6e2"
+      },
+      {
+        "name": "basic",
+        "path": "skills/basic/SKILL.md",
+        "sha256": "829fbb904a628fb6fbbfd3d4ec3a5f496cc340801584d5a018c382dd578c6d8a"
+      },
+      {
+        "name": "bento",
+        "path": "skills/bento/SKILL.md",
+        "sha256": "1bc7bc1f8df4effd6053be2255bf640e4ab036f477af3e42f8e5321786fe19f5"
+      },
+      {
+        "name": "bold",
+        "path": "skills/bold/SKILL.md",
+        "sha256": "0c0a2ae550df2665a7e5d3a02cac2d64a8c417a53371ad7d00726a25345305bc"
+      },
+      {
+        "name": "brutalism",
+        "path": "skills/brutalism/SKILL.md",
+        "sha256": "42fe15866b7a354bf612648d06a78d0255124b33ba76e88abee769feaf225829"
+      },
+      {
+        "name": "cafe",
+        "path": "skills/cafe/SKILL.md",
+        "sha256": "a1bd11a274ffcddca82d2a5654beea3233cc9244fa130b259b1227de5344fa11"
+      },
+      {
+        "name": "claude",
+        "path": "skills/claude/SKILL.md",
+        "sha256": "19822c37ce8f4b89470def80eca6cf588fbd13f0444f89520c3d0da9f91c1548"
+      },
+      {
+        "name": "claymorphism",
+        "path": "skills/claymorphism/SKILL.md",
+        "sha256": "4eca069658e2615d3afd7e2bc9844f25fc917d037b6c70cab35a71deda0288c8"
+      },
+      {
+        "name": "clean",
+        "path": "skills/clean/SKILL.md",
+        "sha256": "2422a64f5037d8e3c16a04f657d295f82f0bbf528648e703ba32148f3f7d9526"
+      },
+      {
+        "name": "codex",
+        "path": "skills/codex/SKILL.md",
+        "sha256": "cfbaf5bc5ce1690dc58f5fb0df4a0981889ee22e68fee7d49e2cb81793a9b501"
+      },
+      {
+        "name": "colorful",
+        "path": "skills/colorful/SKILL.md",
+        "sha256": "424229021bf637b8267ea1fabebde7b7bd921324b9add51b444a7fda75020c7b"
+      },
+      {
+        "name": "contemporary",
+        "path": "skills/contemporary/SKILL.md",
+        "sha256": "c9ec1b665d8b5df2eba4875319c46ebd8308de86b0e7701905ac6097a01fa2a4"
+      },
+      {
+        "name": "corporate",
+        "path": "skills/corporate/SKILL.md",
+        "sha256": "2e4acf8cb18622e121b44d0b010c6c539dccd9cecc06b9c8c8767bee40f928ae"
+      },
+      {
+        "name": "cosmic",
+        "path": "skills/cosmic/SKILL.md",
+        "sha256": "3393c8503fde6f922b229d86c2d587df5e14a6f5ebabc8527ea8157ba9ae58b7"
+      },
+      {
+        "name": "creative",
+        "path": "skills/creative/SKILL.md",
+        "sha256": "adb696038742d16f44e44d4873f9b802d05d2cd9ae7ab5e3ac1024af9670380f"
+      },
+      {
+        "name": "dithered",
+        "path": "skills/dithered/SKILL.md",
+        "sha256": "2097b8bdff6828c202856b12e0d3b4d42fb32e2aeca361394d79d10493e08672"
+      },
+      {
+        "name": "doodle",
+        "path": "skills/doodle/SKILL.md",
+        "sha256": "25b624dde85ac765b67e41e9e40dd6601c5087374a1af73913840cfaeff2382a"
+      },
+      {
+        "name": "dramatic",
+        "path": "skills/dramatic/SKILL.md",
+        "sha256": "0eef30bcd6617725e7b4b71b5a03cc555945e2d5785870ca8eec4f9756b15e0f"
+      },
+      {
+        "name": "editorial",
+        "path": "skills/editorial/SKILL.md",
+        "sha256": "132941e9dcc911519004605a49543f93e00dc2dec249790dbbdbe2fa810ed348"
+      },
+      {
+        "name": "enterprise",
+        "path": "skills/enterprise/SKILL.md",
+        "sha256": "21133610f3afbe0a934bd86bf27b3dc1e223ed30e23e314fc494502c122f088b"
+      },
+      {
+        "name": "expressive",
+        "path": "skills/expressive/SKILL.md",
+        "sha256": "87b29966074c5147830660bf7b0a8c7c43d7e9dce3b8659cf3135e33b3d41273"
+      },
+      {
+        "name": "fantasy",
+        "path": "skills/fantasy/SKILL.md",
+        "sha256": "15cf65a5840f21d905a413e1c233e187650a63a3aed4a4c78e6f528fa451dc41"
+      },
+      {
+        "name": "fiction",
+        "path": "skills/fiction/SKILL.md",
+        "sha256": "cc71b9a48884bed6d468a772fe4bf62b93f584d7b196e9ab62f72008e5a64867"
+      },
+      {
+        "name": "flat",
+        "path": "skills/flat/SKILL.md",
+        "sha256": "a1c7b6d33192d434b581b87c7ecb9692cedb238efe93eea6ddbf9616785ec471"
+      },
+      {
+        "name": "friendly",
+        "path": "skills/friendly/SKILL.md",
+        "sha256": "1521b9be47d7d73f311df3922f7cce3fb4ad520e8b09f716115a33c258c7260a"
+      },
+      {
+        "name": "futuristic",
+        "path": "skills/futuristic/SKILL.md",
+        "sha256": "940992fe1fa8fa660d9108752378d6ada7f4261edc9600aab85291c26c9cc997"
+      },
+      {
+        "name": "geometric",
+        "path": "skills/geometric/SKILL.md",
+        "sha256": "9f2a21ec6420f8765db8e23e14cbfdce0f8d132cb19e87bd3c4099ad70280ed1"
+      },
+      {
+        "name": "glassmorphism",
+        "path": "skills/glassmorphism/SKILL.md",
+        "sha256": "aa8057f8e81f8dafa63ef80e5dc4870b4b74229c552a4958623da5bf25fb7b76"
+      },
+      {
+        "name": "gradient",
+        "path": "skills/gradient/SKILL.md",
+        "sha256": "384734c2c5b049206985b8f5df16dc58e6ed750d0fc97cc14d6e25fe34e5340d"
+      },
+      {
+        "name": "immersive",
+        "path": "skills/immersive/SKILL.md",
+        "sha256": "ac9f23c3b81fe2bea859b94ce99700f538f952a4775a5f5125a4e32f32c42420"
+      },
+      {
+        "name": "impeccable",
+        "path": "skills/impeccable/SKILL.md",
+        "sha256": "8b70782442eacd7bf2fd4cdc60c1a312ef2546d75eb1502ea0e123fe0f58dc1f"
+      },
+      {
+        "name": "levels",
+        "path": "skills/levels/SKILL.md",
+        "sha256": "48618f1c13088e6a3b7f3bc784d80512da1660ba9b232928633170bcafcbf776"
+      },
+      {
+        "name": "lingo",
+        "path": "skills/lingo/SKILL.md",
+        "sha256": "3cb809b09d5b9c70aa78330758658ee27f6a42d212fb2f951e72a701a544f916"
+      },
+      {
+        "name": "material",
+        "path": "skills/material/SKILL.md",
+        "sha256": "4f33ec6d758b5269f50e2cbc75049894ab0142c3bdf3df05147438d0eba6fd7e"
+      },
+      {
+        "name": "matrix",
+        "path": "skills/matrix/SKILL.md",
+        "sha256": "699ba27d74a39c4f752f88e0160c511bf2624303779c6f9a805db7b2c0e2e3fc"
+      },
+      {
+        "name": "minimal",
+        "path": "skills/minimal/SKILL.md",
+        "sha256": "25d9d5cfc7fdb7ab7854ee039ae88d87e8765ad98cf940c57444adea396e9490"
+      },
+      {
+        "name": "modern",
+        "path": "skills/modern/SKILL.md",
+        "sha256": "e5f9a231783dedcb47724ab49e6a0f3c4a5b4c3ab8ab1e3c82b63aae53243a61"
+      },
+      {
+        "name": "mono",
+        "path": "skills/mono/SKILL.md",
+        "sha256": "0b7355923e5898e85143126124249d6b75bb813a2773d498e788f1e1c8193bd9"
+      },
+      {
+        "name": "neobrutalism",
+        "path": "skills/neobrutalism/SKILL.md",
+        "sha256": "a192e7b45613a95bb8e21931ad86552b0531b111d631d89e5c6a0b1f294f2c4f"
+      },
+      {
+        "name": "neon",
+        "path": "skills/neon/SKILL.md",
+        "sha256": "93a4df28615a8fc894d81a1f5f3d8d5896b89286b72ccb7fec56f0e4dd02f998"
+      },
+      {
+        "name": "neumorphism",
+        "path": "skills/neumorphism/SKILL.md",
+        "sha256": "febede46065b3ff832f37dc73ee424276825ae83fa228e7cab9ce60e724433b5"
+      },
+      {
+        "name": "pacman",
+        "path": "skills/pacman/SKILL.md",
+        "sha256": "4af18d80fb6818c69ae1724e4abcd2642edb76a27a053d7ffa69245ae6cbee64"
+      },
+      {
+        "name": "paper",
+        "path": "skills/paper/SKILL.md",
+        "sha256": "699fe7970cae2b9cb786da0fac4a2d0dea5506bdc6b91376dfdce2d179264406"
+      },
+      {
+        "name": "perspective",
+        "path": "skills/perspective/SKILL.md",
+        "sha256": "3d90f5e59e453f63d677321ad9cb86d2637dabb6176c962cf3a7896f10e1c8bd"
+      },
+      {
+        "name": "power",
+        "path": "skills/power/SKILL.md",
+        "sha256": "4e9a0875e0c56f2fbe272402cdf95827b85f850353953fa20ec4641fbd21116d"
+      },
+      {
+        "name": "premium",
+        "path": "skills/premium/SKILL.md",
+        "sha256": "d58d8ec50a12d48e017bcffc5f52e00ad694bf5640708c816efd4a31705af161"
+      },
+      {
+        "name": "professional",
+        "path": "skills/professional/SKILL.md",
+        "sha256": "f8d5d46f26797c8adb4ee5ff4fffec624939df76a867738bc1f920a7a360cf91"
+      },
+      {
+        "name": "pulse",
+        "path": "skills/pulse/SKILL.md",
+        "sha256": "60f22464a26663126a5083dae9058738564cc80dc896edc467abe570effa233b"
+      },
+      {
+        "name": "refined",
+        "path": "skills/refined/SKILL.md",
+        "sha256": "36f95c9915d43835ecfecb4cc6aee0bbd313655572b7e910349ee1ac94dd2d71"
+      },
+      {
+        "name": "retro",
+        "path": "skills/retro/SKILL.md",
+        "sha256": "71cedf74925dee90d1cf529611ddd9ff2a39c2f16dc3090ee284c7c30ba046d9"
+      },
+      {
+        "name": "riso",
+        "path": "skills/riso/SKILL.md",
+        "sha256": "eccfb1b3f6b077628faff47644b727de0a95ab39fd3a0b89c2605a8b6c41aa01"
+      },
+      {
+        "name": "roku",
+        "path": "skills/roku/SKILL.md",
+        "sha256": "7a148d3fc6f3097ef41fe2146928e5746ac5333b22bd95b0b09ef43e788ba48a"
+      },
+      {
+        "name": "sega",
+        "path": "skills/sega/SKILL.md",
+        "sha256": "898dd663cfc5aa8bef770e3cf8b54bf423e4426fca641a6cc39bc32acdf74714"
+      },
+      {
+        "name": "shadcn",
+        "path": "skills/shadcn/SKILL.md",
+        "sha256": "1f9379f3e99b23e7e0d6679ec04670574905feba62b2d63c2576e2821854862d"
+      },
+      {
+        "name": "sketch",
+        "path": "skills/sketch/SKILL.md",
+        "sha256": "abb05d384f8f2410e81767c1b03f289d085b9eef6807a9a9a90176d01f639902"
+      },
+      {
+        "name": "skeumorphism",
+        "path": "skills/skeumorphism/SKILL.md",
+        "sha256": "2071b717d1c97d2e39c98b8bbdd107c408f7fb659460d1856fddcedef155bcb0"
+      },
+      {
+        "name": "sleek",
+        "path": "skills/sleek/SKILL.md",
+        "sha256": "09abe15f5258034f374551e4d06754f5443110c4c3bca19b592105a7b45f8c14"
+      },
+      {
+        "name": "spacious",
+        "path": "skills/spacious/SKILL.md",
+        "sha256": "310641d55a579f0365439921ff5ed85c6c0583f1f69110009a1138a0fa816754"
+      },
+      {
+        "name": "square",
+        "path": "skills/square/SKILL.md",
+        "sha256": "332b404c21e30398266a1ef45c6759b0177cc6d17ddd576a6d7f941569b3f863"
+      },
+      {
+        "name": "stitch",
+        "path": "skills/stitch/SKILL.md",
+        "sha256": "2c71d222deee73ee7882c1391dfc595e9e7af80513972981b920af3502151ef5"
+      },
+      {
+        "name": "storytelling",
+        "path": "skills/storytelling/SKILL.md",
+        "sha256": "9d0c58fb57697e004fd2fdb7bbcf784e698eaa291c45bd54a4af8f7d7f362adc"
+      },
+      {
+        "name": "terracotta",
+        "path": "skills/terracotta/SKILL.md",
+        "sha256": "a65615e45cbf15de8724a5d85a1b735079f12cd81aad924a1ef3d355564f8231"
+      },
+      {
+        "name": "tetris",
+        "path": "skills/tetris/SKILL.md",
+        "sha256": "d0e0c8ee0e1ae37caa395a02d17c806528d527a310fe5fceb25f528c6ec85618"
+      },
+      {
+        "name": "vibrant",
+        "path": "skills/vibrant/SKILL.md",
+        "sha256": "695e0fe7686ee8871853e3127af6a54a44b2536dcd6d91eafe83c5952b31e13f"
+      },
+      {
+        "name": "vintage",
+        "path": "skills/vintage/SKILL.md",
+        "sha256": "4581e10a639b4f21c8a5f200ca028c444d68e37fb4edca11e5780e33ad45e13f"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "Owl-Listener/designer-skills",
+    "revision": "42241ae6e1f74a536a731923b4ea3ec24a3a6a43",
+    "category": "设计资源与目录",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "design-critique",
+        "path": "design-ops/skills/design-critique/SKILL.md",
+        "sha256": "c5252b8218195c2d72f93ea27cef49f18fa2fddda3dbb2823b0814778ef819da"
+      },
+      {
+        "name": "design-debt-audit",
+        "path": "design-ops/skills/design-debt-audit/SKILL.md",
+        "sha256": "b60f34ff9b88299fa7dee5a7c8df91bee08c31e414a75148cdfabcd0ad90ce6e"
+      },
+      {
+        "name": "design-impact-reporting",
+        "path": "design-ops/skills/design-impact-reporting/SKILL.md",
+        "sha256": "cfd0887d7da431e928653e0e043cfcac66c9061c94c8dfb0e7f6f559b196fd54"
+      },
+      {
+        "name": "design-qa-checklist",
+        "path": "design-ops/skills/design-qa-checklist/SKILL.md",
+        "sha256": "85fc1fab7e88abe4328a4de5a3d2ab07ccf1039385c3cce0976f5ca7107d08b4"
+      },
+      {
+        "name": "design-review-process",
+        "path": "design-ops/skills/design-review-process/SKILL.md",
+        "sha256": "f66bf227b107f1d435b8afbea7fd42d8974682b798147ba8daeb0d039ac14d26"
+      },
+      {
+        "name": "design-sprint-plan",
+        "path": "design-ops/skills/design-sprint-plan/SKILL.md",
+        "sha256": "96f7fec35420d2557803d748642a14352ab56bbfb8b0705b8040e0682364792f"
+      },
+      {
+        "name": "handoff-spec",
+        "path": "design-ops/skills/handoff-spec/SKILL.md",
+        "sha256": "d42d68a1c0ef083d2da659d0e95df6265b276382c81eb6e712ae911c0623fc42"
+      },
+      {
+        "name": "team-workflow",
+        "path": "design-ops/skills/team-workflow/SKILL.md",
+        "sha256": "4abd1f2d4fe047dc57c1887387125720351b2f83fbb871ce14bef7a959ad425c"
+      },
+      {
+        "name": "version-control-strategy",
+        "path": "design-ops/skills/version-control-strategy/SKILL.md",
+        "sha256": "a650eee66ac1febb8e13892936660915a5df2d31b9bc2ecfc945140751f80b9a"
+      },
+      {
+        "name": "affinity-diagram",
+        "path": "design-research/skills/affinity-diagram/SKILL.md",
+        "sha256": "607026b92553a8132ff22436f0b97b40a7e8378bdbbdd27f23210fe45bf24b03"
+      },
+      {
+        "name": "behavioural-analytics",
+        "path": "design-research/skills/behavioural-analytics/SKILL.md",
+        "sha256": "fe675689031efec6cdd8ad1c138b869efa703453a248bb3addd5a257eed9dc71"
+      },
+      {
+        "name": "card-sort-analysis",
+        "path": "design-research/skills/card-sort-analysis/SKILL.md",
+        "sha256": "682c14a597e9656344155bf0d7d7d60476e96a45ada77e59cbf219d7216464b5"
+      },
+      {
+        "name": "diary-study-plan",
+        "path": "design-research/skills/diary-study-plan/SKILL.md",
+        "sha256": "0a4af4301aee6a74b4b634e2477eadd87dac8beffc42044c5d1d881636e7a4b5"
+      },
+      {
+        "name": "empathy-map",
+        "path": "design-research/skills/empathy-map/SKILL.md",
+        "sha256": "5ff067f1988d8a75992fbae3b20bc37007756a8bd2b62072b2f9991c427a94c6"
+      },
+      {
+        "name": "interview-script",
+        "path": "design-research/skills/interview-script/SKILL.md",
+        "sha256": "497533f333caf462509a19fe53d0b46f0d49c41b61fabca592a3fc6698db8cc8"
+      },
+      {
+        "name": "jobs-to-be-done",
+        "path": "design-research/skills/jobs-to-be-done/SKILL.md",
+        "sha256": "f8c11b3c9a311060f72ccb26e5b822942694a49a15930699aae3cf1dc92cd653"
+      },
+      {
+        "name": "journey-map",
+        "path": "design-research/skills/journey-map/SKILL.md",
+        "sha256": "8462a826ddc0ae73cc43e7dbcfe8f9e243a37158ae9e0804b587a1b6eb85d43f"
+      },
+      {
+        "name": "qual-quant-triangulation",
+        "path": "design-research/skills/qual-quant-triangulation/SKILL.md",
+        "sha256": "5a46dbc020d25526acc7ad62c300b47fa2f64d83f6efa11281eb1731e892768a"
+      },
+      {
+        "name": "research-repository",
+        "path": "design-research/skills/research-repository/SKILL.md",
+        "sha256": "340e7ac3d5c2dbd7ef661d8a7da1dcce229000bffc3aeb227eedacaaf9070bf6"
+      },
+      {
+        "name": "summarize-interview",
+        "path": "design-research/skills/summarize-interview/SKILL.md",
+        "sha256": "1c4fb45ba5315973b5b4fc439fbe4b15c9505a622b77b97c882020c392b1e083"
+      },
+      {
+        "name": "survey-design",
+        "path": "design-research/skills/survey-design/SKILL.md",
+        "sha256": "bbcaa4e8fb989fa4261a3c04b82fdb4f851c0bed8a6df9a1899fa88a8e91a6d1"
+      },
+      {
+        "name": "usability-test-plan",
+        "path": "design-research/skills/usability-test-plan/SKILL.md",
+        "sha256": "df2dfa5a4508d5c6e1b1c220fc4edb324f05d6c0ff8c3c6071ccfb5eccf4fc5b"
+      },
+      {
+        "name": "user-persona",
+        "path": "design-research/skills/user-persona/SKILL.md",
+        "sha256": "00ab090f93d7480d511e7fb09b990e28f09987e9aaba17a9dae8c7b19c49a507"
+      },
+      {
+        "name": "accessibility-audit",
+        "path": "design-systems/skills/accessibility-audit/SKILL.md",
+        "sha256": "ad2523e066a1a78dd966f3528f619143b16181bb8032cc67c356e93b5c625cff"
+      },
+      {
+        "name": "component-spec",
+        "path": "design-systems/skills/component-spec/SKILL.md",
+        "sha256": "a761dc070c0dded27a66098401d47fec5a9e2fde9afeadea03279635d9ac3698"
+      },
+      {
+        "name": "design-system-governance",
+        "path": "design-systems/skills/design-system-governance/SKILL.md",
+        "sha256": "2e2eb92a3ec28e47632e2b13bcce7ab3187a61c258c07151925ed20289bd4bf5"
+      },
+      {
+        "name": "design-token",
+        "path": "design-systems/skills/design-token/SKILL.md",
+        "sha256": "65eb18a241ba7d1ab1fbe224c2b74ebc6f66997e80991e3db08dd217baecdedc"
+      },
+      {
+        "name": "documentation-template",
+        "path": "design-systems/skills/documentation-template/SKILL.md",
+        "sha256": "26bd66ca6006569f9c662fbb5cffeb46c38568a373a039eba8a4f864da9e1673"
+      },
+      {
+        "name": "icon-system",
+        "path": "design-systems/skills/icon-system/SKILL.md",
+        "sha256": "1ba5772bb6612b6b1f8625cd31382af9f9eb33d075cccb6eba30a68ee2f0aee6"
+      },
+      {
+        "name": "localization-design",
+        "path": "design-systems/skills/localization-design/SKILL.md",
+        "sha256": "befd50c5516714921d965575f32f2d82d0b0bbb4fb4da59dce1d2eb686935a1a"
+      },
+      {
+        "name": "motion-system",
+        "path": "design-systems/skills/motion-system/SKILL.md",
+        "sha256": "fda71131019ef7bac3a009c754a8283677b94362fc85f46bc2e1a5ce9a63d51e"
+      },
+      {
+        "name": "naming-convention",
+        "path": "design-systems/skills/naming-convention/SKILL.md",
+        "sha256": "a1f46acc104289e08bacde8b62ca173d0bca112259ea256def258ec2b581a521"
+      },
+      {
+        "name": "pattern-library",
+        "path": "design-systems/skills/pattern-library/SKILL.md",
+        "sha256": "917b59cfb6b78044cf4c89d273ed384f0e500b78d29c2cf6beefcbd0c85b4bf9"
+      },
+      {
+        "name": "theming-system",
+        "path": "design-systems/skills/theming-system/SKILL.md",
+        "sha256": "d929a769ec7f967e4ce55484fa28ca57a2128ba1ee5bdf7bd62d67480b50d350"
+      },
+      {
+        "name": "case-study",
+        "path": "designer-toolkit/skills/case-study/SKILL.md",
+        "sha256": "bcf066c31c35634153984c083ecbb53ae300e976aa351c1331e2b2d0b1f9614c"
+      },
+      {
+        "name": "design-negotiation",
+        "path": "designer-toolkit/skills/design-negotiation/SKILL.md",
+        "sha256": "babd5f3ecc46b436fa6496cbfbdc66a6480905ebf04e158a9bf0fa81f0e5db5f"
+      },
+      {
+        "name": "design-rationale",
+        "path": "designer-toolkit/skills/design-rationale/SKILL.md",
+        "sha256": "d451c85c38687c5f7289c42fd6a09e9ac6e43671468b9a313017f1959d7c76f0"
+      },
+      {
+        "name": "design-system-adoption",
+        "path": "designer-toolkit/skills/design-system-adoption/SKILL.md",
+        "sha256": "b3d02041af933bd3941bdb408d2b467375f8a44efdcc718aa59a4a76f11fe4cb"
+      },
+      {
+        "name": "design-token-audit",
+        "path": "designer-toolkit/skills/design-token-audit/SKILL.md",
+        "sha256": "1cd6dd80d6ba771adde34bbf6e1d6e82e7abebb62c69ae2430b28a0dba12bbd7"
+      },
+      {
+        "name": "presentation-deck",
+        "path": "designer-toolkit/skills/presentation-deck/SKILL.md",
+        "sha256": "713c46b14d1a2c6715a3bf5640b594f198ea6785b40abb938e8c83c1a1415c1e"
+      },
+      {
+        "name": "ux-writing",
+        "path": "designer-toolkit/skills/ux-writing/SKILL.md",
+        "sha256": "39e98af795ef8def20fe6a8f4d216e349f3ddcd20662d0f160cefc99d50262c1"
+      },
+      {
+        "name": "animation-principles",
+        "path": "interaction-design/skills/animation-principles/SKILL.md",
+        "sha256": "124067f00b84ee7ab936d117af36c1ce2d1df66b1ab3f92134fdc64dd47e74e0"
+      },
+      {
+        "name": "conversational-ux",
+        "path": "interaction-design/skills/conversational-ux/SKILL.md",
+        "sha256": "ed9a628fc16cbfeffcfcff04e49ff8028388133af2a5b34b5646c190c728f939"
+      },
+      {
+        "name": "doherty-threshold",
+        "path": "interaction-design/skills/doherty-threshold/SKILL.md",
+        "sha256": "873404019ba748efe8e9705fb7e29228e31fd3e0270a8a313296a0731f525933"
+      },
+      {
+        "name": "error-handling-ux",
+        "path": "interaction-design/skills/error-handling-ux/SKILL.md",
+        "sha256": "b0bc3af42aa16f23a342de2c885d178c4f5c1102b30d9f95f2cddaa0b43ad14b"
+      },
+      {
+        "name": "feedback-patterns",
+        "path": "interaction-design/skills/feedback-patterns/SKILL.md",
+        "sha256": "1dda7d6b99901661dd43c8ebdc5937921aa08a71e58e381b3caab04cb3175dbc"
+      },
+      {
+        "name": "fitts-law",
+        "path": "interaction-design/skills/fitts-law/SKILL.md",
+        "sha256": "d2ea6c96401b9777af59a83f6f670a8317e7d399e8df5f8e8e60d0debb348a5f"
+      },
+      {
+        "name": "form-design",
+        "path": "interaction-design/skills/form-design/SKILL.md",
+        "sha256": "54ae95f42a2b700ec5d7fcacfbe7ef6b35780a39fe34387751c784a96e2750b5"
+      },
+      {
+        "name": "gesture-patterns",
+        "path": "interaction-design/skills/gesture-patterns/SKILL.md",
+        "sha256": "85adb2597de5394fbde2097d5c360272b11b9180c503deb1d500a9a9171a7ee7"
+      },
+      {
+        "name": "hicks-law",
+        "path": "interaction-design/skills/hicks-law/SKILL.md",
+        "sha256": "d347504426ec51b83036358e0852eed3af3d7399b29ff4cd4f14e7345ad66af1"
+      },
+      {
+        "name": "interfaces-that-feel",
+        "path": "interaction-design/skills/interfaces-that-feel/SKILL.md",
+        "sha256": "f6fd338422e89dec88c23b81d0d9f1df250470e8a58f2a63f853188e87b995bf"
+      },
+      {
+        "name": "jakobs-law",
+        "path": "interaction-design/skills/jakobs-law/SKILL.md",
+        "sha256": "d94744d98dc9d9d85dc6022c06d75c7f8e94bcd9ed44db2a9ce1fd90010a35e5"
+      },
+      {
+        "name": "loading-states",
+        "path": "interaction-design/skills/loading-states/SKILL.md",
+        "sha256": "96d49bdb804a010f27390699fe16a5f3546fbc7103219fca068425500581b09d"
+      },
+      {
+        "name": "micro-interaction-spec",
+        "path": "interaction-design/skills/micro-interaction-spec/SKILL.md",
+        "sha256": "999cbf4bff7cc4aecfda13a3e33b1ffd1e053d16738c499035cececcf1907d0f"
+      },
+      {
+        "name": "millers-law",
+        "path": "interaction-design/skills/millers-law/SKILL.md",
+        "sha256": "4245b9110c04aeb19ca22b6224a6baf96dddcfb9a0bf4af2e0dbcdee7d7d853f"
+      },
+      {
+        "name": "navigation-patterns",
+        "path": "interaction-design/skills/navigation-patterns/SKILL.md",
+        "sha256": "1c20e5f7b63947a5cf30744105aaefbfcad2cb2adf3b7a81916f54c106262a32"
+      },
+      {
+        "name": "onboarding-design",
+        "path": "interaction-design/skills/onboarding-design/SKILL.md",
+        "sha256": "95eaadfcf61e21471d53823b2473a41b690e479e73815921f4589fae72f06095"
+      },
+      {
+        "name": "peak-end-rule",
+        "path": "interaction-design/skills/peak-end-rule/SKILL.md",
+        "sha256": "99096926d48d80c4c37c97fa931c82285482c6123737dc9e65289a01fa2d55bb"
+      },
+      {
+        "name": "search-ux",
+        "path": "interaction-design/skills/search-ux/SKILL.md",
+        "sha256": "d9b29df18fb354db4e89a74cf45aacef1da2b392a8f142e2ac9a685042bfa354"
+      },
+      {
+        "name": "serial-position-effect",
+        "path": "interaction-design/skills/serial-position-effect/SKILL.md",
+        "sha256": "59cee33d94b46a2231db85f318eb951a9c0b784d4af43f2b39ec788514f652ea"
+      },
+      {
+        "name": "state-machine",
+        "path": "interaction-design/skills/state-machine/SKILL.md",
+        "sha256": "b1c4217492e78668439eb8484571c98f0f8a6118d3a248f78edb40baee617bc4"
+      },
+      {
+        "name": "teslers-law",
+        "path": "interaction-design/skills/teslers-law/SKILL.md",
+        "sha256": "70e64bf9fbd68d7603a64fa68b166f274653ae3244799a2a2cfebe97b16dd250"
+      },
+      {
+        "name": "zeigarnik-effect",
+        "path": "interaction-design/skills/zeigarnik-effect/SKILL.md",
+        "sha256": "f26437141c436d1f58108d59eef9589ac2f211a8e4c4b934f48640de7a7e9862"
+      },
+      {
+        "name": "a-b-test-design",
+        "path": "prototyping-testing/skills/a-b-test-design/SKILL.md",
+        "sha256": "2ca225aaae67d1dd00f245302a655c08fce4d098604c9895e6f7c4d3e4d8b937"
+      },
+      {
+        "name": "accessibility-test-plan",
+        "path": "prototyping-testing/skills/accessibility-test-plan/SKILL.md",
+        "sha256": "3124c56e250ae4bc7535af798e462bc7c93bae4ace8e45a513475734e5c9fdbc"
+      },
+      {
+        "name": "click-test-plan",
+        "path": "prototyping-testing/skills/click-test-plan/SKILL.md",
+        "sha256": "39ae7fedc7d9cb8cf0ea390403345639c05bdd1e4f64175def3e42464f3939ef"
+      },
+      {
+        "name": "concept-selection",
+        "path": "prototyping-testing/skills/concept-selection/SKILL.md",
+        "sha256": "ae29edc8d905a313e9c806fbdaf2c94406522bae72fcfd01f747ea770fdc8afd"
+      },
+      {
+        "name": "heuristic-evaluation",
+        "path": "prototyping-testing/skills/heuristic-evaluation/SKILL.md",
+        "sha256": "6bdacce0f15dd02ada0682d6743a4a0a4c00bd89825a0287c8d1e4b96f77b7c6"
+      },
+      {
+        "name": "parallel-concepts",
+        "path": "prototyping-testing/skills/parallel-concepts/SKILL.md",
+        "sha256": "6e6350577164b59ae88ad22a21a26a45076cf4584634c71b696bfdc6d9277fee"
+      },
+      {
+        "name": "prototype-strategy",
+        "path": "prototyping-testing/skills/prototype-strategy/SKILL.md",
+        "sha256": "c31fe297c4dfa3d4ef027ef28823c7299a981811ee4c62c76349f5e5bcde9bc2"
+      },
+      {
+        "name": "test-scenario",
+        "path": "prototyping-testing/skills/test-scenario/SKILL.md",
+        "sha256": "7edd991b38eac9d06d5b8b0bddd97a1cf4b468dc60fbc772f2c81bb47f9a2c80"
+      },
+      {
+        "name": "user-flow-diagram",
+        "path": "prototyping-testing/skills/user-flow-diagram/SKILL.md",
+        "sha256": "8615b5e64647148b01161f736c9c5f44c2f7484d1b2ff5fe328d07ccdf538449"
+      },
+      {
+        "name": "wireframe-spec",
+        "path": "prototyping-testing/skills/wireframe-spec/SKILL.md",
+        "sha256": "2c7ac5463c7bedff0c3f94807718bf1bd02585a62d49d49941ac70e9e6b0c616"
+      },
+      {
+        "name": "aesthetic-usability",
+        "path": "ui-design/skills/aesthetic-usability/SKILL.md",
+        "sha256": "d0b6b6c392b527905a2925c82047c7d757d91bf71ecbcc0db5f06f82c936d8ee"
+      },
+      {
+        "name": "color-system",
+        "path": "ui-design/skills/color-system/SKILL.md",
+        "sha256": "f2ccf30567be1bb7743134d7f54578da18b560db613ba7781a7314ccfab04890"
+      },
+      {
+        "name": "dark-mode-design",
+        "path": "ui-design/skills/dark-mode-design/SKILL.md",
+        "sha256": "19b2c71b0b462be7601f84b8795ab66b5e7c7635cc71c5f8420c1c58ae1197a8"
+      },
+      {
+        "name": "data-visualization",
+        "path": "ui-design/skills/data-visualization/SKILL.md",
+        "sha256": "e361a4211fe37ba5f472a14c45db7c6ec4cf8f4a8f5fedb2c0b0feddb66b726f"
+      },
+      {
+        "name": "illustration-style",
+        "path": "ui-design/skills/illustration-style/SKILL.md",
+        "sha256": "1105d24867f264220ae213bdc852ee353c010b45018313a07469f51d017158f0"
+      },
+      {
+        "name": "law-of-closure",
+        "path": "ui-design/skills/law-of-closure/SKILL.md",
+        "sha256": "81bc41f72236d14443fd109e4641c3f64d51690f8fecb68a15179d593deba6c1"
+      },
+      {
+        "name": "law-of-common-region",
+        "path": "ui-design/skills/law-of-common-region/SKILL.md",
+        "sha256": "ccd98110b770f33f10fb76d2cfedde122cc0775663e781c5113239f7c8b7fdd7"
+      },
+      {
+        "name": "law-of-continuity",
+        "path": "ui-design/skills/law-of-continuity/SKILL.md",
+        "sha256": "acb896947e408f6f2983cf8503b3517e6af8d679dc884646cd76fb523b175291"
+      },
+      {
+        "name": "law-of-figure-ground",
+        "path": "ui-design/skills/law-of-figure-ground/SKILL.md",
+        "sha256": "6f5c2229114085f6b1d5ebe8c7ad54730f104f3d4c951023d55cc0540d3f03f4"
+      },
+      {
+        "name": "law-of-proximity",
+        "path": "ui-design/skills/law-of-proximity/SKILL.md",
+        "sha256": "1aa0145463d8cbb0db62e60fc604e53f8df5d05981fec7b6d9b5d73f040d8dda"
+      },
+      {
+        "name": "law-of-similarity",
+        "path": "ui-design/skills/law-of-similarity/SKILL.md",
+        "sha256": "06db562ff83eeba0bf70c37a4f07c9ad76f15411d4d6c8fe6577a0b7908129be"
+      },
+      {
+        "name": "layout-grid",
+        "path": "ui-design/skills/layout-grid/SKILL.md",
+        "sha256": "66ba3ab495a320e6ee3098f29bd1fdf5e25054768d0ee00f7bfb71b31dd38b91"
+      },
+      {
+        "name": "platform-conventions",
+        "path": "ui-design/skills/platform-conventions/SKILL.md",
+        "sha256": "fc88ea94890e2b03e3bd579cb954418c0e02f048c1c275aa27a997b8cbac976f"
+      },
+      {
+        "name": "readable-measure",
+        "path": "ui-design/skills/readable-measure/SKILL.md",
+        "sha256": "0245edd9211310b5498d52a0e63fc0bbca1f952f61ecc765bdbc7fff4629ae28"
+      },
+      {
+        "name": "responsive-design",
+        "path": "ui-design/skills/responsive-design/SKILL.md",
+        "sha256": "bd96a78c9f5c5f2d30735bf383a0e4d7456f4292e0cdf3ee5ef6802a655f498c"
+      },
+      {
+        "name": "spacing-system",
+        "path": "ui-design/skills/spacing-system/SKILL.md",
+        "sha256": "c18ff00c3b6fbb7c79b24fdeea0c40efe29cc52f16d90120f2923be7ac889bf3"
+      },
+      {
+        "name": "typography-scale",
+        "path": "ui-design/skills/typography-scale/SKILL.md",
+        "sha256": "85c9d1aced667b6ef84643bf857c564d996484421e4c027dedd6d160d9f09ed1"
+      },
+      {
+        "name": "visual-hierarchy",
+        "path": "ui-design/skills/visual-hierarchy/SKILL.md",
+        "sha256": "ac1d1d993f4ea681a09a158d65f935acc4b0ffe41fef1e358c3952c524725205"
+      },
+      {
+        "name": "von-restorff-effect",
+        "path": "ui-design/skills/von-restorff-effect/SKILL.md",
+        "sha256": "2393f218a637c32aefa46051d313f49f6323100e8685c5f5534ea4197d3893ae"
+      },
+      {
+        "name": "business-design",
+        "path": "ux-strategy/skills/business-design/SKILL.md",
+        "sha256": "8a06a8efc87111096a1a99336954fbce369e0b4784bdcec144e2348826332cf4"
+      },
+      {
+        "name": "competitive-analysis",
+        "path": "ux-strategy/skills/competitive-analysis/SKILL.md",
+        "sha256": "ebbcaf0e4f2b8003dbc239c4368c8ac5c764f044f58692fc7bdf7b629fd0631f"
+      },
+      {
+        "name": "content-strategy",
+        "path": "ux-strategy/skills/content-strategy/SKILL.md",
+        "sha256": "72b35831ce12c190d1f4dbd9154c8c3981d167ad4965a8dbaad2d31c77f00cfe"
+      },
+      {
+        "name": "design-brief",
+        "path": "ux-strategy/skills/design-brief/SKILL.md",
+        "sha256": "8ed94650b47e7e9ea96d681d34661e2820561817f5b5210244c03504661bce93"
+      },
+      {
+        "name": "design-principles",
+        "path": "ux-strategy/skills/design-principles/SKILL.md",
+        "sha256": "45c42584a04ca039effb5b29aea9a9928f281fd56864164cf67afd673f63848d"
+      },
+      {
+        "name": "experience-map",
+        "path": "ux-strategy/skills/experience-map/SKILL.md",
+        "sha256": "82eaefeace2ad5e5da0848dc25a4d0de3955e72b9e632a48bf2f1609938e7049"
+      },
+      {
+        "name": "information-architecture",
+        "path": "ux-strategy/skills/information-architecture/SKILL.md",
+        "sha256": "219217bf6426b9baa4e13fff4113457c9fd11b784d7aaa3a947e7cdef22bc345"
+      },
+      {
+        "name": "metrics-definition",
+        "path": "ux-strategy/skills/metrics-definition/SKILL.md",
+        "sha256": "f0b0a99e204ff06d7f58ec19e3a6268c58b3a84024853e8508279bada52b784f"
+      },
+      {
+        "name": "north-star-vision",
+        "path": "ux-strategy/skills/north-star-vision/SKILL.md",
+        "sha256": "d93ca2d4e32bfd0a2d4e1560a29c94f6e5ff3ef51b54da1c13d1fe63dce0fa98"
+      },
+      {
+        "name": "opportunity-framework",
+        "path": "ux-strategy/skills/opportunity-framework/SKILL.md",
+        "sha256": "326df857c2af3746b573674526fe0c7de5054b7543c890712c57068e8c760d74"
+      },
+      {
+        "name": "service-blueprint",
+        "path": "ux-strategy/skills/service-blueprint/SKILL.md",
+        "sha256": "0ff91dc3f44de5c24ce453e46eb651732bead5c17f488bb36cf61dfbfb547c3c"
+      },
+      {
+        "name": "stakeholder-alignment",
+        "path": "ux-strategy/skills/stakeholder-alignment/SKILL.md",
+        "sha256": "5449a7f361bf808e933aaac4ec927fc553ba2bf81623de7bf8d11dd5cd32befa"
+      },
+      {
+        "name": "critique-affordance",
+        "path": "visual-critique/skills/critique-affordance/SKILL.md",
+        "sha256": "8ba4f17b694eff6f25f0025cf7f75459d4f92e2130d60ffc369cf4a94b6375cb"
+      },
+      {
+        "name": "critique-brand-consistency",
+        "path": "visual-critique/skills/critique-brand-consistency/SKILL.md",
+        "sha256": "3e0babf21656878969d02a3f147d4e958770023e7768ac2084cb4d2b5f1cc7c0"
+      },
+      {
+        "name": "critique-color",
+        "path": "visual-critique/skills/critique-color/SKILL.md",
+        "sha256": "ffa4652b75236dd1dced9636e532a102ba416e4253251cb74370c824d540bb88"
+      },
+      {
+        "name": "critique-composition",
+        "path": "visual-critique/skills/critique-composition/SKILL.md",
+        "sha256": "ab3f4b50153a1e7fe0deebf8e7e68c0643c2fdbaad1c7a0e7b8223e137182b83"
+      },
+      {
+        "name": "critique-information-density",
+        "path": "visual-critique/skills/critique-information-density/SKILL.md",
+        "sha256": "e992bfbdef6a3919a24e5c91d0e9518395d16cabd4b308c3e3bbe34ee3ac0443"
+      },
+      {
+        "name": "critique-typography",
+        "path": "visual-critique/skills/critique-typography/SKILL.md",
+        "sha256": "eb15ce57ba98186ed30fc3ce8df6167fc73668a24160e4d3e23b9925f7beae63"
+      },
+      {
+        "name": "critique-visual-hierarchy",
+        "path": "visual-critique/skills/critique-visual-hierarchy/SKILL.md",
+        "sha256": "e9c210156b5cd6c049922c0ca2ab65dbed96bc3c2d2bfaa0b4b1ea47c89ec4b1"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
+  },
+  {
+    "repository": "bergside/design-md-chrome",
+    "revision": "8e07614fb18752ab1ee14dd65a8ff93e63c9b13b",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "wilwaldon/Claude-Code-Frontend-Design-Toolkit",
+    "revision": "51d7dd5bb7b794afa29e639f2b3c82386c282afa",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "rohitg00/awesome-claude-design",
+    "revision": "7f60ee56b9340f8c2671a08c2d8aab4037546a64",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "kzhrknt/awesome-design-md-jp",
+    "revision": "1f5a2e949c79bd82d3f99176af73fb73b5e6b7a1",
+    "category": "设计资源与目录",
+    "distribution": "reference",
+    "skills": []
+  },
+  {
+    "repository": "Skyrant/gamedev-agent-skills",
+    "revision": "7eb1b53305fab881f4758e2eff2e371cd7869221",
+    "category": "画面与动画设计",
+    "distribution": "existing",
+    "skills": [
+      {
+        "name": "create-game-assets",
+        "path": "skills/disciplines/create-game-assets/SKILL.md",
+        "existing": "create-game-assets/SKILL.md",
+        "sha256": "c178cde20316f7d326f2a853a76522b375b325346b5b8797ef52aa98740aff18"
+      }
+    ]
+  },
+  {
+    "repository": "LottieFiles/motion-design-skill",
+    "revision": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+    "category": "画面与动画设计",
+    "distribution": "existing",
+    "skills": [
+      {
+        "name": "motion-design",
+        "path": "skills/motion-design/SKILL.md",
+        "existing": "motion-design/SKILL.md",
+        "sha256": "c639050706d07e62501db06c90c644d24d4815d5c05908b64771e1bf775778d7"
+      }
+    ]
+  }
+]
