@@ -1,4 +1,5 @@
 build-artifacts/
+/dist/
 kong-render/target/
 native-rebuild/build/
 native-rebuild/out/
