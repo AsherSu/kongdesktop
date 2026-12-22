@@ -1,13 +1,25 @@
 """Package the standalone Windows x64 widget SDK and its native tools."""
 import argparse
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 SDK = Path(__file__).resolve().parent
 ROOT = SDK.parent
-NAME = "KongdesktopWidgetSDK-1.0.0"
+
+
+def read_product_version():
+    cmake = (ROOT / "native-rebuild/CMakeLists.txt").read_text(encoding="utf-8")
+    match = re.search(r"project\(Kongdesktop VERSION (\d+\.\d+\.\d+)", cmake)
+    if not match:
+        raise RuntimeError("Unable to determine the Kongdesktop version from native-rebuild/CMakeLists.txt")
+    return match.group(1)
+
+
+VERSION = read_product_version()
+NAME = f"KongdesktopWidgetSDK-{VERSION}"
 HOST = "KongPluginHost.exe"
 TOOLS = (HOST, "KongGpuCompiler.exe", "KongPluginPreview.exe", "KongPluginBenchmark.exe")
 DEFAULT_BIN = ROOT / "build-artifacts/native-rebuild/release"

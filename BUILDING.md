@@ -6,12 +6,12 @@
 
 | 触发方式 | 结果 |
 |---|---|
-| 推送任意 Tag，例如先执行 `git tag v1.0.0`，再执行 `git push origin v1.0.0` | 构建该提交，测试通过后发布到对应的 GitHub Release |
+| 推送版本 Tag，例如先执行 `git tag v1.0.2`，再执行 `git push origin v1.0.2` | 将源码中的客户端、安装包、便携版和 SDK 版本同步为 `1.0.2`，构建该提交并发布到对应的 GitHub Release |
 | 打开 **Actions → Windows Release → Run workflow**，选择分支并留空 `tag` | 默认仅打包，在本次运行的 **Artifacts** 中下载 `Kongdesktop-win-x64`。勾选 `upload_r2` 可同时上传测试包 |
-| 手动运行并填写 `tag` | 在所选提交上创建 Tag 并发布。已有 Tag 必须指向同一提交，已有同名附件不会被覆盖 |
+| 手动运行并填写 `tag` | 将产物版本同步为 Tag 中的版本，在所选提交上创建 Tag 并发布。格式必须是 `v<major>.<minor>.<patch>`，已有 Tag 必须指向同一提交，已有同名附件不会被覆盖 |
 
 构建产物包括 `KongdesktopSetup-*.exe`、`Kongdesktop-*-win-x64.zip`、`KongdesktopWidgetSDK-*.zip` 和 `SHA256SUMS.txt`。
-Tag 用于标记提交。安装程序、客户端和 SDK 的版本号取自源码，发布前请确认版本号。只有发布任务申请 `contents: write`，使用仓库的 `GITHUB_TOKEN`，无需配置个人令牌。
+Tag 用于标记提交。Tag 采用 `v1.0.2` 格式时，CI 会在编译前同步源码版本，安装程序、客户端、便携版和 SDK 文件名都会使用 `1.0.2`。Tag 版本必须高于当前源码版本，除非源码已经是同一版本。只有发布任务申请 `contents: write`，使用仓库的 `GITHUB_TOKEN`，无需配置个人令牌。
 
 [CI 打包脚本](native-rebuild/tools/package-release.ps1) 在安装包和便携版中内置 mpv、`d3dcompiler_43.dll` 和本次编译的 `kongdesktop-mpv-stream.dll`。CI 核对压缩包和播放器文件的 SHA-256，再解开两个成品，逐文件比对并用各自的播放器和插件播放测试帧。任一步骤失败都会阻止发布。播放器随附说明见 [运行库记录](native-rebuild/vendor/wallpaper-runtime/VALIDATION-ONLY.txt)。
 

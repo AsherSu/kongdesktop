@@ -38,6 +38,28 @@ jobs:
           cache: npm
           cache-dependency-path: kong-plugin-sdk/package-lock.json
 
+      - name: Align product version with release tag
+        if: github.event_name == 'push' || inputs.tag != ''
+        working-directory: native-rebuild
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v?(\d+\.\d+\.\d+)$') {
+            throw "Release tag must be v<major>.<minor>.<patch>, for example v1.0.2. Got: $env:RELEASE_TAG"
+          }
+          $version = $Matches[1]
+          $current = (Select-String -Path CMakeLists.txt -Pattern '^project\(Kongdesktop VERSION (\d+\.\d+\.\d+)').Matches.Groups[1].Value
+          if (!$current) { throw 'Unable to read the product version from CMakeLists.txt.' }
+          if ($current -eq $version) {
+            Write-Host "Product version is already $version."
+          } else {
+            node tools/release/bump-version.mjs $version
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          node --test ui/tests/release-version.test.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Install build dependencies
         run: |
           rustup default stable-x86_64-pc-windows-msvc
@@ -173,6 +195,7 @@ jobs:
           [[ "${files[0]}" =~ ^KongdesktopSetup-([0-9]+(\.[0-9]+){2,3})\.exe$ ]] || { echo 'Invalid installer version' >&2; exit 1; }
           version="${BASH_REMATCH[1]}"
           [[ "${files[1]}" == "Kongdesktop-$version-win-x64.zip" ]] || { echo 'Client versions differ' >&2; exit 1; }
+          [[ "${files[2]}" == "KongdesktopWidgetSDK-$version.zip" ]] || { echo 'SDK version differs' >&2; exit 1; }
           prefix="$CHANNEL/v$version/$PACKAGED_AT"
           remote_copy=$(mktemp)
           trap 'rm -f "$remote_copy"' EXIT

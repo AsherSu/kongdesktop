@@ -139,10 +139,13 @@ if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$out/$name.zip", 'Optimal', $true)
 & $verifier -Stage $stage -Installer "$out/KongdesktopSetup-$version.exe" `
     -Portable "$out/$name.zip" -Bootstrapper $bootstrapper -ShutdownHelper "$build/KongdesktopSetupShutdown.exe"
-$sdk = @(Get-ChildItem "$root/dist/KongdesktopWidgetSDK-*.zip" -File)
-if ($sdk.Count -ne 1) { throw 'Expected one freshly built Widget SDK ZIP.' }
-Copy-Item -LiteralPath $sdk[0].FullName -Destination $out
-$sums = foreach ($file in "KongdesktopSetup-$version.exe", "$name.zip", $sdk[0].Name) {
+$sdkPath = Join-Path $root "dist/KongdesktopWidgetSDK-$version.zip"
+if (!(Test-Path -LiteralPath $sdkPath -PathType Leaf)) {
+    throw "Missing Widget SDK ZIP for version $version."
+}
+$sdkName = Split-Path -Leaf $sdkPath
+Copy-Item -LiteralPath $sdkPath -Destination $out
+$sums = foreach ($file in "KongdesktopSetup-$version.exe", "$name.zip", $sdkName) {
     "$((Get-FileHash -LiteralPath "$out/$file").Hash.ToLowerInvariant())  $file"
 }
 [IO.File]::WriteAllText("$out/SHA256SUMS.txt", ($sums -join "`n") + "`n")
