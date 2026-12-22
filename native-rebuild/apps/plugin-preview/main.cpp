@@ -1,4 +1,5 @@
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/widget_patrol.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
 #include "platform/windows/performance/performance_monitor.h"
@@ -16,6 +17,8 @@ constexpr UINT Sample=WM_APP+1;
 struct Preview {
     HWND window=nullptr;
     WidgetHost host;
+    WidgetPatrol patrol;
+    bool roam=false;
     std::unique_ptr<WidgetGpuPresenter> gpu;
     WidgetCanvas canvas;
     WidgetBitmap bitmap;
@@ -80,6 +83,7 @@ struct Preview {
             SetWindowLongPtrW(w,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(p));
         }
         if(!p)return DefWindowProcW(w,message,wp,lp);
+        if(p->roam&&p->patrol.Event(p->host,w,message,wp,lp,false,!IsIconic(w)))return 0;
         if(const auto result=p->host.Input(w,message,wp,lp))return *result;
         switch(message){
         case WM_MOVE:case WM_DISPLAYCHANGE:
@@ -138,6 +142,47 @@ struct Preview {
         return DefWindowProcW(w,message,wp,lp);
     }
 };
+// Standalone desktop preview. It never registers a package in the user's catalog.
+int PetPreview(const Package& package){
+    if(!package.standalone||!package.gameInput||!WidgetHost::CheckFirstFrame(package))return 6;
+    const kongdesktop::widget::Limits limits{package.width,package.height,package.width,package.height,package.width,package.height};
+    WidgetHost host;
+    WidgetPatrol patrol;
+    NativeWidgetWindow* view=nullptr;
+    auto prefs=kongdesktop::widget::Defaults(limits);
+    prefs.transparent=true;
+    prefs.enabled=true;
+    WidgetWindowPorts ports;
+    ports.glass=ports.hoverPane=ports.showCloseButton=false;
+    ports.draw=[&](WidgetCanvas& c,float w,float h){host.Draw(c,w,h,nullptr,WidgetBackground::Transparent);};
+    ports.gpuFrame=[&](float w,float h){return host.GpuFrame(w,h,WidgetBackground::Transparent);};
+    ports.contentVisibilityChanged=[&](bool visible){host.Visible(visible);};
+    ports.update=[&]{
+        if(host.Failed()){PostQuitMessage(6);return;}
+        if(host.TakeUpdate())view->Paint();
+    };
+    ports.action=[&](WidgetAction action,const auto&){
+        if(action==WidgetAction::Close)PostQuitMessage(0);
+        if(action==WidgetAction::Lock){prefs=view->Bounds();prefs.locked=!prefs.locked;view->Configure(prefs);}
+    };
+    ports.event=[&](HWND hwnd,UINT message,WPARAM key,LPARAM flags)->std::optional<LRESULT>{
+        if(package.roam&&patrol.Event(host,hwnd,message,key,flags,prefs.locked,view->ContentVisible()))return 0;
+        if(message==WM_KEYDOWN&&key==VK_ESCAPE){PostQuitMessage(0);return 0;}
+        return host.Input(hwnd,message,key,flags,{false,prefs.locked?nullptr:NativeWidgetWindow::BeginMove});
+    };
+    NativeWidgetWindow window(GetModuleHandleW(nullptr),kongdesktop::text::Wide(package.name),limits,std::move(ports));
+    view=&window;
+    if(!window.Configure(prefs)||!window.Start())return 4;
+    if(!host.Start(window.Handle(),package)){window.Stop();return 5;}
+    host.Visible(window.ContentVisible());
+    window.Paint();
+    MSG msg{};
+    while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
+    patrol.Stop(host,window.Handle());
+    host.Stop();
+    window.Stop();
+    return static_cast<int>(msg.wParam);
+}
 int Run(int argc,wchar_t** argv){
     WidgetCatalog bundled;
     const Package* package=bundled.At(1);
@@ -149,6 +194,7 @@ int Run(int argc,wchar_t** argv){
         package=&*local;
     }
     if(argc==3&&std::wstring_view(argv[2])==L"--verify")return package&&WidgetHost::CheckFirstFrame(*package)?0:6;
+    if(argc==3&&std::wstring_view(argv[2])==L"--pet"&&local)return PetPreview(*local);
     int output=2;
     if(argc>2&&std::wstring_view(argv[2])==L"--deny"){
         if(!local||!local->standalone||argc<4)return 3;
@@ -261,8 +307,10 @@ int Run(int argc,wchar_t** argv){
     if(!package||!RegisterClassW(&wc)||!CreateWindowW(wc.lpszClassName,L"Kongdesktop · 插件预览",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,wc.hInstance,&p))return 4;
     if(!p.host.Start(p.window,*package))return 5;
+    p.roam=package->roam&&argc<=output;
     if(!theme.empty())p.host.Theme(theme);
     if(argc>output){
+        if(package->gameInput)p.host.Input(p.window,WM_SETFOCUS,0,0);
         Metrics sample;
 #define KONG_FIELD(id, group, key, fixture) sample.group=fixture;
 #include "apps/shell/plugins/widget_fields.inc"

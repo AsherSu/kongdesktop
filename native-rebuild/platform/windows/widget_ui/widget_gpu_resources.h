@@ -11,6 +11,10 @@ struct GpuProgram {
     std::string source;
     std::vector<unsigned char> vs,ps;
 };
+struct GpuTexture {
+    unsigned width=0,height=0;
+    std::vector<unsigned char> rgba;
+};
 struct GpuDraw {
     bool points=false,depth=false;
     unsigned blend=0,count=0,indexWidth=0;
@@ -19,12 +23,14 @@ struct GpuDraw {
 };
 struct GpuScene {
     std::vector<GpuDraw> draws;
+    std::map<std::string,GpuTexture> textures;
     std::map<std::string,float> defaults;
     std::array<float,4> weights{};
     float exposure=1;
     uint64_t bytes=0;
 };
 struct GpuResources {
+    unsigned version=1;
     std::string catalog;
     std::map<std::string,std::shared_ptr<const GpuScene>> scenes;
     std::vector<std::shared_ptr<GpuProgram>> programs;
@@ -39,6 +45,6 @@ struct WidgetGpuLayer {
     WidgetRect bounds{};
     bool pointer=false;
     std::array<float,4> mouse{};
-    std::array<float,16> values{},seconds{};
+    std::array<float,256> values{},seconds{};
 };
 }

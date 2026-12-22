@@ -218,7 +218,7 @@ struct NativeWidgetWindow::State {
             gpu=std::make_unique<WidgetGpuPresenter>(window,window);
             gpu->Visible(ContentVisible());hitDirty=true;
         }
-        if(pane.x!=mask.x||pane.y!=mask.y||pane.width!=mask.width||pane.height!=mask.height||
+        if(frame.regions!=lastGpu.regions||pane.x!=mask.x||pane.y!=mask.y||pane.width!=mask.width||pane.height!=mask.height||
            radius!=maskRadius||(frame.rectangular&&!reveal)!=fullMask||
            (hit==WidgetHitMode::StaticAlpha&&frame.staticAlpha!=lastGpu.staticAlpha))hitDirty=true;
         mask=pane;maskRadius=radius;fullMask=frame.rectangular&&!reveal;
@@ -238,6 +238,8 @@ struct NativeWidgetWindow::State {
             if(canvas->Begin(Width(),Height(),dpi)){
                 if(ports.hitShape){
                     for(const auto& area:ports.hitShape(Width(),Height()))canvas->Rounded(area,0,0xffffff,1.f/255);
+                }else if(!lastGpu.regions.empty()){
+                    for(const auto& r:lastGpu.regions){canvas->Rounded({r[0],r[1],r[2],r[3]},std::min(r[2],r[3])*.3f,0xffffff,1.f/255);}
                 }else if(hit==WidgetHitMode::StaticAlpha)lastGpu.paint(*canvas);
                 else canvas->Rounded(mask,fullMask?0:maskRadius,0xffffff,1.f/255);
                 const bool drawn=canvas->Finish(hitBitmap);
@@ -440,7 +442,7 @@ struct NativeWidgetWindow::State {
                     s->ports.event(hwnd,message,w,l);
                     break; // Always run the native move/resize cleanup below.
                 case WM_TIMER:case WM_TIMECHANGE:case WM_SETTINGCHANGE:case WM_POWERBROADCAST:
-                case WM_MOUSEWHEEL:case WM_MOUSEHWHEEL:case WM_KEYDOWN:case WM_SYSKEYDOWN:
+                case WM_MOUSEWHEEL:case WM_MOUSEHWHEEL:case WM_KEYDOWN:case WM_KEYUP:case WM_SYSKEYDOWN:
                 case WM_LBUTTONDOWN:case WM_LBUTTONDBLCLK:case WM_SETFOCUS:case WM_KILLFOCUS:
                 case WM_MOUSEMOVE:case WM_MOUSEHOVER:case WM_MOUSELEAVE:case WM_LBUTTONUP:case WM_CAPTURECHANGED:case WM_SETCURSOR:
                 case WM_DROPFILES:case WM_COMMAND:case WM_CONTEXTMENU:case WM_GETMINMAXINFO:case WM_CTLCOLOREDIT:

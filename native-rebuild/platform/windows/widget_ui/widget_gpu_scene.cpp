@@ -6,7 +6,7 @@
 namespace kongdesktop::platform::windows {
 namespace {
 void Check(HRESULT hr){if(FAILED(hr))throw hr;}
-struct Constants {float width,height,time,exposure;std::array<float,4> mouse;std::array<float,16> params;std::array<float,4> weights;};
+struct Constants {float width,height,time,exposure;std::array<float,4> mouse;std::array<float,256> params;std::array<float,4> weights;};
 }
 struct WidgetSceneRenderer::Pipeline {
     struct Batch {
@@ -21,6 +21,9 @@ struct WidgetSceneRenderer::Pipeline {
     Ptr<ID3D11PixelShader> composite;
     Ptr<ID3D11BlendState> blends[3];
     Ptr<ID3D11SamplerState> sampler;
+    Ptr<ID3D11SamplerState> modelSampler;
+    std::vector<Ptr<ID3D11ShaderResourceView>> textures;
+    Ptr<ID3D11DepthStencilState> transparentDepth;
     Ptr<ID3D11RasterizerState> raster;
     // The catalog shares immutable scenes across instances. Never share targets or tweens.
     static std::shared_ptr<Pipeline> Get(ID3D11Device* d,const std::shared_ptr<const GpuScene>& source){
@@ -40,6 +43,16 @@ struct WidgetSceneRenderer::Pipeline {
         D3D11_SAMPLER_DESC sd{};sd.Filter=D3D11_FILTER_MIN_MAG_MIP_LINEAR;sd.MaxLOD=D3D11_FLOAT32_MAX;
         sd.AddressU=sd.AddressV=sd.AddressW=D3D11_TEXTURE_ADDRESS_CLAMP;sd.ComparisonFunc=D3D11_COMPARISON_NEVER;
         Check(d->CreateSamplerState(&sd,&sampler));
+        sd.AddressU=sd.AddressV=sd.AddressW=D3D11_TEXTURE_ADDRESS_WRAP;
+        Check(d->CreateSamplerState(&sd,&modelSampler));
+        D3D11_DEPTH_STENCIL_DESC dd{};dd.DepthEnable=TRUE;dd.DepthFunc=D3D11_COMPARISON_LESS_EQUAL;dd.DepthWriteMask=D3D11_DEPTH_WRITE_MASK_ZERO;
+        Check(d->CreateDepthStencilState(&dd,&transparentDepth));
+        for(const auto& item:scene->textures){
+            const auto& image=item.second;
+            D3D11_TEXTURE2D_DESC td{image.width,image.height,1,1,DXGI_FORMAT_R8G8B8A8_UNORM,{1,0},D3D11_USAGE_IMMUTABLE,D3D11_BIND_SHADER_RESOURCE};
+            D3D11_SUBRESOURCE_DATA data{image.rgba.data(),image.width*4};Ptr<ID3D11Texture2D> texture;
+            Check(d->CreateTexture2D(&td,&data,&texture));auto& srv=textures.emplace_back();Check(d->CreateShaderResourceView(texture.Get(),nullptr,&srv));
+        }
         for(unsigned i=1;i<=2;++i){
             D3D11_BLEND_DESC bd{};
             bd.RenderTarget[0]={TRUE,D3D11_BLEND_ONE,i==1?D3D11_BLEND_ONE:D3D11_BLEND_INV_SRC_ALPHA,D3D11_BLEND_OP_ADD,
@@ -105,6 +118,9 @@ ID2D1Bitmap* WidgetSceneRenderer::Render(ID3D11Device* d,ID3D11DeviceContext* c,
         const auto& b=p.batches[i];const auto& draw=spec.draws[i];
         c->OMSetRenderTargets(1,hdr_.GetAddressOf(),draw.depth?depth_.Get():nullptr);
         c->OMSetBlendState(p.blends[draw.blend].Get(),nullptr,UINT_MAX);
+        c->OMSetDepthStencilState(draw.blend==2?p.transparentDepth.Get():nullptr,0);
+        c->PSSetSamplers(0,1,p.modelSampler.GetAddressOf());
+        for(UINT j=0;j<p.textures.size();++j)c->PSSetShaderResources(2+j,1,p.textures[j].GetAddressOf());
         c->VSSetShader(b.vs.Get(),nullptr,0);c->PSSetShader(b.ps.Get(),nullptr,0);
         c->VSSetShaderResources(0,1,b.vertices.GetAddressOf());
         c->IASetPrimitiveTopology(draw.points?D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP:D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

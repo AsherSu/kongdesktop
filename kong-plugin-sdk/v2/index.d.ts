@@ -24,7 +24,7 @@ export interface StateConfig {
   version: number
   migrate?: (previous: {[key:string]:JsonValue}, fromVersion: number) => {[key:string]:JsonValue}
 }
-export function widget(config: {size: [number, number], state?: StateConfig, material?: {type:"glass"|"none", fallback:string}}, component: () => JSX.Element): { render: unknown }
+export function widget(config: {size: [number, number], state?: StateConfig, game?: {hz?:number,mode?:"focused",space?:"local"|"roam"}, material?: {type:"glass"|"none", fallback:string}}, component: () => JSX.Element): { render: unknown }
 /** Per-instance JSON state, persisted only after a valid scene commit. */
 export function usePersistentState(key: string, initial: number | (() => number)): [number, (value: number | ((old:number)=>number)) => void]
 export function usePersistentState(key: string, initial: string | (() => string)): [string, (value: string | ((old:string)=>string)) => void]
@@ -32,6 +32,21 @@ export function usePersistentState(key: string, initial: boolean | (() => boolea
 export function usePersistentState<T extends JsonValue>(key: string, initial: T | (() => T)): [T, (value: T | ((old:T)=>T)) => void]
 export function useState<T>(initial: T | (() => T)): [T, (value: T | ((old: T) => T)) => void]
 export function useRef<T>(initial: T): { current: T }
+export interface GameFrame {
+  readonly direction:-1|0|1
+  readonly time:number
+  readonly dt:number
+  readonly workArea:Readonly<GameRect>|null
+  readonly keys: { down(code:string):boolean,pressed(code:string):boolean,released(code:string):boolean }
+  readonly pointer: {x:number,y:number,inside:boolean,down:boolean,focused:boolean,pressed:boolean,released:boolean,cancelled:boolean,dx:number,dy:number,wheel:number}
+}
+export function useGameLoop(callback:(frame:GameFrame)=>void,rate?:number):void
+export function useKeyboard():GameFrame["keys"]
+export function usePointer():GameFrame["pointer"]
+export function setHitRegions(regions:readonly {x:number,y:number,width:number,height:number}[]):void
+export function playTone(frequency:number,durationMs?:number,volume?:number):void
+export function Sprite(props:{frames:readonly string[],fps?:number,playing?:boolean,alt?:string,class?:string,fit?:"cover"|"contain"|"stretch"}):JSX.Element
+
 
 type Child = JSX.Element | string | number | null | undefined | false | Child[]
 export type NavigationKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Home" | "End" | "PageUp" | "PageDown"
@@ -143,3 +158,43 @@ export namespace JSX {
     bar: Gauge & GaugeData
   }
 }
+export type GameRect={x:number,y:number,width:number,height:number}
+export function overlaps(a:GameRect,b:GameRect):boolean
+export function stepBody<T extends GameRect & {vx:number,vy:number}>(body:T,dt:number,bounds:GameRect,gravity?:number,bounce?:number):T
+export function createBehavior(initial:string,transitions:Record<string,Record<string,string>>):{readonly state:string,send(event:string):string}
+export type EntityValues=Record<'px'|'py'|'pz'|'rx'|'ry'|'rz'|'scale'|'red'|'green'|'blue'|'opacity',number>
+export interface SceneEntity {
+  readonly values:Readonly<EntityValues>, readonly clips:readonly string[], readonly playing:boolean, readonly time:number
+  set(patch:Partial<EntityValues>):void
+  play(name:string,options?:{fade?:number,speed?:number,loop?:boolean}):void
+  pause(paused?:boolean):void
+  speed(rate:number):void
+  seek(seconds:number):void
+  stop():void
+}
+export interface SceneController {
+  readonly ids:readonly string[]
+  readonly camera:Record<'x'|'y'|'z'|'yaw'|'pitch'|'distance'|'fov'|'ortho',number> & {orthographic:boolean}
+  readonly light:Record<'x'|'y'|'z'|'ambient'|'intensity',number>
+  readonly props:{source:string,uniforms:Record<string,number>}
+  entity(id:string):SceneEntity
+  step(dt:number):void
+  pick(x:number,y:number,width:number,height:number):{id:string,part:string,depth:number}|null
+}
+export function createScene(source?:string):SceneController
+export function useScene(source?:string):SceneController
+export type Vec2=[number,number]
+export type Vec3=[number,number,number]
+export interface PhysicsWorld<V extends Vec2|Vec3> {
+  add(spec:{position:V,mass?:number,sensor?:boolean,friction?:number,restitution?:number} & ({shape:'box',size:V}|{shape:V extends Vec2?'circle':'sphere',size:number})):number
+  remove(id:number):void
+  read(id:number):{position:V,velocity:V,rotation:V extends Vec2?number:[number,number,number,number]}
+  impulse(id:number,v:V):void
+  velocity(id:number,v:V):void
+  distance(a:number,b:number,length:number):()=>void
+  ray(from:V,to:V):number|null
+  step(dt:number):Array<{type:'begin'|'end',a:number,b:number}>
+}
+export function createPhysics2D(gravity?:Vec2):PhysicsWorld<Vec2>
+export function createPhysics3D(gravity?:Vec3):PhysicsWorld<Vec3>
+export function seededRandom(seed:number):()=>number

@@ -4,6 +4,8 @@
 #include <functional>
 #include "widget_gpu_resources.h"
 #include <optional>
+#include <vector>
+#include <array>
 
 namespace kongdesktop::platform::windows {
 struct WidgetParticles {
@@ -23,6 +25,7 @@ struct WidgetGpuFrame {
     std::shared_ptr<const void> staticAlpha={};
     std::optional<WidgetGpuLayer> scene={};
     std::optional<WidgetGpuLayer> captureStart={};
+    std::vector<std::array<float,4>> regions={};
     unsigned Rate(unsigned hz)const{
         if(scene)return scene->fps<hz?scene->fps:hz;
         return particles&&!particles->paused?hz:0;

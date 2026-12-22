@@ -8,6 +8,7 @@
 #include "widget_patch_wire.h"
 #include "widget_state.h"
 #include "widget_media.h"
+#include "widget_game.h"
 #include "widget_docker.h"
 #include <windowsx.h>
 #include <deque>
@@ -269,6 +270,7 @@ bool SamePaint(const Op& a,const Op& b){
 }
 struct PaintGroup {size_t start=0,end=0;std::shared_ptr<const void> identity;};
 struct List {
+    std::vector<std::array<float,4>> regions;
     std::array<PaintGroup,2> groups;
     void Group(const List* previous){
         size_t slot=0;
@@ -542,6 +544,8 @@ struct WidgetHost::State {
         float delta;
         uint64_t serial;
     };
+    GameControls controls;
+    GameTone synth;
     uint64_t submitted=0;
     uint32_t focus=0;
     bool focusRing=false;
@@ -686,6 +690,7 @@ struct WidgetHost::State {
             Renderer renderer(package);
             std::optional<uint32_t> inside;
             unsigned canvasRate=0;
+            std::vector<std::array<float,4>> regions;
             auto nextCanvas=started;
             uint64_t nextCapture=0;
             const auto allowed=package.Allowed();
@@ -745,6 +750,14 @@ struct WidgetHost::State {
                     }
                     else if(inside!=hover){inside=hover;target=hover.value_or(0);event=hover?"enter":"leave";}
                     Json message={{"event",event},{"width",width},{"height",height},{"data",data}};
+                    if(package.gameInput){
+                        message["game"]=Json::array({controls.x,controls.y,controls.keys,controls.down,controls.inside,controls.focused,controls.direction});
+                        if(std::string_view(event)=="frame"){
+                            message["gameEdges"]=Json::array({controls.pressed,controls.released,controls.clicked,controls.lifted,controls.cancelled,controls.wheel});
+                            controls.Consume();
+                        }
+                        if(package.roam&&controls.direction&&controls.work[2]>0)message["gameWork"]=controls.work;
+                    }
                     direct=bindingOnly&&!settingsChanged&&!themeChanged&&std::string_view(event)=="update";
                     bindingValues=Json{{"cpu",data.value("cpu",Json(nullptr))},{"memory",data.value("memory",Json(nullptr))},{"gpu",data.value("gpu",Json(nullptr))}};
                     if(package.standalone&&(first||themeChanged))message["theme"]=theme;
@@ -802,6 +815,10 @@ struct WidgetHost::State {
                     next=renderer.Sample(commit,oldWidth,oldHeight,frameTime,active,dependencies);
                     if(!payload.is_null()){
                         const auto& value=payload;
+                        if(package.gameInput)regions=value.value("regions",std::vector<std::array<float,4>>{});
+                        if(package.tone&&!replay&&value.contains("tone")&&controls.audible.load()){
+                            const auto& t=value.at("tone");synth.Play(t.at(0),t.at(1),t.at(2));
+                        }
                         failure="storage-failed";
                         if(value.contains("storage")&&!value["storage"].is_null()&&!storage.Save(value["storage"]))
                             throw std::runtime_error("state persistence failed");
@@ -823,6 +840,7 @@ struct WidgetHost::State {
                                 Json{{"id",id},{"ok",false},{"code",code},{"message",code}});
                         }
                     }
+                    if(next)next->regions=regions;
                     if(renderer.frameRate&&(canvasDue||canvasRate!=renderer.frameRate)){
                         const auto rate=renderer.frameRate;
                         if(replay){
@@ -939,6 +957,18 @@ bool WidgetHost::InputPending()const{
     return state_&&state_->displayed&&state_->displayed->processed<state_->submitted;
 }
 bool WidgetHost::TakeUpdate(){return state_&&state_->pending.exchange(false);}
+void WidgetHost::PatrolArea(const RECT& work,LONG x,LONG y,UINT dpi){
+    if(!state_||!dpi)return;
+    std::lock_guard lock(state_->mutex);
+    state_->controls.work={MulDiv(work.left-x,96,dpi),MulDiv(work.top-y,96,dpi),
+        MulDiv(work.right-work.left,96,dpi),MulDiv(work.bottom-work.top,96,dpi)};
+}
+void WidgetHost::Patrol(int direction){
+    if(!state_)return;
+    std::lock_guard lock(state_->mutex);
+    state_->controls.direction=direction;
+    if(!direction)state_->controls.work={};
+}
 void WidgetHost::Visible(bool visible){
     if(!state_)return;
     if(!visible)state_->CancelPress();
@@ -948,6 +978,7 @@ void WidgetHost::Visible(bool visible){
     if(!state_->failed)state_->Log(visible?"resumed":"paused");
     if(visible)state_->dirty=state_->resume=true;
     else {
+        state_->controls.Clear();
         state_->cursor.reset();state_->hover.reset();state_->focus=state_->pressed=0;
         state_->focusRing=false;
         auto& queued=state_->actions;
@@ -1058,6 +1089,10 @@ std::optional<LRESULT> WidgetHost::Input(HWND hwnd,UINT message,WPARAM wp,LPARAM
     if(Failed()||(message==WM_MOUSEMOVE&&(state_->drag||state_->orbit)&&!(wp&MK_LBUTTON))){
         state_->CancelPress();return {};
     }
+    if(state_->package.gameInput){
+        std::lock_guard lock(state_->mutex);
+        if(state_->controls.Input(hwnd,message,wp))return 0;
+    }
     if(message==WM_KILLFOCUS){
         state_->CancelPress();
         state_->SetTarget(0,false);
@@ -1076,6 +1111,10 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     if(!state_||!state_->package.standalone)return {};
     auto& s=*state_;
     if(Failed()){s.CancelPress();return {};}
+    if(s.package.gameInput){
+        std::lock_guard lock(s.mutex);
+        s.controls.Mouse(hwnd,message,position,dpi);
+    }
     if(message==WM_CAPTURECHANGED||message==WM_CANCELMODE){s.CancelPress();return {};}
     const bool gpuPointer=s.displayed&&s.displayed->gpuLayer&&s.displayed->gpuLayer->pointer;
     if(message==WM_MOUSELEAVE){
@@ -1120,7 +1159,7 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
         }
     }
     if(message==WM_MOUSEMOVE){
-        if(s.pressed!=press)s.LeaveTarget();
+        if(!s.package.gameInput&&s.pressed!=press)s.LeaveTarget();
         s.cursor=State::Cursor{x,y,options.showCloseButton};
         s.RefreshHover();
     }else if(message==WM_LBUTTONDBLCLK&&!close&&(legacy||s.Hit(x,y,scene::DoublePress))){
@@ -1137,7 +1176,7 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
             if(press&&s.orbitTarget==press&&layer&&layer->target==press&&layer->dragRotate&&
                std::abs(x-layer->bounds.x-layer->bounds.width*.5f)<layer->bounds.width*.29f){
                 s.orbit=State::Orbit{x,y,s.yawOffset,s.tiltOffset};
-            }else if(options.beginMove&&ClientToScreen(hwnd,&point)){
+            }else if(options.beginMove&&(!s.package.gameInput||!press||GetKeyState(VK_SHIFT)<0)&&ClientToScreen(hwnd,&point)){
                 s.drag=State::DragCandidate{point,
                     std::max(1,GetSystemMetricsForDpi(SM_CXDRAG,dpi)),
                     std::max(1,GetSystemMetricsForDpi(SM_CYDRAG,dpi))};
@@ -1213,6 +1252,7 @@ WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background)
     }
     if(!frame)return {};
     WidgetGpuFrame snapshot;
+    snapshot.regions=frame->regions;
     snapshot.particles=frame->particles;
     snapshot.scene=frame->gpuLayer;
     if(auto& layer=snapshot.scene;layer&&layer->pointer&&state_->cursor){

@@ -72,7 +72,7 @@ function validate(pack) {
   check(Object.keys(m).length === (v2&&Object.hasOwn(m,"requires")?8:7)+(v2&&m.kind==="extension"?1:0) && Object.keys(pack).length === (v2?5+["gpu","assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length:2), "Unexpected field")
   check(Array.isArray(m.permissions) && new Set(m.permissions).size === m.permissions.length &&
     m.permissions.every(p => (v2?[...fields,...actions]:fields.slice(0,3)).some(f=>f.permission===p)), "Invalid permissions")
-  const limit=v2?(pack.gpu?8388608:1048576):65536
+  const limit=v2?(pack.gpu?(JSON.parse(pack.gpu).version===2?25165824:8388608):1048576):65536
   check(typeof script === "string" && script.length && Buffer.byteLength(JSON.stringify(pack)) <= limit, "Invalid script or package exceeds "+limit/1024+" KiB")
   new Script('"use strict";\n' + script)
   return pack
@@ -240,6 +240,34 @@ async function main() {
     projectTypes(destination)
     return
   }
+  if(command==="import-model"){
+    check(source&&destination&&existsSync(join(source,"widget.tsx")),"import-model <project> <model.glb|gltf|obj|fbx|scene.json>")
+    if(!existsSync(join(source,"model-info.json"))||destination.endsWith(".json")){
+      const {writeScene}=await import("./tools/model-import.mjs")
+      const recipe=destination.endsWith(".json")?JSON.parse(read(destination)):{models:[{id:"model",file:destination}]}
+      if(destination.endsWith(".json"))for(const item of recipe.models)item.file=resolve(dirname(destination),item.file)
+      const report=await writeScene(source,recipe)
+      // Only refresh the generated scene template's designated fallback. Custom projects own their art.
+      if(existsSync(join(source,"scene.json"))&&existsSync(join(bin,"KongPluginPreview.exe"))&&
+         read(join(source,"widget.tsx")).includes('fallbackImage="assets/still.png"')){
+        const {preview}=await import("./v2/preview.mjs")
+        const pack=await bundle(source)
+        preflight(pack)
+        const [width,height]=pack.size
+        preview(pack,bin,join(source,"assets/still.png"),(path,png)=>{
+          if(png.length>262144)throw Error("Fallback PNG exceeds 256 KiB")
+          save(path,png)
+        },[],undefined,{width,height,dpi:96},undefined,undefined,{transparent:true,log:false})
+        report.fallback="assets/still.png"
+      }
+      console.log(JSON.stringify(report))
+      return
+    }
+    const result=spawnSync(process.execPath,[join(here,"tools/build-patrol-robot.mjs"),source,"--import",destination],{encoding:"utf8",windowsHide:true})
+    check(result.status===0,result.stderr||"Model conversion failed")
+    console.log(read(join(source,"model-info.json")))
+    return
+  }
   if(command==="init"){
     check(validId(destination)&&!destination.startsWith("kong.")&&destination.length<=38,"init <empty dir> <your.domain>")
     const v2=process.argv.includes("--v2")||process.argv.includes("--template")
@@ -248,7 +276,22 @@ async function main() {
     if(v2){
       const templateIndex=process.argv.indexOf("--template")
       const template=templateIndex<0?"pulse":process.argv[templateIndex+1]
-      check(["blank","pulse","gpu-wave","gpu-noel"].includes(template),"--template blank|pulse|gpu-wave|gpu-noel")
+      check(["blank","pulse","gpu-wave","gpu-noel","game-pet","scene"].includes(template),"--template blank|pulse|gpu-wave|gpu-noel|game-pet|scene")
+      if(template==="game-pet"){
+        const dir=join(here,"examples","patrol-bot")
+        const manifest=JSON.parse(read(join(dir,"manifest.json")))
+        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+        for(const file of ["widget.tsx","gpu.json","assets/robot.png","model-info.json"])save(join(source,file),readFileSync(join(dir,file)))
+        projectTypes(source)
+        return
+      }
+      if(template==="scene"){
+        const dir=join(here,"examples","scene"),manifest=JSON.parse(read(join(dir,"manifest.json")))
+        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+        for(const file of ["widget.tsx","gpu.json","assets/still.png","demo.gltf","scene.json"])save(join(source,file),readFileSync(join(dir,file)))
+        projectTypes(source)
+        return
+      }
       if(template.startsWith("gpu-")){
         const dir=join(here,"examples",template),manifest=JSON.parse(read(join(dir,"manifest.json")))
         save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))

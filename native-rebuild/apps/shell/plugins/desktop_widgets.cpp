@@ -4,6 +4,7 @@
 #include "apps/shell/plugins/widget_host.h"
 #include "apps/shell/plugins/widget_state.h"
 #include "plugin_settings.h"
+#include "widget_patrol.h"
 #include "apps/shell/widget_session_common.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/performance/performance_monitor.h"
@@ -95,6 +96,7 @@ struct DesktopWidgets::Instance {
     }
     ~Instance(){Stop();}
     void Stop(){
+        patrol.Stop(host,window.Handle());
         localMonitor.reset();
         host.Stop();
         window.Stop();
@@ -147,6 +149,7 @@ struct DesktopWidgets::Instance {
         }else window.Configure(prefs);
         applying=false;
     }
+    WidgetPatrol patrol;
     WidgetWindowPorts Ports(){
         WidgetWindowPorts ports{
             [this](WidgetCanvas& canvas,float w,float h){
@@ -185,6 +188,8 @@ struct DesktopWidgets::Instance {
         };
         ports.renderPath=[this](const char* path){host.RenderPath(path);};
         ports.event=[this,showClose=ports.showCloseButton](HWND hwnd,UINT message,WPARAM keys,LPARAM position){
+            if(package.roam&&patrol.Event(host,hwnd,message,keys,position,prefs.locked,window.ContentVisible()))
+                return std::optional<LRESULT>{0};
             return host.Input(hwnd,message,keys,position,{showClose,prefs.locked?nullptr:NativeWidgetWindow::BeginMove});
         };
         return ports;

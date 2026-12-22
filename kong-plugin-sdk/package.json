@@ -8,8 +8,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "cannon-es": "0.20.0",
     "esbuild": "0.25.12",
+    "jpeg-js": "0.4.4",
+    "planck": "1.4.2",
     "pngjs": "7.0.0",
+    "three": "0.180.0",
     "typescript": "5.9.2",
     "zod": "4.6.7"
   }

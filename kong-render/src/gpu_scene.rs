@@ -36,7 +36,7 @@ pub(super) fn catalog(value: &serde_json::Value) -> Result<Catalog, String> {
         || scenes.len() > 8
         || scenes.iter().any(|(key, u)| {
             !name(key)
-                || u.len() > 16
+                || u.len() > 256
                 || u.iter().any(|(k, r)| {
                     !name(k)
                         || !(-1e6 <= r.min
@@ -62,7 +62,7 @@ impl Layer {
                 .transitions
                 .iter()
                 .any(|(k, t)| !spec.contains_key(k) || t.duration_ms > 10000)
-            || serde_json::to_vec(self).map_err(|e| e.to_string())?.len() > 4096
+            || serde_json::to_vec(self).map_err(|e| e.to_string())?.len() > 12288
         {
             return Err("invalid GPU uniforms or timing".into());
         }

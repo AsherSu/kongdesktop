@@ -37,7 +37,7 @@ def main():
                          "README.md", "README-SDK.md", "package.json", "package-lock.json",
                          "THIRD-PARTY-NOTICES.txt"):
                 archive.write(SDK / name, f"{NAME}/{name}")
-            for folder in ("schema", "v2", "vendor", "examples"):
+            for folder in ("schema", "v2", "vendor", "examples", "tools"):
                 for path in sorted((SDK / folder).rglob("*")):
                     relative = path.relative_to(SDK)
                     if "node_modules" in relative.parts or path.name.endswith((".test.mjs", ".test.js")):

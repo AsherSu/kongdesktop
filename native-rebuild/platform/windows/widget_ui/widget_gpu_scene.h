@@ -14,7 +14,7 @@ class WidgetSceneRenderer {
     Ptr<ID2D1Bitmap1> image_;
     Ptr<ID3D11Buffer> constants_;
     struct Tween {float start=0,end=0,duration=0;double at=0;};
-    std::array<Tween,16> tweens_{};
+    std::array<Tween,256> tweens_{};
     unsigned width_=0,height_=0,target_=0;
     bool active_=false;
     double lastTime_=0;

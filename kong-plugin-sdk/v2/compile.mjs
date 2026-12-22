@@ -36,7 +36,7 @@ function analyze(path, permissions, sources, infer=false) {
     getCurrentDirectory: process.cwd, getCanonicalFileName: f => f, getNewLine: () => "\n"
   }))
   const source = program.getSourceFile(path)
-  let size, material, highRefresh=false, particles=false, gpuScene=false
+  let size, material, highRefresh=false, particles=false, gpuScene=false, game=false, roam=false, tone=false
   function visit(node, inFunction=false, current=source) {
     if (current===source && ts.isExportAssignment(node) && ts.isCallExpression(node.expression)) {
       const config = node.expression.arguments[0]
@@ -44,6 +44,16 @@ function analyze(path, permissions, sources, infer=false) {
         const prop = config.properties.find(p => p.name?.getText() === "size")
         if (prop && ts.isPropertyAssignment(prop) && ts.isArrayLiteralExpression(prop.initializer))
           size = prop.initializer.elements.map(n => ts.isNumericLiteral(n) ? Number(n.text) : NaN)
+        const gameplay=config.properties.find(p=>p.name?.getText()==="game")
+        if(gameplay){
+          if(!ts.isPropertyAssignment(gameplay)||!ts.isObjectLiteralExpression(gameplay.initializer))throw Error("game must be a literal object")
+          game=true
+          const space=gameplay.initializer.properties.find(p=>p.name?.getText()==="space")
+          if(space){
+            if(!ts.isPropertyAssignment(space)||!ts.isStringLiteral(space.initializer))throw Error("Expected a literal game space")
+            roam=space.initializer.text==="roam"
+          }
+        }
         const appearance=config.properties.find(p => p.name?.getText() === "material")
         if(appearance){
           if(!ts.isPropertyAssignment(appearance)||!ts.isObjectLiteralExpression(appearance.initializer))throw Error("material must be a literal object")
@@ -58,6 +68,10 @@ function analyze(path, permissions, sources, infer=false) {
       }
     }
     if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="particles") particles=true
+    if(ts.isIdentifier(node)&&node.parent&&((ts.isCallExpression(node.parent)&&node.parent.expression===node)||(ts.isImportSpecifier(node.parent)))){
+      if(["useGameLoop","usePointer","useKeyboard","useScene","setHitRegions","Sprite"].includes(node.text))game=true
+      if(node.text==="playTone")tone=true
+    }
     if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="gpuScene") gpuScene=true
     if (ts.isJsxAttribute(node) && node.name.getText()==="fps" && node.initializer &&
         ts.isJsxExpression(node.initializer) && node.initializer.expression &&
@@ -88,7 +102,7 @@ function analyze(path, permissions, sources, infer=false) {
   }
   if (size?.length !== 2 || !size.every(n => Number.isInteger(n) && n >= 80 && n <= 1024))
     throw Error("Expected export default widget({size: [width, height]}, ...) with literal dimensions 80–1024")
-  return {size,material,highRefresh,particles,gpuScene,permissions:[...suggested].sort()}
+  return {size,material,highRefresh,particles,gpuScene,game,roam,tone,permissions:[...suggested].sort()}
 }
 export async function suggestPermissions(directory) {
   const path=resolve(directory,"widget.tsx"),source=read(path)
@@ -109,12 +123,17 @@ export async function compile(directory, manifest) {
   const settings=settingsFor(directory)
   const slot=slotSpec(manifest.slot)
   if(manifest.kind==="extension"&&!slot)throw Error("Invalid V2 widget slot")
+  const gpuResource=collectGpu(directory)
   const result = await build({
-    define:{__KONG_SETTINGS__:JSON.stringify(settings?validateSettings(settings):{})},
+    define:{__KONG_SCENES__:JSON.stringify(gpuResource?JSON.parse(gpuResource).models??{}:{}),__KONG_SETTINGS__:JSON.stringify(settings?validateSettings(settings):{})},
     entryPoints:["widget.tsx"],
     bundle:true, write:false, minify:true, target:"es2020", format:"iife", globalName:"entry",
     jsx:"automatic", jsxImportSource:"@kong/widget", tsconfigRaw:{}, logLevel:"silent",
     plugins:[{name:"kong-imports", setup(builder) {
+      // Third party engine initialization is needed only for a referenced factory.
+      builder.onResolve({filter:/^\.\/physics[23]d\.js$/},args=>{
+        if(args.importer===join(sdk,"index.js"))return {path:resolve(sdk,args.path),sideEffects:false}
+      })
       builder.onResolve({filter:/.*/}, args => {
         if(args.kind==="entry-point")return {path:"widget.tsx",namespace:"kong-project"}
         if(args.namespace!=="kong-project")return
@@ -131,18 +150,21 @@ export async function compile(directory, manifest) {
   if (!Array.isArray(requires) || new Set(requires).size !== requires.length)
     throw Error("Expected unique required capabilities")
   const assets = collectAssets(directory)
-  const gpu=collectGpu(directory)
-  const {size,material,highRefresh,particles,gpuScene}=analyze(path,manifest.permissions,sources)
+  const gpu=gpuResource
+  const {size,material,highRefresh,particles,gpuScene,game,roam,tone}=analyze(path,manifest.permissions,sources)
   if(gpuScene&&!gpu)throw Error("gpuScene requires gpu.json in the project root")
   const infoPath=join(directory,"source-info.json"),licensePath=join(directory,"LICENSE")
   const sourceInfo=existsSync(infoPath)?JSON.parse(read(infoPath)):undefined
   const authorLicense=existsSync(licensePath)?read(licensePath):""
   if(Buffer.byteLength(authorLicense)>65536)throw Error("License exceeds 64 KiB")
-  const notice=read(join(vendor,"README.md"))+"\n"+read(join(vendor,"LICENSE"))
+  const engineNotices=[['createPhysics2D','planck/LICENSE.txt'],['createPhysics3D','cannon-es/LICENSE']]
+    .filter(([symbol])=>Object.values(sources).some(text=>text.includes(symbol)))
+    .map(([,file])=>read(join(sdk,'../node_modules',file)))
+  const notice=[...engineNotices,read(join(vendor,"README.md")),read(join(vendor,"LICENSE"))].join("\n")
   const license=authorLicense.endsWith(notice)?authorLicense:(authorLicense?authorLicense+"\n\n":"")+notice
   if(Buffer.byteLength(license)>65536)throw Error("Complete license exceeds 64 KiB")
   const pack = {
-    manifest: {...manifest, requires:[...new Set([...requires, ...(gpu?gpuFeatures:[]), ...(particles?["paint.particles"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
+    manifest: {...manifest, requires:[...new Set([...requires, ...(gpu?gpuFeatures:[]), ...(gpu&&JSON.parse(gpu).version===2?["gpu.modelScene"]:[]), ...(particles?["paint.particles"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), ...(game||roam?["game.loop","input.game","input.gameEdges"]:[]), ...(roam?["desktop.roam"]:[]), ...(tone?["audio.tone"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
     ...(settings&&{settings}),
     ...(modules&&{modules}),
     ...(assets && {assets}),

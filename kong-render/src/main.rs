@@ -19,6 +19,11 @@ struct Input {
     height: f32,
     data: serde_json::Value,
     target: Option<u32>,
+    game: Option<(f32,f32,u16,bool,bool,bool,i8)>,
+    #[serde(rename = "gameEdges")]
+    game_edges: Option<(u16, u16, bool, bool, bool, i16)>,
+    #[serde(rename = "gameWork")]
+    game_work: Option<[i32; 4]>,
     key: Option<String>,
     delta: Option<f32>,
     focus: Option<u32>,
@@ -286,7 +291,7 @@ fn run() -> Result<(), String> {
                     snapshot = request.data.clone();
                     serde_json::json!({"event":request.event,"width":request.width,"height":request.height,
                         "data":snapshot,"allowed":allowed,"target":request.target,
-                        "key":request.key,"delta":request.delta,"focus":request.focus,"time":ms,"sampleTime":request.sample_time.unwrap_or(ms),"storage":request.storage,"theme":request.theme,"settings":request.settings,"actionResults":request.action_results}).to_string()
+                        "game":request.game,"gameEdges":request.game_edges,"gameWork":request.game_work,"key":request.key,"delta":request.delta,"focus":request.focus,"time":ms,"sampleTime":request.sample_time.unwrap_or(ms),"storage":request.storage,"theme":request.theme,"settings":request.settings,"actionResults":request.action_results}).to_string()
                 } else {raw};
                 if execute {
                     deadline.set(Instant::now() + Duration::from_millis(30));

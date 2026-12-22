@@ -36,6 +36,72 @@ function read({group, id}, status,wire=group) {
   return !allowed ? "denied" : value === undefined ? "loading" : value === null ? "unavailable" : "ready"
 }
 let viewport, frameRate=0, sampleRead=false, sampleTime=0, nowMs=0
+let gameRate=0, defaultRate=30, gameCallbacks=[], gameHookCursor=0, hitRegions=[], nextTone=null
+let game={x:0,y:0,keys:0,down:false,inside:false,focused:false,direction:0}
+const keyBits={KeyA:0,KeyD:1,KeyW:2,KeyS:3,ArrowLeft:4,ArrowRight:5,ArrowUp:6,ArrowDown:7,Space:8,Enter:9,KeyR:10,KeyP:11}
+export const useKeyboard=()=>keyboard, usePointer=()=>pointer
+const emptyEdges=()=>({pressed:0,released:0,clicked:false,lifted:false,cancelled:false,dx:0,dy:0,wheel:0})
+let edges=emptyEdges()
+const keyIn=(bits,code)=>Number.isInteger(keyBits[code])&&!!(bits&(1<<keyBits[code]))
+const keyboard=Object.freeze({down:code=>keyIn(game.keys,code),pressed:code=>keyIn(edges.pressed,code),released:code=>keyIn(edges.released,code)})
+const pointer=Object.freeze({
+  get x(){return game.x},get y(){return game.y},get inside(){return game.inside},get down(){return game.down},get focused(){return game.focused},
+  get dx(){return edges.dx},get dy(){return edges.dy},get wheel(){return edges.wheel},
+  get pressed(){return edges.clicked},get released(){return edges.lifted},get cancelled(){return edges.cancelled}
+})
+function validRate(rate){if(!Number.isInteger(rate)||rate<1||rate>60)throw Error("Game rate must be 1–60 Hz");return rate}
+export function setGameRate(rate){defaultRate=validRate(rate)}
+export function useGameLoop(callback,rate=defaultRate){
+  if(typeof callback!=="function")throw Error("Expected a game callback")
+  gameRate=Math.max(gameRate,validRate(rate))
+  const slot=gameHookCursor++, previous=gameCallbacks[slot]
+  if(previous?.rate===rate)previous.callback=callback
+  else gameCallbacks[slot]={callback,rate,last:nowMs,credit:0,tick:0,pending:emptyEdges()}
+}
+function advanceGame(event,incoming,extra,work){
+  const old=game
+  if(Array.isArray(incoming)&&incoming.length===7){
+    const [x,y,keys,down,inside,focused,direction]=incoming
+    game={x,y,keys:focused?keys:0,down:focused&&down,inside,focused,direction}
+  }
+  const [pressed,released,clicked,lifted,cancelled,wheel]=extra??[]
+  const area=work&&game.direction?Object.freeze({x:work[0],y:work[1],width:work[2],height:work[3]}):null
+  for(const loop of gameCallbacks){
+    if(event==='resume'||old.focused!==game.focused||nowMs<loop.last){
+      loop.credit=0;loop.last=nowMs;loop.pending=emptyEdges()
+      loop.pending.cancelled=old.focused&&!game.focused
+    }
+    const e=loop.pending
+    if(game.focused&&event!=='resume'){
+      // Host edges bridge short taps between samples. Legacy fixtures supply held state only.
+      const legacy=extra==null&&event==='frame'
+      e.pressed|=pressed??(legacy?game.keys&~old.keys:0)
+      e.released|=released??(legacy?old.keys&~game.keys:0)
+      e.clicked||=clicked??(legacy&&game.down&&!old.down)
+      e.lifted||=lifted??(legacy&&!game.down&&old.down)
+      e.wheel+=(wheel??0)/120
+      if(old.focused&&old.inside){e.dx+=game.x-old.x;e.dy+=game.y-old.y}
+    }
+    if(cancelled){e.cancelled=true;e.clicked=e.lifted=false}
+    if(event!=="frame")continue
+    loop.credit=Math.min(5000,loop.credit+(nowMs-loop.last)*loop.rate)
+    loop.last=nowMs
+    while(loop.credit>=1000){
+      loop.credit-=1000
+      edges=loop.pending;loop.pending=emptyEdges()
+      try{loop.callback({time:++loop.tick/loop.rate,dt:1/loop.rate,keys:keyboard,pointer,direction:game.direction,workArea:area})}
+      finally{edges=emptyEdges()}
+    }
+  }
+}
+export function setHitRegions(value){
+  if(!Array.isArray(value)||value.length>24||value.some(r=>![r.x,r.y,r.width,r.height].every(v=>Number.isFinite(v)&&Math.abs(v)<=8192)||r.width<=0||r.height<=0))throw Error("Expected up to 24 finite hit regions")
+  hitRegions=value.map(r=>[r.x,r.y,r.width,r.height])
+}
+export function playTone(frequency,durationMs=100,volume=45){
+  if(!Number.isInteger(frequency)||frequency<80||frequency>4000||!Number.isInteger(durationMs)||durationMs<10||durationMs>400||!Number.isInteger(volume)||volume<0||volume>100)throw Error("Invalid bounded tone")
+  nextTone=[frequency,durationMs,volume]
+}
 const providers = Object.fromEntries(fields.map(field => {
   const descriptors={
     [field.name]:{get:()=>read(field,false)},
@@ -76,7 +142,7 @@ function changeFocus(id) {
   focused?.handlers.onFocus?.()
 }
 
-export function input({event, data, allowed, target, width, height, key, delta, focus, time, sampleTime:stamp,actionResults=[],theme:nextTheme,settings:nextSettings}) {
+export function input({event, data, game:incomingGame, gameEdges, gameWork, allowed, target, width, height, key, delta, focus, time, sampleTime:stamp,actionResults=[],theme:nextTheme,settings:nextSettings}) {
   if(nextSettings)settings=Object.freeze({...defaults,...nextSettings})
   if(nextTheme){
     const next=validateTheme(nextTheme)
@@ -91,6 +157,7 @@ export function input({event, data, allowed, target, width, height, key, delta, 
   if (viewport?.width !== width || viewport?.height !== height)
     viewport = Object.freeze({width, height})
   nowMs=time??0
+  advanceGame(event,incomingGame,gameEdges,gameWork)
   const clockChanged=stamp!==undefined && stamp!==sampleTime
   if(stamp!==undefined)sampleTime=stamp
   if (event === "frame") for (const node of nodes.values()) {
@@ -146,7 +213,7 @@ function gpuLayer({source,fallbackImage,uniforms={},transitions={},fps=60,input}
   const pointer=input?.pointer??false
   const name=s=>typeof s==="string" && /^[a-z][a-z0-9_-]{0,47}$/.test(s)
   const valid=(values,test)=>values && typeof values==="object" && !Array.isArray(values) &&
-    Object.keys(values).length<=16 && Object.entries(values).every(([k,v])=>name(k)&&test(v))
+    Object.keys(values).length<=256 && Object.entries(values).every(([k,v])=>name(k)&&test(v))
   if(!name(source)||typeof fallbackImage!=="string"||!fallbackImage.startsWith("assets/")||
      !valid(uniforms,v=>Number.isFinite(v)&&Math.abs(v)<=1e6)||
      !valid(transitions,v=>Number.isInteger(v?.durationMs)&&v.durationMs>=0&&v.durationMs<=10000)||
@@ -244,11 +311,13 @@ export function output() {
   collecting=false
   modified.clear()
   removed.clear()
+  const tone=nextTone
+  nextTone=null
   frameRate=Math.max(0,...[...nodes.values()].filter(n=>n.type==="canvas").map(n=>n.handlers.fps??0))
   if(!Number.isInteger(frameRate)||frameRate<0||frameRate>144)throw Error("Canvas fps must be an integer between 0 and 144")
   let bindings=0
   for(const node of nodes.values())if(node.handlers.bind)bindings|=bit(fields.find(f=>f.group===node.handlers.bind).id)
-  return {dependencies, ...(bindings?{bindings}:{}), clock:sampleRead, frameRate, scale, patch, storage:exportState(),actions:actionQueue.splice(0)}
+  return {dependencies, ...(bindings?{bindings}:{}), clock:sampleRead, frameRate:Math.max(frameRate,gameRate), ...(gameRate?{gameRate}:{}), ...(hitRegions.length?{regions:hitRegions}:{}),...(tone?{tone}:{}),scale,patch,storage:exportState(),actions:actionQueue.splice(0)}
 }
 const typography = new Set(["textAlign","fontWeight","truncate","lineClamp"])
 const supported = new Set(["gap","padding","radius","background","backgroundGradient","textColor","fontScale","width","height","grow","shrink","overflowHidden"])
@@ -257,8 +326,8 @@ export const native = {
   onCanvasResize() {}, onEvent() {},
   log(message) { failure = message },
   reportError(scope, details) { failure = scope + ": " + details },
-  beginBatch() { collecting = true; dependencies = 0; sampleRead=false },
-  endBatch() { collecting = false },
+  beginBatch() { collecting = true; dependencies = 0; sampleRead=false;gameHookCursor=0;gameRate=0;hitRegions=[] },
+  endBatch() { collecting = false;gameCallbacks.length=gameHookCursor },
   abortBatch() { collecting = false },
   createNode(type) {
     if (!["panel","row","column","stack","grid","image","canvas","particles","gpuScene","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)

@@ -68,6 +68,8 @@ public:
     void Press(float x,float y);
     void Stop();
     void Swap(WidgetHost& other) noexcept { state_.swap(other.state_); }
+    void PatrolArea(const RECT&,LONG,LONG,UINT);
+    void Patrol(int direction);
     void Visible(bool visible);
     void Update(Metrics data);
     // Deterministic preview clock. Suppresses wall-clock animation scheduling.

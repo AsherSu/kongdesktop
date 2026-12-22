@@ -134,6 +134,13 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
             }
         }
         Package p{m.at("id").get<std::string>(),m.at("name").get<std::string>(),m.at("version").get<std::string>(),doc.dump()};
+        if(requiresFeatures){
+            const auto& list=m.at("requires");
+            auto has=[&](const char* key){return std::find(list.begin(),list.end(),key)!=list.end();};
+            p.gameInput=has("input.game");p.roam=has("desktop.roam");p.tone=has("audio.tone");
+            if((p.gameInput||p.roam||p.tone)&&extension)return {};
+            if(p.roam&&!p.gameInput)return {};
+        }
         if(isTheme){
             if(doc.size()!=4||!doc.contains("integrity")||bytes.size()>65536||!Integrity(doc)||m.at("entry")!="theme.json"||
                p.id.rfind("kong.",0)==0||requiresFeatures||!m.at("permissions").empty())return {};
@@ -194,6 +201,8 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
                 for(auto key:{"paint.gpuScene","package.gpuResources","gpu.materialGraph","gpu.postprocess"})
                     if(std::find(features.begin(),features.end(),key)==features.end())return {};
                 p.resources=platform::windows::ParseGpuResources(doc.at("gpu").get_ref<const std::string&>());
+                if(p.resources->version==1&&p.bytes.size()>8388608)return {};
+                if(p.resources->version==2&&std::find(features.begin(),features.end(),"gpu.modelScene")==features.end())return {};
                 const auto& catalog=p.resources->catalog;
                 if(!scene::kong_scene_gpu(nullptr,catalog.data(),catalog.size()))return {};
                 p.fullPackage=std::make_shared<const std::string>(std::move(p.bytes));

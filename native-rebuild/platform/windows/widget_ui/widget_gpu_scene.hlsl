@@ -1,4 +1,4 @@
-cbuffer Frame : register(b0) {float4 frame;float4 pointerData;float4 params[4];float4 weights;};
+cbuffer Frame : register(b0) {float4 frame;float4 pointerData;float4 params[64];float4 weights;};
 Texture2D image : register(t1);
 SamplerState linearClamp : register(s0);
 float4 ScenePS(float4 pos:SV_Position,float2 uv:TEXCOORD0):SV_Target {

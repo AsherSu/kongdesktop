@@ -24,12 +24,16 @@ struct Commit {
     clock: bool,
     #[serde(default, rename = "frameRate")]
     frame_rate: u8,
+    #[serde(default, rename="gameRate")]
+    game_rate: u8,
     scene: Option<Value>, // Bundles built before the patch protocol.
     patch: Option<Patch>,
     scale: Option<Scale>,
     storage: Option<Value>,
     #[serde(default)]
     actions: Vec<Value>,
+    tone: Option<(u16,u16,u8)>,
+    regions: Option<Vec<[f32;4]>>,
 }
 
 #[derive(Deserialize)]
@@ -286,6 +290,10 @@ impl Renderer {
         let old_layout = self.scene.layout.clone();
         let mut painted = false;
         let c: Commit = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+        if c.tone.is_some_and(|(hz,ms,volume)| !(80..=4000).contains(&hz) || !(10..=400).contains(&ms) || volume>100)
+            || c.regions.as_ref().is_some_and(|areas| areas.len()>24 || areas.iter().any(|r| r.iter().any(|v| v.abs()>8192.) || r[2]<=0. || r[3]<=0.)) {
+            return Err("invalid game effects".into());
+        }
         if c.actions.len() > 8
             || c.actions
                 .iter()
@@ -305,6 +313,7 @@ impl Renderer {
         }
         if c.bindings > 7
             || c.frame_rate > 144
+            || c.game_rate > 60
             || c.dependencies > 0x3fffffff
             || (c.patch.is_some() && c.scene.is_some())
         {

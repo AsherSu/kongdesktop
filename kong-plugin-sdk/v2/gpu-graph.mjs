@@ -13,7 +13,7 @@ export function graph(){
     if(!handles.has(v))throw Error("Expected a finite literal or an expression from this graph")
     return handles.get(v)
   }
-  const g={nodes,ref,attr:i=>emit("attr",i),uniform:k=>emit("uniform",k),sw:(v,m)=>emit("swizzle",ref(v),m)}
+  const g={nodes,ref,attr:i=>emit("attr",i),uniform:k=>emit("uniform",k),sampleAttr:(i,f)=>emit("sampleAttr",i,ref(f)),texture:(name,uv)=>emit("texture",name,ref(uv)),sw:(v,m)=>emit("swizzle",ref(v),m)}
   for(const op of "time viewport pointer uv color vec add sub mul div dot cross min max pow step sin cos abs frac floor sqrt exp saturate normalize length mix clamp smoothstep".split(" "))
     g[op]=(...args)=>emit(op,...args.map(ref))
   return g

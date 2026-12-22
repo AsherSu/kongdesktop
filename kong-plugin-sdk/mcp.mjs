@@ -85,7 +85,8 @@ tool("kong_list","List direct child widget projects and packaged widgets inside 
   return content({workspace:root,projects,packages,installationEnabled:!!profile})
 },true)
 tool("kong_create","Create a V2 widget project in an empty workspace-relative directory.",
-  {project:path,id:z.string().max(64)},async a=>content({output:await cli("init",safe(a.project),a.id,"--v2")}))
+  {project:path,id:z.string().max(64),template:z.enum(["blank","pulse","gpu-wave","gpu-noel","game-pet","scene"]).optional()},
+  async a=>content({output:await cli("init",safe(a.project),a.id,"--template",a.template??"pulse")}))
 tool("kong_read","Read an authored widget file, src module, manifest, license, source information or PNG asset.",
   {project:path,file:path},async a=>{
     project(a.project)
