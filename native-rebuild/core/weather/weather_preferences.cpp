@@ -1,3 +1,4 @@
+#include "core/widget/preference_files.h"
 #include "core/weather/weather_preferences.h"
 #include "vendor/nlohmann/json.hpp"
 #include <array>
@@ -37,40 +38,17 @@ bool EncodePreferences(const Preferences& p,std::string& out){
     if(!ValidCity(p.city)||p.style<1||p.style>4||!widget::Encode(p.window,window,WindowLimits))return false;
     out="{\"city\":\""+p.city+"\",\"style\":"+std::to_string(p.style)+",\"window\":"+window+"}";return true;
 }
-LoadedPreferences PreferencesStore::Load(const std::string& path)const{
-    LoadedPreferences loaded;
-    if(path.empty()){loaded.state=widget::LoadState::Failed;return loaded;}
-    std::string text;
-    if(files_.Exists(path)){
-        if(files_.ReadBounded(path,8192,text)&&DecodePreferences(text,loaded.value)){loaded.state=widget::LoadState::Loaded;return loaded;}
-        loaded.state=widget::LoadState::Failed;
-    }
-    if(files_.Exists(path+".bak"))
-        loaded.state=files_.ReadBounded(path+".bak",8192,text)&&DecodePreferences(text,loaded.value)?
-            widget::LoadState::Recovered:widget::LoadState::Failed;
-    return loaded;
+LoadedPreferences PreferencesStore::Load(const std::string& path) const {
+    LoadedPreferences result;
+    result.state = widget::PreferenceFiles(files_, 8192).Load(path, result.value, DecodePreferences);
+    return result;
 }
-bool PreferencesStore::Save(const std::string& path,const Preferences& p){
-    std::string text;if(path.empty()||!EncodePreferences(p,text))return false;
-    std::string original;bool validOriginal=false;
-    if(files_.Exists(path)){
-        Preferences previous;
-        if(!files_.ReadBounded(path,8192,original))return false;
-        validOriginal=DecodePreferences(original,previous);
-        if(!validOriginal){
-            bool isolated=false;
-            for(unsigned i=0;i<1024;++i){
-                const auto destination=path+".corrupt"+(i?"."+std::to_string(i):"");
-                if(!files_.Exists(destination)){isolated=files_.Rename(path,destination);break;}
-            }
-            if(!isolated)return false;
-        }
-    }
-    const auto temporary=path+".tmp",backup=path+".bak.tmp";
-    const auto fail=[&]{files_.Remove(temporary);files_.Remove(backup);return false;};
-    if(!files_.Write(temporary,text))return fail();
-    if(validOriginal&&(!files_.Write(backup,original)||!files_.Rename(backup,path+".bak")))return fail();
-    if(!files_.Rename(temporary,path))return fail();
-    return true;
+bool PreferencesStore::Save(const std::string& path, const Preferences& value) {
+    std::string text;
+    if (path.empty() || !EncodePreferences(value, text)) return false;
+    return widget::PreferenceFiles(files_, 8192).Save(path, text, [](const std::string& original) {
+        Preferences old;
+        return DecodePreferences(original, old);
+    });
 }
 }

@@ -6,13 +6,13 @@ using namespace kongdesktop;
 namespace {
 void Expect(bool value,const char* why){if(!value){std::cerr<<why<<'\n';std::exit(1);}}
 struct Files:settings::IFileStore {
-    std::map<std::string,std::string> data;bool fail=false;
+    std::map<std::string,std::string> data;bool fail=false;std::string failTarget;
     mutable int boundedReads=0;
     bool ReadBounded(const std::string& p,std::size_t limit,std::string& out)const override{++boundedReads;Expect(limit==8192,"weather settings use pre-read size bound");const auto it=data.find(p);if(it!=data.end()&&it->second.size()>limit)return false;return Read(p,out);}
     bool Read(const std::string& p,std::string& out)const override{auto it=data.find(p);if(it==data.end())return false;out=it->second;return true;}
     bool Exists(const std::string& p)const override{return data.count(p)!=0;}
     bool Write(const std::string& p,const std::string& v)override{if(fail)return false;data[p]=v;return true;}
-    bool Rename(const std::string& a,const std::string& b)override{if(fail||!Exists(a))return false;data[b]=data[a];data.erase(a);return true;}
+    bool Rename(const std::string& a,const std::string& b)override{if(fail||b==failTarget||!Exists(a))return false;data[b]=data[a];data.erase(a);return true;}
     bool Remove(const std::string& p)override{data.erase(p);return true;}
 };
 }
@@ -49,5 +49,15 @@ int main(){
     Expect(!store.Save("weather",p)&&files.data["weather"]==saved,"save failure preserves existing settings");
     files.fail=false;files.data["weather"]=std::string(100000,'x');
     Expect(store.Load("weather").state==widget::LoadState::Recovered&&!store.Save("weather",p)&&files.boundedReads>0,"oversized weather main uses bounded backup and is preserved on write");
+    files.data["weather.bak"]="broken";
+    Expect(store.Load("weather").state==widget::LoadState::Failed,"no valid copy");
+    files.data["weather"]=saved;
+    for(const auto target:{"weather.bak","weather"}){
+        files.failTarget=target;
+        Expect(!store.Save("weather",p)&&files.data["weather"]==saved,"rename failure preserves main");
+        Expect(!files.Exists("weather.tmp")&&!files.Exists("weather.bak.tmp"),"no pending writes");
+    }
+    files.data.erase("weather");
+    Expect(store.Load("weather").state==widget::LoadState::Recovered,"backup alone recovers");
     std::cout<<"weather preferences passed\n";
 }

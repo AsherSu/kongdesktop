@@ -1100,17 +1100,20 @@ struct LaunchpadWindow::Impl {
         PositionSearch();return Paint();
     }
     bool SetMaximized(bool next){
-        if constexpr(!MaximizeAvailable)return true;
-        if(compact||maximized==next)return true;
-        maximized=next;
-        if(!window)return true;
-        if(!Geometry(dockAnchor)){maximized=!next;Geometry(dockAnchor);return false;}
-        if(dragged>=0){FinishDragDiagnostics("maximize-changed");FlushDragDiagnostics();dragged=drop=pressed=-1;if(GetCapture()==window)ReleaseCapture();}
-        collectionSharp.reset();collectionBackground.reset();motion.clear();
-        hoverKind=HitKind::None;hover=-1;
-        page=std::clamp(page,0,Pages()-1);
-        if(!visible)return true;
-        PositionSearch();return Paint();
+        if constexpr (MaximizeAvailable) {
+            if(compact||maximized==next)return true;
+            maximized=next;
+            if(!window)return true;
+            if(!Geometry(dockAnchor)){maximized=!next;Geometry(dockAnchor);return false;}
+            if(dragged>=0){FinishDragDiagnostics("maximize-changed");FlushDragDiagnostics();dragged=drop=pressed=-1;if(GetCapture()==window)ReleaseCapture();}
+            collectionSharp.reset();collectionBackground.reset();motion.clear();
+            hoverKind=HitKind::None;hover=-1;
+            page=std::clamp(page,0,Pages()-1);
+            if(!visible)return true;
+            PositionSearch();return Paint();
+        } else {
+            return true;
+        }
     }
     bool Show(RECT dockBounds, bool nextFrosted, bool nextTransparent, bool prepareOnly, dock::Edge edge, bool nextAcrylic) {
         if (!Create()) return false;

@@ -1,3 +1,4 @@
+import {BACKEND_ORIGIN} from '../service-endpoints.js';
 import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
@@ -17,21 +18,11 @@ const renderer = await import(rendererUrl);
 // native snapshot normalization and command validation run unchanged.
 async function mountFunction() {
   assert.ok(existsSync(controllerUrl), "music-view.js must implement the controller");
-  const source = readFileSync(controllerUrl, "utf8").replaceAll('"./music.js"', JSON.stringify(rendererUrl))
-    .replaceAll("'./music.js'", JSON.stringify(rendererUrl))
-    .replaceAll('"./music-visualizer.js"', JSON.stringify(new URL('../music-visualizer.js',import.meta.url).href))
-    .replaceAll("'./music-collections.js'", JSON.stringify(new URL('../music-collections.js',import.meta.url).href))
-    .replaceAll("'./music-preferences.js'", JSON.stringify(new URL('../music-preferences.js',import.meta.url).href))
-    .replaceAll("'./music-preference-values.js'", JSON.stringify(new URL('../music-preference-values.js',import.meta.url).href))
-    .replaceAll("'./music-settings.js'", JSON.stringify(new URL('../music-settings.js',import.meta.url).href))
-    .replaceAll("'./music-player-panel.js'", JSON.stringify(new URL('../music-player-panel.js',import.meta.url).href))
-    .replaceAll("'./music-background-view.js'", JSON.stringify(new URL('../music-background-view.js',import.meta.url).href))
-    .replaceAll("'./music-effects.js'", JSON.stringify(new URL('../music-effects.js',import.meta.url).href))
-    .replaceAll("'./music-cover-actions.js'", JSON.stringify(new URL('../music-cover-actions.js',import.meta.url).href))
-    .replaceAll("'./music-provider-account.js'", JSON.stringify(new URL('../music-provider-account.js',import.meta.url).href))
-    .replaceAll("'./music-wallpaper-gallery.js'", JSON.stringify(new URL('../music-wallpaper-gallery.js',import.meta.url).href))
-    .replaceAll("'./music-online.js'", JSON.stringify(new URL('../music-online.js',import.meta.url).href))
-    .replaceAll("'./music-playlist-selection.js'", JSON.stringify(new URL('../music-playlist-selection.js',import.meta.url).href));
+  // data: 模块没有相对路径基准。只替换渲染器，其余依赖从控制器原路径加载。
+  const source = readFileSync(controllerUrl, 'utf8').replace(
+    /(["'])(\.\/[\w-]+\.js)\1/g,
+    (_, quote, path) => JSON.stringify(path === './music.js' ? rendererUrl : new URL(path, controllerUrl).href)
+  );
   const module = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
   assert.equal(typeof module.mountMusicView, "function");
   return module.mountMusicView;
@@ -690,7 +681,7 @@ test("real screen transitions keep keyboard focus inside music when the focused 
 });
 
 test("failed cover hides the broken image and teardown removes its capture listener", async t => {
-  const cover={...tracks[0],artwork:"https://static.lumedesktop.com/music/missing.webp"};
+  const cover={...tracks[0],artwork:`${BACKEND_ORIGIN}/music/missing.webp`};
   const f=await setup(t,nativeState({current:cover,queue:[cover]}),true);
   f.find('[data-music-nav="local"]').click();
   const image=f.find('[data-music-image]');
@@ -731,7 +722,7 @@ test('player retains renderer across panels and progress, mode selection is loca
   const picker=f.find('[data-music-visualizer-picker]');
   const proxy=f.find('select[data-music-preference="mode"]');
   assert.deepEqual([...picker.querySelectorAll('[data-music-visualizer]')].map(element=>element.dataset.musicVisualizer),
-    ['partita','fume','sonnet','gallery','3d','lumiere','cadenza','tilt','cappella','diorama','pendolo','classic','tempera']);
+    ['partita','fume','sonnet','gallery','3d','lumiere','cadenza','tilt','cappella','diorama','pendolo','classic','tempera','nebbia','hanabi','machi']);
   assert.equal(picker.querySelector('[data-music-visualizer="motif"]'),null,'removed visualizer is not user-visible');
   assert.equal(proxy.getAttribute('aria-hidden'),'true');
   assert.equal(proxy.getAttribute('tabindex'),'-1');

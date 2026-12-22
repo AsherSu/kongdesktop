@@ -1,3 +1,5 @@
+#include "apps/shell/plugins/plugin_options.h"
+#include "apps/shell/widget_pages.h"
 #include "apps/shell/desktop_application.h"
 #include "apps/shell/desktop_templates.h"
 #include "apps/shell/store_catalog_client.h"
@@ -617,74 +619,9 @@ struct DesktopApplication::State {
             if(exiting)return;
             if(message.find(L"\"plugin-options\"")!=message.npos){
                 if(managingPlugins||this->options.verification)return;
-                try{
-                    const auto q=account::StrictJson(Utf8(message),8192);
-                    if(q.at("scope")!="plugin-options"||q.at("version")!=1)return;
-                    if(q.at("action")=="logs"){
-                        using Json=nlohmann::json;
-                        if(!q.at("after").is_number_unsigned())return;
-                        const auto id=q.value("pluginId",std::string{});
-                        if(!id.empty()&&!widgetCatalog->Index(id))return;
-                        Json rows=Json::array();
-                        for(const auto& e:plugins::PluginRuntimeLog::Current().Since(q.at("after").get<uint64_t>(),id)){
-                            rows.push_back({{"id",e.id},{"time",e.time},{"pluginId",e.pluginId},{"version",e.version},
-                                {"slot",e.slot},{"instance",e.instance},{"event",e.event},{"level",e.level},
-                                {"subscriptions",e.subscriptions},{"text",e.text}});
-                        }
-                        window.Post(Wide(Json{{"type","plugin-logs"},{"pluginId",id},{"entries",rows}}.dump()));
-                        return;
-                    }
-                    if(q.at("action")=="inventory"){
-                        using Json=nlohmann::json;
-                        Json rows=Json::array();
-                        const Json get={{"action","get"}};
-                        for(size_t k=1;const auto* entry=widgetCatalog->At(k);++k){
-                            if(!entry->standalone||(entry->extension&&!entry->Embedded()))continue;
-                            const auto options=Json::parse(entry->Embedded()?embedded.Configure(*widgetCatalog,*entry,get,dynamicIsland.AvailablePluginCards()):
-                                desktopWidgets.Configure(*entry,get.dump()));
-                            for(auto item:options.at("instances")){
-                                item.erase("values");
-                                item["pluginId"]=entry->id;
-                                rows.push_back(std::move(item));
-                            }
-                        }
-                        window.Post(Wide(Json{{"type","plugin-inventory"},{"instances",rows}}.dump()));
-                        return;
-                    }
-                    const auto* p=widgetCatalog->At(widgetCatalog->Index(q.at("id").get<std::string>()));
-                    const auto respond=[this,&q,p](const std::string& result){
-                        if(p&&(q.at("action")=="set"||q.at("action")=="reset")){
-                            const bool saved=nlohmann::json::parse(result).value("ok",false);
-                            plugins::PluginRuntimeLog::Current().Record(*p,q.value("instance",0u),
-                                saved?"settings-saved":"settings-failed",saved?"info":"warn");
-                        }
-                        if(q.at("action")!="preview"&&q.at("action")!="cancel")window.Post(Wide(result));
-                    };
-                    if(p&&p->Embedded()){
-                        respond(embedded.Configure(*widgetCatalog,*p,q,dynamicIsland.AvailablePluginCards()));
-                        return;
-                    }
-                    if(p&&p->extension&&!p->schema.empty()){
-                        using Json=nlohmann::json;
-                        Json reply={{"type","plugin-options"},{"name",p->name},{"id",p->id},{"packageVersion",p->version},
-                          {"schema",Json::parse(p->schema)},{"instances",Json::array()},{"ok",q.at("action")=="get"}};
-                        unsigned index=0;
-                        performance.ForEach([&](PerformanceSession& s){
-                            ++index;
-                            if(s.SelectedPlugin()!=p->id||!s.Running())return;
-                            const bool change=q.at("action")!="get"&&q.at("instance")==index;
-                            auto description=Json::parse(s.PluginSettings(index,change?q.dump():std::string{}));
-                            if(change)reply["ok"]=description.at("ok");
-                            reply["instances"].push_back(description);
-                        });
-                        respond(reply.dump());return;
-                    }
-                    if(p&&p->standalone&&!p->extension){
-                        respond(desktopWidgets.Configure(*p,q.dump()));
-                        return;
-                    }
-                }catch(...){}
-                window.Post(L"{\"type\":\"plugin-options\",\"ok\":false}");
+                const plugins::PluginOptions requests{*widgetCatalog,desktopWidgets,embedded,performance,
+                    dynamicIsland.AvailablePluginCards()};
+                if (const auto reply = requests.Handle(message)) window.Post(Wide(*reply));
                 return;
             }
             if(message.find(L"\"store-publications\"")!=message.npos) {
@@ -1095,9 +1032,16 @@ struct DesktopApplication::State {
         // Registration is startup order. Priorities preserve the production
         // teardown order independently of how features are declared below.
         lifecycle.Add({"wallpaper",150,start(wallpaper),stop(wallpaper),[this]{return wallpaper.HasWork();}});
-        lifecycle.Add({"clock",290,start(clock),stop(clock),[this]{return clock->Running();}});
-        lifecycle.Add({"calendar",280,start(calendar),stop(calendar),[this]{return calendar->Running();}});
-        lifecycle.Add({"performance",250,start(performance),stop(performance),[this]{return performance.Handle()!=nullptr;}});
+        // 多实例组件在一处接入生命周期、设置页快照和命令分发。关停仍按各自优先级执行。
+        const auto addWidget = [&](const char* name, int order, auto& sessions,
+                                   std::function<bool()> active, std::function<void()> after = {}) {
+            lifecycle.Add({name,order,start(sessions),stop(sessions),std::move(active)});
+            widgetPages.Add(sessions,std::move(after));
+        };
+        addWidget("clock",290,clock,[this]{return clock->Running();});
+        addWidget("calendar",280,calendar,[this]{return calendar->Running();},
+            [this]{reminders.UpdateAppearance(Appearance());});
+        addWidget("performance",250,performance,[this]{return performance.Handle()!=nullptr;});
         desktopWidgets.sharedSamples=true;
         desktopWidgets.visibilityChanged=[this]{Wake();};
         desktopWidgets.readWeather=[this](plugins::Metrics& metrics){
@@ -1107,13 +1051,14 @@ struct DesktopApplication::State {
         };
         lifecycle.Add({"plugin-widgets",249,[this]{if(!options.verification){desktopWidgets.Restore(*widgetCatalog);embedded.Restore(*widgetCatalog);Wake();SyncWeatherConsumers();}},
             stop(desktopWidgets),[this]{return desktopWidgets.Count()!=0;}});
-        lifecycle.Add({"spectrum",260,start(spectrum),stop(spectrum),[this]{return spectrum.Handle()!=nullptr;}});
-        lifecycle.Add({"pomodoro",262,start(pomodoro),stop(pomodoro),[this]{return pomodoro.Handle()!=nullptr;}});
-        lifecycle.Add({"countdown",264,start(countdown),stop(countdown),[this]{return countdown.Handle()!=nullptr;}});
-        lifecycle.Add({"moments",266,start(moments),stop(moments),[this]{return moments.Handle()!=nullptr;}});
-        lifecycle.Add({"almanac",240,start(almanac),stop(almanac),[this]{return almanac.Handle()!=nullptr;}});
+        addWidget("spectrum",260,spectrum,[this]{return spectrum.Handle()!=nullptr;});
+        addWidget("pomodoro",262,pomodoro,[this]{return pomodoro.Handle()!=nullptr;});
+        addWidget("countdown",264,countdown,[this]{return countdown.Handle()!=nullptr;});
+        addWidget("moments",266,moments,[this]{return moments.Handle()!=nullptr;});
+        addWidget("almanac",240,almanac,[this]{return almanac.Handle()!=nullptr;});
         lifecycle.Add({"today-todo",230,start(todayTodo),stop(todayTodo),[this]{return todayTodo.Handle()!=nullptr;}});
-        lifecycle.Add({"weather",220,start(weather),stop(weather),[this]{return weather.Handle()!=nullptr;}});
+        addWidget("weather",220,weather,[this]{return weather.Handle()!=nullptr;},
+            [this]{dynamicIsland.RefreshWeather();RefreshCalendarWeather();});
         lifecycle.Add({"organizer",210,start(organizer),stop(organizer),[this]{return organizer.Handle()!=nullptr;}});
         lifecycle.Add({"desktop-icons",200,start(desktopIcons),stop(desktopIcons),[this]{return desktopIcons.Running()||desktopIcons.HasRecovery();}});
         lifecycle.Add({"taskbar",310,start(taskbar),stop(taskbar),[this]{return taskbar.HasWork()||(taskbar.Preferences().enabled&&taskbar.Preferences().transparentTaskbar);}});
@@ -1500,16 +1445,8 @@ struct DesktopApplication::State {
     }
     void PostCurrentState(){
         if(!ready||exiting)return;
-        Post(clock.State());
-        Post(calendar.State());
-        Post(performance.State());
-        Post(spectrum.State());
-        Post(pomodoro.State());
-        Post(countdown.State());
-        Post(moments.State());
-        Post(almanac.State());
+        widgetPages.Publish([this](const auto& state){Post(state);});
         Post(todayTodo.State());
-        Post(weather.State());
         Post(organizer.State());
         if(options.radialVisible)Post(radial.State());
         Post(dock.State());
@@ -1643,21 +1580,12 @@ struct DesktopApplication::State {
             return;
         }
         diagnosticOperations.Begin(command,[this]{return nlohmann::json::parse(taskbar.State()).value("revision",0ULL);});
-        // The time widgets: the selected one answers the page, its pickers open over the manager.
-        if(const auto clockMessage=clock.HandlePage(command,source)){Post(*clockMessage);Wake();}
-        else if(command==ui::PageCommand::PerformanceColor){performance.Selected().EditColor(window.Handle());Post(performance.State());Wake();}
+        if(command==ui::PageCommand::PerformanceColor){performance.Selected().EditColor(window.Handle());Post(performance.State());Wake();}
         else if(command==ui::PageCommand::SpectrumColor){spectrum.Selected().EditColor(window.Handle());Post(spectrum.State());Wake();}
         else if(command==ui::PageCommand::PomodoroColor){pomodoro.Selected().EditColor(window.Handle());Post(pomodoro.State());Wake();}
-        else if(const auto pomodoroMessage=pomodoro.HandlePage(command,source)){Post(*pomodoroMessage);Wake();}
-        else if(const auto countdownMessage=countdown.HandlePage(command,source)){Post(*countdownMessage);Wake();}
-        else if(const auto momentsMessage=moments.HandlePage(command,source)){Post(*momentsMessage);Wake();}
         else if(command==ui::PageCommand::TodayTodoColor){Post(todayTodo.EditColor(window.Handle()));Wake();}
-        else if(const auto message=calendar.HandlePage(command,source)){Post(*message);reminders.UpdateAppearance(Appearance());Wake();}
-        else if(const auto performanceMessage=performance.HandlePage(command,source)){Post(*performanceMessage);Wake();}
-        else if(const auto spectrumMessage=spectrum.HandlePage(command,source)){Post(*spectrumMessage);Wake();}
+        else if(widgetPages.Dispatch(command,source,[this](const auto& reply){Post(reply);})){Wake();}
         else if(const auto todayMessage=todayTodo.HandlePage(command)){Post(*todayMessage);Wake();}
-        else if(const auto almanacMessage=almanac.HandlePage(command,source)){Post(*almanacMessage);Wake();}
-        else if(const auto weatherMessage=weather.HandlePage(command,source)){Post(*weatherMessage);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();}
         else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);Wake();}
         else if(const auto radialMessage=RadialReply(command)){Post(*radialMessage);Wake();}
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
@@ -1861,6 +1789,7 @@ struct DesktopApplication::State {
     bool islandWeatherConsumer=false,calendarWeatherConsumer=false,widgetWeatherConsumer=false;
     std::map<std::string,std::string> tracedStates;
     DiagnosticJobSession diagnosticJobs;
+    WidgetPages widgetPages;
     DesktopServiceLifecycle lifecycle;
 };
 DesktopApplication::DesktopApplication(HINSTANCE instance,DesktopApplicationOptions options):state_(std::make_unique<State>(instance,std::move(options))){}

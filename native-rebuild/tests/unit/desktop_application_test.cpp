@@ -90,8 +90,8 @@ void BeginMenuDriver(MenuDriver& driver,HWND owner,UINT command,bool postContext
     driver={};driver.owner=owner;driver.command=command;driver.rootDown=rootDown;driver.deadline=GetTickCount64()+5000;menuDriver=&driver;driver.timer=SetTimer(nullptr,0,25,MenuTimer);Check(driver.timer!=0,"start native menu keyboard driver");
     if(postContext)Check(PostMessageW(owner,WM_CONTEXTMENU,0,MAKELPARAM(80,80))!=FALSE,"queue native context menu");
 }
-void SettingsMenu(HWND owner,bool calendar){
-    MenuDriver driver;BeginMenuDriver(driver,owner,11,true,calendar?6u:3u);const auto deadline=GetTickCount64()+5500;
+void SettingsMenu(HWND owner){
+    MenuDriver driver;BeginMenuDriver(driver,owner,11,true,3u);const auto deadline=GetTickCount64()+5500;
     while(!driver.clicked&&!driver.timedOut&&GetTickCount64()<deadline){MSG message{};if(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){if(message.message==WM_QUIT){PostQuitMessage(static_cast<int>(message.wParam));break;}TranslateMessage(&message);DispatchMessageW(&message);}else Sleep(1);}
     if(!driver.clicked&&!driver.timedOut){driver.timedOut=true;CloseMenus(owner);}if(driver.timer)KillTimer(nullptr,driver.timer);menuDriver=nullptr;Check(driver.clicked&&!driver.timedOut,"native settings menu command completed");
 }
@@ -103,7 +103,6 @@ struct Probe {
     int ready=0,stage=0,mode=0;
     bool sawClock=false,sawCalendar=false,sawNavigation=false;
     bool menuBusy=false;
-    MenuDriver menuAction;
     ManagerPage expectedPage=ManagerPage::Calendar;
     HWND calendar=nullptr,clock=nullptr;
     std::vector<std::wstring> messages;
@@ -156,13 +155,11 @@ struct Probe {
             return;
         }
         if(mode==4){
-            const auto owner=OwnWindow(L"KongdesktopNativeDesktopClock");
+            // 颜色编辑器现从设置页唤起，所有者为管理窗口。
             if(stage==0&&app->ManagerReady()){
-                stage=1;Record("clock-menu-opening");PostMessageW(owner,WM_CONTEXTMENU,0,MAKELPARAM(80,80));
-            }else if(stage==1){
-                const auto picker=OwnWindow(L"KongdesktopWidgetColorPickerWindow",owner);
-                if(picker){stage=3;Record("clock-native-editor");app->OnTray(platform::windows::TrayAction::Exit);}
-                else if(!menuDriver)BeginMenuDriver(menuAction,owner,IDM_KONGDESKTOP_WIDGET_COLOR,false,3);
+                stage=1;Record("clock-picker-opening");app->Dispatch(P::ClockColor);
+            }else if(stage==1&&OwnWindow(L"KongdesktopWidgetColorPickerWindow",app->ManagerHandle())){
+                stage=3;Record("clock-native-editor");app->OnTray(platform::windows::TrayAction::Exit);
             }
             return;
         }
@@ -203,7 +200,7 @@ struct Probe {
             if(ready<3){
                 stage=0;sawClock=sawCalendar=sawNavigation=false;
                 expectedPage=mode==1&&ready==1?ManagerPage::Clock:ManagerPage::Calendar;
-                menuBusy=true;SettingsMenu(expectedPage==ManagerPage::Calendar?app->CalendarHandle():OwnWindow(L"KongdesktopNativeDesktopClock"),expectedPage==ManagerPage::Calendar);menuBusy=false;
+                menuBusy=true;SettingsMenu(expectedPage==ManagerPage::Calendar?app->CalendarHandle():OwnWindow(L"KongdesktopNativeDesktopClock"));menuBusy=false;
                 return;
             }
             stage=2;
@@ -243,7 +240,7 @@ void Scenario(const std::filesystem::path& root,int mode){
     MSG quit{};Check(!PeekMessageW(&quit,nullptr,WM_QUIT,WM_QUIT,PM_REMOVE),"application consumes its own quit before next independent instance");
     Check(result==0,"actual desktop application run exits cleanly");Check(!app.ClockRunning()&&!app.CalendarRunning()&&!app.ManagerHandle(),"all owned UI cleaned after run");
     if(mode<2)Check(probe.ready==3,"three manager open/close rounds completed");
-    else if(mode==4)Check(probe.stage==3,"clock native menu editor reached tray exit");
+    else if(mode==4)Check(probe.stage==3,"clock settings editor reached tray exit");
     else Check(probe.stage>=1,"real page protocol opened before close or exit");
     WaitChildren(probe);
     if(mode==1){const auto saved=clockStore.Load(clockPath);Check(saved.schemaVersion==3&&saved.clock.profiles[1].x==321&&saved.clock.profiles[1].y==123,"clock save retains unrelated schema3 theme profile fields");}

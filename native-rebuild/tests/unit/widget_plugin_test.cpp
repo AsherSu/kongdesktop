@@ -1,3 +1,4 @@
+#include "apps/shell/plugins/instance_description.h"
 #include "apps/shell/plugins/widget_state.h"
 #include "apps/shell/plugins/plugin_settings.h"
 #include "apps/shell/plugins/embedded_widget_host.h"
@@ -33,6 +34,19 @@ bool Wait(WidgetHost& host){
 }
 }
 int main(int argc,char** argv){
+    {
+        WidgetRuntimeStats stats;
+        stats.requests=7;stats.ipcBytes=128;
+        const auto fallback=DescribeRender("software-device",stats);
+        Check(fallback.at("fallbackReason")=="device"&&fallback.at("jsRequests")==7&&
+            fallback.at("ipcBytes")==128&&fallback.at("displayedFrames").is_null(),"shared render fields");
+        Check(DescribeRender("dcomp",stats).at("fallbackReason")=="","no fallback on GPU");
+        InstanceRecord record;record.id="fixture";record.number=3;
+        Check(DescribeInstance(record,nullptr,false).at("failed")==true,"enabled but missing instance");
+        record.enabled=false;
+        const auto paused=DescribeInstance(record,nullptr,true);
+        Check(paused.at("failed")==false&&paused.at("instance")==3&&!paused.contains("values"),"disabled instance has no live settings");
+    }
     Check(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     {
         weather::Snapshot source;

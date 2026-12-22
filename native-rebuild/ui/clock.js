@@ -1,3 +1,4 @@
+import {pageRanges} from './page-ranges.js';
 import {settingsFrame, settingsSelect, syncSettingsControlBusy, syncSettingsSelect,settingsReset,settingsColor,syncSettingsColor,settingsGroup} from "./settings-frame.js";
 import {settingsRange,syncSettingsRange} from "./settings-range.js";
 import { t } from "./localization.js";
@@ -14,7 +15,7 @@ function layoutRows(state) {
   const busy=state.status==="saving",clock=state.clock;
   const button=(action,label)=>`<button type="button" class="settings-reset-button clock-position-button" data-action="${action}" ${busy?"disabled":""}><span class="settings-reset-button__label">${label}</span></button>`;
   return settingsGroup(
-    `<div class="setting-row">${settingsRange("clock-scale",t("大小","Size"),clock.scale??100,40,300,"%",busy,"clock","scale")}</div>`+
+    `<div class="setting-row">${settingsRange("clock-scale",t("大小","Size"),clock.scale??100,...pageRanges.clock.scale,"%",busy,"clock","scale")}</div>`+
     `<div class="setting-row" data-clock-card-size${cards.includes(clock.style)?"":" hidden"}><div>${t("卡片尺寸","Card dimensions")}<p>${t("拖动桌面卡片的左右边调整宽度，上下边调整高度。","Drag the left or right edge to change the width, or the top or bottom edge to change the height.")}</p></div><output data-clock-card-dimensions>${cardSizeText(clock)}</output></div>`+
     `<div class="setting-row"><label>${t("位置","Position")}</label><div class="clock-position"><span class="clock-position__value" data-clock-position>${positionText(clock)}</span>${button("clock-position",t("输入坐标","Enter coordinates"))}${button("clock-center",t("居中","Center"))}${button("clock-centerHorizontal",t("水平居中","Center horizontally"))}</div></div>`+
     settingsColor("clock-color",t("组件颜色","Component color"),clockColor(clock),busy),t("大小与位置","Size and position"));
@@ -73,7 +74,7 @@ export function syncClockControls(root, state) {
   syncSettingsSelect(root,"clock-style",state.clock.style,styles(),state.status === "saving");
   syncSettingsSelect(root,"clock-material",state.clock.material??"none",materials(),state.status === "saving");
   const busy = state.status === "saving";
-  syncSettingsRange(root,"clock-scale",state.clock.scale??100,40,300,"%",busy);
+  syncSettingsRange(root,"clock-scale",state.clock.scale??100,...pageRanges.clock.scale,"%",busy);
   const sizeRow=root.querySelector("[data-clock-card-size]");
   if (sizeRow) {
     sizeRow.hidden=!cards.includes(state.clock.style);

@@ -2,9 +2,11 @@ import {isBackendAsset} from "./service-endpoints.js";
 const text = value => typeof value === 'string' ? value : '';
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const membershipBadges = new Set(['qq-green-vip','qq-super-vip','netease-vip','netease-svip','kugou-vip','qishui-vip']);
-const audioQualities = new Set(['jyeffect','sky','jymaster','hires','lossless','high','standard']);
+export const isMembershipBadge = kind => membershipBadges.has(kind);
+// 协议接受所有已知音质，各平台实际展示的选项由 music.js 单独决定。
+export const musicAudioQualities = Object.freeze(['standard','high','lossless','hires','jyeffect','sky','jymaster']);
 
-function safeImage(value) {
+export function safeImage(value) {
   if (typeof value !== 'string' || value.length > 262144) return '';
   if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
   try {
@@ -82,7 +84,7 @@ export function musicCommand(action, fields = {}, state = initialMusicState()) {
   else if (['setShuffle','setMuted'].includes(wireAction) && typeof fields.value === 'boolean') command.value = fields.value;
   else if (wireAction === 'setVolume' && Number.isFinite(fields.value) && fields.value>=0 && fields.value<=1)
     command.value=fields.value;
-  else if (wireAction === 'setQuality' && audioQualities.has(fields.value)) command.value=fields.value;
+  else if (wireAction === 'setQuality' && musicAudioQualities.includes(fields.value)) command.value=fields.value;
   else if (!['open','close','snapshot','login','logout','loadHome','play','pause','toggle','previous','next','clearQueue'].includes(wireAction))
     return null;
   return command;

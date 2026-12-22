@@ -19,7 +19,6 @@ add_library(kongdesktop-platform-windows STATIC
   platform/windows/wallpaper/cover_image.cpp
   platform/windows/wallpaper/media_server.cpp
   platform/windows/wallpaper/system_wallpaper.cpp
-  platform/windows/native_home_window.cpp
   platform/windows/local_settings_file_store.cpp
   platform/windows/todo/windows_local_time.cpp
 )
@@ -104,7 +103,22 @@ target_compile_definitions(kongdesktop-window-surface PRIVATE UNICODE _UNICODE W
 target_link_libraries(kongdesktop-window-surface PRIVATE dwmapi comctl32 user32 gdi32)
 kongdesktop_enable_native_warnings(kongdesktop-window-surface)
 
-find_program(KONG_WIDGET_FXC fxc HINTS "$ENV{WindowsSdkVerBinPath}/x64" REQUIRED)
+# CLion can launch Ninja without the Visual Studio SDK environment.
+set(widget_fxc_hints)
+set(widget_sdk_bins)
+if(DEFINED ENV{WindowsSdkVerBinPath})
+  list(APPEND widget_fxc_hints "$ENV{WindowsSdkVerBinPath}/x64")
+endif()
+if(CMAKE_HOST_WIN32 AND NOT KONG_WIDGET_FXC)
+  cmake_host_system_information(RESULT widget_sdk_root QUERY WINDOWS_REGISTRY
+    "HKLM/SOFTWARE/Microsoft/Windows Kits/Installed Roots" VALUE KitsRoot10 VIEW BOTH)
+  if(widget_sdk_root)
+    file(TO_CMAKE_PATH "${widget_sdk_root}" widget_sdk_root)
+    file(GLOB widget_sdk_bins "${widget_sdk_root}/bin/10.*/x64")
+    list(SORT widget_sdk_bins COMPARE NATURAL ORDER DESCENDING)
+  endif()
+endif()
+find_program(KONG_WIDGET_FXC NAMES fxc HINTS ${widget_fxc_hints} PATHS ${widget_sdk_bins} REQUIRED)
 set(widget_shaders)
 foreach(entry TreeVS TreePS BloomVS BloomPS ScenePS)
   set(shader platform/windows/widget_ui/widget_particles.hlsl)

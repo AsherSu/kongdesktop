@@ -165,7 +165,12 @@ target_compile_definitions(kongdesktop-today-todo-session PRIVATE UNICODE _UNICO
 target_link_libraries(kongdesktop-today-todo-session PUBLIC kongdesktop-native-calendar kongdesktop-widget-window kongdesktop-platform-windows)
 kongdesktop_enable_native_warnings(kongdesktop-today-todo-session)
 
-add_library(kongdesktop-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/store_catalog_client.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
+if(MSVC)
+  # Debug builds of the shell exceed the standard COFF section limit.
+  set_property(SOURCE apps/shell/desktop_application.cpp APPEND PROPERTY COMPILE_OPTIONS /bigobj)
+endif()
+add_library(kongdesktop-desktop-application STATIC apps/shell/desktop_application.cpp
+  apps/shell/plugins/plugin_options.cpp apps/shell/store_catalog_client.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
   platform/windows/shell_activation.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
 add_library(kongdesktop-desktop-service-lifecycle STATIC apps/shell/desktop_service_lifecycle.cpp)

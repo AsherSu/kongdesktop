@@ -1,3 +1,4 @@
+#include "instance_description.h"
 #include "apps/shell/plugins/desktop_widgets.h"
 #include "plugin_runtime_log.h"
 #include "apps/shell/plugins/plugin_installer.h"
@@ -237,9 +238,7 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
     const auto q=Json::parse(request);
     const auto action=q.at("action").get<std::string>();
     if(!registry_.Ready()&&!registry_.Load(WidgetCatalog(profile_)))throw std::runtime_error("instance registry unavailable");
-    Json reply={{"type","plugin-options"},{"id",package.id},{"name",package.name},{"packageVersion",package.version},
-        {"schema",package.schema.empty()?Json{{"groups",Json::array()}}:Json::parse(package.schema)},
-        {"instances",Json::array()},{"managed",true},{"ok",action=="get"}};
+    Json reply=OptionsReply(package,action=="get");
     auto rows=registry_.Items();
     auto live=[&](const auto& r){
         return std::find_if(instances_.begin(),instances_.end(),[&](const auto& i){return i->uuid==r.id;});
@@ -293,9 +292,7 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
         if(r.plugin!=package.id||!r.slot.empty())continue;
         const auto i=live(r);
         const bool active=i!=instances_.end()&&(*i)->window.Handle();
-        Json row=active?(*i)->parameters.Describe(r.number):Json{{"instance",r.number}};
-        row["instanceId"]=r.id;row["name"]=r.name;row["enabled"]=r.enabled;
-        row["failed"]=r.enabled&&(!active||(*i)->host.Failed());
+        auto row=DescribeInstance(r,active?&(*i)->parameters:nullptr,active&&(*i)->host.Failed());
         row["visible"]=active&&(*i)->window.ContentVisible();
         row["subscriptions"]=active&&(*i)->window.ContentVisible()?(*i)->host.Subscriptions():0u;
         if(active){
@@ -303,14 +300,14 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
             const auto& gpu=window.RenderStats();const auto js=(*i)->host.Stats();
             const auto& path=window.RenderPath();
             const auto hit=window.HitMode();
-            row["render"]={{"requestedMode",WidgetRenderPolicy::Name()},{"actualPath",path},
-                {"fallbackReason",path.rfind("software-",0)==0?path.substr(9):""},
+            row["render"]=DescribeRender(path,js);
+            row["render"].update({
                 {"hitMode",hit==WidgetHitMode::FixedShape?"fixed":hit==WidgetHitMode::StaticAlpha?"static-alpha":hit==WidgetHitMode::DynamicAlpha?"dynamic-alpha":"panel"},
-                {"adapter",std::to_string(gpu.adapter)},{"targetHz",gpu.targetHz},{"jsRequests",js.requests},
-                {"ipcBytes",js.ipcBytes},{"cacheHits",gpu.cacheHits},{"cacheBytes",gpu.cacheBytes},
+                {"adapter",std::to_string(gpu.adapter)},{"targetHz",gpu.targetHz},
+                {"cacheHits",gpu.cacheHits},{"cacheBytes",gpu.cacheBytes},
                 {"reservedBytes",gpu.reservedBytes},{"readbackBytes",gpu.readbackBytes},
                 {"drawSubmitMs",gpu.drawMs},{"gpuMs",gpu.gpuMs?Json(*gpu.gpuMs):Json(nullptr)},
-                {"submissions",gpu.presents},{"displayedFrames",nullptr},{"error",gpu.error}};
+                {"submissions",gpu.presents},{"error",gpu.error}});
         }
         reply["instances"].push_back(std::move(row));
     }
@@ -342,12 +339,7 @@ bool DesktopWidgets::Create(const Package& p,const InstanceRecord* copy){
     const auto slot=PluginInstanceRegistry::FreeNumber(rows,p);
     if(!slot)return false;
     const auto record=PluginInstanceRegistry::New(p,slot);
-    if(copy&&!p.schema.empty()){
-        PluginSettings original,duplicate;
-        original.Load(p,registry_.Base(*copy));
-        duplicate.Load(p,registry_.Base(record));
-        if(!duplicate.CopySaved(original))return false;
-    }
+    if(copy&&!registry_.CopySettings(p,*copy,record))return false;
     auto item=Make(p,record);
     rows.push_back(record);
     if(!item->Start(true)||!registry_.Commit(rows)){

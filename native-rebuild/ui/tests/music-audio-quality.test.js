@@ -15,7 +15,7 @@ test('playback failures distinguish platform refusals, network and preview permi
   assert.doesNotMatch(musicPlaybackError('music-source-unsupported'),/受保护/);
 });
 
-const qualities=['standard','high','lossless','hires'];
+const qualities=['standard','high','lossless','hires','sky','jyeffect','jymaster'];
 const track=provider=>({id:`${provider}:1`,title:'Song',artist:'Artist',album:'',artwork:'',
   source:`online:${provider}:1`,duration:180});
 const state=provider=>{

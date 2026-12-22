@@ -81,7 +81,7 @@ struct State {
     // Automatic desktop tabs the user deleted. They are not created again and
     // desktop sync leaves their entries out, until Reset restores them.
     bool applicationsRetired=false,filesRetired=false;
-    NewEntries newEntries;
+    NewEntries newEntries{};
 };
 // Platform supplies Unicode case normalization; the domain owns no filesystem.
 using TextKey=std::function<std::string(std::string_view)>;

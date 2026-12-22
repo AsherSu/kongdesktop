@@ -96,6 +96,8 @@ cmake --build --preset windows-release
 Expand-Archive native-rebuild/vendor/wallpaper-runtime/windows-x64.zip build-artifacts/native-rebuild/wallpaper-runtime
 ```
 
+默认发布保留桌面媒体控件，省略仅供内置播放器验证的可视化、特效和播放器页面资源。需要运行 `kongdesktop-music-webview-resources-test` 时，在 `native-rebuild` 下执行 `cmake --preset windows-release -DKONGDESKTOP_PLAYER_ASSETS=ON` 后重新构建。该选项只改变资源清单，普通启动仍不启用内置播放器。切回常规构建时显式指定 `-DKONGDESKTOP_PLAYER_ASSETS=OFF` 并重建。旧快捷方式使用的 Launcher 会把参数原样转交同目录的 Shell。
+
 ## 3. 测试
 
 ```bat

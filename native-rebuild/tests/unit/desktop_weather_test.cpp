@@ -33,6 +33,7 @@ struct Probe {
     }
     void Tick(){
         if(GetTickCount64()>deadline){
+            std::cerr<<"weather flags (state/enabled/material/district/style): "<<sawState<<sawEnabled<<sawMaterial<<sawDistrict<<sawRestoredDistrict<<std::endl;
             Check(false,ready==0?"select Guangdong, Guangzhou, and Liwan in the weather page":
                 "the reopened weather page restores the district selections");
             app->Exit();return;
@@ -77,7 +78,7 @@ int main(){
     Check(store.Save(weatherPath,initial),"isolated weather settings");
     Probe state;options.verification=true;options.onMessage=[&](const auto& message){state.Message(message);};
     options.readyScript=LR"JS((()=>{
-      let enabling=false,materialSet=false,settingsReady=false,opened=false,locationStep=0,styleSet=false;
+      let enabling=false,materialSet=false,locationStep=0,styleSet=false;
       const selectLocation=(control,value)=>{
         if(!control||control.disabled||![...control.options].some(option=>option.value===value&&!option.disabled))return false;
         control.value=value;
@@ -98,22 +99,15 @@ int main(){
         const prefecture=document.querySelector('#weather-prefecture');
         const district=document.querySelector('#weather-district');
         const guangdong=province&&[...province.options].find(option=>/^广东省?$/.test(option.value))?.value;
-        if(!settingsReady){
-          if(district?.value==='geo-6571345'){
-            if(guangdong&&province.value===guangdong&&prefecture?.value==='广州市'&&!styleSet)
-              styleSet=pickSetting('weather-style','2');
-            return;
-          }
-          if(!province?.selectedOptions[0]?.textContent.includes('上海'))return;
-          settingsReady=true;document.querySelector('[data-action="back"]').click();return;
+        if(district?.value==='geo-6571345'){
+          if(guangdong&&province.value===guangdong&&prefecture?.value==='广州市'&&!styleSet)
+            styleSet=pickSetting('weather-style','2');
+          return;
         }
-        if(!opened){
-          const toggle=document.querySelector('.Card [data-action="weather-toggle"]');
-          if(!toggle||toggle.disabled)return;
-          if(toggle.getAttribute('aria-checked')!=='true'){
-            if(!enabling){enabling=true;toggle.click();}return;
-          }
-          opened=true;document.querySelector('[data-open="weather"]').click();return;
+        // 直接通过页面协议启用，不依赖管理器返回时显示哪个目录页。
+        if(!enabling){
+          if(!province?.selectedOptions[0]?.textContent.includes('上海'))return;
+          enabling=true;chrome.webview.postMessage('v1|weather|enabled|true');return;
         }
         const select=document.querySelector('#weather-material');
         if(!select||select.disabled)return;

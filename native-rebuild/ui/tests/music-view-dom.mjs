@@ -3,7 +3,7 @@ const musicUrl = new URL("../music.js", import.meta.url).href;
 // A small renderer contract fixture keeps controller tests independent of the
 // parent's visual work; native normalization and musicCommand remain real.
 export const rendererModule = `
-export {initialMusicState, normalizeMusicState, musicCommand} from ${JSON.stringify(musicUrl)};
+export {initialMusicState, normalizeMusicState, musicCommand, musicDesktopMaterials} from ${JSON.stringify(musicUrl)};
 export let renderCount=0, playbackCount=0, lastSeeking=false;
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 export function musicPage(state,{view}) {

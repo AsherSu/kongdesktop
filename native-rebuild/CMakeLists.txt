@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(MSVC)
-  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  # kong_render.lib includes C++ objects built with /MT by Cargo in every configuration.
+  # Match their CRT and STL iterator ABI while keeping Debug symbols and /Od.
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 

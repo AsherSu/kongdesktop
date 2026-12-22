@@ -1,3 +1,5 @@
+import {musicAudioQualities} from './music-runtime-state.js';
+import {pageRanges, validPageInteger} from './page-ranges.js';
 import {isBackendAsset} from "./service-endpoints.js";
 import {validTemplateCommand,validTemplateState} from "./desktop-templates.js";
 import {validStoreCommand,validStoreState} from "./store-publications-protocol.js";
@@ -45,7 +47,7 @@ const integerIn = (value,min,max) => Number.isSafeInteger(value) && value>=min &
 const hexColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
 // Which widget of its kind a state describes, and how many are on the desktop.
 // "1".."count": a widget's style as the page's select sends it.
-const styleIn = (value,count) => typeof value==="string" && /^[1-9]d?$/.test(value) && Number(value)<=count;
+const styleIn = (value,count) => typeof value==="string" && /^[1-9]\d?$/.test(value) && Number(value)<=count;
 const pomodoroStyleCount = 2, countdownStyleCount = 3;
 const countdownPresets = ["custom","newYear","springFestival","labourDay","dragonBoat","midAutumn","nationalDay","christmas"];
 const organizerMaxCollections = 64;
@@ -210,7 +212,6 @@ function validCalendarMessage(m) {
   return true;
 }
 const musicMembershipBadges = ["qq-green-vip","qq-super-vip","netease-vip","netease-svip","kugou-vip"];
-const musicAudioQualities = ["standard","high","lossless","hires","jyeffect","sky","jymaster"];
 const musicTrack = value => exactKeys(value, ["id", "title", "artist", "album", "artwork", "duration"], ["source","vipRequired","membershipBadge"]) &&
   typeof value.id === "string" && value.id.length > 0 && value.id.length <= 128 &&
   ["title", "artist", "album", "artwork"].every(key => typeof value[key] === "string" && value[key].length <= 262144) &&
@@ -590,7 +591,7 @@ export function validHostMessage(m) {
   if (m.type === "reminder-status") return exactKeys(m,["version","type","available"]) && typeof m.available === "boolean";
   if (m.error !== undefined && !["", "save", "runtime", "rollback"].includes(m.error)) return false;
   if (m.clock?.running !== undefined && typeof m.clock.running !== "boolean") return false;
-  if (m.clock?.scale !== undefined && (!Number.isInteger(m.clock.scale) || m.clock.scale < 40 || m.clock.scale > 300 || m.clock.scale % 10)) return false;
+  if (m.clock?.scale !== undefined && (!integerIn(m.clock.scale,...pageRanges.clock.scale) || m.clock.scale % 10)) return false;
   if ((m.clock?.width !== undefined || m.clock?.height !== undefined) &&
       ![m.clock.width,m.clock.height].every(value=>integerIn(value,76,720))) return false;
   for (const key of ["x", "y"]) if (m.clock?.[key] !== undefined && (!Number.isInteger(m.clock[key]) || m.clock[key] < -32768 || m.clock[key] > 32767)) return false;
@@ -753,6 +754,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
         }
       }
       const allowed =
+        (parts.length === 3 && validPageInteger(kind, action, value)) ||
         (kind === 'dynamicIsland' && ((parts.length===2 && ['reset','resetAppearance','expand','collapse','focus','stopFocus'].includes(action)) ||
           (parts.length===3 && ((['enabled','locked','hideFullscreen','topmost','hover','autoHide','autoPopupEnabled'].includes(action) && typeof value==='boolean') ||
             (action==='size' && ['small','standard','large'].includes(value)) ||
@@ -776,20 +778,10 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
             (action==='shortcut' && validRadialShortcut(value)))))) ||
         (kind === 'dock' && ((parts.length===2 && action==='reset') ||
           (parts.length===3 && ((['enabled','reflection','showRunning','runningPreview','animation','animateRestore','animateLaunch','animateClose','showStartMenu','launchpadEnabled','systemTray','showNotificationArea','summonEnabled','summonCapture'].includes(action) && typeof value==='boolean') ||
-            (action==='screen' && integerIn(value,0,64)) ||
             (action==='summonMode' && validDockSummonMode(value)) ||
             (action==='summonShortcut' && validDockSummonShortcut(value)) ||
-            (['reflectionRatio','reflectionTransparency'].includes(action) && integerIn(value,0,100)) ||
-            (action==='iconScale' && integerIn(value,50,120)) ||
-            (action==='animationDuration' && integerIn(value,50,2000)) ||
-            (action==='launchpadScale' && integerIn(value,60,140)) ||
-            (action==='launchpadIconScale' && integerIn(value,50,120)) ||
-            (action==='position' && integerIn(value,0,100)) ||
             (action==='positionMode' && ['center','left','right'].includes(value)) ||
             (action==='edge' && ['bottom','top','left','right'].includes(value)) ||
-            (action==='positionOffset' && integerIn(value,0,50)) ||
-            (action==='bottomOffset' && integerIn(value,0,160)) ||
-            (action==='iconSpacing' && integerIn(value,4,24)) ||
             (action==='material' && [...materials,'none'].includes(value)))))) ||
         (kind === 'taskbar' && ((parts.length===2 && action==='reset') ||
           (parts.length===3 && ((['enabled','transparent','autoHide'].includes(action) && typeof value==='boolean') ||
@@ -818,17 +810,9 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
            (["enabled","yearly"].includes(action) && typeof value === "boolean") || (action === "material" && materials.includes(value)))))) ||
         (kind === "performance" && action === "resource-snapshot" && parts.length === 2) ||
         (kind === "performance" && ["install","rollback","uninstall"].includes(action) && parts.length === 2) ||
-        (kind === "performance" && action === "renderer" && parts.length === 3 && integerIn(value,0,16)) ||
-        (kind === "widget" && ["add","rollback","uninstall"].includes(action) && parts.length === 3 && integerIn(value,1,16)) ||
-        (kind === "widget" && ["grant","revoke"].includes(action) && parts.length === 3 && integerIn(value,1,144)) ||
         (kind === "performance" && action === "style" && parts.length === 3 && ["1","2","3"].includes(value)) ||
-        (["weather","performance","almanac","calendar","clock","spectrum","organizer","pomodoro","countdown","moments","todayTodo"].includes(kind) &&
-          action === "instance" && parts.length === 3 && integerIn(value,1,kind==="organizer"?organizerMaxCollections:kind==="todayTodo"?32:16)) ||
         (["performance","spectrum","todayTodo","clock"].includes(kind) && action === "color" && parts.length === 2) ||
         (kind === "clock" && parts.length === 2 && ["position","center","centerHorizontal"].includes(action)) ||
-        (kind === "clock" && action === "scale" && parts.length === 3 && integerIn(value,40,300)) ||
-        (["weather","almanac","performance","todayTodo","calendar","moments","pomodoro","countdown"].includes(kind) &&
-          action === "scale" && parts.length === 3 && integerIn(value,50,300)) ||
         (kind === "spectrum" && ((parts.length===2 && action==="reset") ||
           (parts.length===3 && ((action==="enabled" && typeof value==="boolean") ||
             (action==="style" && ["pulse","blocks","waves"].includes(value)) || (action==="size" && integerIn(value,50,300)))) ||

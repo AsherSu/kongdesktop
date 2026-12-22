@@ -145,8 +145,14 @@ std::optional<Snapshot> ParseMet(std::string_view body, const Location& location
         result.temperature = result.hourly.front().temperature;
         result.humidity = Number(details.at("relative_humidity"), 0, 100);
         result.windSpeed = Number(details.at("wind_speed"), 0, 150) * 3.6;
-        const auto optionalNumber=[&](const Json& object,const char* key,double low,double high)->std::optional<double>{
-            if(!object.contains(key))return {};try{return Number(object.at(key),low,high);}catch(...){return {};}};
+        const auto optionalNumber = [](const Json& object, const char* key, double low, double high) -> std::optional<double> {
+            if (!object.contains(key)) return {};
+            try {
+                return Number(object.at(key), low, high);
+            } catch (...) {
+                return {};
+            }
+        };
         result.windDirection=optionalNumber(details,"wind_from_direction",0,360);
         result.pressure=optionalNumber(details,"air_pressure_at_sea_level",300,1200);
         result.uv=optionalNumber(details,"ultraviolet_index_clear_sky",0,30);

@@ -49,14 +49,12 @@ add_library(kongdesktop-core STATIC
   core/settings/json_settings_codec.cpp
   core/widget/widget_registry.cpp
   core/widget/widget_service.cpp
-  core/bridge/message_router.cpp
   core/webview/webview_host.cpp
   core/wallpaper/wallpaper_service.cpp
   core/wallpaper/playback_preferences.cpp
   core/wallpaper/catalog.cpp
   core/wallpaper/library.cpp
   core/wallpaper/favorites.cpp
-  core/ui/home_screen_model.cpp
   core/ui/page_bridge.cpp
   core/ui/page_lifecycle_protocol.cpp
   core/ui/store_catalog_protocol.cpp

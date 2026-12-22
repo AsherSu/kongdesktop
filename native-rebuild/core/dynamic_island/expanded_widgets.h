@@ -88,6 +88,9 @@ inline unsigned EncodeExpandedLayout(const std::vector<ExpandedWidget>& values) 
     return code+(countdown?ExpandedLayoutCountdownOffset:extended?ExpandedLayoutClockOffset:0);
 }
 inline bool HasExpandedWidget(const std::vector<ExpandedWidget>& values,ExpandedWidget value) {
-    for(const auto item:values)if(item==value)return true;return false;
+    for (const auto item : values) {
+        if (item == value) return true;
+    }
+    return false;
 }
 }

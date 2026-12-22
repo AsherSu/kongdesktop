@@ -1,3 +1,4 @@
+#include "instance_description.h"
 #include "embedded_widget_host.h"
 #include "plugin_runtime_log.h"
 #include "plugin_installer.h"
@@ -202,9 +203,9 @@ std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Packag
     auto findLive=[&](const InstanceRecord& r){
         return std::find_if(instances_.begin(),instances_.end(),[&](const auto& i){return i->record.id==r.id;});
     };
-    Json reply={{"type","plugin-options"},{"name",p.name},{"id",p.id},{"slot",p.slot},{"packageVersion",p.version},
-        {"schema",p.schema.empty()?Json{{"groups",Json::array()}}:Json::parse(p.schema)},
-        {"instances",Json::array()},{"managed",true},{"single",single},{"ok",action=="get"}};
+    Json reply=OptionsReply(p,action=="get");
+    reply["slot"]=p.slot;
+    reply["single"]=single;
     bool commit=false;
     std::optional<InstanceRecord> added,removed;
     if(action=="add"||action=="copy"||action=="enable"||action=="toggle"){
@@ -223,12 +224,7 @@ std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Packag
                 if(single)for(auto& r:rows)if(r.slot==p.slot)r.enabled=false;
                 if(create){
                     added=Registry::New(p,number);
-                    if(action=="copy"&&!p.schema.empty()){
-                        PluginSettings source,duplicate;
-                        source.Load(p,registry_.Base(*current));
-                        duplicate.Load(p,registry_.Base(*added));
-                        if(!duplicate.CopySaved(source))return reply.dump();
-                    }
+                    if(action=="copy"&&!registry_.CopySettings(p,*current,*added))return reply.dump();
                     rows.push_back(*added);
                 }else current->enabled=true;
                 commit=true;
@@ -268,9 +264,7 @@ std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Packag
         if(r.plugin!=p.id||r.slot!=p.slot)continue;
         const auto i=findLive(r);
         const bool active=i!=instances_.end();
-        Json row=active?(*i)->settings.Describe(r.number):Json{{"instance",r.number}};
-        row["instanceId"]=r.id;row["name"]=r.name;row["enabled"]=r.enabled;
-        row["failed"]=r.enabled&&(!active||(*i)->failed);
+        auto row=DescribeInstance(r,active?&(*i)->settings:nullptr,active&&(*i)->failed);
         if(active&&r.slot=="island.expanded@1"){
             const auto before=std::count_if(instances_.begin(),i,[&](const auto& v){return v->package.slot==r.slot;});
             row["overflow"]=static_cast<unsigned>(before)>=capacity;
@@ -278,10 +272,7 @@ std::string EmbeddedWidgets::Configure(const WidgetCatalog& catalog,const Packag
         row["visible"]=active&&((*i)->visible||!p.theme.empty());
         row["subscriptions"]=active&&(*i)->visible?(*i)->host.Subscriptions():0u;
         if(active&&p.theme.empty()){
-            const auto& path=(*i)->lastPath;const auto stats=(*i)->host.Stats();
-            row["render"]={{"requestedMode",WidgetRenderPolicy::Name()},{"actualPath",path},
-                {"fallbackReason",path.rfind("software-",0)==0?path.substr(9):""},
-                {"jsRequests",stats.requests},{"ipcBytes",stats.ipcBytes},{"displayedFrames",nullptr}};
+            row["render"]=DescribeRender((*i)->lastPath,(*i)->host.Stats());
         }
         reply["instances"].push_back(std::move(row));
     }

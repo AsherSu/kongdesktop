@@ -28,6 +28,7 @@ target_compile_definitions(kongdesktop-system-media PRIVATE UNICODE _UNICODE WIN
 target_link_libraries(kongdesktop-system-media PRIVATE runtimeobject ole32 oleaut32 crypt32 uiautomationcore)
 kongdesktop_enable_native_warnings(kongdesktop-system-media)
 add_executable(KongGpuCompiler apps/gpu-compiler/main.cpp)
+target_include_directories(KongGpuCompiler PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(KongGpuCompiler PRIVATE d3dcompiler)
 add_library(kongdesktop-widget-plugins STATIC apps/shell/plugins/widget_host.cpp apps/shell/plugins/widget_catalog.cpp apps/shell/plugins/plugin_installer.cpp "${demo_header}")
 add_dependencies(kongdesktop-widget-plugins kongdesktop-plugin-runtime KongGpuCompiler)

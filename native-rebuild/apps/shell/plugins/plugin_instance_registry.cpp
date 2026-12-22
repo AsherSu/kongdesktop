@@ -1,3 +1,4 @@
+#include "plugin_settings.h"
 #include "plugin_instance_registry.h"
 #include "core/widget/widget_preferences_store.h"
 #include "platform/windows/local_settings_file_store.h"
@@ -86,6 +87,15 @@ std::string PluginInstanceRegistry::DataPath(const InstanceRecord& r,const std::
     if(root_.empty()||!user_data::OwnedFile(text::Wide(r.id+".json"),L"Plugins\\instances")||
        !Safe(fs::path(path).concat(suffix)))throw std::runtime_error("invalid instance path");
     return path.u8string()+suffix;
+}
+bool PluginInstanceRegistry::CopySettings(const Package& package, const InstanceRecord& source,
+                                          const InstanceRecord& added) const {
+    if (package.schema.empty()) return true;
+    // 从持久化版本复制，不携带预览值、窗口位置或脚本运行状态。索引仍由容器提交。
+    PluginSettings original, duplicate;
+    original.Load(package, Base(source));
+    duplicate.Load(package, Base(added));
+    return duplicate.CopySaved(original);
 }
 void PluginInstanceRegistry::ClearData(const InstanceRecord& r)const{
     LocalSettingsFileStore files;

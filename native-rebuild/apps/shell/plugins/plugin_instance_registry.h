@@ -26,6 +26,7 @@ public:
     static Records DecodeIndex(const Json&,bool embedded);
     static Json EncodeIndex(const Records&,bool embedded);
     bool Commit(const Records&);
+    bool CopySettings(const Package&, const InstanceRecord& source, const InstanceRecord& added) const;
     void ClearData(const InstanceRecord&)const;
     static bool ValidName(const std::string&);
     static InstanceRecord New(const Package&,unsigned number);

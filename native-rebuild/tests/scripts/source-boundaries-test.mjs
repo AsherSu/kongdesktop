@@ -81,6 +81,8 @@ for (const file of files) {
     const resolved = [path.resolve(path.dirname(file), operand), path.resolve(root, operand)]
       .map(candidate => known.get(key(candidate))).find(Boolean);
     if (!resolved) {
+      // CMake 在构建目录生成这个头。只认可有源模板的这一项，其他缺失的头仍然报错。
+      if (operand === 'core/service_endpoints.h' && fs.existsSync(path.join(root, operand + '.in'))) continue;
       if (/^(?:apps|core|platform)\//.test(operand) && !excludedData.test(operand)) {
         // Data .inc files are not translation units or headers in this graph.
         if (sourceExtension.test(operand)) unresolvedInternal.push({file: from, line: index + 1, include: operand});

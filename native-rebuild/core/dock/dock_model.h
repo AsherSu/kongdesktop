@@ -105,8 +105,8 @@ struct Entry {
     std::string path, name;
     bool added = false;
     bool collection = false;
-    std::string collectionId;
-    std::vector<std::string> previewPaths;  // Display only: first four members in saved order.
+    std::string collectionId{};
+    std::vector<std::string> previewPaths{};  // Display only: first four members in saved order.
 };
 std::string EntryName(std::string_view normalizedPath);
 std::string CollectionKey(std::string_view id);
@@ -133,7 +133,7 @@ struct RunningApp {
     std::string executable, name;
     bool asWindows = false;  // shown as its window thumbnails instead of a running icon
     std::uint64_t frontWindow = 0;
-    std::vector<std::uint64_t> windows;
+    std::vector<std::uint64_t> windows{};
 };
 // A program window shown at the end of the Dock as a live thumbnail: every
 // window of a program that is not pinned, and minimized windows of pinned ones.
@@ -150,14 +150,14 @@ struct Item {
     // carries its insertion slot among those pinned items. This keeps
     // activation and drag commits independent of the visible item index.
     std::size_t orderIndex = static_cast<std::size_t>(-1);
-    std::vector<std::string> previewPaths;
+    std::vector<std::string> previewPaths{};
     std::uint64_t window = 0;  // Window item or representative window in running-app preview mode.
-    std::string target;        // the program a pinned shortcut starts; empty when path is the program
+    std::string target{};      // the program a pinned shortcut starts; empty when path is the program
     // Pinned: a running program from the pinned program's install folder that
     // stands for it (a launcher whose UI runs as another executable).
-    std::string runningProgram;
-    std::vector<std::uint64_t> animationWindows;
-    std::vector<std::string> collectionPrograms;  // resolved targets, including apps that have not started yet
+    std::string runningProgram{};
+    std::vector<std::uint64_t> animationWindows{};
+    std::vector<std::string> collectionPrograms{};  // resolved targets, including apps that have not started yet
 };
 // Items the user can drag to a new place, and drag off the Dock to remove.
 bool Movable(const Item&);

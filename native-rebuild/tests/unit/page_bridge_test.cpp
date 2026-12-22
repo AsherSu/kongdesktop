@@ -285,6 +285,18 @@ void TestCanonicalJsonMessages() {
 }  // namespace
 
 int main() {
+    // 让生成表通过真正的原生解析器，覆盖上下限与两个越界值。
+    struct Range { std::wstring_view prefix; int min, max; PageCommand first; };
+    constexpr Range ranges[]{
+#include "core/ui/page_ranges.inc"
+    };
+    for (const auto& range : ranges) {
+        const auto parse = [&](int n) { return ParsePageCommand(std::wstring(range.prefix) + std::to_wstring(n)); };
+        Expect(parse(range.min) == range.first, "range minimum");
+        Expect(static_cast<int>(parse(range.max)) == static_cast<int>(range.first) + range.max - range.min, "range maximum");
+        Expect(parse(range.min - 1) == PageCommand::Invalid && parse(range.max + 1) == PageCommand::Invalid, "range overflow");
+    }
+
     TestExactVersionedCommands();
     TestMalformedAndUnversionedMessages();
     TestCanonicalJsonMessages();

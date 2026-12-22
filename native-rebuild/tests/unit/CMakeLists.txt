@@ -663,7 +663,6 @@ set_tests_properties(kongdesktop-performance-runtime-test PROPERTIES TIMEOUT 90)
 
 add_executable(kongdesktop-native-smoke
   smoke_test.cpp
-  ../../apps/launcher/main.cpp
   ../../apps/shell/main.cpp
   ../../apps/music-host/main.cpp
 )
@@ -1091,17 +1090,19 @@ kongdesktop_enable_native_warnings(kongdesktop-music-font-assets-test)
 add_test(NAME kongdesktop-music-font-assets-test COMMAND kongdesktop-music-font-assets-test)
 set_tests_properties(kongdesktop-music-font-assets-test PROPERTIES TIMEOUT 60)
 
-add_executable(kongdesktop-music-webview-resources-test music_webview_resources_test.cpp)
-target_compile_definitions(kongdesktop-music-webview-resources-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-music-webview-resources-test PRIVATE kongdesktop-desktop-application)
-set_target_properties(kongdesktop-music-webview-resources-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
-if(MINGW)
-  target_link_options(kongdesktop-music-webview-resources-test PRIVATE -static)
+if(KONGDESKTOP_PLAYER_ASSETS)
+  add_executable(kongdesktop-music-webview-resources-test music_webview_resources_test.cpp)
+  target_compile_definitions(kongdesktop-music-webview-resources-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_link_libraries(kongdesktop-music-webview-resources-test PRIVATE kongdesktop-desktop-application)
+  set_target_properties(kongdesktop-music-webview-resources-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  if(MINGW)
+    target_link_options(kongdesktop-music-webview-resources-test PRIVATE -static)
+  endif()
+  kongdesktop_enable_native_warnings(kongdesktop-music-webview-resources-test)
+  add_dependencies(kongdesktop-music-webview-resources-test kongdesktop-ui-assets)
+  add_test(NAME kongdesktop-music-webview-resources-test COMMAND kongdesktop-music-webview-resources-test)
+  set_tests_properties(kongdesktop-music-webview-resources-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE)
 endif()
-kongdesktop_enable_native_warnings(kongdesktop-music-webview-resources-test)
-add_dependencies(kongdesktop-music-webview-resources-test kongdesktop-ui-assets)
-add_test(NAME kongdesktop-music-webview-resources-test COMMAND kongdesktop-music-webview-resources-test)
-set_tests_properties(kongdesktop-music-webview-resources-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-music-background-session-test music_background_session_test.cpp)
 target_compile_definitions(kongdesktop-music-background-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -1114,7 +1115,7 @@ kongdesktop_enable_native_warnings(kongdesktop-music-background-session-test)
 add_test(NAME kongdesktop-music-background-session-test COMMAND kongdesktop-music-background-session-test)
 set_tests_properties(kongdesktop-music-background-session-test PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
 
-add_executable(kongdesktop-message-router-test message_router_test.cpp)
+add_executable(kongdesktop-message-router-test message_router_test.cpp ../../core/bridge/message_router.cpp)
 target_compile_features(kongdesktop-message-router-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-message-router-test PRIVATE kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-message-router-test)
@@ -1145,7 +1146,7 @@ kongdesktop_enable_native_warnings(kongdesktop-mpv-process-controller-test)
 add_test(NAME kongdesktop-mpv-process-controller-test COMMAND kongdesktop-mpv-process-controller-test)
 
 add_executable(kongdesktop-home-screen-model-test
-  home_screen_model_test.cpp
+  home_screen_model_test.cpp ../../core/ui/home_screen_model.cpp
 )
 target_compile_features(kongdesktop-home-screen-model-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-home-screen-model-test PRIVATE kongdesktop-core)
@@ -1160,7 +1161,8 @@ target_link_libraries(kongdesktop-json-settings-codec-test PRIVATE kongdesktop-c
 kongdesktop_enable_native_warnings(kongdesktop-json-settings-codec-test)
 add_test(NAME kongdesktop-json-settings-codec-test COMMAND kongdesktop-json-settings-codec-test)
 
-add_executable(kongdesktop-native-home-window-test native_home_window_test.cpp)
+add_executable(kongdesktop-native-home-window-test native_home_window_test.cpp
+  ../../platform/windows/native_home_window.cpp ../../core/ui/home_screen_model.cpp)
 target_compile_definitions(kongdesktop-native-home-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-native-home-window-test PRIVATE kongdesktop-platform-windows kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-native-home-window-test)

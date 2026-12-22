@@ -1,5 +1,5 @@
 #include "widget_gpu_resources.h"
-#include "apps/gpu-compiler/protocol.h"
+#include "core/gpu/compiler_protocol.h"
 #include <windows.h>
 #include <filesystem>
 namespace kongdesktop::platform::windows {
