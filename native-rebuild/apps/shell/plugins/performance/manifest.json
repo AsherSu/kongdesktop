@@ -1,9 +1,10 @@
 {
-  "apiVersion": 1,
   "id": "kong.performance",
   "name": "脉冲仪表盘",
   "version": "1.0.0",
-  "point": "desktop:widget:create",
-  "target": "performance",
+  "kind": "extension",
+  "slot": "performance.content@1",
+  "entry": "widget.tsx",
+  "requires": ["layout.viewport", "layout.grow", "input.doublePress", "animation.gauge"],
   "permissions": ["system.cpu.read", "system.memory.read", "system.gpu.read"]
 }

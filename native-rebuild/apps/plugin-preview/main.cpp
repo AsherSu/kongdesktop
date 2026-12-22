@@ -94,7 +94,6 @@ struct Preview {
             p->host.Visible(wp!=SIZE_MINIMIZED);
             if(p->gpu)p->gpu->Visible(wp!=SIZE_MINIMIZED);
             InvalidateRect(w,nullptr,FALSE);return 0;
-        case WM_LBUTTONDBLCLK:p->host.Click();return 0; // V1
         case WM_MOUSEMOVE:{
             TRACKMOUSEEVENT track{sizeof(track),TME_LEAVE,w,0};
             TrackMouseEvent(&track);break;
@@ -144,7 +143,7 @@ struct Preview {
 };
 // Standalone desktop preview. It never registers a package in the user's catalog.
 int PetPreview(const Package& package){
-    if(!package.standalone||!package.gameInput||!WidgetHost::CheckFirstFrame(package))return 6;
+    if(!package.gameInput||!WidgetHost::CheckFirstFrame(package))return 6;
     const kongdesktop::widget::Limits limits{package.width,package.height,package.width,package.height,package.width,package.height};
     WidgetHost host;
     WidgetPatrol patrol;
@@ -197,7 +196,7 @@ int Run(int argc,wchar_t** argv){
     if(argc==3&&std::wstring_view(argv[2])==L"--pet"&&local)return PetPreview(*local);
     int output=2;
     if(argc>2&&std::wstring_view(argv[2])==L"--deny"){
-        if(!local||!local->standalone||argc<4)return 3;
+        if(!local||argc<4)return 3;
         const std::wstring_view value(argv[3]);
         if(value.empty()||value.size()>3||value.find_first_not_of(L"0123456789")!=std::wstring_view::npos)return 3;
         const auto mask=static_cast<unsigned>(_wtoi(argv[3]));
@@ -223,13 +222,13 @@ int Run(int argc,wchar_t** argv){
     while(argc>output){
         const std::wstring_view flag(argv[output]);
         if(flag==L"--theme"){
-            if(argc<output+3||!theme.empty()||!package->standalone)return 3;
+            if(argc<output+3||!theme.empty())return 3;
             theme=kongdesktop::text::Utf8(argv[output+1]);output+=2;continue;
         }
         if(flag==L"--event"){
             if(argc<output+3||!event.empty())return 3;
             event=argv[output+1];
-            if(event!=L"double-press"&&(event!=L"mouse-enter"||!package->standalone))return 3;
+            if(event!=L"double-press"&&(event!=L"mouse-enter"))return 3;
             output+=2;continue;
         }
         if(flag==L"--transparent"&&p.captureDpi){p.transparent=true;++output;continue;}
@@ -291,7 +290,7 @@ int Run(int argc,wchar_t** argv){
     }
     std::vector<POINT> presses;
     while(argc>output&&std::wstring_view(argv[output])==L"--press"){
-        if(!local||!local->standalone||argc<output+4||presses.size()>=2)return 3;
+        if(!local||argc<output+4||presses.size()>=2)return 3;
         POINT point{_wtoi(argv[output+1]),_wtoi(argv[output+2])};
         if(point.x<0||point.x>=(p.captureDpi?p.captureWidth:local->width)||
            point.y<0||point.y>=(p.captureDpi?p.captureHeight:local->height))return 3;
@@ -302,7 +301,7 @@ int Run(int argc,wchar_t** argv){
     wc.style=CS_DBLCLKS;wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=Preview::Procedure;
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"KongPluginPreview";
     RECT r{0,0,500,240};
-    if(package&&package->standalone){r.right=package->width;r.bottom=package->height;}
+    if(package){r.right=package->width;r.bottom=package->height;}
     AdjustWindowRect(&r,WS_OVERLAPPEDWINDOW,FALSE);
     if(!package||!RegisterClassW(&wc)||!CreateWindowW(wc.lpszClassName,L"Kongdesktop · 插件预览",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,wc.hInstance,&p))return 4;
@@ -330,7 +329,7 @@ int Run(int argc,wchar_t** argv){
         };
         uint64_t time=0;
         if(!samples.empty()){sample=metrics(samples[0].at("data"));time=samples[0].at("time").get<uint64_t>();}
-        if(package->standalone)p.host.ReplaySample(sample,time);else p.host.Update(sample);
+        p.host.ReplaySample(sample,time);
         p.Draw();
         const auto waitForDraw=[&](const char* stage){
             const auto until=GetTickCount64()+3000;

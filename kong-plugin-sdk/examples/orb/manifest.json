@@ -1,5 +1,4 @@
 {
-  "apiVersion": 2,
   "id": "dev.learning.orb",
   "kind": "widget",
   "name": "悬浮监控球",

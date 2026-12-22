@@ -39,6 +39,10 @@ class SdkPackageTests(unittest.TestCase):
 
             with ZipFile(root / "dist" / f"{PACKAGE.NAME}.zip") as archive:
                 self.assertIsNone(archive.testzip())
+                for path in ("src/index.js", "src/compile.mjs", "GUIDE.md", "examples/pulse/widget.tsx"):
+                    self.assertIn(f"{PACKAGE.NAME}/{path}", archive.namelist())
+                for path in ("sdk.js", "widget.d.ts", "V2.md"):
+                    self.assertNotIn(f"{PACKAGE.NAME}/{path}", archive.namelist())
                 skills = root / "kong-skills"
                 expected = {
                     f"{PACKAGE.NAME}/{path.relative_to(root).as_posix()}": path.read_bytes()

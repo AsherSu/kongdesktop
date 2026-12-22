@@ -39,7 +39,7 @@ test('invalid inputs never replace a working scene or resolve remote resources',
   await assert.rejects(importScene({models:[{id:'one',file},{id:'one',file}]}),/unique/)
   await assert.rejects(importScene({models:[{id:'one',file,scale:0}]}),/transform/)
 })
-test('v2 retains geometry outside the launch package and enforces texture bounds',async()=>{
+test('model scenes retain geometry outside the launch package and enforces texture bounds',async()=>{
   const pack=await compile(dir,manifest);validateGpu(pack)
   const launch=launchPackage(pack);assert.ok(!launch.gpu);assert.ok(launch.script.length<200000)
   const gpu=JSON.parse(pack.gpu);gpu.textures.e0_tex0.height=22

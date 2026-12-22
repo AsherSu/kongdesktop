@@ -93,7 +93,7 @@ unsigned WidgetCatalog::ReadDenied(const std::string& profile,const std::string&
        !access["denied"].is_number_unsigned()||access["denied"]>denyAll)return denyAll;
     return access["denied"].get<unsigned>();
 }
-std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string* unsupported){
+static std::optional<Package> ParsePackage(const std::string& bytes,std::string* unsupported,bool bundled){
     if(unsupported)unsupported->clear();
     if(bytes.empty()||bytes.size()>MaxPackageBytes)return {};
     try {
@@ -104,11 +104,11 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
         if(!doc.is_object()||(!doc.contains("gpu")&&bytes.size()>1048576))return {};
         const auto& m=doc.at("manifest");
         if(!m.is_object()||!m.at("apiVersion").is_number_integer())return {};
-        if(m.at("apiVersion")!=1&&m.at("apiVersion")!=2){
+        if(m.at("apiVersion")!=2){
             if(unsupported)*unsupported="apiVersion "+m.at("apiVersion").dump();
             return {};
         }
-        const bool requiresFeatures=m.at("apiVersion")==2&&m.contains("requires");
+        const bool requiresFeatures=m.contains("requires");
         const bool isTheme=m.value("kind","")=="theme";
         const bool extension=isTheme||m.value("kind",std::string{})=="extension";
         if(!isTheme&&(!doc.at("script").is_string()||doc.at("script")==""))return {};
@@ -117,7 +117,7 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
         const auto spec=std::find_if(slots.begin(),slots.end(),[&](const Json& s){
             return s.at("id").get<std::string>()+"@"+s.at("version").dump()==slot;
         });
-        if(extension&&(m.at("apiVersion")!=2||spec==slots.end()||isTheme!=(spec->value("kind","")=="theme")))return {};
+        if(extension&&(spec==slots.end()||isTheme!=(spec->value("kind","")=="theme")))return {};
         if(m.size()!=(requiresFeatures?8u:7u)+(extension?1u:0u))return {};
         if(requiresFeatures){
             static const auto features=Json::parse(WidgetContract).at("features");
@@ -134,6 +134,9 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
             }
         }
         Package p{m.at("id").get<std::string>(),m.at("name").get<std::string>(),m.at("version").get<std::string>(),doc.dump()};
+        if(bundled){
+            if(p.id!="kong.performance"||slot!="performance.content@1"||!doc.contains("integrity"))return {};
+        }else if(p.id.rfind("kong.",0)==0)return {};
         if(requiresFeatures){
             const auto& list=m.at("requires");
             auto has=[&](const char* key){return std::find(list.begin(),list.end(),key)!=list.end();};
@@ -143,22 +146,22 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
         }
         if(isTheme){
             if(doc.size()!=4||!doc.contains("integrity")||bytes.size()>65536||!Integrity(doc)||m.at("entry")!="theme.json"||
-               p.id.rfind("kong.",0)==0||requiresFeatures||!m.at("permissions").empty())return {};
+               requiresFeatures||!m.at("permissions").empty())return {};
             const auto& v=doc.at("theme");
             const auto color=[](const Json& j){return j.is_string()&&std::regex_match(j.get<std::string>(),std::regex("#[A-Fa-f0-9]{6}"));};
             if(v.size()!=4||!color(v.at("background"))||!color(v.at("accent"))||!v.at("opacity").is_number_unsigned()||v.at("opacity")>100)return {};
             if(slot=="dock.theme@1"){
                 if(!v.at("radius").is_number_unsigned()||v.at("radius")>50)return {};
             }else if(v.at("speed")!="slow"&&v.at("speed")!="normal"&&v.at("speed")!="fast")return {};
-            p.slot=slot;p.standalone=true;p.extension=true;p.theme=v.dump();
-        }else if(m.at("apiVersion")==2){
+            p.slot=slot;p.extension=true;p.theme=v.dump();
+        }else{
             p.slot=slot;
             if(doc.contains("settings")){
                 if(!requiresFeatures||!doc.contains("integrity")||!ValidSettings(doc.at("settings"))||
                    std::find(m.at("requires").begin(),m.at("requires").end(),"settings.schema")==m.at("requires").end())return {};
                 p.schema=doc.at("settings").dump();
             }
-            if(doc.size()!=5u+doc.count("gpu")+doc.count("settings")+doc.count("assets")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||p.id.rfind("kong.",0)==0||
+            if(doc.size()!=5u+doc.count("gpu")+doc.count("settings")+doc.count("assets")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||
                !doc.at("source").is_string()||doc.at("source").get_ref<const std::string&>().size()>32768||
                !doc.at("license").is_string()||!doc.at("size").is_array()||doc.at("size").size()!=2)return {};
             for(const auto& n:doc.at("size"))if(!n.is_number_integer()||n<80||n>1024)return {};
@@ -209,9 +212,8 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
                 doc.erase("gpu");doc["gpuCatalog"]=Json::parse(catalog);p.bytes=doc.dump();
                 if(p.bytes.size()>1048576)return {};
             }
-            p.standalone=true;p.extension=extension;p.width=doc["size"][0].get<int>();p.height=doc["size"][1].get<int>();
-        }else if(m.at("apiVersion")!=1||doc.size()!=2||bytes.size()>65536||p.bytes.size()>65536||
-                 m.at("point")!="desktop:widget:create"||m.at("target")!="performance")return {};
+            p.extension=extension;p.width=doc["size"][0].get<int>();p.height=doc["size"][1].get<int>();
+        }
         static const std::regex id(R"([a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+)");
         static const std::regex version(R"([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5})");
         if(p.id.size()>64||!std::regex_match(p.id,id)||
@@ -224,10 +226,10 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
                 const auto& allowed=spec->at("permissions");
                 if(std::find(allowed.begin(),allowed.end(),permission)==allowed.end())return {};
             }
-#define KONG_FIELD(id, group, key, fixture) if((p.standalone||id<=3)&&permission==key&&!p.group){p.group=true;continue;}
+#define KONG_FIELD(id, group, key, fixture) if(permission==key&&!p.group){p.group=true;continue;}
 #include "widget_fields.inc"
 #undef KONG_FIELD
-#define KONG_ACTION(id, member, key, name) if(p.standalone&&permission==key&&!p.member){p.member=true;continue;}
+#define KONG_ACTION(id, member, key, name) if(permission==key&&!p.member){p.member=true;continue;}
 #include "widget_actions.inc"
 #undef KONG_ACTION
             return {};
@@ -235,15 +237,19 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
         return p;
     } catch(const std::exception&){return {};}
 }
+std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string* unsupported){
+    return ParsePackage(bytes,unsupported,false);
+}
 WidgetCatalog::WidgetCatalog(const std::string& profile){
-    if(auto bundled=Parse(BundledPerformance))packages_.push_back(std::move(*bundled));
+    static const auto bundled=ParsePackage(reinterpret_cast<const char*>(BundledPerformance),nullptr,true);
+    if(bundled)packages_.push_back(*bundled);
     if(profile.empty())return;
     std::error_code ec;
     const auto dir=fs::u8path(profile)/L"Plugins";
     if(GetFileAttributesW(dir.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)return;
     platform::windows::LocalSettingsFileStore files;
     size_t scanned=0;
-    // Each V2 package can also have four instance files, backups and access settings.
+    // Each package can also have four instance files, backups and access settings.
     for(fs::directory_iterator it(dir,ec),end;!ec&&it!=end&&scanned++<512&&packages_.size()<16;it.increment(ec)){
         const auto file=it->path();
         if(file.extension()!=L".kong"||!fs::is_regular_file(it->symlink_status(ec)))continue;
@@ -251,7 +257,7 @@ WidgetCatalog::WidgetCatalog(const std::string& profile){
         if(!files.ReadBounded(file.u8string(),MaxPackageBytes,bytes))continue;
         auto p=Parse(bytes);
         if(!p||p->id.rfind("kong.",0)==0||file.stem()!=fs::u8path(p->id)||Index(p->id))continue;
-        if(p->standalone)p->denied=ReadDenied(profile,p->id);
+        p->denied=ReadDenied(profile,p->id);
         packages_.push_back(std::move(*p));
     }
     if(packages_.size()>1)std::sort(packages_.begin()+1,packages_.end(),[](const auto& a,const auto& b){return a.id<b.id;});
@@ -267,7 +273,7 @@ std::wstring WidgetCatalog::Describe(const std::string& selected,bool failed)con
     auto list=Json::array();
     for(const auto& p:packages_)list.push_back({{"id",p.id},{"name",p.name},{"version",p.version},
         {"cpu",p.cpu},{"memory",p.memory},{"gpu",p.gpu},{"network",p.network},{"media",p.media},
-        {"weather",p.weather},{"calendar",p.calendar},{"docker",p.docker},{"mediaControl",p.mediaControl},{"standalone",p.standalone&&!p.extension},{"extension",p.extension},{"slot",p.slot},{"configurable",!p.schema.empty()},{"denied",p.denied&p.Requested()}});
+        {"weather",p.weather},{"calendar",p.calendar},{"docker",p.docker},{"mediaControl",p.mediaControl},{"standalone",!p.extension},{"extension",p.extension},{"slot",p.slot},{"configurable",!p.schema.empty()},{"denied",p.denied&p.Requested()}});
     const auto index=Index(selected);
     return text::Wide(Json{{"items",list},{"selected",index},{"failed",failed||(!selected.empty()&&!index)}}.dump());
 }

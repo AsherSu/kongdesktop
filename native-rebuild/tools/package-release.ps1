@@ -8,8 +8,8 @@ $root = Split-Path $native -Parent
 $vendor = "$native/vendor/wallpaper-runtime"
 $archive = "$vendor/windows-x64.zip"
 $verifier = "$native/tests/scripts/verify-release-payload.ps1"
-$inputs = @($archive, "$vendor/VALIDATION-ONLY.txt", "$vendor/Copyright",
-    "$vendor/LICENSE.GPL", "$vendor/LICENSE.LGPL", $verifier)
+& "$PSScriptRoot/stage-licenses.ps1" -CheckInputsOnly
+$inputs = @($archive, "$vendor/VALIDATION-ONLY.txt", $verifier)
 $missing = @($inputs | Where-Object { !(Test-Path -LiteralPath $_ -PathType Leaf) })
 if ($missing.Count) {
     throw "Missing release inputs. Check that these files are committed:`n$($missing -join "`n")"
@@ -44,7 +44,8 @@ if (!(Select-String -Path "$build/CMakeCache.txt" -Pattern '^KONGDESKTOP_NOTIFIC
     throw 'Reconfigure the Release build with KONGDESKTOP_NOTIFICATION_IDENTITY=ON.'
 }
 New-Item -ItemType Directory -Path $work | Out-Null
-New-Item -ItemType Directory -Path $out, "$stage/licenses/wallpaper-runtime", "$stage/licenses/music-online" | Out-Null
+New-Item -ItemType Directory -Path $out, $stage | Out-Null
+& "$PSScriptRoot/stage-licenses.ps1" -Stage $stage
 
 $runtime = "$stage/wallpaper-runtime"
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $runtime)
@@ -56,7 +57,6 @@ foreach ($file in $pinned.Keys) {
     if ((Get-FileHash "$runtime/$file").Hash -ne $pinned[$file]) { throw "Invalid wallpaper runtime: $file" }
 }
 Copy-Item "$vendor/VALIDATION-ONLY.txt" $runtime
-Copy-Item "$vendor/Copyright", "$vendor/LICENSE.GPL", "$vendor/LICENSE.LGPL" "$stage/licenses/wallpaper-runtime"
 
 # Copy only the generated metadata and logos, never an unverified MSIX left in the build tree.
 $identity = "$stage/notification-identity"
@@ -96,17 +96,6 @@ foreach ($file in @(
 )) {
     Copy-Item -LiteralPath "$build/$file" -Destination $stage -Recurse
 }
-Copy-Item "$root/LICENSE", "$root/THIRD-PARTY.md" $stage
-Copy-Item "$native/licenses/*", "$root/kong-render/THIRD-PARTY-NOTICES.txt" "$stage/licenses"
-Copy-Item "$native/platform/windows/widget_ui/LICENSE" "$stage/WidgetUI-LICENSE.txt"
-Copy-Item "$native/platform/windows/widget_ui/SOURCES.md" "$stage/WidgetUI-SOURCES.md"
-Copy-Item "$native/platform/windows/music_providers/ONLINE_PROVENANCE.md",
-    "$native/platform/windows/music_providers/FOLIA-PLAYBACK-SOURCES.md",
-    "$native/platform/windows/music_providers/NETEASE-API-LICENSE.txt",
-    "$native/ui/music-visualizers/vendor/licenses/Folia-AGPL-3.0.txt",
-    "$native/ui/music-visualizers/vendor/licenses/Folia-NOTICE.md" "$stage/licenses/music-online"
-Copy-Item "$native/vendor/miniz/LICENSE" "$stage/licenses/music-online/miniz-LICENSE.txt"
-Copy-Item "$native/vendor/miniz/SOURCES.md" "$stage/licenses/music-online/miniz-SOURCES.md"
 @"
 Kongdesktop $version (Windows x64)
 解压后运行 KongdesktopShell.exe。便携版需要 Microsoft Edge WebView2 Runtime。

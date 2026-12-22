@@ -1,4 +1,4 @@
-//! Per-instance retained V2 scene. No script runtime or native resources here.
+//! Per-instance retained scene. No script runtime or native resources here.
 #[cfg(test)]
 mod tests;
 use super::{

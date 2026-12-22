@@ -73,7 +73,7 @@ node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/winter-particles -
 | [WidgetHost::GpuFrame](../native-rebuild/apps/shell/plugins/widget_host.cpp#L1091) | 扫描绘制命令寻找完整不透明矩形 | 用显式窗口命中规则替换 `rectangular`。矩形信息只用于遮挡优化 |
 | [桌面实例](../native-rebuild/apps/shell/plugins/desktop_widgets.cpp#L181) 与 [性能扩展](../native-rebuild/apps/shell/performance_session.cpp#L83) | 入口和背景回放不同 | 共用快照构建与呈现策略，兼容旧版可解码的绘制命令 |
 | [嵌入插件](../native-rebuild/apps/shell/plugins/embedded_widget_host.cpp#L24) 与 [PluginView](../native-rebuild/platform/windows/widget_ui/plugin_view.h) | 先在 192 DPI 软件画布生成 `WidgetBitmap` | 增加只读场景引用，容器指定真实输出 DPI，保留位图兼容分支 |
-| [SDK 桥接](../kong-plugin-sdk/v2/bridge.js#L96) 与 [Rust 场景](../kong-render/src/retained.rs#L121) | 动态 Canvas 每帧生成命令，已有局部补丁和布局复用 | 保留补丁语义，增加稳定资源 ID、变化范围和可协商的批量传输 |
+| [SDK 桥接](../kong-plugin-sdk/src/bridge.js#L96) 与 [Rust 场景](../kong-render/src/retained.rs#L121) | 动态 Canvas 每帧生成命令，已有局部补丁和布局复用 | 保留补丁语义，增加稳定资源 ID、变化范围和可协商的批量传输 |
 | [预览](../native-rebuild/apps/plugin-preview/main.cpp) 与 [基准工具](../native-rebuild/apps/plugin-preview/benchmark.cpp) | 可单独强制 GPU，无法据此确认桌面实际后端 | 新增与正式宿主相同的 `auto` 测试，报告实际路径、降级原因和显示追踪 |
 
 ## 3. 架构与自动选择

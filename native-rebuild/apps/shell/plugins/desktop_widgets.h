@@ -10,7 +10,7 @@
 #include <memory>
 
 namespace kongdesktop::shell::plugins {
-// Separate from the V1 performance renderer selection. Each slot owns its
+// Separate from performance extensions. Each slot owns its
 // native window, script context and persistent geometry.
 class DesktopWidgets {
 public:

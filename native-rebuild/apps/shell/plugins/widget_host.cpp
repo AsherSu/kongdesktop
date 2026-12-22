@@ -216,23 +216,21 @@ struct Child {
         throw std::runtime_error("plugin frame failed");
     }
     void Load(const Package& package){
-        if(package.standalone){
-            static const Json local=Json::parse(WidgetContract);
-            wchar_t option[8]{};
-            const bool negotiate=GetEnvironmentVariableW(L"KONG_WIDGET_PATCH_WIRE",option,8)!=1||option[0]!=L'0';
-            Write(Json{{"patchWire",negotiate?1:0},{"hello",local.at("protocol")},{"apiVersion",local.at("apiVersion")},
-                       {"renderer",local.at("renderer")},{"allowed",package.Allowed()}}.dump());
-            const auto runtime=Json::parse(Read());
-            if(runtime.at("renderer")!=local.at("renderer")||runtime.at("protocol")!=local.at("protocol")||runtime.at("apiVersion")!=local.at("apiVersion"))
-                throw std::runtime_error("incompatible plugin host");
-            binary=negotiate&&runtime.value("patchWire",0)==1;
-            const auto& features=runtime.at("features");
-            const auto document=Json::parse(package.bytes);
-            const auto& manifest=document.at("manifest");
-            if(manifest.contains("requires"))for(const auto& feature:manifest.at("requires"))
-                if(std::find(features.begin(),features.end(),feature)==features.end())
-                    throw std::runtime_error("missing plugin capability");
-        }
+        static const Json local=Json::parse(WidgetContract);
+        wchar_t option[8]{};
+        const bool negotiate=GetEnvironmentVariableW(L"KONG_WIDGET_PATCH_WIRE",option,8)!=1||option[0]!=L'0';
+        Write(Json{{"patchWire",negotiate?1:0},{"hello",local.at("protocol")},{"apiVersion",local.at("apiVersion")},
+                   {"renderer",local.at("renderer")},{"allowed",package.Allowed()}}.dump());
+        const auto runtime=Json::parse(Read());
+        if(runtime.at("renderer")!=local.at("renderer")||runtime.at("protocol")!=local.at("protocol")||runtime.at("apiVersion")!=local.at("apiVersion"))
+            throw std::runtime_error("incompatible plugin host");
+        binary=negotiate&&runtime.value("patchWire",0)==1;
+        const auto& features=runtime.at("features");
+        const auto document=Json::parse(package.bytes);
+        const auto& manifest=document.at("manifest");
+        if(manifest.contains("requires"))for(const auto& feature:manifest.at("requires"))
+            if(std::find(features.begin(),features.end(),feature)==features.end())
+                throw std::runtime_error("missing plugin capability");
         Write(package.bytes);
     }
 };
@@ -318,13 +316,11 @@ struct Renderer {
             if(!scene::kong_scene_gpu(handle.get(),catalog.data(),catalog.size()))throw std::runtime_error("invalid GPU catalog");
             if(WidgetGpuPresenter::Requested())resources->Compile();
         }
-        if(package.standalone) {
-            const auto document=Json::parse(package.bytes);
-            if(document.contains("assets")) {
-                const auto assets=document.at("assets").dump();
-                if(!scene::kong_scene_assets(handle.get(),assets.data(),assets.size(),1,Asset,this))
-                    throw std::runtime_error("invalid packaged images");
-            }
+        const auto document=Json::parse(package.bytes);
+        if(document.contains("assets")) {
+            const auto assets=document.at("assets").dump();
+            if(!scene::kong_scene_assets(handle.get(),assets.data(),assets.size(),1,Asset,this))
+                throw std::runtime_error("invalid packaged images");
         }
     }
     unsigned frameRate=0;
@@ -422,24 +418,6 @@ struct Renderer {
         return list;
     }
 };
-std::shared_ptr<List> Decode(const Json& ops,bool transformed){
-    if(!ops.is_array()||ops.empty()||ops.size()>128)throw std::runtime_error("command count");
-    auto list=std::make_shared<List>();
-    for(const auto& op:ops){
-        if(!op.is_array()||op.size()!=9||!op[0].is_number_unsigned()||op[0]<1||op[0]>4||
-           !op[1].is_number_unsigned()||op[1]>0xffffff||!op[8].is_string())throw std::runtime_error("command");
-        const auto number=[&](size_t i,float max){
-            const double min=transformed&&(i==2||i==3)?-1024.:0.;
-            if(!op[i].is_number()||op[i]<min||op[i]>max)throw std::runtime_error("bounds");
-            return op[i].get<float>();
-        };
-        auto label=text::Wide(op[8].get<std::string>());
-        if(label.size()>96||label.find(L'\0')!=std::wstring::npos)throw std::runtime_error("label");
-        list->ops.push_back({op[0].get<int>(),op[1].get<uint32_t>(),{number(2,4096),number(3,4096),number(4,4096),number(5,4096)},
-                         number(6,255),number(7,1),std::move(label)});
-    }
-    return list;
-}
 // Keep the default path dependency-free. The optional DLL only receives bounded numeric parameters.
 using RenderGeometry=int(__cdecl*)(unsigned,unsigned,unsigned,float,float,unsigned,uint32_t*);
 RenderGeometry LoadGeometry(){
@@ -472,9 +450,9 @@ bool GpuGeometry(WidgetCanvas& c,const Op& op){
     (void)reported;
     return true;
 }
-void Replay(WidgetCanvas& c,const Op& op,bool standalone,std::vector<LabelLayout>* labels){
+void Replay(WidgetCanvas& c,const Op& op,std::vector<LabelLayout>* labels){
     const auto& r=op.bounds;
-    if(standalone&&op.kind==2){
+    if(op.kind==2){
         const float size=!op.wrap&&r.height>0?std::min(r.height,op.size):op.size;
         const auto metrics=c.TextBlock(op.label,r,size,op.color,op.weight,op.align,op.truncate,op.wrap,op.clamp);
         if(labels&&!op.label.empty())labels->push_back({op.label,r,metrics,op.align,op.weight,size,op.clip});
@@ -494,7 +472,6 @@ void Replay(WidgetCanvas& c,const Op& op,bool standalone,std::vector<LabelLayout
         if(op.gradient.stops.empty())c.Rounded(r,std::min(shortSide/2,op.size),op.color);
         else c.LinearGradient(r,op.size,op.gradient);
     }
-    if(op.kind==2)c.Text(op.label,r,std::min(r.height,op.size),op.color,1,true,WidgetTextAlign::Center);
     if(op.kind==3){
         const float outer=shortSide/2,inner=std::max(0.f,outer-op.size);
         c.AnnularSector(x,y,inner,outer,0,360,op.color,.18f);
@@ -732,11 +709,9 @@ struct WidgetHost::State {
 #define KONG_FIELD(id, group, key, fixture) if(package.group&&(subscribed&(1u<<(id-1))))add(#group,metrics.group);
 #include "widget_fields.inc"
 #undef KONG_FIELD
-                    if(package.standalone){
 #define KONG_PROPERTY(id, group, wire, fixture) if(package.group&&(subscribed&(1u<<(id-1))))add(#wire,metrics.wire);
 #include "widget_properties.inc"
 #undef KONG_PROPERTY
-                    }
                     uint32_t target=0;
                     std::optional<Action> action;
                     const char* event=clockOnly||(canvasDue&&!dirty)?"frame":"update";
@@ -760,14 +735,14 @@ struct WidgetHost::State {
                     }
                     direct=bindingOnly&&!settingsChanged&&!themeChanged&&std::string_view(event)=="update";
                     bindingValues=Json{{"cpu",data.value("cpu",Json(nullptr))},{"memory",data.value("memory",Json(nullptr))},{"gpu",data.value("gpu",Json(nullptr))}};
-                    if(package.standalone&&(first||themeChanged))message["theme"]=theme;
+                    if(first||themeChanged)message["theme"]=theme;
                     themeChanged=false;
                     if(settingsChanged){message["settings"]=settings;settingsChanged=false;}
                     if(!actionResults.empty()){message["actionResults"]=actionResults;actionResults=Json::array();}
-                    if(first&&package.standalone&&!saved.is_null())message["storage"]=saved;
-                    if(package.standalone){message["time"]=frameTime;message["sampleTime"]=sampleTime;}
+                    if(first&&!saved.is_null())message["storage"]=saved;
+                    message["time"]=frameTime;message["sampleTime"]=sampleTime;
                     if(target)message["target"]=target;
-                    if(action&&package.standalone){
+                    if(action){
                         message["focus"]=action->focus;
                         if(action->key)message["key"]=action->key;
                         if(action->delta)message["delta"]=action->delta;
@@ -777,105 +752,89 @@ struct WidgetHost::State {
                 }
                 lock.unlock();
                 std::shared_ptr<List> next;
-                if(package.standalone){
-                    std::string commit;
-                    Json payload;
-                    if(direct){
-                        bindingCommit["values"]=bindingValues;
-                        commit=bindingCommit.dump();
-                    }else if(request!="tick"){
-                        failure="response-failed";
-                        child.Arm();
-                        child.Write(request);++child.requests;child.ipcBytes+=request.size();
-                        commit=ReadFrame();if(!child.binary){child.ipcBytes+=commit.size();child.rawBytes+=commit.size();}
-                        child.Disarm();
-                        while(!commit.empty()&&(commit.back()=='\n'||commit.back()=='\r'))commit.pop_back();
-                        // A replay tick without a changed script scene must still sample retained animations.
-                        if(commit=="null"){
-                            if(!replay)continue;
-                            commit.clear();
-                        }else{
-                            failure="invalid-frame";
-                            if(commit.empty())throw std::runtime_error("empty commit");
-                            payload=Json::parse(commit);
-                            if(payload.contains("values"))throw std::runtime_error("reserved host binding field");
-                            sampleClock=payload.value("clock",false);
-                            bindings=payload.value("bindings",0u);
-                            bindingOnly=bindings&&!payload.value("dependencies",0u)&&!payload.value("clock",false)&&!payload.value("frameRate",0u);
-                            if(bindings){
-                                payload["values"]=bindingValues;
-                                commit=payload.dump();
-                                bindingCommit=Json{{"dependencies",0},{"bindings",bindings}};
-                                if(payload.contains("scale"))bindingCommit["scale"]=payload["scale"];
-                            }
-                        }
-                    }
-                    unsigned dependencies=0;
-                    failure="invalid-frame";
-                    next=renderer.Sample(commit,oldWidth,oldHeight,frameTime,active,dependencies);
-                    if(!payload.is_null()){
-                        const auto& value=payload;
-                        if(package.gameInput)regions=value.value("regions",std::vector<std::array<float,4>>{});
-                        if(package.tone&&!replay&&value.contains("tone")&&controls.audible.load()){
-                            const auto& t=value.at("tone");synth.Play(t.at(0),t.at(1),t.at(2));
-                        }
-                        failure="storage-failed";
-                        if(value.contains("storage")&&!value["storage"].is_null()&&!storage.Save(value["storage"]))
-                            throw std::runtime_error("state persistence failed");
-                        failure="invalid-action";
-                        if(value.contains("actions"))for(const auto& call:value["actions"]){
-                            const auto id=call.at("id").get<uint64_t>();
-                            if(!id||id<=lastAction||call.at("name")!="media.toggle")throw std::runtime_error("invalid action sequence");
-                            lastAction=id;
-                            const auto input=Json::parse(request);
-                            const auto event=input.value("event",std::string{});
-                            const bool gesture=event=="press"||event=="click"||event=="pointerdown"||event=="pointerup"||event=="key";
-                            std::string code;
-                            if(!(allowed&(1u<<7)))code="PERMISSION_DENIED";
-                            else if(!gesture)code="INVALID_CONTEXT";
-                            else if(!mediaSource)code="PREVIEW_ONLY";
-                            else if(!mediaSource->Toggle())code="NO_SESSION";
-                            if(!code.empty())Log(code.c_str(),"warn");
-                            actionResults.push_back(code.empty()?Json{{"id",id},{"ok",true}}:
-                                Json{{"id",id},{"ok",false},{"code",code},{"message",code}});
-                        }
-                    }
-                    if(next)next->regions=regions;
-                    if(renderer.frameRate&&(canvasDue||canvasRate!=renderer.frameRate)){
-                        const auto rate=renderer.frameRate;
-                        if(replay){
-                            nextCapture=frameTime+(1000u+rate-1)/rate;
-                        }else{
-                            // Advance from the scheduled deadline. Drop missed slots instead of
-                            // accumulating rounding error or running a burst after a hidden window.
-                            const auto step=std::chrono::duration_cast<FrameClock::duration>(std::chrono::seconds(1))/rate;
-                            if(canvasRate!=rate)nextCanvas=now;
-                            nextCanvas+=step*((now-nextCanvas)/step+1);
-                        }
-                    }
-                    canvasRate=renderer.frameRate;
-                    const auto mask=dependencies&allowed;
-                    if(mask&~subscribed){std::lock_guard guard(mutex);dirty=true;}
-                    subscribed=mask;
-                    const unsigned fields=mask|(sampleClock?WidgetHost::SampleClock:0u);
-                    if(subscriptions.load()!=fields){
-                        subscriptions.store(fields);
-                        if(rendered)Log("subscriptions","info",fields);
-                    }
-                }else{
+                std::string commit;
+                Json payload;
+                if(direct){
+                    bindingCommit["values"]=bindingValues;
+                    commit=bindingCommit.dump();
+                }else if(request!="tick"){
                     failure="response-failed";
                     child.Arm();
-                    child.Write(request);
-                    const auto response=ReadFrame();
+                    child.Write(request);++child.requests;child.ipcBytes+=request.size();
+                    commit=ReadFrame();if(!child.binary){child.ipcBytes+=commit.size();child.rawBytes+=commit.size();}
                     child.Disarm();
-                    failure="invalid-frame";
-                    const auto result=Json::parse(response,[](int depth,Json::parse_event_t,Json&){
-                        if(depth>4)throw std::runtime_error("frame depth");
-                        return true;
-                    });
-                    if(!result.is_array()||result.size()!=2||!result[0].is_boolean())throw std::runtime_error("frame");
-                    active=result[0].get<bool>();
-                    if(!result[1].is_null())next=Decode(result[1],false);
+                    while(!commit.empty()&&(commit.back()=='\n'||commit.back()=='\r'))commit.pop_back();
+                    // A replay tick without a changed script scene must still sample retained animations.
+                    if(commit=="null"){
+                        if(!replay)continue;
+                        commit.clear();
+                    }else{
+                        failure="invalid-frame";
+                        if(commit.empty())throw std::runtime_error("empty commit");
+                        payload=Json::parse(commit);
+                        if(payload.contains("values"))throw std::runtime_error("reserved host binding field");
+                        sampleClock=payload.value("clock",false);
+                        bindings=payload.value("bindings",0u);
+                        bindingOnly=bindings&&!payload.value("dependencies",0u)&&!payload.value("clock",false)&&!payload.value("frameRate",0u);
+                        if(bindings){
+                            payload["values"]=bindingValues;
+                            commit=payload.dump();
+                            bindingCommit=Json{{"dependencies",0},{"bindings",bindings}};
+                            if(payload.contains("scale"))bindingCommit["scale"]=payload["scale"];
+                        }
+                    }
+                }
+                unsigned dependencies=0;
+                failure="invalid-frame";
+                next=renderer.Sample(commit,oldWidth,oldHeight,frameTime,active,dependencies);
+                if(!payload.is_null()){
+                    const auto& value=payload;
+                    if(package.gameInput)regions=value.value("regions",std::vector<std::array<float,4>>{});
+                    if(package.tone&&!replay&&value.contains("tone")&&controls.audible.load()){
+                        const auto& t=value.at("tone");synth.Play(t.at(0),t.at(1),t.at(2));
+                    }
+                    failure="storage-failed";
+                    if(value.contains("storage")&&!value["storage"].is_null()&&!storage.Save(value["storage"]))
+                        throw std::runtime_error("state persistence failed");
+                    failure="invalid-action";
+                    if(value.contains("actions"))for(const auto& call:value["actions"]){
+                        const auto id=call.at("id").get<uint64_t>();
+                        if(!id||id<=lastAction||call.at("name")!="media.toggle")throw std::runtime_error("invalid action sequence");
+                        lastAction=id;
+                        const auto input=Json::parse(request);
+                        const auto event=input.value("event",std::string{});
+                        const bool gesture=event=="press"||event=="click"||event=="pointerdown"||event=="pointerup"||event=="key";
+                        std::string code;
+                        if(!(allowed&(1u<<7)))code="PERMISSION_DENIED";
+                        else if(!gesture)code="INVALID_CONTEXT";
+                        else if(!mediaSource)code="PREVIEW_ONLY";
+                        else if(!mediaSource->Toggle())code="NO_SESSION";
+                        if(!code.empty())Log(code.c_str(),"warn");
+                        actionResults.push_back(code.empty()?Json{{"id",id},{"ok",true}}:
+                            Json{{"id",id},{"ok",false},{"code",code},{"message",code}});
+                    }
+                }
+                if(next)next->regions=regions;
+                if(renderer.frameRate&&(canvasDue||canvasRate!=renderer.frameRate)){
+                    const auto rate=renderer.frameRate;
+                    if(replay){
+                        nextCapture=frameTime+(1000u+rate-1)/rate;
+                    }else{
+                        // Advance from the scheduled deadline. Drop missed slots instead of
+                        // accumulating rounding error or running a burst after a hidden window.
+                        const auto step=std::chrono::duration_cast<FrameClock::duration>(std::chrono::seconds(1))/rate;
+                        if(canvasRate!=rate)nextCanvas=now;
+                        nextCanvas+=step*((now-nextCanvas)/step+1);
+                    }
+                }
+                canvasRate=renderer.frameRate;
+                const auto mask=dependencies&allowed;
+                if(mask&~subscribed){std::lock_guard guard(mutex);dirty=true;}
+                subscribed=mask;
+                const unsigned fields=mask|(sampleClock?WidgetHost::SampleClock:0u);
+                if(subscriptions.load()!=fields){
+                    subscriptions.store(fields);
+                    if(rendered)Log("subscriptions","info",fields);
                 }
                 if(next){
                     if(!rendered){Log("ready","info",subscriptions.load());rendered=true;}
@@ -1016,7 +975,7 @@ void WidgetHost::Settings(const std::string& json){
     state_->cv.notify_one();
 }
 void WidgetHost::Theme(const std::string& json){
-    if(!Active()||!state_->package.standalone||json.size()>1024)return;
+    if(!Active()||json.size()>1024)return;
     auto theme=Json::parse(json,nullptr,false);
     if(!theme.is_object())return;
     std::lock_guard lock(state_->mutex);
@@ -1033,13 +992,13 @@ void WidgetHost::Click(){
     state_->Queue("click",0);
 }
 void WidgetHost::Hover(bool inside){
-    if(!Active()||!state_->package.standalone)return;
+    if(!Active())return;
     state_->cursor.reset();
     std::lock_guard lock(state_->mutex);
     state_->hover=inside?std::optional<uint32_t>{0}:std::nullopt;state_->cv.notify_one();
 }
 bool WidgetHost::Navigate(UINT key,bool reverse,bool repeat){
-    if(!Active()||!state_->package.standalone||!state_->visible||!state_->displayed)return false;
+    if(!Active()||!state_->visible||!state_->displayed)return false;
     auto& s=*state_;
     if(key==VK_TAB){
         std::vector<uint32_t> order;
@@ -1077,7 +1036,7 @@ bool WidgetHost::Navigate(UINT key,bool reverse,bool repeat){
     return true;
 }
 bool WidgetHost::Wheel(float x,float y,float deltaY,WidgetInputOptions options){
-    if(!Active()||!state_->package.standalone||!state_->visible||!std::isfinite(deltaY)||!deltaY||
+    if(!Active()||!state_->visible||!std::isfinite(deltaY)||!deltaY||
        (options.showCloseButton&&WidgetCloseAt(state_->width,x,y)))return false;
     const auto id=state_->Hit(x,y,scene::Wheel);
     if(!id)return false;
@@ -1085,7 +1044,7 @@ bool WidgetHost::Wheel(float x,float y,float deltaY,WidgetInputOptions options){
     return true;
 }
 std::optional<LRESULT> WidgetHost::Input(HWND hwnd,UINT message,WPARAM wp,LPARAM lp,WidgetInputOptions options){
-    if(!state_||!state_->package.standalone)return {};
+    if(!state_)return {};
     if(Failed()||(message==WM_MOUSEMOVE&&(state_->drag||state_->orbit)&&!(wp&MK_LBUTTON))){
         state_->CancelPress();return {};
     }
@@ -1108,7 +1067,7 @@ std::optional<LRESULT> WidgetHost::Input(HWND hwnd,UINT message,WPARAM wp,LPARAM
     return Pointer(hwnd,message,lp,options);
 }
 std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM position,WidgetInputOptions options,unsigned dpi){
-    if(!state_||!state_->package.standalone)return {};
+    if(!state_)return {};
     auto& s=*state_;
     if(Failed()){s.CancelPress();return {};}
     if(s.package.gameInput){
@@ -1203,7 +1162,7 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     return {};
 }
 namespace {
-void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,bool standalone,std::vector<LabelLayout>* labels){
+void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,std::vector<LabelLayout>* labels){
     auto range=[&](size_t start,size_t end){
         std::optional<WidgetRect> batchClip;
         auto flush=[&]{if(batchClip){c.PopClip();batchClip.reset();}};
@@ -1224,7 +1183,7 @@ void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,bool standalo
                 }
                 batchClip=r;
             }
-            Replay(c,op,standalone,labels);
+            Replay(c,op,labels);
             if(effect){flush();c.EndEffect();}
         }
         flush();
@@ -1286,9 +1245,9 @@ WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background)
         if(!state_->package.materialFallback&&state_->themeSolid)panel=0x17202eff;
         if(state_->package.materialFallback&&(!state_->package.glass||background==WidgetBackground::Fallback))panel=*state_->package.materialFallback;
     }
-    snapshot.paint=[frame,focus,panel,w,h,standalone=state_->package.standalone](WidgetCanvas& c){
+    snapshot.paint=[frame,focus,panel,w,h](WidgetCanvas& c){
         if(panel)c.Rounded({0,0,w,h},16,*panel>>8,(*panel&255)/255.f);
-        PaintFrame(c,frame,standalone,nullptr);
+        PaintFrame(c,frame,nullptr);
         if(focus)for(const auto& hit:frame->hits)if(hit.target==focus&&hit.w>=5&&hit.h>=5){
             c.DashedRounded({hit.x+1,hit.y+1,hit.w-2,hit.h-2},4,0x9adfff,1,1.5f);break;
         }
@@ -1313,7 +1272,7 @@ WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background)
 }
 bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* labels,WidgetBackground background){
     if(labels)labels->clear();
-    if(!state_||(!state_->package.standalone&&Failed()))return false;
+    if(!state_)return false;
     if(background!=WidgetBackground::Transparent){
         if(!state_->package.materialFallback&&state_->themeSolid)c.Rounded({0,0,w,h},16,0x17202e);
         if(state_->package.materialFallback&&(!state_->package.glass||background==WidgetBackground::Fallback)){
@@ -1330,7 +1289,7 @@ bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* 
     }
     if(!frame)return false;
     state_->orbitTarget=0;state_->orbit.reset();
-    PaintFrame(c,frame,state_->package.standalone,labels);
+    PaintFrame(c,frame,labels);
     // An input can scroll a new row under a stationary pointer. Re-hit only
     // after an action, never in response to a hover animation itself.
     const bool recheck=!state_->displayed||state_->displayed->processed!=frame->processed;

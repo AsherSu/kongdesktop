@@ -4,7 +4,7 @@
 |---|---|
 | 状态 | 历史设计。当前默认启用策略见[全局 GPU 方案](global-widget-gpu-design.md) |
 | 日期与代码基线 | 2026-12-21 · `eb731d0` |
-| 适用范围 | Windows 10 / 11 x64，首批覆盖独立 V2 桌面组件 |
+| 适用范围 | Windows 10 / 11 x64，首批覆盖独立桌面组件 |
 | 技术选型 | D3D11、Direct2D 设备上下文、DirectWrite、DXGI、DirectComposition |
 | 验收样例 | 《冬夜序曲》粒子圣诞树、普通文字和图片组件、持续绘制的旧版 Canvas |
 
@@ -28,7 +28,7 @@ node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/winter-particles -
 
 | 已接通的功能 | 实现边界 |
 |---|---|
-| [共享呈现器](../native-rebuild/platform/windows/widget_ui/widget_gpu_presenter.cpp) 与 [桌面窗口](../native-rebuild/platform/windows/widget_ui/native_widget_window.cpp) | 单个默认硬件设备，共享工作线程，每窗口交换链和可替换快照。桌面仅对透明模式下带全幅不透明矩形底色的独立 V2 包尝试 GPU。预览可单独启用 |
+| [共享呈现器](../native-rebuild/platform/windows/widget_ui/widget_gpu_presenter.cpp) 与 [桌面窗口](../native-rebuild/platform/windows/widget_ui/native_widget_window.cpp) | 单个默认硬件设备，共享工作线程，每窗口交换链和可替换快照。桌面仅对透明模式下带全幅不透明矩形底色的独立组件包尝试 GPU。预览可单独启用 |
 | [GPU 画布](../native-rebuild/platform/windows/widget_ui/widget_canvas.cpp) 与 [场景回放](../native-rebuild/apps/shell/plugins/widget_host.cpp) | 复用现有绘制顺序、字体和图像缓存。仅显式截图回读像素。沿用现有 FFI 命令的受限数据字段传递 Rust 校验后的粒子描述 |
 | [粒子渲染器](../native-rebuild/platform/windows/widget_ui/widget_particles.cpp) 和 [着色器](../native-rebuild/platform/windows/widget_ui/widget_particles.hlsl) | 每组件一个 `winterTree.v1` 节点，树与雪合计最多 65,536 个实例。一次实例绘制、HDR mip 链和合成，输出作为 2D 图层。`dragRotate` 在树身中部启用宿主相机拖动，角度偏移只存在当前实例内 |
 | 调度与故障恢复 | 60 Hz 高精度时钟，延迟等待对象与非阻塞 `Present(0)`。暂停或隐藏时停止持续绘制。可恢复设备错误每分钟尝试一次重建，失败转软件。预算只估算交换链、粒子缓冲和中间纹理，不包含驱动和全部 D2D 缓存 |
@@ -42,7 +42,7 @@ node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/winter-particles -
 
 保留 TSX、插件进程隔离、Rust 保留模式场景树和现有 `.kong` 包。让宿主在同一块 GPU 上完成绘制、特效和窗口合成。普通动画帧不读回像素，静止组件不持续提交，纯粒子动画不逐帧唤醒插件。
 
-分两条验收线推进。先用原封不动的 V2 包验证新窗口、GPU 画布和兼容性，再用新增粒子节点验证四万级粒子、三维旋转和 Bloom。第一条线复用现有 Canvas 指令，JS 仍需生成路径。第二条线把运动方程放到宿主的着色器中，才能消除逐粒子脚本和通信开销。
+分两条验收线推进。先用现有组件包验证新窗口、GPU 画布和兼容性，再用新增粒子节点验证四万级粒子、三维旋转和 Bloom。第一条线复用现有 Canvas 指令，JS 仍需生成路径。第二条线把运动方程放到宿主的着色器中，才能消除逐粒子脚本和通信开销。
 
 首版不嵌入浏览器，不支持直接载入 Three.js 网页或任意插件着色器。Dock、灵动岛、壁纸、内置组件、玻璃采集和嵌入式插件维持现有路径。新后端按实例启用，软件渲染继续承担兼容、故障恢复和旧包截图。
 
@@ -72,7 +72,7 @@ node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/winter-particles -
 
 原组件的进场淡入会额外触发重绘。网页回调、离屏完成、交换链提交、桌面实际显示分别统计。前期进程 CPU 采样只用于寻找方向，画质、像素量和呈现路径不同，不能据此认定新后端已经达到目标。现有 `animation` 和 `data` 回放在该包上出现过 `benchmark frame failed`，应先补齐超时诊断，再用于持续集成。
 
-现行 SDK 的高刷新上限为 **144 FPS**。[运行时校验](../kong-plugin-sdk/v2/bridge.js#L224)、[高刷新测试](../kong-plugin-sdk/v2/canvas.test.mjs#L119) 和 [Rust 校验](../kong-render/src/retained.rs#L302) 一致。`V2.md` 的 60 FPS 描述已落后。首批以 60 FPS 验收，保留 `canvas.highRefresh`。现有 [Canvas 配额](../kong-render/src/canvas.rs) 和 [1 MiB 包限制](../native-rebuild/apps/shell/plugins/widget_catalog.h#L9) 继续生效。
+现行 SDK 的高刷新上限为 **144 FPS**。[运行时校验](../kong-plugin-sdk/src/bridge.js#L224)、[高刷新测试](../kong-plugin-sdk/src/canvas.test.mjs#L119) 和 [Rust 校验](../kong-render/src/retained.rs#L302) 一致。`GUIDE.md` 的 60 FPS 描述已落后。首批以 60 FPS 验收，保留 `canvas.highRefresh`。现有 [Canvas 配额](../kong-render/src/canvas.rs) 和 [1 MiB 包限制](../native-rebuild/apps/shell/plugins/widget_catalog.h#L9) 继续生效。
 
 ## 3. 目标架构
 
@@ -139,7 +139,7 @@ void OnSubmitted(FrameKey, uint64_t presentId);             // UI
 
 ### 4.1 第一版选择双窗口验证
 
-保留当前 `WS_EX_LAYERED` 主窗口作为输入和宿主消息入口。参考已有 [固定命中区域双窗口](../native-rebuild/platform/windows/widget_ui/native_widget_window.cpp#L128)，另建一个 `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW` 显示窗口，在桌面层紧邻主窗口下方。显示窗口只承担 DComp 内容。复用桌面层注册、伴随窗口属性和定位机制，第一版仅对可证明整个矩形都接收输入的独立 V2 样例开放。
+保留当前 `WS_EX_LAYERED` 主窗口作为输入和宿主消息入口。参考已有 [固定命中区域双窗口](../native-rebuild/platform/windows/widget_ui/native_widget_window.cpp#L128)，另建一个 `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW` 显示窗口，在桌面层紧邻主窗口下方。显示窗口只承担 DComp 内容。复用桌面层注册、伴随窗口属性和定位机制，第一版仅对可证明整个矩形都接收输入的独立组件样例开放。
 
 - 主窗口以一次性低透明度遮罩维持现有拖动和命中。仅在尺寸、DPI、布局命中区或偏好变化时重建。将遮罩对颜色的影响计入截图验收。GPU 动画不刷新遮罩。
 - 扩大覆盖前验证圆角、透明边缘、窗口重叠、异进程桌面图标点击、Dock、右键菜单、键盘焦点和拖动捕获。不能只凭 `WS_EX_TRANSPARENT` 或 `HTTRANSPARENT` 推断跨进程穿透正确。命中依赖逐像素透明度、`bottom`、`hitShape`、`revealBounds`、玻璃或亚克力的实例先用旧路径。
@@ -226,7 +226,7 @@ void OnSubmitted(FrameKey, uint64_t presentId);             // UI
 
 ### 6.2 从包到 GPU
 
-1. 在 [契约源](../kong-plugin-sdk/schema/contract.json) 添加节点与能力，更新 `v2/index.d.ts`、`jsx-runtime.d.ts`、`bridge.js`、`compile.mjs` 和包校验。运行 [生成器](../kong-plugin-sdk/v2/generate.mjs) 更新派生产物，禁止手改生成头。编译器为使用该节点的包写入 `requires`。
+1. 在 [契约源](../kong-plugin-sdk/schema/contract.json) 添加节点与能力，更新 `src/index.d.ts`、`jsx-runtime.d.ts`、`bridge.js`、`compile.mjs` 和包校验。运行 [生成器](../kong-plugin-sdk/src/generate.mjs) 更新派生产物，禁止手改生成头。编译器为使用该节点的包写入 `requires`。
 2. [现有握手](../native-rebuild/apps/shell/plugins/widget_host.cpp#L187) 核对 `apiVersion`、`protocol`、`renderer` 和特性。旧包继续加载。旧宿主遇到新包在安装或预检时明确提示升级。新宿主具备解析能力但 GPU 不可用时使用 `fallbackImage`。两种情况分别测试。
 3. Rust 验证节点、资产引用、数值范围、预算和裁剪。新增独立版本的 FFI 描述符查询函数，命令携带类型与受限索引。保持原 `Frame` 和 `Command` 布局，C++ 在本次采样内复制描述符。同步更新命令类型校验，避免把粒子数据当作文字处理。
 4. C++ 以预设版本和种子生成静态实例缓冲，使用共享单位四边形与 `DrawIndexedInstanced` 绘制。顶点阶段计算聚拢、旋转、三维投影、扩散、呼吸和大小。像素阶段计算柔边、星芒和亮度。雪花单独一批。每帧只更新相机、时间、交互和亮度常量。
@@ -246,7 +246,7 @@ void OnSubmitted(FrameKey, uint64_t presentId);             // UI
 | M2 · 旧包 GPU 回放 | 拆分 [widget_host.cpp](../native-rebuild/apps/shell/plugins/widget_host.cpp#L1035)，扩展 [WidgetWindowPorts](../native-rebuild/platform/windows/widget_ui/native_widget_window.h#L14) 与 [WidgetCanvas](../native-rebuild/platform/windows/widget_ui/widget_canvas.h)，接入 `desktop_widgets.cpp` | 同一旧 `.kong` 无需重打包即可切换后端。图片、文字、路径、渐变、裁剪、透明度、命中和截图通过对照 |
 | M3 · 共享调度与恢复 | 增加 `widget_frame_scheduler`、资源缓存和设备代次。接入可见性、掉设备、跨屏和预算统计 | 多实例不会相互阻塞，静态和隐藏零持续提交，故障注入可恢复，重复创建销毁无持续增长 |
 | M4 · 粒子原型 | 宿主测试场景增加 `widget_particle_renderer`、预编译 HLSL、发光层和固定时刻导图 | 41,936 + 1,070 个动态粒子实测，三维旋转、散开和 Bloom 可与网页对照，稳定动画无逐帧 JS 请求 |
-| M5 · SDK 与发布 | 扩展 [SDK 契约](../kong-plugin-sdk/schema/contract.json)、[Rust 场景](../kong-render/src/retained.rs)、[FFI](../kong-render/src/ffi.rs)、[预览和基准构建](../native-rebuild/cmake/WidgetPlugins.cmake#L39)，更新 `V2.md` 与示例包 | 新旧宿主、设备不可用、包能力缺失、预览截图与正式桌面均有测试。通过第 8 节后仅对已验证组合开放 `auto` |
+| M5 · SDK 与发布 | 扩展 [SDK 契约](../kong-plugin-sdk/schema/contract.json)、[Rust 场景](../kong-render/src/retained.rs)、[FFI](../kong-render/src/ffi.rs)、[预览和基准构建](../native-rebuild/cmake/WidgetPlugins.cmake#L39)，更新 `GUIDE.md` 与示例包 | 新旧宿主、设备不可用、包能力缺失、预览截图与正式桌面均有测试。通过第 8 节后仅对已验证组合开放 `auto` |
 
 **首个开发任务**为 M0 和 M1 的最小闭环。先在 `KongPluginBenchmark` 建立可见的软件窗口对照，再用相同内容跑 DComp 样例。单独验证双窗口输入和 GPU 无回读。任一项失败时保持生产默认路径，优先解决窗口拓扑或测量问题。
 
@@ -254,7 +254,7 @@ void OnSubmitted(FrameKey, uint64_t presentId);             // UI
 
 ### 8.1 测量方式
 
-当前仓库已有离屏测试命令。在仓库根目录执行，`$Package` 指向本地已打包的独立 V2 样例。
+当前仓库已有离屏测试命令。在仓库根目录执行，`$Package` 指向本地已打包的独立组件样例。
 
 ```powershell
 $Benchmark = '.\dist\KongdesktopWidgetSDK-1.0.0\KongPluginBenchmark.exe'
@@ -290,6 +290,6 @@ $Package = 'E:\KongdesktopWidgetSDK-1.0.0\KongdesktopWidgetSDK-1.0.0\WinterNoctu
 ### 8.3 测试与灰度
 
 - **自动化**。扩展 [画布测试](../native-rebuild/tests/unit/widget_canvas_test.cpp)、[窗口测试](../native-rebuild/tests/unit/native_widget_window_test.cpp)、[插件测试](../native-rebuild/tests/unit/widget_plugin_test.cpp) 和 [显示恢复测试](../native-rebuild/tests/unit/widget_display_restore_test.cpp)。注入首帧失败、窗口销毁后迟到的回执、尺寸变化、设备移除、预算不足和不可用的粒子资源。
-- **协议**。覆盖新旧包、未知特性、超限参数、无效数字、缺失替代图、动态变更种子、重复 `burstId` 和暂停恢复。运行 `node kong-plugin-sdk/v2/generate.mjs --check`、SDK 测试与 `cargo test --manifest-path kong-render/Cargo.toml --locked`。
+- **协议**。覆盖新旧包、未知特性、超限参数、无效数字、缺失替代图、动态变更种子、重复 `burstId` 和暂停恢复。运行 `node kong-plugin-sdk/src/generate.mjs --check`、SDK 测试与 `cargo test --manifest-path kong-render/Cargo.toml --locked`。
 - **真机**。覆盖 Windows 10 / 11、集显和独显、高 DPI、多屏、远程会话、休眠唤醒、桌面图标点击、拖动缩放、Win+D、锁屏与 Explorer 重启。硬件环境不足时保留未验证标记，软件测试不能代替 GPU 验收。
 - **发布**。内部强制开关 → 指定实例试用 → 已通过矩阵的组合启用 `auto`。若出现输入阻断、黑窗、资源持续增长或未恢复的设备故障，关闭对应组合。保留诊断字段 `requestedPresenter`、`actualPresenter`、`fallbackReason`、`deviceGeneration`、`lastHRESULT`，便于从日志复现。

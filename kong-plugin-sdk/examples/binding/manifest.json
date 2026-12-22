@@ -2,7 +2,6 @@
   "id": "dev.learning.binding",
   "name": "binding",
   "version": "1.0.0",
-  "apiVersion": 2,
   "entry": "widget.tsx",
   "kind": "widget",
   "permissions": [

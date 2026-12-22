@@ -51,6 +51,13 @@ heap objects. `tests/scripts/compare-almanac-data.mjs` compares all six output
 fields for every supported date against the original `almanacForDate` adapter.
 Dates outside this explicit range return unavailable, never fabricated values.
 
+The direction table uses a separate upstream v1.7.7 snapshot. Its SHA-256 is
+`9750324bfe1aa63c146f8c72b1143df924466c11c8a5277d7d9225c541a18aaa`.
+`tools/generate-almanac-directions.mjs` verifies that file and produces ten
+day-stem rows in `core/almanac/almanac_directions.inc`. The upstream URL,
+four methods (including `getDayPositionFuDesc(2)`) and output hash are in
+`core/almanac/almanac_directions.sources.json`. The same MIT notice applies.
+
 The calendar comparison script independently invokes the native export and the original
 adapter for all 73,414 dates. It checks every field, ordered/contiguous dates,
 holiday nullness, names and work flags, and byte-identical serialized output.

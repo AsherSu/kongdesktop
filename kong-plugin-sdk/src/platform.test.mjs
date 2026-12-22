@@ -78,6 +78,6 @@ test('direct bindings reuse layout without script IPC and extension has a fixed 
   const path=join(dir,'plugin.kong')
   assert.ok(run('pack','kong-plugin-sdk/examples/extension','--out',path).ok)
   assert.equal(JSON.parse(readFileSync(path)).manifest.slot,'performance.content@1')
-  const result=run('simulate','kong-plugins/pulse-v2','--event','mouse-enter','--frames','0,120,260','--out',dir)
+  const result=run('simulate','kong-plugin-sdk/examples/pulse','--event','mouse-enter','--frames','0,120,260','--out',dir)
   assert.deepEqual(result.result.frames.map(f=>f.at),[0,120,260])
 })

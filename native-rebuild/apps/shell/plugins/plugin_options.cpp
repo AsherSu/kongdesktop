@@ -25,7 +25,7 @@ Json Inventory(const PluginOptions& containers) {
     const Json get = {{"action","get"}};
     // 目录索引 0 代表原生组件。总览不返回每个实例的私有设置值。
     for (size_t k = 1; const auto* p = containers.catalog.At(k); ++k) {
-        if (!p->standalone || (p->extension && !p->Embedded())) continue;
+        if (p->Performance()) continue;
         const auto options = Json::parse(p->Embedded() ?
             containers.embedded.Configure(containers.catalog, *p, get, containers.expandedCapacity) :
             containers.desktop.Configure(*p, get.dump()));
@@ -72,7 +72,7 @@ std::optional<std::string> PluginOptions::Handle(std::wstring_view message) cons
         std::string result;
         if (p->Embedded()) result = embedded.Configure(catalog, *p, q, expandedCapacity);
         else if (p->extension && !p->schema.empty()) result = PerformanceOptions(performance, *p, q).dump();
-        else if (p->standalone && !p->extension) result = desktop.Configure(*p, q.dump());
+        else if (!p->extension) result = desktop.Configure(*p, q.dump());
         else return failed;
         if (action == "set" || action == "reset") {
             const bool saved = Json::parse(result).value("ok",false);

@@ -131,7 +131,7 @@ struct PerformanceSession::Impl{
         else host.Update({});
     }
     bool Attach(plugins::WidgetHost& runtime,const plugins::Package& package){
-        if((package.standalone&&(!package.extension||package.Embedded()))||!runtime.Start(window.Handle(),package))return false;
+        if(!package.Performance()||!runtime.Start(window.Handle(),package))return false;
         if(!package.schema.empty()){
             parameters.Load(package,lookPath+"."+package.id);
             runtime.Settings(parameters.Values());
@@ -141,7 +141,7 @@ struct PerformanceSession::Impl{
     }
     void SelectRenderer(size_t index){
         const auto* package=catalog->At(index);
-        if(index&&(!package||(package->standalone&&(!package->extension||package->Embedded())))){error=L"runtime";return;}
+        if(index&&(!package||!package->Performance())){error=L"runtime";return;}
         const auto id=package?package->id:std::string{};
         plugins::WidgetHost next;
         if(package&&window.Handle()&&!Attach(next,*package)){error=L"runtime";return;}

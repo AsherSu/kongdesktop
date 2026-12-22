@@ -194,7 +194,7 @@ bool PluginInstanceRegistry::Migrate(const WidgetCatalog& catalog,Records& rows)
             if((files.Exists(old+".settings")||files.Exists(old+".state"))&&!importRecord(*p,1,old,false))return false;
         }
     }else for(size_t k=1;const auto* p=catalog.At(k);++k){
-        if(!p->standalone||p->extension)continue;
+        if(p->extension)continue;
         for(unsigned n=1;n<=4;++n){
             const auto old=(root/fs::u8path(p->id+"."+std::to_string(n)+".json")).u8string();
             if(!files.Exists(old)&&!files.Exists(old+".bak"))continue;

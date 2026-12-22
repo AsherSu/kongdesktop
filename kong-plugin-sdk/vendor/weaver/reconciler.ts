@@ -1,5 +1,5 @@
 // Modified for Kongdesktop. Use the local bridge, props and host-driven state flush.
-import { native } from "../../v2/bridge.js";
+import { native } from "../../src/bridge.js";
 import { classUsesGradientBackground, compileClass, type ClassProps } from "./class-compiler.js";
 import { serializeBackground, type BackgroundGradientStack } from "./gradients.js";
 import { iconClass } from "./icon-class.js";

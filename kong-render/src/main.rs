@@ -1,5 +1,5 @@
 //! Private newline-delimited pipe protocol. No OS, module loader or host callbacks exposed to JS.
-use kong_render::{Renderer, Scene};
+use kong_render::Renderer;
 use rquickjs::{Context, Function, Runtime};
 use serde::Deserialize;
 mod patch_wire;
@@ -100,7 +100,7 @@ fn read_package(
         serde_json::from_str(&line(input, 1024 * 1024 + 1)?.ok_or("missing plugin")?)
             .map_err(|e| e.to_string())
     };
-    // Retain the original first-line format for V1 and existing fixture tools.
+    // Fixture tools may send a package directly without renderer negotiation.
     let mut package = read()?;
     let mut grant = None;
     let mut local_render = false;
@@ -126,14 +126,6 @@ fn read_package(
         package = read()?;
     }
     let m = &package["manifest"];
-    if m["apiVersion"] == 1
-        && (package.get("assets").is_some() || package.to_string().len() > 65536)
-    {
-        return Err("invalid V1 package".into());
-    }
-    if m["apiVersion"] == 1 && grant.is_none() {
-        return Ok((package, 0, false, false));
-    }
     if m["apiVersion"] != contract["apiVersion"] {
         return Err("unsupported widget API version".into());
     }
@@ -190,7 +182,6 @@ fn run() -> Result<(), String> {
     let mut patches = patch_wire::PatchWriter::default();
     let (package, allowed, local_render, binary) = read_package(&mut input, &mut output)?;
     let script = package["script"].as_str().ok_or("missing script")?;
-    let v2 = package["manifest"]["apiVersion"] == 2;
     let rt = Runtime::new().map_err(|e| e.to_string())?;
     rt.set_memory_limit(12 * 1024 * 1024);
     rt.set_max_stack_size(384 * 1024);
@@ -232,8 +223,7 @@ fn run() -> Result<(), String> {
           const plugin=(function(){{ {script}
             return widget; }})();
           if(typeof plugin.render!=="function")throw Error("missing widget.render");
-          return [plugin.bindingsOnly===true,
-            raw=>plugin.prepare?(plugin.prepare(parse(raw)),null):stringify(plugin.render(parse(raw))),
+          return [raw=>plugin.prepare?(plugin.prepare(parse(raw)),null):stringify(plugin.render(parse(raw))),
             ()=>stringify(plugin.finish())];
         }})()"#
         );
@@ -244,10 +234,8 @@ fn run() -> Result<(), String> {
             flush_console(&mut output)?;
         }
         let module = module?;
-        let bindings_only: bool = module.get(0).map_err(|_| "invalid bindings flag")?;
-        let render: Function = module.get(1).map_err(|_| "invalid render entry")?;
-        let finish:Function=module.get(2).map_err(|_|"invalid finish entry")?;
-        let mut scene = Scene::default();
+        let render: Function = module.get(0).map_err(|_| "invalid render entry")?;
+        let finish:Function=module.get(1).map_err(|_|"invalid finish entry")?;
         let mut last = String::new();
         let mut dependencies = allowed;
         let mut renderer = Renderer::default();
@@ -268,8 +256,8 @@ fn run() -> Result<(), String> {
             if raw.trim() != "tick" {
                 let mut request: Input = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
                 if request.time.is_some_and(|v|v>9007199254740991) || request.sample_time.is_some_and(|v|v>9007199254740991) {return Err("invalid timestamp".into());}
-                if v2 && request.time.is_some() {clock_override=request.time;ms=request.time.unwrap();}
-                let pointer = v2 && match request.event.as_str(){
+                if request.time.is_some() {clock_override=request.time;ms=request.time.unwrap();}
+                let pointer = match request.event.as_str(){
                     "enter"|"leave"|"press"|"focus"|"frame"|"pointerdown"|"pointerup"|"pointercancel"|"action"=>true,
                     "wheel"=>request.delta.is_some_and(|v|v!=0. && v.abs()<=4096.),
                     "key"=>matches!(request.key.as_deref(),Some("ArrowUp"|"ArrowDown"|"ArrowLeft"|"ArrowRight"|"Home"|"End"|"PageUp"|"PageDown")),
@@ -282,17 +270,14 @@ fn run() -> Result<(), String> {
                 {
                     return Err("invalid event".into());
                 }
-                let mut execute = !bindings_only || request.event != "update";
-                let message = if v2 {
-                    filter(&mut request.data, allowed);
-                    execute = request.settings.is_some() || request.theme.is_some() || request.event != "update" || (uses_sample_time && request.sample_time.is_some()) || fields::PROPERTIES.iter().any(|&(id, wire, _,_)| {
-                        dependencies & (1 << (id - 1)) != 0 && snapshot.get(wire) != request.data.get(wire)
-                    });
-                    snapshot = request.data.clone();
-                    serde_json::json!({"event":request.event,"width":request.width,"height":request.height,
-                        "data":snapshot,"allowed":allowed,"target":request.target,
-                        "game":request.game,"gameEdges":request.game_edges,"gameWork":request.game_work,"key":request.key,"delta":request.delta,"focus":request.focus,"time":ms,"sampleTime":request.sample_time.unwrap_or(ms),"storage":request.storage,"theme":request.theme,"settings":request.settings,"actionResults":request.action_results}).to_string()
-                } else {raw};
+                filter(&mut request.data, allowed);
+                let execute = request.settings.is_some() || request.theme.is_some() || request.event != "update" || (uses_sample_time && request.sample_time.is_some()) || fields::PROPERTIES.iter().any(|&(id, wire, _,_)| {
+                    dependencies & (1 << (id - 1)) != 0 && snapshot.get(wire) != request.data.get(wire)
+                });
+                snapshot = request.data.clone();
+                let message = serde_json::json!({"event":request.event,"width":request.width,"height":request.height,
+                    "data":snapshot,"allowed":allowed,"target":request.target,
+                    "game":request.game,"gameEdges":request.game_edges,"gameWork":request.game_work,"key":request.key,"delta":request.delta,"focus":request.focus,"time":ms,"sampleTime":request.sample_time.unwrap_or(ms),"storage":request.storage,"theme":request.theme,"settings":request.settings,"actionResults":request.action_results}).to_string();
                 if execute {
                     deadline.set(Instant::now() + Duration::from_millis(30));
                     let result=(|| -> Result<String,String> {
@@ -306,48 +291,42 @@ fn run() -> Result<(), String> {
                     })();
                     flush_console(&mut output)?;
                     let tree=result?;
-                    if v2 {
-                        if tree.len()>35000 {return Err("commit too large".into())}
-                        if local_render {
-                            // The host validates the complete commit independently.
-                            #[derive(Deserialize)]
-                            struct Header { dependencies: u32, #[serde(default)] clock:bool }
-                            let header: Header=serde_json::from_str(&tree).map_err(|e|e.to_string())?;
-                            dependencies=header.dependencies & allowed;uses_sample_time=header.clock;
-                            if binary { patches.send(&mut output,&tree).map_err(|e|e.to_string())?; }
-                            else { writeln!(output,"{tree}").and_then(|_|output.flush()).map_err(|e|e.to_string())?; }
-                            continue;
-                        }
-                        renderer.commit(&tree,request.width,request.height,ms)?;
-                        dependencies=renderer.dependencies & allowed;uses_sample_time=renderer.clock;
-                    } else {
-                        scene.update(&tree, request.width, request.height, ms)?;
+                    if tree.len()>35000 {return Err("commit too large".into())}
+                    if local_render {
+                        // The host validates the complete commit independently.
+                        #[derive(Deserialize)]
+                        struct Header { dependencies: u32, #[serde(default)] clock:bool }
+                        let header: Header=serde_json::from_str(&tree).map_err(|e|e.to_string())?;
+                        dependencies=header.dependencies & allowed;uses_sample_time=header.clock;
+                        if binary { patches.send(&mut output,&tree).map_err(|e|e.to_string())?; }
+                        else { writeln!(output,"{tree}").and_then(|_|output.flush()).map_err(|e|e.to_string())?; }
+                        continue;
                     }
+                    renderer.commit(&tree,request.width,request.height,ms)?;
+                    dependencies=renderer.dependencies & allowed;uses_sample_time=renderer.clock;
                 }
-                if !v2 {scene.bind(&request.data, ms)?;}else if !local_render {renderer.update_bindings(&request.data,ms)?;}
+                if !local_render {renderer.update_bindings(&request.data,ms)?;}
             }
             if local_render {
                 if binary { patches.send(&mut output,"null").map_err(|e|e.to_string())?; }
                 else { writeln!(output,"null").and_then(|_|output.flush()).map_err(|e|e.to_string())?; }
                 continue;
             }
-            let (active, ops) = if v2 {
-                (renderer.sample(ms), renderer.ops.as_slice())
-            } else { scene.frame(ms) };
+            let active = renderer.sample(ms);
+            let ops = renderer.ops.as_slice();
             let encoded = serde_json::to_string(ops).map_err(|e| e.to_string())?;
             if encoded.len() > 60000 {
                 return Err("too many draw bytes".into());
             }
-            let paint=if v2 {format!(",{}",renderer.paint_metadata())} else {String::new()};
-            let signature=format!("{encoded}{paint}");
+            let paint = renderer.paint_metadata();
+            let signature=format!("{encoded},{paint}");
             let body = if signature == last {
                 "null"
             } else {
                 last = signature;
                 encoded.as_str()
             };
-            let suffix=if v2 {format!(",{dependencies}")} else {String::new()};
-            writeln!(output, "[{active},{body}{suffix}{paint}]")
+            writeln!(output, "[{active},{body},{dependencies},{paint}]")
                 .and_then(|_| output.flush())
                 .map_err(|e| e.to_string())?;
         }

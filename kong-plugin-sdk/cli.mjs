@@ -1,20 +1,20 @@
-import { slotSpec, validateSettings, settingsFor, settingsTypes } from "./v2/settings.mjs"
+import { packageManifest, slotSpec, validateSettings, settingsFor, settingsTypes } from "./src/settings.mjs"
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, readdirSync, unlinkSync, lstatSync, mkdtempSync, rmSync } from "node:fs"
 import { join, resolve, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tmpdir, cpus, release } from "node:os"
-import { randomUUID, createPublicKey, verify } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { Script } from "node:vm"
 import { spawnSync } from "node:child_process"
 import fields from "./schema/fields.json" with {type:"json"}
 import contract from "./schema/contract.json" with {type:"json"}
 import actions from "./schema/actions.json" with {type:"json"}
 
-import { launchPackage,validateGpu } from "./v2/gpu.mjs"
-import { validateAssets } from "./v2/assets.mjs"
-import { integrity, verifyIntegrity } from "./v2/integrity.mjs"
-import { validateModules } from "./v2/sources.mjs"
-import { diagnostic } from "./v2/diagnostics.mjs"
+import { launchPackage,validateGpu } from "./src/gpu.mjs"
+import { validateAssets } from "./src/assets.mjs"
+import { integrity, verifyIntegrity } from "./src/integrity.mjs"
+import { validateModules } from "./src/sources.mjs"
+import { diagnostic } from "./src/diagnostics.mjs"
 
 const jsonOutput=process.argv.includes("--json")
 process.argv=process.argv.filter((arg,i)=>i<2||arg!=="--json")
@@ -25,10 +25,10 @@ const [command, source, destination] = process.argv.slice(2)
 const read = file => readFileSync(file, "utf8")
 const check = (ok, message) => { if (!ok) throw Error(message) }
 const validId = id => typeof id === "string" && /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(id) && id.length <= 64 && !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])\./.test(id)
-function validate(pack) {
+function validate(pack, bundled=false) {
   const {manifest: m, script} = pack
-  const v2=m.apiVersion===2
-  if(v2&&m.kind==="theme"){
+  check(m.apiVersion===contract.apiVersion,"Unsupported plugin apiVersion. Expected "+contract.apiVersion)
+  if(m.kind==="theme"){
     const theme=pack.theme
     const dock=m.slot==="dock.theme@1"
     check(slotSpec(m.slot)?.kind==="theme"&&m.entry==="theme.json"&&!m.id.startsWith("kong.")&&
@@ -42,67 +42,50 @@ function validate(pack) {
     verifyIntegrity(pack)
     return pack
   }
-  if(v2){
-    if(Object.hasOwn(pack,"gpu"))validateGpu(pack)
-    if(Object.hasOwn(pack,"modules"))validateModules(pack.modules,Buffer.byteLength(pack.source))
-    if(Object.hasOwn(pack,"assets"))validateAssets(pack.assets)
-    if(pack.material)check(Object.keys(pack.material).length===2&&["glass","none"].includes(pack.material.type)&&/^#[0-9a-f]{8}$/i.test(pack.material.fallback),"Invalid material")
-    if(pack.sourceInfo){
-      check(Object.keys(pack.sourceInfo).length===1&&Array.isArray(pack.sourceInfo.origins)&&pack.sourceInfo.origins.length<=8,"Invalid source information")
-      for(const origin of pack.sourceInfo.origins)check(Object.keys(origin).length===3&&validId(origin.id)&&typeof origin.name==="string"&&origin.name.length<=48&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(origin.version),"Invalid source origin")
-    }
-    if(Object.hasOwn(m,"requires")){
-      check(Array.isArray(m.requires)&&new Set(m.requires).size===m.requires.length,"Expected unique required capabilities")
-      for(const feature of m.requires)check(contract.features.includes(feature),"Unsupported widget capability: "+feature)
-    }
-    const extension=m.kind==="extension"&&slotSpec(m.slot)
-    if(Object.hasOwn(pack,"settings")){
-      validateSettings(pack.settings)
-      check(m.requires?.includes("settings.schema") && !!pack.integrity,"Missing settings capability or integrity")
-    }
-    if(extension)check(!extension.kind&&m.permissions.every(p=>extension.permissions.includes(p)),"Unsupported slot permission")
-    check((m.kind==="widget"||extension) && m.entry==="widget.tsx" && !m.id.startsWith("kong."), "Invalid V2 widget")
-    check(Array.isArray(pack.size) && pack.size.length===2 && pack.size.every(n=>Number.isInteger(n)&&n>=80&&n<=1024),"Invalid widget size")
-    check(typeof pack.source==="string" && Buffer.byteLength(pack.source)<=32768 && typeof pack.license==="string","Missing source or license")
-    verifyIntegrity(pack)
-    check(!m.requires?.includes("package.integrity")||Object.hasOwn(pack,"integrity"),"Missing package integrity")
-  }else check(m.apiVersion === 1 && m.point === "desktop:widget:create" && m.target === "performance", "Unsupported widget API or target")
+  if(Object.hasOwn(pack,"gpu"))validateGpu(pack)
+  if(Object.hasOwn(pack,"modules"))validateModules(pack.modules,Buffer.byteLength(pack.source))
+  if(Object.hasOwn(pack,"assets"))validateAssets(pack.assets)
+  if(pack.material)check(Object.keys(pack.material).length===2&&["glass","none"].includes(pack.material.type)&&/^#[0-9a-f]{8}$/i.test(pack.material.fallback),"Invalid material")
+  if(pack.sourceInfo){
+    check(Object.keys(pack.sourceInfo).length===1&&Array.isArray(pack.sourceInfo.origins)&&pack.sourceInfo.origins.length<=8,"Invalid source information")
+    for(const origin of pack.sourceInfo.origins)check(Object.keys(origin).length===3&&validId(origin.id)&&typeof origin.name==="string"&&origin.name.length<=48&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(origin.version),"Invalid source origin")
+  }
+  if(Object.hasOwn(m,"requires")){
+    check(Array.isArray(m.requires)&&new Set(m.requires).size===m.requires.length,"Expected unique required capabilities")
+    for(const feature of m.requires)check(contract.features.includes(feature),"Unsupported widget capability: "+feature)
+  }
+  const extension=m.kind==="extension"&&slotSpec(m.slot)
+  if(Object.hasOwn(pack,"settings")){
+    validateSettings(pack.settings)
+    check(m.requires?.includes("settings.schema") && !!pack.integrity,"Missing settings capability or integrity")
+  }
+  if(extension)check(!extension.kind&&m.permissions.every(p=>extension.permissions.includes(p)),"Unsupported slot permission")
+  check((m.kind==="widget"||extension) && m.entry==="widget.tsx", "Invalid widget")
+  check(bundled ? m.id==="kong.performance" && m.slot==="performance.content@1" && extension : !m.id.startsWith("kong."), "Invalid or reserved plugin id")
+  check(Array.isArray(pack.size) && pack.size.length===2 && pack.size.every(n=>Number.isInteger(n)&&n>=80&&n<=1024),"Invalid widget size")
+  check(typeof pack.source==="string" && Buffer.byteLength(pack.source)<=32768 && typeof pack.license==="string","Missing source or license")
+  verifyIntegrity(pack)
+  check(!m.requires?.includes("package.integrity")||Object.hasOwn(pack,"integrity"),"Missing package integrity")
   check(validId(m.id) && typeof m.name === "string" && m.name.length > 0 && m.name.length <= 48 && !/[\x00-\x1f]/.test(m.name), "Invalid widget id or name")
   check(typeof m.version === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(m.version), "Expected x.y.z")
-  check(Object.keys(m).length === (v2&&Object.hasOwn(m,"requires")?8:7)+(v2&&m.kind==="extension"?1:0) && Object.keys(pack).length === (v2?5+["gpu","assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length:2), "Unexpected field")
+  check(Object.keys(m).length === (Object.hasOwn(m,"requires")?8:7)+(m.kind==="extension"?1:0) && Object.keys(pack).length === (5+["gpu","assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length), "Unexpected field")
   check(Array.isArray(m.permissions) && new Set(m.permissions).size === m.permissions.length &&
-    m.permissions.every(p => (v2?[...fields,...actions]:fields.slice(0,3)).some(f=>f.permission===p)), "Invalid permissions")
-  const limit=v2?(pack.gpu?(JSON.parse(pack.gpu).version===2?25165824:8388608):1048576):65536
+    m.permissions.every(p => [...fields,...actions].some(f=>f.permission===p)), "Invalid permissions")
+  const limit=pack.gpu?(JSON.parse(pack.gpu).version===2?25165824:8388608):1048576
   check(typeof script === "string" && script.length && Buffer.byteLength(JSON.stringify(pack)) <= limit, "Invalid script or package exceeds "+limit/1024+" KiB")
   new Script('"use strict";\n' + script)
   return pack
 }
 async function bundle(dir) {
-  const manifest=JSON.parse(read(join(dir,"manifest.json")))
-  if(manifest.apiVersion===2){
-    if(manifest.kind==="theme"){
-      const license=join(dir,"LICENSE")
-      const pack={manifest,theme:JSON.parse(read(join(dir,"theme.json"))),license:existsSync(license)?read(license):""}
-      return validate({...pack,integrity:integrity(pack)})
-    }
-    const {compile}=await import("./v2/compile.mjs")
-    return validate(await compile(dir,manifest))
+  const manifest=packageManifest(JSON.parse(read(join(dir,"manifest.json"))))
+  if(command==="header")check(manifest.kind==="extension","Expected bundled performance extension")
+  if(manifest.kind==="theme"){
+    const license=join(dir,"LICENSE")
+    const pack={manifest,theme:JSON.parse(read(join(dir,"theme.json"))),license:existsSync(license)?read(license):""}
+    return validate({...pack,integrity:integrity(pack)})
   }
-  const entries=["widget.js","widget.ts","scene.json"].filter(file=>existsSync(join(dir,file)))
-  check(entries.length===1, "Choose exactly one of widget.js, widget.ts or scene.json")
-  const entry=entries[0]
-  let script=read(join(dir,entry))
-  if(entry==="widget.ts") {
-    const strip=process.getBuiltinModule("node:module").stripTypeScriptTypes
-    check(strip,"TypeScript requires Node 22.13+")
-    script=strip(script)
-  }
-  if(entry==="scene.json") {
-    const tree=JSON.stringify(JSON.parse(script))
-    script='const widget = {bindingsOnly:true, render:()=>JSON.parse('+JSON.stringify(tree)+')}'
-  }
-  return validate({manifest,
-    script: read(join(here, "sdk.js")) + "\n" + script})
+  const {compile}=await import("./src/compile.mjs")
+  return validate(await compile(dir,manifest), command==="header")
 }
 function noLinks(path){
   let current=resolve(path)
@@ -112,7 +95,7 @@ function noLinks(path){
   }
 }
 function preflight(pack){
-  if(pack.manifest.apiVersion!==2||pack.manifest.kind==="theme")return
+  if(pack.manifest.kind==="theme")return
   const temporary=mkdtempSync(join(tmpdir(),"kong-verify-"))
   try{
     const file=join(temporary,"verify.kong");writeFileSync(file,JSON.stringify(pack))
@@ -129,7 +112,7 @@ function save(file, bytes) {
 }
 function projectTypes(dir){
   for(const file of ["fields.d.ts","index.d.ts","jsx-runtime.d.ts"])
-    save(join(dir,".kong",file),settingsTypes(read(join(here,"v2",file)),file==="index.d.ts"?settingsFor(dir):undefined))
+    save(join(dir,".kong",file),settingsTypes(read(join(here,"src",file)),file==="index.d.ts"?settingsFor(dir):undefined))
   save(join(dir,"tsconfig.json"),JSON.stringify({
     compilerOptions:{target:"ES2020",module:"ESNext",moduleResolution:"Bundler",strict:true,
       noEmit:true,lib:["ES2020"],types:[],jsx:"react-jsx",jsxImportSource:"@kong/widget",
@@ -137,26 +120,7 @@ function projectTypes(dir){
     include:["widget.tsx"]
   },null,2))
 }
-async function api(origin, path, body) {
-  const url=new URL(origin)
-  check(url.origin===origin && (url.protocol==="https:" || ["127.0.0.1","localhost"].includes(url.hostname)), "Expected HTTPS origin without trailing slash")
-  const token=process.env.KONG_TOKEN
-  if(body)check(token,"Set KONG_TOKEN for publishing")
-  const res=await fetch(new URL(path,url), {redirect:"error",signal:AbortSignal.timeout(15000),...(body?{
-    method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)
-  }:{})})
-  check(res.ok,"HTTP "+res.status)
-  const chunks=[]
-  let size=0
-  for await (const part of res.body) {
-    size+=part.length
-    check(size<=2*1024*1024,"Response too large")
-    chunks.push(part)
-  }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"))
-}
 function layoutOptions(pack,args) {
-  check(pack.manifest.apiVersion===2||command==="capture","Native layout checks require V2")
   const option=(key,defaultValue,pattern)=>{
     const i=args.indexOf(key)
     if(i===-1)return defaultValue
@@ -181,7 +145,7 @@ async function main() {
   if(command==="theme"){
     check(source&&destination,"theme <theme.json|reset> <profile>")
     const theme=source==="reset"?{}:JSON.parse(read(source))
-    const {validateTheme}=await import("./v2/theme.js")
+    const {validateTheme}=await import("./src/theme.js")
     validateTheme(theme)
     const path=join(resolve(destination),"Plugins","theme.json")
     noLinks(dirname(path));noLinks(path);save(path,JSON.stringify(theme))
@@ -205,7 +169,7 @@ async function main() {
     return
   }
   if(command==="permissions"){
-    const {suggestPermissions}=await import("./v2/compile.mjs")
+    const {suggestPermissions}=await import("./src/compile.mjs")
     const permissions=await suggestPermissions(source)
     const path=join(source,"manifest.json"),manifest=JSON.parse(read(path))
     if(process.argv.includes("--write"))save(path,JSON.stringify({...manifest,permissions:[...new Set([...manifest.permissions,...permissions])]},null,2))
@@ -219,8 +183,9 @@ async function main() {
   }
   if(command==="edit"||command==="remix"){
     const pack=validate(JSON.parse(read(source)))
-    check(pack.manifest.apiVersion===2 && destination && !existsSync(destination),"edit <v2.kong> <new-directory>")
-    let manifest=pack.manifest,sourceInfo=pack.sourceInfo
+    check(destination && !existsSync(destination),"edit <plugin.kong> <new-directory>")
+    let manifest={...pack.manifest},sourceInfo=pack.sourceInfo
+    delete manifest.apiVersion
     if(command==="remix"){
       const index=process.argv.indexOf("--id"),id=process.argv[index+1]
       check(index>=0&&validId(id)&&!id.startsWith("kong.")&&id!==manifest.id,"remix <package.kong> <new-directory> --id <new.id>")
@@ -250,7 +215,7 @@ async function main() {
       // Only refresh the generated scene template's designated fallback. Custom projects own their art.
       if(existsSync(join(source,"scene.json"))&&existsSync(join(bin,"KongPluginPreview.exe"))&&
          read(join(source,"widget.tsx")).includes('fallbackImage="assets/still.png"')){
-        const {preview}=await import("./v2/preview.mjs")
+        const {preview}=await import("./src/preview.mjs")
         const pack=await bundle(source)
         preflight(pack)
         const [width,height]=pack.size
@@ -270,91 +235,53 @@ async function main() {
   }
   if(command==="init"){
     check(validId(destination)&&!destination.startsWith("kong.")&&destination.length<=38,"init <empty dir> <your.domain>")
-    const v2=process.argv.includes("--v2")||process.argv.includes("--template")
+    const options=process.argv.slice(5)
+    check(!options.length || (options.length===2 && options[0]==="--template"),"init <empty dir> <your.domain> [--template name]")
+    const template=options[1]??"blank"
+    check(["blank","pulse","gpu-wave","gpu-noel","game-pet","scene"].includes(template),"--template blank|pulse|gpu-wave|gpu-noel|game-pet|scene")
     if(existsSync(source))check(readdirSync(source).length===0,"Choose an empty project directory")
     else mkdirSync(source,{recursive:true})
-    if(v2){
-      const templateIndex=process.argv.indexOf("--template")
-      const template=templateIndex<0?"pulse":process.argv[templateIndex+1]
-      check(["blank","pulse","gpu-wave","gpu-noel","game-pet","scene"].includes(template),"--template blank|pulse|gpu-wave|gpu-noel|game-pet|scene")
-      if(template==="game-pet"){
-        const dir=join(here,"examples","patrol-bot")
-        const manifest=JSON.parse(read(join(dir,"manifest.json")))
-        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
-        for(const file of ["widget.tsx","gpu.json","assets/robot.png","model-info.json"])save(join(source,file),readFileSync(join(dir,file)))
-        projectTypes(source)
-        return
-      }
-      if(template==="scene"){
-        const dir=join(here,"examples","scene"),manifest=JSON.parse(read(join(dir,"manifest.json")))
-        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
-        for(const file of ["widget.tsx","gpu.json","assets/still.png","demo.gltf","scene.json"])save(join(source,file),readFileSync(join(dir,file)))
-        projectTypes(source)
-        return
-      }
-      if(template.startsWith("gpu-")){
-        const dir=join(here,"examples",template),manifest=JSON.parse(read(join(dir,"manifest.json")))
-        save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
-        for(const file of ["widget.tsx","gpu.json","assets/still.png"])save(join(source,file),readFileSync(join(dir,file)))
-        save(join(source,"gpu-graph.mjs"),read(join(here,"v2/gpu-graph.mjs")))
-        save(join(source,"generate.mjs"),read(join(dir,"generate.mjs")).replace("../../v2/gpu-graph.mjs","./gpu-graph.mjs"))
-        projectTypes(source)
-        return
-      }
-      const pulse=join(here,"../kong-plugins","pulse-v2")
-      const example=existsSync(join(pulse,"manifest.json"))?pulse:join(here,"examples","binding")
-      if(template==="blank"){
-        const blank={apiVersion:2,id:destination,name:"我的组件",kind:"widget",
-          entry:"widget.tsx",version:"1.0.0",permissions:[],requires:[]}
-        save(join(source,"manifest.json"),JSON.stringify(blank,null,2))
-      }else{
-        const m=JSON.parse(read(join(example,"manifest.json")))
-        save(join(source,"manifest.json"),JSON.stringify({...m,id:destination,name:"我的仪表盘"},null,2))
-      }
-      save(join(source,"widget.tsx"),template==="blank"?
-        'import {widget} from "@kong/widget"\nexport default widget({size:[240,120]},()=> <panel class="p-4 bg-[#152337] rounded-2xl"><text>我的组件</text></panel>)\n':
-        read(join(example,"widget.tsx")))
+    if(template==="game-pet"){
+      const dir=join(here,"examples","patrol-bot")
+      const manifest=JSON.parse(read(join(dir,"manifest.json")))
+      save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+      for(const file of ["widget.tsx","gpu.json","assets/robot.png","model-info.json"])save(join(source,file),readFileSync(join(dir,file)))
       projectTypes(source)
       return
     }
-    save(join(source,"manifest.json"),JSON.stringify({apiVersion:1,id:destination,name:"我的仪表盘",version:"1.0.0",
-      point:"desktop:widget:create",target:"performance",permissions:["system.cpu.read"]},null,2))
-    save(join(source,"widget.js"),'const widget={render:()=>Column({children:[Text({text:"CPU"}),Bar({id:"cpu",bind:"cpu"})]})}\n')
-    save(join(source,"widget.d.ts"),read(join(here,"widget.d.ts")))
-    return
-  }
-  if(command==="publish"){
-    const pack=validate(JSON.parse(read(source)))
-    check(pack.manifest.apiVersion===1,"V2 is local only")
-    const {name,id}=pack.manifest
-    check(!id.startsWith("kong.")&&id.length<=38,"Use your own id (38 chars max)")
-    const listing={name,price:0,source:randomUUID(),author:process.env.KONG_AUTHOR, intro:process.env.KONG_INTRO,package:pack}
-    check(listing.author&&listing.intro,"Set KONG_AUTHOR and KONG_INTRO")
-    const draft=await api(destination,"/api/store/uploads",{type:"plugin",listing})
-    const result=await api(destination,"/api/store/publications",{id:draft.id})
-    console.log(result.id,result.status)
-    return
-  }
-  if(command==="catalog"){
-    for(const item of await api(source,"/lume/store/plugins/manifest.json"))
-      console.log(item.id,item.name,item.manifest.id,item.manifest.version,item.manifest.permissions)
-    return
-  }
-  if(command==="download"){
-    check(/^[a-f0-9-]{36}$/.test(destination) && process.env.KONG_PUBLIC_KEY,"download <origin> <publication-id> <out.kong> and set KONG_PUBLIC_KEY to a trusted public PEM path")
-    const key=createPublicKey(read(process.env.KONG_PUBLIC_KEY))
-    const signed=await api(source,"/lume/store/plugins/"+destination+"/download")
-    const payload=Buffer.from(signed.payload,"base64")
-    check(key.asymmetricKeyType==="ed25519" && verify(null,payload,key,Buffer.from(signed.signature,"base64")),"Invalid store signature")
-    const {publicationId,manifest,script}=JSON.parse(payload)
-    check(publicationId===destination,"Wrong release")
-    const pack=validate({manifest,script})
-    save(process.argv[5]||manifest.id+".kong",JSON.stringify(pack))
-    console.log("Verified",manifest.id,manifest.version,manifest.permissions)
+    if(template==="scene"){
+      const dir=join(here,"examples","scene"),manifest=JSON.parse(read(join(dir,"manifest.json")))
+      save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+      for(const file of ["widget.tsx","gpu.json","assets/still.png","demo.gltf","scene.json"])save(join(source,file),readFileSync(join(dir,file)))
+      projectTypes(source)
+      return
+    }
+    if(template.startsWith("gpu-")){
+      const dir=join(here,"examples",template),manifest=JSON.parse(read(join(dir,"manifest.json")))
+      save(join(source,"manifest.json"),JSON.stringify({...manifest,id:destination},null,2))
+      for(const file of ["widget.tsx","gpu.json","assets/still.png"])save(join(source,file),readFileSync(join(dir,file)))
+      save(join(source,"gpu-graph.mjs"),read(join(here,"src/gpu-graph.mjs")))
+      save(join(source,"generate.mjs"),read(join(dir,"generate.mjs")).replace("../../src/gpu-graph.mjs","./gpu-graph.mjs"))
+      projectTypes(source)
+      return
+    }
+    const example=join(here,"examples","pulse")
+    if(template==="blank"){
+      const blank={id:destination,name:"我的组件",kind:"widget",
+        entry:"widget.tsx",version:"1.0.0",permissions:[],requires:[]}
+      save(join(source,"manifest.json"),JSON.stringify(blank,null,2))
+    }else{
+      const m=JSON.parse(read(join(example,"manifest.json")))
+      save(join(source,"manifest.json"),JSON.stringify({...m,id:destination,name:"我的仪表盘"},null,2))
+    }
+    save(join(source,"widget.tsx"),template==="blank"?
+      'import {widget} from "@kong/widget"\nexport default widget({size:[240,120]},()=> <panel class="p-4 bg-[#152337] rounded-2xl"><text>我的组件</text></panel>)\n':
+      read(join(example,"widget.tsx")))
+    projectTypes(source)
     return
   }
   if(command==="profile"){
-    const pack=await bundle(source);check(pack.manifest.apiVersion===2,"profile requires V2")
+    const pack=await bundle(source)
     const args=process.argv.slice(4)
     const take=flag=>{const i=args.indexOf(flag);if(i<0)return;const value=args.splice(i,2)[1];check(value,"Missing "+flag);return value}
     const out=take("--out"),matrix=args.includes("--matrix"),count=Number(take("--instances")??1),frames=Number(take("--frames")??60)
@@ -376,7 +303,7 @@ async function main() {
   }
   if(command==="dev"){
     check(source,"dev <project>")
-    const {develop}=await import("./v2/dev.mjs")
+    const {develop}=await import("./src/dev.mjs")
     const args=process.argv.slice(4)
     let overlay
     if(args.length){
@@ -398,17 +325,16 @@ async function main() {
     const take=flag=>{const i=args.indexOf(flag);if(i<0)return;const value=args.splice(i,2)[1];check(value,"Missing "+flag);return value}
     const out=take("--out"),baseline=take("--baseline"),matrix=take("--scenarios")
     check(out&&args.every(a=>["--matrix","--json"].includes(a)),"test <project> --matrix --out <evidence-directory> [--baseline <directory>] [--scenarios <json>]")
-    const pack=await bundle(source);check(pack.manifest.apiVersion===2,"Matrix requires V2")
+    const pack=await bundle(source)
     if(baseline)options.baseline=baseline
     if(matrix){const text=read(matrix);check(Buffer.byteLength(text)<=262144,"Matrix fixture exceeds 256 KiB");options.scenarios=JSON.parse(text)}
-    const {runMatrix}=await import("./v2/matrix.mjs")
+    const {runMatrix}=await import("./src/matrix.mjs")
     const report=runMatrix(pack,bin,out,save,options)
     console.log(JSON.stringify(report));if(!report.pass)process.exitCode=1
     return
   }
   if(command==="simulate"){
     const pack=await bundle(source)
-    check(pack.manifest.apiVersion===2,"simulate requires V2")
     const args=process.argv.slice(4)
     const option=(name,fallback)=>{const i=args.indexOf(name);return i<0?fallback:args.splice(i,2)[1]}
     const event=option("--event","mouse-enter"),out=option("--out"),raw=option("--frames","0,100,200,400,800")
@@ -416,7 +342,7 @@ async function main() {
       "simulate <project> --event mouse-enter|double-press|mount --frames 0,100,200 --out <directory>")
     const frames=raw.split(",").map(Number),layout=layoutOptions(pack,args)
     check(!args.length&&frames.every((n,i)=>n<=86400000&&(!i||n>frames[i-1])),"Expected increasing frame times")
-    const {preview}=await import("./v2/preview.mjs")
+    const {preview}=await import("./src/preview.mjs")
     const results=frames.map(at=>{
       const path=join(resolve(out),`${event}-${at}.png`)
       const report=preview(pack,bin,path,save,[],undefined,layout,undefined,undefined,{at,event,log:false})
@@ -427,7 +353,7 @@ async function main() {
     console.log(JSON.stringify(report));return
   }
   if(command==="preview"||command==="capture"){
-    const {preview}=await import("./v2/preview.mjs")
+    const {preview}=await import("./src/preview.mjs")
     const args=process.argv.slice(4)
     const denied=[]
     const option=args.indexOf("--deny")
@@ -447,7 +373,7 @@ async function main() {
     }
     const themeIndex=args.indexOf("--theme")
     if(themeIndex!==-1){
-      const {validateTheme}=await import("./v2/theme.js")
+      const {validateTheme}=await import("./src/theme.js")
       captureOptions.theme=validateTheme(JSON.parse(read(args.splice(themeIndex,2)[1])))
     }
     for(const flag of ["--at","--background","--samples","--fixture","--event"]){
@@ -502,15 +428,14 @@ async function main() {
       }
     }
     const pack=await bundle(source)
-    const layout=command==="capture"&&(pack.manifest.apiVersion===2||captureOptions.fixture||captureOptions.samples||captureOptions.event||args.includes("--dpi")||args.includes("--size"))?layoutOptions({...pack,size:pack.size??[400,190]},args):undefined
+    const layout=command==="capture"?layoutOptions(pack,args):undefined
     if(args[0]==="--out")args.shift()
     const output=args[0]
     if(command==="capture")check(args.length===1&&output?.toLowerCase().endsWith(".png"),"capture <project> --out <preview.png> [--size 400x190] [--dpi 144]")
     else check(!args.length,"preview <project> [--deny cpu]")
-    check(!denied.length||pack.manifest.apiVersion===2,"--deny requires V2")
-    if(press)check(layout && press[0]<layout.width && press[1]<layout.height,"Press outside V2 widget")
+    if(press)check(layout && press[0]<layout.width && press[1]<layout.height,"Press outside widget")
     if(wheel)check(layout&&wheel[0]<layout.width&&wheel[1]<layout.height&&wheel[2]&&Math.abs(wheel[2])<=4096,"Invalid wheel position or deltaY")
-    if(keys)check(layout,"--keys requires V2")
+    if(keys)check(layout,"--keys requires capture")
     preview(pack,bin,command==="capture"?output:null,save,denied,press,layout,wheel,keys,captureOptions)
     return
   }
@@ -520,32 +445,28 @@ async function main() {
     const bytes = JSON.stringify(pack)
     if (command === "check" || command==="inspect") {
       if(pack.manifest.kind==="theme"){console.log(JSON.stringify({id:pack.manifest.id,theme:pack.theme}));return}
-      const v2=pack.manifest.apiVersion===2
       const options=process.argv.slice(4)
       const host=destination && !destination.startsWith("--")?options.shift():join(bin,"KongPluginHost.exe")
       const nativeLayout=options.includes("--layout")?layoutOptions(pack,options):undefined
       check(options.every(option=>["--json","--layout"].includes(option)),"check <project> [--json] [--layout [--size 400x190] [--dpi 144]]")
       const [width,height]=nativeLayout?[nativeLayout.width,nativeLayout.height]:pack.size??[400,190]
-      const events=v2?["mount","update","update","enter","leave","click"]:["mount","update","click"]
+      const events=["mount","update","update","enter","leave","click"]
       const frames = events.map((event,i)=>{
-        const mock={cpu:20+i*15,memory:60,gpu:null}
         const data=Object.fromEntries(fields.filter(f=>pack.manifest.permissions.includes(f.permission))
-          .flatMap(f=>[[f.group,v2?(f.group==="cpu"&&i===0?null:f.fixture):mock[f.group]],...(v2?f.properties??[]:[]).map(p=>[p.wire,p.fixture])]))
+          .flatMap(f=>[[f.group,f.group==="cpu"&&i===0?null:f.fixture],...(f.properties??[]).map(p=>[p.wire,p.fixture])]))
         return JSON.stringify({event,width,height,data})
       })
-      const handshake=v2?[JSON.stringify({hello:contract.protocol,apiVersion:contract.apiVersion,allowed:0x3fffffff})]:[]
+      const handshake=[JSON.stringify({hello:contract.protocol,apiVersion:contract.apiVersion,allowed:0x3fffffff})]
       const result = spawnSync(resolve(host), [], {input:[...handshake,JSON.stringify(launchPackage(pack)),...frames,""].join("\n"), encoding:"utf8",timeout:5000, windowsHide:true})
       check(result.status===0, result.stderr || result.error || "Plugin host failed")
       const replies = result.stdout.trim().split("\n").map(line=>JSON.parse(line))
-      if(v2){
-        const runtime=replies.shift()
-        check(runtime?.protocol===contract.protocol && runtime.apiVersion===contract.apiVersion &&
-          (pack.manifest.requires??[]).every(feature=>runtime.features.includes(feature)),"Incompatible KongPluginHost")
-      }
+      const runtime=replies.shift()
+      check(runtime?.protocol===contract.protocol && runtime.apiVersion===contract.apiVersion &&
+        (pack.manifest.requires??[]).every(feature=>runtime.features.includes(feature)),"Incompatible KongPluginHost")
       check(replies.length===events.length && replies[0][1]?.length, "No frames")
       let layout
       if(nativeLayout){
-        const {preview}=await import("./v2/preview.mjs")
+        const {preview}=await import("./src/preview.mjs")
         layout=preview(pack,dirname(resolve(host)),null,save,[],undefined,nativeLayout)
         if(layout.warnings.length)process.exitCode=1
       }
@@ -558,8 +479,10 @@ async function main() {
       console.log(replies.map(([animating,ops])=>({animating,commands:ops?.length??0})))
       if(layout)console.log(layout)
     } else if(command === "header") {
-      check(!bytes.includes(')KONG"'), "Invalid header delimiter")
-      save(destination, '#pragma once\ninline constexpr char BundledPerformance[] = R"KONG('+bytes+')KONG";\n')
+      // The compiled TSX exceeds the MSVC string literal limit. Embed its UTF-8 bytes.
+      const data=Buffer.from(bytes+"\0").toString("hex").match(/.{1,64}/g)
+      const rows=data.map(row=>row.match(/../g).map(byte=>"0x"+byte).join(","))
+      save(destination, `#pragma once\ninline constexpr unsigned char BundledPerformance[] = {\n${rows.join(",\n")}\n};\n`)
     } else save((destination==="--out"?process.argv[5]:destination) || pack.manifest.id+".kong", bytes)
     console.log(pack.manifest.id, pack.manifest.version)
     return

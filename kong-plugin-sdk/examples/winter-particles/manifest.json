@@ -1,1 +1,1 @@
-{"apiVersion":2,"id":"dev.kong.winter-particles","name":"冬夜序曲 · GPU","version":"1.0.0","kind":"widget","entry":"widget.tsx","permissions":[]}
+{"id":"dev.kong.winter-particles","name":"冬夜序曲 · GPU","version":"1.0.0","kind":"widget","entry":"widget.tsx","permissions":[]}

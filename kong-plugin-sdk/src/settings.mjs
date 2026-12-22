@@ -2,6 +2,13 @@ import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import contract from '../schema/contract.json' with {type:'json'}
 
+// Project authors choose a kind and a slot. Only serialized packages need a protocol version.
+export function packageManifest(source) {
+  const manifest = {apiVersion: contract.apiVersion, ...source}
+  if (manifest.apiVersion !== contract.apiVersion) throw Error("Unsupported plugin apiVersion. Expected "+contract.apiVersion)
+  return manifest
+}
+
 export const slotSpec = id => contract.slots.find(s=>s.id+'@'+s.version===id)
 const text = value => typeof value==='string' && value.length>0 && value.length<=96 && !/[\x00-\x1f]/.test(value)
 const exact = (o,keys) => o && typeof o==='object' && !Array.isArray(o) && Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k))

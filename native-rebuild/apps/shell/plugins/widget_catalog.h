@@ -13,7 +13,7 @@ struct Package {
     std::string id, name, version, bytes;
     bool cpu=false, memory=false, gpu=false,network=false;
     bool media=false,mediaControl=false,weather=false,calendar=false,docker=false;
-    bool standalone=false,extension=false;
+    bool extension=false;
     int width=400,height=190;
     unsigned denied=0;
     std::optional<uint32_t> materialFallback={};
@@ -23,6 +23,7 @@ struct Package {
     std::shared_ptr<const std::string> fullPackage={};
     bool gameInput=false,roam=false,tone=false;
     const std::string& Serialized()const{return fullPackage?*fullPackage:bytes;}
+    bool Performance()const{return extension&&slot=="performance.content@1";}
     bool Embedded()const{return extension&&slot!="performance.content@1";}
     unsigned Requested() const;
     unsigned Allowed() const {return Requested() & ~denied;}

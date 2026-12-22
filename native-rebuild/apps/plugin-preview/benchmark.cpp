@@ -338,7 +338,7 @@ int wmain(int argc,wchar_t** argv){
         std::string bytes;
         if(!LocalSettingsFileStore{}.ReadBounded(std::filesystem::path(argv[1]).u8string(),MaxPackageBytes,bytes))throw std::runtime_error("package read failed");
         auto package=WidgetCatalog::Parse(bytes);
-        if(!package||!package->standalone)throw std::runtime_error("benchmark requires a V2 package");
+        if(!package||!package->theme.empty())throw std::runtime_error("benchmark requires a renderable plugin");
         std::cout<<((mode=="dcomp"||mode=="layered")?RunVisible(*package,frames,mode=="dcomp",automatic):mode=="live"?RunLive(*package,frames):Run(*package,count,frames,mode)).dump()<<'\n';
         CoUninitialize();return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';CoUninitialize();return 1;}

@@ -11,7 +11,7 @@ const category=item=>item.slot?.includes('.theme@')?'themes':item.slot?.startsWi
 export const widgets=(p,accept=()=>true)=>{
   const entries=p.plugins?.items??[];
   const rows=entries.map((item,i)=>{
-  if((!item.standalone&&!item.extension)||!accept(item))return '';
+  if(item.id==='kong.performance'||(!item.standalone&&!item.extension)||!accept(item))return '';
   const action=(key,title)=>`<button type="button" class="settings-reset-button clock-position-button" data-action="widget-${key}-${i+1}"><span class="settings-reset-button__label">${title}</span></button>`;
   const access=[['cpu','CPU'],['memory',t('内存','Memory')],['gpu','GPU'],['network',t('网络速率','Network rate')],['media',t('媒体信息','Media')],['weather',t('天气','Weather')],['calendar',t('本地日期','Date')],['mediaControl',t('播放控制','Playback control')],['docker',t('本机 Docker 容器','Local Docker containers')]].map(([key,label],field)=>{
     if(!item[key])return '';

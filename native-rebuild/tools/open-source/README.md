@@ -48,17 +48,16 @@ AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume”
 
 - Folia Major（AGPL-3.0）：音乐界面的可视化、歌词特效、背景与材质，以及在线音乐协议。
 - Mineradio（GPL-3.0）：星河粒子特效（经 Folia 移植）。
-- TranslucentTB 2026.1（GPL-3.0）：Windows 11 任务栏核心，源码与 Lume 补丁见
+- TranslucentTB 2026.2（GPL-3.0）提供 Windows 11 任务栏核心，沿用 2026.1 便携资源。源码信息与 Lume 补丁见
   `native-rebuild/vendor/taskbar-runtime/2026.1/`。
 - 以及 Three.js、PixiJS、React、Tiptap、KaTeX、lunar-javascript、OpenCC、nlohmann/json 等宽松许可的库。
 
-不在本仓库里的部分：
+**壁纸播放器 mpv** 以独立进程运行。预编译文件位于 `native-rebuild/vendor/wallpaper-runtime/windows-x64.zip`，
+来源及待核对的再分发事项见同目录 `VALIDATION-ONLY.txt`。Kongdesktop 的 mpv 插件源码位于
+`native-rebuild/platform/windows/wallpaper/kongdesktop_mpv_stream.cpp`。
 
-- **服务端**（账号、壁纸目录与下载、更新信息）不随客户端分发，不在本源码范围内。客户端连接这些
-  服务的地址写在源码里，你可以改成自己的服务。
-- **壁纸播放器 mpv**：安装包里的 `wallpaper-runtime/mpv.exe` 是第三方预编译程序（独立进程运行），
-  见 `THIRD-PARTY.md` 的 mpv 一节；Kongdesktop 自己写的 mpv 插件 `kongdesktop-mpv-stream.dll` 的源码在
-  `native-rebuild/platform/windows/wallpaper/kongdesktop_mpv_stream.cpp`。
+**服务端**（账号、壁纸目录与下载、更新信息）不随客户端分发，不在本源码范围内。客户端连接这些
+服务的地址写在源码里，你可以改成自己的服务。
 
 ## 免责声明
 

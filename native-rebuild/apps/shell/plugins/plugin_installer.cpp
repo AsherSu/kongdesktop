@@ -37,7 +37,7 @@ bool Save(const fs::path& path,const std::string& data){
 bool PluginInstaller::SetAccess(const Package& package,unsigned fieldId,bool allow)const{
     if(profile_.empty()||!fieldId||fieldId>30)return false;
     const auto verified=WidgetCatalog::Parse(package.Serialized());
-    if(!verified||!verified->standalone||verified->id!=package.id)return false;
+    if(!verified||verified->id!=package.id)return false;
     const auto bit=1u<<(fieldId-1);
     if(!(verified->Requested()&bit))return false;
     const auto dir=fs::u8path(profile_)/L"Plugins";
@@ -52,7 +52,7 @@ bool PluginInstaller::SetAccess(const Package& package,unsigned fieldId,bool all
 bool PluginInstaller::Recover(const Package& failed,const Package& previous)const{
     // Never resurrect a different on-disk release or silently grant a field
     // that the user did not approve for the new release.
-    if(profile_.empty()||!failed.standalone||!previous.standalone||failed.id!=previous.id||
+    if(profile_.empty()||failed.extension||previous.extension||failed.id!=previous.id||
        Version(previous)>=Version(failed))return false;
     const WidgetCatalog catalog(profile_);
     const auto* current=catalog.At(catalog.Index(failed.id));
@@ -72,8 +72,8 @@ bool PluginInstaller::Commit(Operation op,const Package& package)const{
     const auto file=dir/fs::u8path(package.id+".kong");
     const auto previous=dir/fs::u8path(package.id+".kong.previous");
     auto current=Load(file);
-    if(current&&(current->id!=package.id||current->standalone!=checked->standalone||current->slot!=checked->slot))return false;
-    if(checked->standalone&&op!=Operation::Uninstall){
+    if(current&&(current->id!=package.id||current->slot!=checked->slot))return false;
+    if(op!=Operation::Uninstall){
         checked->denied=WidgetCatalog::ReadDenied(profile_,package.id);
         if(checked->theme.empty()&&!WidgetHost::CheckFirstFrame(*checked))return false;
     }
@@ -127,7 +127,7 @@ std::string PluginInstaller::Manage(HWND owner,Operation op,const WidgetCatalog&
         const std::wstring action=op==Operation::Install?L"安装或升级":op==Operation::Rollback?L"回滚到":L"卸载";
         auto info=action+L" "+text::Wide(p.name)+L"  "+text::Wide(p.version)+L"\n"+text::Wide(p.id);
         if(p.extension)info+=L"\n"+text::Wide(p.slot);
-        else if(p.standalone)info+=L"\n独立桌面组件";
+        else info+=L"\n独立桌面组件";
         if(op!=Operation::Uninstall){
             info+=L"\n请求权限";
             if(p.cpu)info+=L"  CPU";

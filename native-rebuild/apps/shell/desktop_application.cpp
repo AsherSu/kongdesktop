@@ -1516,7 +1516,7 @@ struct DesktopApplication::State {
             const auto offset=static_cast<unsigned>(command)-static_cast<unsigned>(base);
             const auto* package=widgetCatalog->At(1+offset%16);
             const auto field=1+offset/16,bit=1u<<(field-1);
-            if(!package||!package->standalone||!(package->Requested()&bit)||allow!=bool(package->denied&bit))return;
+            if(!package||package->id.rfind("kong.",0)==0||!(package->Requested()&bit)||allow!=bool(package->denied&bit))return;
             managingPlugins=true;
             const auto id=package->id;
             const auto& profile=options.applicationSettings.dataDirectory;
@@ -1548,7 +1548,7 @@ struct DesktopApplication::State {
             const auto first=command<=ui::PageCommand::WidgetAddLast?ui::PageCommand::WidgetAddFirst:
                 command<=ui::PageCommand::WidgetRollbackLast?ui::PageCommand::WidgetRollbackFirst:ui::PageCommand::WidgetUninstallFirst;
             const auto* package=widgetCatalog->At(1+static_cast<size_t>(command)-static_cast<size_t>(first));
-            if(!package||!package->standalone)return;
+            if(!package||package->id.rfind("kong.",0)==0)return;
             if(first==ui::PageCommand::WidgetAddFirst){
                 if(!desktopWidgets.Add(*package))
                     MessageBoxW(window.Handle(),L"请检查组件运行环境。每个组件最多 4 个实例，合计最多 16 个。",L"无法添加桌面组件",MB_ICONWARNING);

@@ -7,8 +7,8 @@ import { realpathSync, lstatSync, existsSync, readdirSync, readFileSync, writeFi
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { randomUUID } from "node:crypto"
-import { validAssetPath, validateAssets } from "./v2/assets.mjs"
-import { validModulePath } from "./v2/sources.mjs"
+import { validAssetPath, validateAssets } from "./src/assets.mjs"
+import { validModulePath } from "./src/sources.mjs"
 import contract from "./schema/contract.json" with {type:"json"}
 import fields from "./schema/fields.json" with {type:"json"}
 
@@ -84,9 +84,9 @@ tool("kong_list","List direct child widget projects and packaged widgets inside 
   }
   return content({workspace:root,projects,packages,installationEnabled:!!profile})
 },true)
-tool("kong_create","Create a V2 widget project in an empty workspace-relative directory.",
+tool("kong_create","Create a widget project in an empty workspace-relative directory.",
   {project:path,id:z.string().max(64),template:z.enum(["blank","pulse","gpu-wave","gpu-noel","game-pet","scene"]).optional()},
-  async a=>content({output:await cli("init",safe(a.project),a.id,"--template",a.template??"pulse")}))
+  async a=>content({output:await cli("init",safe(a.project),a.id,"--template",a.template??"blank")}))
 tool("kong_read","Read an authored widget file, src module, manifest, license, source information or PNG asset.",
   {project:path,file:path},async a=>{
     project(a.project)

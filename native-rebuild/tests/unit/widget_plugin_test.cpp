@@ -66,7 +66,15 @@ int main(int argc,char** argv){
         WidgetCatalog catalog;
         const auto* demo=catalog.At(1);
         Check(demo&&demo->id=="kong.performance"&&demo->cpu&&demo->memory&&demo->gpu&&!catalog.At(0)&&!catalog.At(17),"catalog");
+        Check(demo->Performance()&&!demo->Embedded()&&!WidgetCatalog::Parse(demo->bytes),"reserved built-in performance slot");
         auto doc=nlohmann::json::parse(demo->bytes);
+        Check(doc.at("manifest").at("apiVersion")==2&&doc.contains("integrity"),"bundled TSX package");
+        std::string unsupported;
+        Check(!WidgetCatalog::Parse(R"({"manifest":{"apiVersion":1}})",&unsupported)&&unsupported=="apiVersion 1","reject old API");
+        // Handwritten scene fixtures are independent of the bundled package's integrity digest.
+        doc.erase("integrity");
+        auto& meta=doc["manifest"];
+        meta.erase("requires");meta.erase("slot");meta["kind"]="widget";meta["id"]="org.demo.test";
         doc["manifest"]["permissions"]={"system.cpu.read","system.cpu.read"};
         Check(!WidgetCatalog::Parse(doc.dump()),"duplicates");
         doc["manifest"]["permissions"]={"system.files.read"};
@@ -100,7 +108,7 @@ int main(int argc,char** argv){
               events[2].event=="paused"&&events[3].event=="resumed"&&events[4].event=="stopped"&&
               events[0].pluginId==demo->id&&events[0].instance==2&&events[0].time>0,"runtime log lifecycle without per-frame noise");
         doc["manifest"]["id"]="org.demo.test";
-        doc["script"]=R"(const widget={render({data}){if(Object.keys(data).join()!=='cpu')throw Error();return {type:'text',text:'OK'}}})";
+        doc["script"]=R"(const widget={render({data}){if(Object.keys(data).join()!=='cpu')throw Error();return {dependencies:1,scene:{type:'text',text:'OK'}}}})";
         auto fixture=WidgetCatalog::Parse(doc.dump());
         Check(fixture.has_value(),"fixture");
         const auto dir=std::filesystem::temp_directory_path()/("KongWidgetTest-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
@@ -322,11 +330,8 @@ int main(int argc,char** argv){
               ui::ParsePageCommand(L"v1|widget|grant|144")==PageCommand::WidgetGrantLast&&
               ui::ParsePageCommand(L"v1|widget|grant|145")==PageCommand::Invalid&&
               ui::ParsePageCommand(L"v1|widget|uninstall|16")==PageCommand::WidgetUninstallLast&&
-              ui::ParsePageCommand(L"v1|widget|add|17")==PageCommand::Invalid,"V2 desktop commands");
+              ui::ParsePageCommand(L"v1|widget|add|17")==PageCommand::Invalid,"desktop commands");
         auto v2=doc;
-        auto& manifest=v2["manifest"];
-        manifest.erase("target");manifest.erase("point");manifest["apiVersion"]=2;
-        manifest["kind"]="widget";manifest["entry"]="widget.tsx";
         v2["source"]="fixture";v2["license"]="test";v2["size"]={320,152};
         v2["script"]=R"(const widget={render({data,event}){if('gpu' in data)throw Error();return {dependencies:7,scene:{type:'text',text:event}}}})";
         auto standalone=WidgetCatalog::Parse(v2.dump());
@@ -373,7 +378,7 @@ int main(int argc,char** argv){
             host.Stop();
             Check(!host.Subscriptions(),"destroyed instance drops dependencies");
         }
-        Check(standalone&&standalone->standalone&&standalone->width==320,"standalone metadata");
+        Check(standalone&&!standalone->extension&&standalone->width==320,"standalone metadata");
         {
             auto clockDoc=v2;
             clockDoc["script"]=R"(const widget={render({time}){return {dependencies:0,frameRate:30,scene:{type:"text",text:String(time)}}}})";
@@ -413,7 +418,6 @@ int main(int argc,char** argv){
             materialDoc["assets"]={{"assets/../outside.png","AA=="}};Check(!WidgetCatalog::Parse(materialDoc.dump()),"image traversal rejected before install");
         }
         v2["manifest"]["requires"]={"layout.flex","unknown.feature"};
-        std::string unsupported;
         Check(!WidgetCatalog::Parse(v2.dump(),&unsupported)&&unsupported=="unknown.feature","unknown feature");
         v2["manifest"]["requires"]={"layout.flex","layout.flex"};
         Check(!WidgetCatalog::Parse(v2.dump()),"duplicate feature");
@@ -423,11 +427,11 @@ int main(int argc,char** argv){
         if(argc==2){
             std::ifstream input(argv[1],std::ios::binary);
             standalone=WidgetCatalog::Parse(std::string(std::istreambuf_iterator<char>(input),{}));
-            Check(standalone&&standalone->standalone,"compiled demo package");
+            Check(standalone&&!standalone->extension,"compiled demo package");
         }
         Check(host.Start(window,*standalone),"start V2");
         host.Update({38.,67.,24.});paint();
-        Check(Wait(host)&&paint(),"V2 first paint");
+        Check(Wait(host)&&paint(),"first paint");
         const auto first=bitmap.pixels;
         if(argc==2){
             const auto dpi=static_cast<int>(GetDpiForWindow(window));
@@ -450,9 +454,9 @@ int main(int argc,char** argv){
             host.Input(window,WM_KILLFOCUS,0,0,{true});
             Check(!host.Navigate(VK_RETURN)&&Wait(host)&&paint()&&first==bitmap.pixels,"blur clears focus ring");
         }
-        host.Hover(true);Check(Wait(host)&&paint()&&first!=bitmap.pixels,"V2 hover state");
-        host.Hover(false);Check(Wait(host)&&paint(),"V2 mouse leave");
-        host.Click();Check(Wait(host)&&paint()&&first!=bitmap.pixels,"V2 double press");
+        host.Hover(true);Check(Wait(host)&&paint()&&first!=bitmap.pixels,"hover state");
+        host.Hover(false);Check(Wait(host)&&paint(),"mouse leave");
+        host.Click();Check(Wait(host)&&paint()&&first!=bitmap.pixels,"double press");
         host.Stop();
         auto invalidScene=v2;
         invalidScene["size"]={320,152};
@@ -566,9 +570,9 @@ int main(int argc,char** argv){
         const auto error=PluginRuntimeLog::Current().Since(0).back();
         Check(error.pluginId==malformed->id&&error.level=="error"&&error.event=="invalid-frame","invalid frame diagnostic");
         host.Stop();
-        Check(installer.Commit(Operation::Install,*standalone),"V2 install");
+        Check(installer.Commit(Operation::Install,*standalone),"install");
         auto broken=nlohmann::json::parse(standalone->bytes);
-        // Subsequent fixtures exercise legacy V2 script failures, independently
+        // Subsequent fixtures exercise legacy script failures, independently
         // of the integrity checks covered by the SDK workflow regression.
         broken.erase("integrity");
         if(broken["manifest"].contains("requires")){
@@ -579,7 +583,7 @@ int main(int argc,char** argv){
         broken["script"]="const widget={render(){throw Error('Broken update')}}";
         const auto candidate=WidgetCatalog::Parse(broken.dump());
         Check(candidate&&!installer.Commit(Operation::Install,*candidate)&&
-              WidgetCatalog(path).At(2)->version==standalone->version,"broken V2 update leaves old package installed");
+              WidgetCatalog(path).At(2)->version==standalone->version,"broken update leaves old package installed");
         {
             auto reactive=broken;
             reactive["script"]=R"(const widget={render({theme,storage,event}){
@@ -666,7 +670,7 @@ int main(int argc,char** argv){
         Check(limited&&installer.Commit(Operation::Install,*limited)&&!installer.Recover(*limited,*standalone),
               "automatic rollback may not expand permissions");
         Check(installer.Commit(Operation::Rollback,*standalone),"explicit rollback after permission review");
-        Check(installer.Commit(Operation::Uninstall,*standalone),"V2 uninstall");
+        Check(installer.Commit(Operation::Uninstall,*standalone),"uninstall");
         windows.Reload(WidgetCatalog(path),standalone->id);
         Check(!windows.Count(),"uninstall closes instances");
         std::filesystem::remove_all(dir);

@@ -1,0 +1,18 @@
+{
+  "id": "dev.kongdesktop.patrol-bot",
+  "name": "桌面巡游机器人",
+  "version": "1.0.0",
+  "kind": "widget",
+  "entry": "widget.tsx",
+  "permissions": [],
+  "requires": [
+    "paint.gpuScene",
+    "package.gpuResources",
+    "gpu.materialGraph",
+    "gpu.postprocess",
+    "game.loop",
+    "input.game",
+    "desktop.roam",
+    "audio.tone"
+  ]
+}

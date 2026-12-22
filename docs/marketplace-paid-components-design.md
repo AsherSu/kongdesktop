@@ -62,7 +62,7 @@
 
 已有投稿流程可以继续复用。为付费商品增加交易、授权和结算能力时，还需要重新检查当前公开资源地址。
 
-参考文件包括 `kong-server/docs/modules/yudao-module-kong.md`、`yudao-module-mall.md`、`yudao-module-pay.md`、`kong-plugin-sdk/V2.md`，以及 `kong-server/yudao/pom.xml` 和 `yudao-server/pom.xml`。
+参考文件包括 `kong-server/docs/modules/yudao-module-kong.md`、`yudao-module-mall.md`、`yudao-module-pay.md`、`kong-plugin-sdk/GUIDE.md`，以及 `kong-server/yudao/pom.xml` 和 `yudao-server/pom.xml`。
 
 ## 三、角色和页面
 

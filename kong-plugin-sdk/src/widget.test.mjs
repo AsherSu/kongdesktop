@@ -26,7 +26,7 @@ export default widget({size:[240,120]},()=>{
   </panel>
 })`
 function setup(t) {
-  const dir=mkdtempSync(join(tmpdir(),"kong-v2-"))
+  const dir=mkdtempSync(join(tmpdir(),"kong-widget-"))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const manifest={apiVersion:2,id:"dev.test.cpu",version:"1.0.0",name:"CPU",kind:"widget",
     entry:"widget.tsx",permissions:["system.cpu.read","system.memory.read"]}
@@ -133,7 +133,7 @@ test("type checking, permission checks, import boundaries and editor types",asyn
     await assert.rejects(compile(dir,manifest),error)
   }
   const project=join(dir,"created")
-  cli("init",project,"dev.test.card","--v2")
+  cli("init",project,"dev.test.card")
   const tsc=join(repo,"kong-plugin-sdk/node_modules/typescript/bin/tsc")
   const result=spawnSync(process.execPath,[tsc,"-p",project],{encoding:"utf8",windowsHide:true})
   assert.equal(result.status,0,result.stdout)
@@ -199,6 +199,7 @@ test("version handshake rejects unsupported features and intersects runtime gran
     assert.match(run({...hello,hello:99}).stderr,/incompatible widget protocol/)
     writeFileSync(join(dir,"widget.tsx"),widget.replace('cpu===null?"—":Math.round(cpu)+"%"','kong.cpu.status'))
     const pack=await compile(dir,{...manifest,requires:["layout.flex"]})
+    assert.match(run({...pack,manifest:{...pack.manifest,apiVersion:1}}).stderr,/unsupported widget API version/)
     const frame={width:240,height:120,event:"mount",data:{cpu:84,memory:62,gpu:91}}
     const result=run(hello,pack,frame,{...frame,event:"enter"})
     assert.equal(result.status,0,result.stderr)
@@ -376,7 +377,7 @@ test("scrolling clips both paint and input across DPI and keyboard focus changes
 test("narrow pulse preserves equal columns and explicit line breaks with two denied sources",
   {skip:!existsSync(join(bin,"KongPluginPreview.exe"))},t=>{
     const {dir}=setup(t)
-    const result=JSON.parse(cli("capture",join(repo,"kong-plugins/pulse-v2"),"--size","176x120",
+    const result=JSON.parse(cli("capture",join(repo,"kong-plugin-sdk/examples/pulse"),"--size","176x120",
       "--dpi","192","--deny","cpu,gpu","--out",join(dir,"narrow.png")))
     const {labels,warnings}=result.layout
     assert.deepEqual(warnings,[])
@@ -386,14 +387,14 @@ test("narrow pulse preserves equal columns and explicit line breaks with two den
     const widths=labels.filter(label=>["CPU","内存","GPU"].includes(label.text)).map(label=>label.width)
     assert.equal(widths.length,3)
     assert.ok(Math.max(...widths)-Math.min(...widths)<=1)
-    const restored=JSON.parse(cli("capture",join(repo,"kong-plugins/pulse-v2"),"--size","144x120",
+    const restored=JSON.parse(cli("capture",join(repo,"kong-plugin-sdk/examples/pulse"),"--size","144x120",
       "--keys","Tab,Enter,Space","--out",join(dir,"restored.png")))
     assert.equal(restored.layout.labels[1].text,"38%")
     assert.deepEqual(restored.layout.warnings,[])
   })
 test("one mounted widget tracks repeated viewport changes and keeps local state",
   {skip:!existsSync(host)},async ()=>{
-    const pulse=join(repo,"kong-plugins/pulse-v2")
+    const pulse=join(repo,"kong-plugin-sdk/examples/pulse")
     const pack=await compile(pulse,JSON.parse(readFileSync(join(pulse,"manifest.json"),"utf8")))
     const events=[["mount",400],["click",400],["resize",140],["resize",240],["resize",400]]
     const frames=events.map(([event,width])=>({event,width,height:150,data:{cpu:55,memory:24,gpu:null}}))
@@ -415,7 +416,7 @@ test("native desktop preview captures a real PNG",{skip:!existsSync(join(bin,"Ko
   const result=JSON.parse(cli("capture",dir,"--deny","cpu","--out",image))
   assert.deepEqual(result.denied,["cpu"])
   assert.notDeepEqual(PNG.sync.read(readFileSync(image)).data,data)
-  const pulse=join(repo,"kong-plugins/pulse-v2")
+  const pulse=join(repo,"kong-plugin-sdk/examples/pulse")
   cli("capture",pulse,"--out",image)
   const normal=PNG.sync.read(readFileSync(image))
   const pressed=JSON.parse(cli("capture",pulse,"--press","75,118","--out",image))

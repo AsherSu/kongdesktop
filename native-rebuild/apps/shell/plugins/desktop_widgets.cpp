@@ -59,7 +59,7 @@ struct DesktopWidgets::Instance {
             }
         }else if(!(flags&FILE_ATTRIBUTE_REPARSE_POINT)&&files.ReadBounded(file.u8string(),MaxPackageBytes,bytes)&&bytes!=overlay){
             auto dev=WidgetCatalog::Parse(bytes);
-            if(dev&&dev->standalone&&!dev->extension&&dev->id==package.id&&!(dev->Requested()&~package.Requested())){
+            if(dev&&!dev->extension&&dev->id==package.id&&!(dev->Requested()&~package.Requested())){
                 dev->denied=package.denied|128u;
                 WidgetHost preview;
                 if(WidgetHost::CheckFirstFrame(*dev)&&preview.Start(window.Handle(),*dev,{},{},slot)){
@@ -333,7 +333,7 @@ bool DesktopWidgets::Add(const Package& p){
     try{return Create(p);}catch(...){return false;}
 }
 bool DesktopWidgets::Create(const Package& p,const InstanceRecord* copy){
-    if(!p.standalone||p.extension||profile_.empty()||Count()>=MaxActive)return false;
+    if(p.extension||profile_.empty()||Count()>=MaxActive)return false;
     if(!registry_.Ready()&&!registry_.Load(WidgetCatalog(profile_)))return false;
     auto rows=registry_.Items();
     const auto slot=PluginInstanceRegistry::FreeNumber(rows,p);
@@ -396,7 +396,7 @@ void DesktopWidgets::Reload(const WidgetCatalog& catalog,const std::string& id,b
         }
         registry_.Commit(rows);
     }
-    if(!p||!p->standalone||p->extension||profile_.empty())return;
+    if(!p||p->extension||profile_.empty())return;
     if(!registry_.Load(catalog))return;
     for(const auto& r:registry_.Items()){
         if(r.plugin!=id||!r.enabled||!r.slot.empty()||Count()>=MaxActive)continue;
@@ -407,7 +407,7 @@ void DesktopWidgets::Reload(const WidgetCatalog& catalog,const std::string& id,b
     }
 }
 bool DesktopWidgets::ApplyAccess(const Package& package){
-    if(!package.standalone)return false;
+    if(package.extension)return false;
     trials_.erase(package.id);
     for(const auto& r:registry_.Items())if(r.plugin==package.id&&!r.enabled)
         WidgetStateStore::Clear(registry_.Base(r)+".state");
@@ -429,7 +429,7 @@ bool DesktopWidgets::ApplyAccess(const Package& package){
 void DesktopWidgets::Restore(const WidgetCatalog& catalog){
     WatchProfile();
     for(size_t index=1;const auto* p=catalog.At(index);++index)
-        if(p->standalone&&!p->extension)Reload(catalog,p->id);
+        if(!p->extension)Reload(catalog,p->id);
 }
 void DesktopWidgets::Shutdown(){
     if(stopWatch_){SetEvent(stopWatch_);watcher_.join();CloseHandle(stopWatch_);stopWatch_=nullptr;}

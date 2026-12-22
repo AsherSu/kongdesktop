@@ -351,7 +351,7 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
                 Kind::Box | Kind::Row | Kind::Column | Kind::Stack | Kind::Grid
             )
         {
-            return Err("gradient requires a V2 container".into());
+            return Err("gradient requires a container".into());
         }
         gradient.validate()?;
     }

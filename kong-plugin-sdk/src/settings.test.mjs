@@ -1,11 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {validateSettings,settingsFor,slotSpec} from './settings.mjs'
-import {fileURLToPath} from 'node:url'
+import {validateSettings,slotSpec} from './settings.mjs'
 import {integrity,verifyIntegrity} from './integrity.mjs'
 
-const weather=settingsFor(fileURLToPath(new URL('../../kong-plugins/apple-weather',import.meta.url)))
-test('settings defaults match the installed weather plugin',()=>{
+const weather={version:1,groups:[{title:'Weather',fields:[
+  {key:'unit',label:'Unit',type:'select',default:'auto',options:[{value:'auto',label:'Auto'}]},
+  {key:'showHumidity',label:'Humidity',type:'boolean',default:true},
+  {key:'fontSize',label:'Size',type:'range',min:36,max:80,step:2,default:68},
+  {key:'textColor',label:'Color',type:'color',default:'#FFFFFF'},
+  {key:'title',label:'Title',type:'string',default:'',maxLength:24}
+]}]}
+test('settings defaults and extension slots follow the SDK contract',()=>{
   assert.deepEqual(validateSettings(weather),{unit:'auto',showHumidity:true,fontSize:68,textColor:'#FFFFFF',title:''})
   assert.ok(slotSpec('dock.item@1').permissions.includes('media.control'))
   assert.deepEqual(slotSpec('island.notification@1').permissions,[])

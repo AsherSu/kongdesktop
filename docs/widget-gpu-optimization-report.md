@@ -126,7 +126,7 @@ flowchart TD
 
 **测量结果。** 粒子样例为 0.339 ms CPU/提交，提交率 60.002 次/秒。32 字节只指每帧更新的常量缓冲，不能代表 GPU 内部纹理读写。高分辨率下，HDR、纹理采样和光点重叠仍可能成为瓶颈。
 
-代码入口见 [SDK 桥接](../kong-plugin-sdk/v2/bridge.js)、[Rust 节点校验](../kong-render/src/lib.rs)、[保留场景校验](../kong-render/src/retained.rs)、[粒子渲染器](../native-rebuild/platform/windows/widget_ui/widget_particles.cpp)、[HLSL](../native-rebuild/platform/windows/widget_ui/widget_particles.hlsl) 和 [示例源码](../kong-plugin-sdk/examples/winter-particles/widget.tsx)。
+代码入口见 [SDK 桥接](../kong-plugin-sdk/src/bridge.js)、[Rust 节点校验](../kong-render/src/lib.rs)、[保留场景校验](../kong-render/src/retained.rs)、[粒子渲染器](../native-rebuild/platform/windows/widget_ui/widget_particles.cpp)、[HLSL](../native-rebuild/platform/windows/widget_ui/widget_particles.hlsl) 和 [示例源码](../kong-plugin-sdk/examples/winter-particles/widget.tsx)。
 
 ## 5. 减少脚本进程通信（第五阶段，F）
 

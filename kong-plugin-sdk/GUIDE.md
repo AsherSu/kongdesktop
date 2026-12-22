@@ -4,9 +4,7 @@
 
 带 `--json` 的命令读取 `result` 或 `error`。支持 `usePersistentState`、直接绑定、关键帧、指针回调、独立播放控制权限、主题和性能扩展。
 
-本地开发版，Windows x64。示例见 [脉冲](../kong-plugins/pulse-v2/widget.tsx)。V1 的性能样式插件继续用 [原手册](README.md)，不加 `--v2` 或 `--template` 的 init 仍生成 V1。
-
-![脉冲示例，固定数据预览](../kong-plugins/pulse-v2/preview.png)
+适用于 Windows x64。`init` 默认生成无数据权限的空白组件。本文使用 [脉冲模板](examples/pulse/widget.tsx)。
 
 ## 查看插件内部日志
 
@@ -18,7 +16,7 @@
 
 ## 从仓库运行
 
-需要 Node.js 22.13+。先在仓库根目录执行以下 PowerShell 命令。全新环境按 [原生构建说明](README.md#7-从源码构建和验证) 编译 KongdesktopShell 和 KongPluginPreview，确保同目录存在 KongPluginHost.exe。默认目录为 `build-artifacts/native-rebuild/component-plugins`，其他构建目录可用环境变量 `KONG_WIDGET_BIN` 指定。
+需要 Node.js 22.13+。先在仓库根目录执行以下 PowerShell 命令。全新环境按 [原生构建说明](../BUILDING.md) 编译 KongdesktopShell 和 KongPluginPreview，确保同目录存在 KongPluginHost.exe。默认目录为 `build-artifacts/native-rebuild/component-plugins`，其他构建目录可用环境变量 `KONG_WIDGET_BIN` 指定。
 
 ```powershell
 Push-Location kong-plugin-sdk
@@ -26,7 +24,7 @@ npm ci
 Pop-Location
 $cli = "kong-plugin-sdk/cli.mjs"
 $project = "build-artifacts/my-card"
-node $cli init $project dev.local.card --v2
+node $cli init $project dev.local.card --template pulse
 node $cli providers
 node $cli capabilities
 node $cli check $project --json
@@ -66,7 +64,7 @@ export default widget({ size: [240, 120] }, () => {
 
 ### 给组件的一部分加交互
 
-以 [脉冲源码](../kong-plugins/pulse-v2/widget.tsx) 为例，Meter 就是复用三次的函数组件。每个 Meter 有自己的悬停状态。父组件把切换这个指标的函数传给它，也可以一次切换全部。想练习时，可以先把上面单个 CPU 示例的第二个 text 换成下面这段，并在 widget 函数中增加一行状态声明。
+以 [脉冲源码](examples/pulse/widget.tsx) 为例，Meter 就是复用三次的函数组件。每个 Meter 有自己的悬停状态。父组件把切换这个指标的函数传给它，也可以一次切换全部。想练习时，可以先把上面单个 CPU 示例的第二个 text 换成下面这段，并在 widget 函数中增加一行状态声明。
 
 ```tsx
 const [detail, setDetail] = useState(false)
@@ -85,10 +83,9 @@ const [detail, setDetail] = useState(false)
 这条命令在原生预览中点击 CPU，然后保存结果。坐标以组件左上角为原点，单位为 DIP。点击没有 `onPress` 的位置会报错。可配合 `--deny gpu` 检查另一项关闭时的行为。
 
 ```powershell
-node kong-plugin-sdk/cli.mjs capture kong-plugins/pulse-v2 --press 75,118 --out build-artifacts/cpu-pressed.png
+node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/pulse --press 75,118 --out build-artifacts/cpu-pressed.png
 ```
 
-![CPU 切换成条形图，内存和 GPU 保持圆环](../kong-plugins/pulse-v2/preview-press.png)
 
 <a id="layered-card"></a>
 
@@ -205,7 +202,7 @@ export default widget({ size: [180, 96] }, () => {
 - `scrollY` 接受 0–65536 DIP，自动裁剪容器外的子节点。客户端按实际内容限制绘制偏移，插件也应限制自己保存的值，避免滚到底后往回滚几格才有反应。只需要裁剪时用 `class="overflow-hidden"`。目前裁剪范围是矩形，圆角只影响背景。
 - 列表的直接子项在纵向默认不压缩。固定标题或页脚时用 `shrink-0`。单个容器最多 16 个直接子项，整个组件最多 64 个节点。滚动不会减少节点数。
 - `onWheel` 收到的 `deltaY` 正值向下，负值向上。Windows 标准滚轮每格 40 DIP。嵌套时由鼠标下最内层声明了该事件的节点处理。
-- `onPress`、`onKeyDown`、`onFocus` 或 `onBlur` 让节点默认可聚焦。可用 `focusable={false}` 排除。完全不可见的项会被跳过。回车和空格触发 `onPress`，焦点切换时可用 `onFocus` 和 `onBlur` 改样式。脉冲 1.5 把点击绑定在稳定的父容器上，切换图表后仍能继续用键盘。
+- `onPress`、`onKeyDown`、`onFocus` 或 `onBlur` 让节点默认可聚焦。可用 `focusable={false}` 排除。完全不可见的项会被跳过。回车和空格触发 `onPress`，焦点切换时可用 `onFocus` 和 `onBlur` 改样式。脉冲 把点击绑定在稳定的父容器上，切换图表后仍能继续用键盘。
 - `onKeyDown` 只收到方向键、Home、End、PageUp、PageDown。Tab、Shift+Tab、Enter、Space、Escape 由客户端处理。窗口失焦时清除焦点。插件无法监听全局键盘或读取用户输入的文字。
 - `capture` 按滚轮、按键、单击的顺序执行，每次从新实例开始，最多 16 个按键。坐标和滚动量用整数 DIP，滚动量非零且绝对值不超过 4096。无对应目标时命令会报错。查看 `layout.labels[].clip` 可获得裁剪框 `[x,y,width,height]`。被容器完全裁掉的文字不进入报告。
 
@@ -238,14 +235,12 @@ export default widget({ size: [260, 96] }, () => {
 
 文字默认单行、居中、半粗。可用 `text-left`、`text-center`、`text-right` 调整对齐，字重支持 `font-light`、`font-normal`、`font-medium`、`font-semibold`、`font-bold`。加 `truncate` 后，DirectWrite 在空间不足时按字符簇截断并添加省略号。没有加时按矩形裁切。权限状态、金额等重要信息应优先换成短文案或调整布局。
 
-[脉冲 1.5](../kong-plugins/pulse-v2/widget.tsx) 在 `currentLayout()` 里决定布局，切换图表的状态保留在外层。在宽度不足 176 或高度不足 120 时，一行显示一个指标，左边名称可拖动窗口，单击右边的读数或条形图可以切换。其余窗口在宽度不足 280 或高度不足 160 时使用紧凑的仪表盘，更大时使用普通仪表盘。下图是同一个组件在 150% 缩放下的两个尺寸。
+[脉冲](examples/pulse/widget.tsx) 根据窗口尺寸决定布局，切换图表的状态保留在外层。在宽度不足 176 或高度不足 120 时，一行显示一个指标，左边名称可拖动窗口，单击右边的读数或条形图可以切换。其余窗口在宽度不足 280 或高度不足 160 时使用紧凑的仪表盘，更大时使用普通仪表盘。
 
-![200×150 DIP，CPU 读取已关闭](../kong-plugins/pulse-v2/preview-compact.png)
-![140×105 DIP，三行列表](../kong-plugins/pulse-v2/preview-list.png)
 
 ```powershell
 $cli = "kong-plugin-sdk/cli.mjs"
-$demo = "kong-plugins/pulse-v2"
+$demo = "kong-plugin-sdk/examples/pulse"
 node $cli check $demo --layout --size 140x105 --dpi 144 --json
 node $cli capture $demo --size 200x150 --dpi 144 --deny cpu --out build-artifacts/compact.png
 node $cli capture $demo --size 240x140 --dpi 120 --press 45,80 --out build-artifacts/pressed.png
@@ -313,22 +308,21 @@ const label = kong.cpu.status === "denied"
 通过 `--deny` 模拟关闭某些权限，不会修改客户端设置。多项用逗号分隔。
 
 ```powershell
-node kong-plugin-sdk/cli.mjs capture kong-plugins/pulse-v2 --deny cpu --out build-artifacts/denied.png
-node kong-plugin-sdk/cli.mjs preview kong-plugins/pulse-v2 --deny cpu,gpu
+node kong-plugin-sdk/cli.mjs capture kong-plugin-sdk/examples/pulse --deny cpu --out build-artifacts/denied.png
+node kong-plugin-sdk/cli.mjs preview kong-plugin-sdk/examples/pulse --deny cpu,gpu
 ```
 
-![关闭 CPU 读权限后，内存与 GPU 仍正常显示](../kong-plugins/pulse-v2/preview-denied.png)
 
 ### 声明组件需要的能力
 
-运行 `node kong-plugin-sdk/cli.mjs capabilities` 查看当前 SDK 声明的接口版本、通信协议、节点和功能。客户端启动 V2 时另行与实际 Rust 宿主核对协议与能力。包清单可选填 `"requires": ["input.hover", "animation.springScale"]`。这里声明必需功能，数据权限仍由 `permissions` 声明。SDK 2.7 编译器自动声明当前桥接所需的增量场景、文字、裁剪、导航、定位、渐变、Grid、图片、Canvas、材质、帧时钟、采样时间和包完整性能力。使用节点事件时在清单中加入 `input.node`，使用窗口尺寸时加入 `layout.viewport`。已有 V2 整树包仍能运行。新包需要同步更新客户端、预览和 KongPluginHost.exe。不要把不需要的示例能力留在清单里。遇到不兼容时，在安装和启动阶段拒绝执行。
+运行 `node kong-plugin-sdk/cli.mjs capabilities` 查看当前 SDK 声明的接口版本、通信协议、节点和功能。客户端启动插件时另行与实际 Rust 宿主核对协议与能力。包清单可选填 `"requires": ["input.hover", "animation.springScale"]`。这里声明必需功能，数据权限仍由 `permissions` 声明。SDK 编译器自动声明当前桥接所需的增量场景、文字、裁剪、导航、定位、渐变、Grid、图片、Canvas、材质、帧时钟、采样时间和包完整性能力。使用节点事件时在清单中加入 `input.node`，使用窗口尺寸时加入 `layout.viewport`。新包需要同步更新客户端、预览和 KongPluginHost.exe。不要把不需要的示例能力留在清单里。遇到不兼容时，在安装和启动阶段拒绝执行。
 
 ### 当前能力与限制
 
 - TSX 入口可定义子组件，支持 `useState` 和 `useRef`，可相对导入 src 下的 TS/TSX 模块。外部仅允许 `@kong/widget`。脚本没有浏览器 DOM、Node 文件系统或网络。样式使用 Weaver 语法的子集，支持间距、宽高、圆角、实色与线性渐变背景、文字颜色与字号。布局支持 Flex、Grid、stack、相对与绝对定位。文字支持单行、多行、字重、对齐及省略号。
-- 十种节点支持 `onPress`、`onDoublePress`、`onMouseEnter` 和 `onMouseLeave`，命中范围为按当前缩放计算的布局矩形。仅根 panel 支持缩放动画。`scale` 为 0.5–1.25，弹簧刚度 10–1000，阻尼 4–80。超出窗口的部分会被裁剪。ring 和 bar 的 `durationMs` 为 0–2000，曲线见 [类型声明](v2/index.d.ts)。滚轮、焦点和导航键见[配色练习](#scroll-list)。自由文本输入、通用节点变换、独立按下与释放回调、媒体数据及 GPU 渲染后端仍待实现。
+- 交互节点支持 `onPress`、`onDoublePress`、`onMouseEnter` 和 `onMouseLeave`，命中范围为按当前缩放计算的布局矩形。仅根 panel 支持缩放动画。`scale` 为 0.5–1.25，弹簧刚度 10–1000，阻尼 4–80。超出窗口的部分会被裁剪。ring 和 bar 的 `durationMs` 为 0–2000，曲线见 [类型声明](src/index.d.ts)。滚轮、焦点和导航键见[配色练习](#scroll-list)。
 - `inspect <项目>` 与 `check <项目> --json` 回放固定事件，输出订阅字段与绘制指令。ops 为 null 表示无需提交新的绘制列表。动画正在进行时，即使数据相同也可能输出新帧。检查直接运行宿主，适用于自己编写或已审阅的项目。
-- V2 包最多 1 MiB，V1 仍为 64 KiB，TSX 源码最多 32 KiB。保留场景预算为 32 KiB，单次提交最多 35,000 字节，最多 64 个节点、每容器 16 个子节点、深度 8，文本最多 96 个 UTF-16 单元。源码、脚本、清单、尺寸、资源、材质、许可及来源摘要随包保存。SHA-256 校验用于发现内容损坏，发布者身份需另行验证。只安装可信本地包。
+- 普通包最多 1 MiB，TSX 源码最多 32 KiB。保留场景预算为 32 KiB，单次提交最多 35,000 字节，最多 64 个节点、每容器 16 个子节点、深度 8，文本最多 96 个 UTF-16 单元。源码、脚本、清单、尺寸、资源、材质、许可及来源摘要随包保存。SHA-256 校验用于发现内容损坏，发布者身份需另行验证。只安装可信本地包。
 
 ## Grid、包内图片与材质
 
@@ -423,7 +417,7 @@ node kong-plugin-sdk/cli.mjs pack build-artifacts/my-gallery --out build-artifac
 
 派生副本需要新 ID，版本重置为 1.0.0，保留 PNG 原始字节、完整 LICENSE 和最多 8 项来源链。完整许可预算为 64 KiB，含随包的第三方声明。来源存为 `source-info.json`，包含原组件 ID、名称与版本。作者需确认原许可允许修改和再分发。`edit` 保持原 ID，用于继续维护同一组件。
 
-新包包含逐文件 SHA-256，覆盖清单、入口及模块源码、编译脚本、配置、许可、来源和图片原始字节。CLI 与原生目录解析都会验证。旧 V2 包未声明该能力时仍可读取。摘要不证明发布者身份，也不证明源码与编译脚本行为一致。
+新包包含逐文件 SHA-256，覆盖清单、入口及模块源码、编译脚本、配置、许可、来源和图片原始字节。CLI 与原生目录解析都会验证。旧包未声明该能力时仍可读取。摘要不证明发布者身份，也不证明源码与编译脚本行为一致。
 
 ### 把组件拆成源码模块
 
@@ -449,7 +443,7 @@ node kong-plugin-sdk/mcp.mjs --workspace E:/projects/Kongdesktop/build-artifacts
 
 ```powershell
 cmake --build build-artifacts/native-rebuild/component-plugins --parallel 8 --target KongPluginBenchmark
-node kong-plugin-sdk/cli.mjs profile kong-plugins/pulse-v2 --matrix --frames 30 --out build-artifacts/widget-evidence/pulse-profile.json
+node kong-plugin-sdk/cli.mjs profile kong-plugin-sdk/examples/pulse --matrix --frames 30 --out build-artifacts/widget-evidence/pulse-profile.json
 ```
 
 矩阵分别创建 1、5、10、20 个隔离实例，覆盖静态、数据更新、原生动画和隐藏。报告包含批量首帧、CPU、工作集、请求数、IPC 字节、提交、布局、重绘、采样以及帧和绘制耗时 P50/P95。
@@ -461,7 +455,7 @@ node kong-plugin-sdk/cli.mjs profile kong-plugins/pulse-v2 --matrix --frames 30 
 1. 打开本次构建的 `KongdesktopShell.exe`。进入「桌面组件 → 性能 → 设置 → 本地插件 → 安装插件」，选择 `card.kong`，核对读取权限。客户端和 CLI 安装、回滚均在 AppContainer 中测试数据为空时的首帧。渲染失败不会覆盖旧包。CLI 需要同目录的 KongPluginPreview 和 KongPluginHost。
 2. 找到新组件名称，点「添加到桌面」。独立窗口不占用原生性能实例。每包最多 4 个窗口，合计最多 16 个。拖动、缩放、锁定和关闭沿用原生窗口。每个实例单独保存，重启恢复已启用的实例。
 3. 继续编辑项目或用 `node $cli edit build-artifacts/card.kong build-artifacts/card-copy` 提取源码到新目录。升级同一组件时递增清单版本，重新打包安装。设置页提供回滚和卸载。卸载停止实例，位置偏好保留在配置目录。为另一份副本更换 ID，例如 `dev.local.card2`。
-4. AI 创作时可让助手读取 [Kong Widget Skill](../kong-skills/kong-widget/SKILL.md)，也可连接下述本地 MCP。当前 V2 包不支持上传商城。
+4. AI 创作时可让助手读取 [Kong Widget Skill](../kong-skills/kong-widget/SKILL.md)，也可连接下述本地 MCP。当前插件包不支持上传商城。
 
 ### 升级保护
 
@@ -472,16 +466,16 @@ node kong-plugin-sdk/cli.mjs profile kong-plugins/pulse-v2 --matrix --frames 30 
 ## 维护与回归
 
 ```powershell
-node kong-plugin-sdk/v2/generate.mjs --check
-node --test --test-concurrency=1 kong-plugin-sdk/cli.test.mjs kong-plugin-sdk/mcp.test.mjs kong-plugin-sdk/v2/*.test.mjs native-rebuild/ui/tests/widget-plugins.test.js native-rebuild/ui/tests/native-performance.test.js
+node kong-plugin-sdk/src/generate.mjs --check
+node --test --test-concurrency=1 kong-plugin-sdk/cli.test.mjs kong-plugin-sdk/mcp.test.mjs kong-plugin-sdk/src/*.test.mjs native-rebuild/ui/tests/widget-plugins.test.js native-rebuild/ui/tests/native-performance.test.js
 cargo test --manifest-path kong-render/Cargo.toml --locked
 $bin = "build-artifacts/native-rebuild/component-plugins"
 ctest --test-dir $bin -R "widget-canvas-test|widget-plugin-test|performance-session-test|desktop-performance-test" --output-on-failure
-node kong-plugin-sdk/cli.mjs pack kong-plugins/pulse-v2 "$bin/pulse-v2.kong"
-& "$bin/kongdesktop-widget-plugin-test.exe" "$bin/pulse-v2.kong"
+node kong-plugin-sdk/cli.mjs pack kong-plugin-sdk/examples/pulse "$bin/pulse.kong"
+& "$bin/kongdesktop-widget-plugin-test.exe" "$bin/pulse.kong"
 ```
 
-原生测试使用临时配置。缺少已编译的宿主或预览程序时，Node 测试会跳过对应集成用例。修改 `schema/fields.json` 后先运行 `node kong-plugin-sdk/v2/generate.mjs`，再补充实际采样映射并重建。
+原生测试使用临时配置。缺少已编译的宿主或预览程序时，Node 测试会跳过对应集成用例。修改 `schema/fields.json` 后先运行 `node kong-plugin-sdk/src/generate.mjs`，再补充实际采样映射并重建。
 
 ## SDK 2.8.1 天气元数据
 
@@ -533,9 +527,9 @@ node cli.mjs pack ./my-tree --out tree.kong
 ### gpu.json 版本 1
 
 - 根对象包含 `version:1`、`buffers` 和 `scenes`。名称以小写字母开头，其余字符可用小写字母、数字、下划线和连字符，最长 48 个字符。资源以紧凑 JSON 字符串放入包的 `gpu` 字段，完整性摘要覆盖其 UTF-8 字节。脚本启动包只有 `gpuCatalog` 参数表。
-- 最多 32 个 Base64 缓冲区，原始总量 4 MiB。含 GPU 资源的包最多 8 MiB，脚本启动包和普通 V2 包最多 1 MiB。最多 8 个场景。每个场景需要 `uniforms` 和 `draws`。最多 16 个标量参数，每项声明 `min`、`max`、`default`，范围 ±1e6。参数补丁中的单个 GPU 节点描述最多 4096 字节。
+- 最多 32 个 Base64 缓冲区，原始总量 4 MiB。含 GPU 资源的包最多 8 MiB，脚本启动包和普通包最多 1 MiB。最多 8 个场景。每个场景需要 `uniforms` 和 `draws`。最多 16 个标量参数，每项声明 `min`、`max`、`default`，范围 ±1e6。参数补丁中的单个 GPU 节点描述最多 4096 字节。
 - 每个 draw 指定 `kind` 为 `points` 或 `triangles`，`buffer` 为资源名。`stride` 为每个点或顶点占用的字节数，16 至 128，按 16 对齐。数据使用小端 float32，`attr(0)` 读取第一个 float4。索引网格额外指定 `indices` 和 `indexType`，支持小端 `u16` 或 `u32`。`blend` 可用 `add`、`alpha` 或 `opaque`，`depth` 布尔值控制深度测试及写入。按声明顺序绘制。
-- `vertex`、`fragment` 各自是按依赖顺序排列的数组。每个节点由操作名和参数构成。算术参数是对同一阶段更早节点的零基引用。`["const",0.5]`、`["attr",0]`、`["uniform","gain"]` 的参数为字面量。`["swizzle",0,"xyz"]` 选取分量。`v2/gpu-graph.mjs` 提供构造器，自动将数值转换为常量并对相同表达式去重。
+- `vertex`、`fragment` 各自是按依赖顺序排列的数组。每个节点由操作名和参数构成。算术参数是对同一阶段更早节点的零基引用。`["const",0.5]`、`["attr",0]`、`["uniform","gain"]` 的参数为字面量。`["swizzle",0,"xyz"]` 选取分量。`src/gpu-graph.mjs` 提供构造器，自动将数值转换为常量并对相同表达式去重。
 - 两个阶段都可读取 `time` 秒、`viewport` 物理像素和 `pointer`，后者依次表示局部坐标 x、y，是否在内和是否按下。中心为原点，右上角为 (1,1)。支持 `vec`、`swizzle`、四则运算、`dot`、`cross`、`min`、`max`、`pow`、`step`、`sin`、`cos`、`abs`、`frac`、`floor`、`sqrt`、`exp`、`saturate`、`normalize`、`length`、`mix`、`clamp`、`smoothstep`。
 - `position` 和 `color` 引用顶点阶段的 float4，分别表示 D3D 齐次裁剪坐标和直通 RGBA。点的 `size` 引用标量像素直径，`maxSize` 默认 16，最高 192。三角形可用 `uv` 引用 float2。片元阶段可读 `color` 和 `uv`，点的 UV 范围为 ±1。`output` 引用片元阶段的 float4，宿主负责预乘。可选 `post` 包含四项 `bloom` 权重（每项 0–2）和 `exposure`（0–8，0 关闭指数色调映射）。
 - 每场景最多 32 个 draw，点展开后合计最多 100,000 个三角形，点数上限 65,536，所有点的 `count × maxSize²` 之和不超过 32,000,000。每包最多 8 个不同程序，每个程序两个阶段共 256 个节点以内，片元最多 64 个。编译器进程限时 3 秒，内存上限 128 MiB。包不能指定任意 HLSL 或外部字节码。

@@ -189,18 +189,8 @@ if (-not $WallpaperValidationOnly) {
         -OutputDirectory $animationTools -Architecture 32 -IncludeVerification
 }
 Complete-PackagePhase 'interactive-animation-build'
-$licenseRoot = Join-Path $repoRoot 'native-rebuild\licenses'
-$licenses = @('dr-flac-LICENSE.txt', 'dr-flac-SOURCES.md', 'lunar-javascript-LICENSE.txt', 'lunar-javascript-SOURCES.md', 'nlohmann-json-LICENSE.txt', 'nlohmann-json-SOURCES.md',
-  'opencc-data-LICENSE.txt', 'opencc-data-SOURCES.md', 'opencc-js-LICENSE.txt', 'opencc-js-THIRD_PARTY_LICENSES.md')
-$musicOnlineNotices = [ordered]@{
-    'ONLINE_PROVENANCE.md' = 'native-rebuild/platform/windows/music_providers/ONLINE_PROVENANCE.md'
-    'Folia-AGPL-3.0.txt' = 'native-rebuild/ui/music-visualizers/vendor/licenses/Folia-AGPL-3.0.txt'
-    'Folia-NOTICE.md' = 'native-rebuild/ui/music-visualizers/vendor/licenses/Folia-NOTICE.md'
-    'FOLIA-PLAYBACK-SOURCES.md' = 'native-rebuild/platform/windows/music_providers/FOLIA-PLAYBACK-SOURCES.md'
-    'NETEASE-API-LICENSE.txt' = 'native-rebuild/platform/windows/music_providers/NETEASE-API-LICENSE.txt'
-    'miniz-LICENSE.txt' = 'native-rebuild/vendor/miniz/LICENSE'
-    'miniz-SOURCES.md' = 'native-rebuild/vendor/miniz/SOURCES.md'
-}
+$stageLicenses = Join-Path $repoRoot 'native-rebuild/tools/stage-licenses.ps1'
+& $stageLicenses -CheckInputsOnly
 $focusedReleaseProbes = @(
   [pscustomobject]@{name='kongdesktop-ui-integrity-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-application-settings-protocol-test'; mode=''},
@@ -226,14 +216,6 @@ $focusedReleaseProbes = @(
   [pscustomobject]@{name='kongdesktop-application-settings-installer-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-shell-activation-test'; mode=''}
 )
-foreach ($name in $licenses) {
-    if (-not (Test-Path -LiteralPath (Join-Path $licenseRoot $name) -PathType Leaf)) { throw "Missing license: $name" }
-}
-foreach ($relative in $musicOnlineNotices.Values) {
-    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $relative) -PathType Leaf)) {
-        throw "Missing native music online provenance or license: $relative"
-    }
-}
 $probeManifestPath = Join-Path $releaseRoot 'acceptance-probes-Release.json'
 $probeManifest = Get-Content -LiteralPath $probeManifestPath -Raw | ConvertFrom-Json
 Copy-Item -LiteralPath $probeManifestPath -Destination (Join-Path $packageRoot 'acceptance-probes-Release.json')
@@ -445,15 +427,7 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
 $uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
 'Kongdesktop UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
-Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\LICENSE') -Destination (Join-Path $stage 'WidgetUI-LICENSE.txt')
-Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\SOURCES.md') -Destination (Join-Path $stage 'WidgetUI-SOURCES.md')
-New-Item -ItemType Directory -Force -Path (Join-Path $stage 'licenses') | Out-Null
-foreach ($name in $licenses) { Copy-Item -LiteralPath (Join-Path $licenseRoot $name) -Destination (Join-Path $stage ('licenses/' + $name)) }
-$musicOnlineNoticeRoot = Join-Path $stage 'licenses/music-online'
-New-Item -ItemType Directory -Force -Path $musicOnlineNoticeRoot | Out-Null
-foreach ($entry in $musicOnlineNotices.GetEnumerator()) {
-    Copy-Item -LiteralPath (Join-Path $repoRoot $entry.Value) -Destination (Join-Path $musicOnlineNoticeRoot $entry.Key)
-}
+& $stageLicenses -Stage $stage
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\packaging\AcceptanceNotes-seven-features.txt') -Destination (Join-Path $stage 'AcceptanceNotes.txt')
 Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("`r`nSource: " + $sourceDescription) -Encoding utf8
 Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("notification-identity=" + $notificationIdentityMode) -Encoding utf8

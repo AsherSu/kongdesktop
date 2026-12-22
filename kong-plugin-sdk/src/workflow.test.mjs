@@ -101,7 +101,7 @@ test("matrix baseline comparison detects visual changes and profile exposes reta
     assert.equal(report.results[0].difference.changed,0)
     writeFileSync(join(first,"fixed.png"),readFileSync(join(repo,"kong-plugin-sdk/examples/gallery/assets/island.png")))
     assert.notEqual(run("test",project,"--matrix","--out",second,"--baseline",first,"--scenarios",scenarios).status,0)
-    const profile=JSON.parse(cli("profile",join(repo,"kong-plugins/pulse-v2"),"--frames","3"))
+    const profile=JSON.parse(cli("profile",join(repo,"kong-plugin-sdk/examples/pulse"),"--frames","3"))
     assert.equal(profile.results.length,4)
     for(const result of profile.results){
       assert.equal(result.layouts,0)
@@ -113,7 +113,7 @@ test("matrix baseline comparison detects visual changes and profile exposes reta
 test("development rebuilds preserve the active preview on errors and stop their own process",
   {skip:!native,timeout:30000},async t=>{
     const dir=directory(t),project=join(dir,"project"),fake=join(dir,"fake.mjs"),log=join(dir,"preview-pid.txt")
-    cli("init",project,"dev.test.hot","--v2")
+    cli("init",project,"dev.test.hot")
     writeFileSync(fake,`import {writeFileSync} from "node:fs";writeFileSync(${JSON.stringify(log)},String(process.pid));setInterval(()=>{},1000)`)
     const stop=new AbortController(),errors=[],oldError=console.error
     console.error=(...args)=>errors.push(args.join(" "))

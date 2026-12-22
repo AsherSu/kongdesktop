@@ -17,9 +17,13 @@ add_custom_command(OUTPUT "${host}" "${scene_lib}"
           "${render}/build.rs" "${render}/src/measure.rs" "${render}/src/measure.cpp"
           platform/windows/widget_ui/widget_canvas.h platform/windows/widget_ui/widget_text_layout.h
           platform/windows/widget_ui/ui_font.h "${sdk}/schema/contract.json" VERBATIM)
+file(GLOB widget_sdk_sources CONFIGURE_DEPENDS
+  "${sdk}/src/*.js" "${sdk}/src/*.mjs" "${sdk}/src/*.d.ts"
+  "${sdk}/vendor/weaver/*" "${sdk}/schema/*.json")
+list(FILTER widget_sdk_sources EXCLUDE REGEX "\\.test\\.mjs$")
 add_custom_command(OUTPUT "${demo_header}"
   COMMAND "${KONG_NODE}" "${sdk}/cli.mjs" header "${demo}" "${demo_header}"
-  DEPENDS "${demo}/manifest.json" "${demo}/widget.js" "${sdk}/sdk.js" "${sdk}/cli.mjs" "${sdk}/schema/fields.json" "${sdk}/schema/contract.json" VERBATIM)
+  DEPENDS "${demo}/manifest.json" "${demo}/widget.tsx" "${sdk}/cli.mjs" "${sdk}/package-lock.json" ${widget_sdk_sources} VERBATIM)
 add_custom_target(kongdesktop-plugin-runtime DEPENDS "${host}" "${scene_lib}")
 add_library(kongdesktop-system-media STATIC
   platform/windows/dynamic_island/system_media_session.cpp platform/windows/dynamic_island/player_position.cpp)

@@ -54,7 +54,7 @@ git log --reverse --oneline 4e9098f..HEAD
 git show b95dd21 -- native-rebuild/core/widget native-rebuild/core/weather
 git diff 4e9098f..HEAD -- native-rebuild/apps/shell
 node native-rebuild/tests/scripts/source-boundaries-test.mjs
-node kong-plugin-sdk/v2/generate.mjs --check
+node kong-plugin-sdk/src/generate.mjs --check
 ```
 
 本轮前端测试按以下方式选择。运行前需准备 `jsdom@26.1.0`，仓库的 `native-rebuild/tests/scripts/test-ui.ps1` 支持用 `-Install` 安装。

@@ -590,8 +590,8 @@ void CheckRequiredPlugins(const Json &doc, const fs::path &profile) {
     auto require = [&](const std::string &id, const std::string &slot, const std::string &name) {
         if (!catalog) catalog.emplace(profile.u8string());
         const auto *p = catalog->At(catalog->Index(id));
-        const bool compatible = p && (slot.empty() ? p->standalone && !p->extension :
-            slot == "performance.content@1" ? !p->standalone || p->slot == slot : p->Embedded() && p->slot == slot);
+        const bool compatible = p && (slot.empty() ? !p->extension :
+            slot == "performance.content@1" ? p->Performance() : p->Embedded() && p->slot == slot);
         if (!compatible) missing[id] = name.empty() ? id : name + " (" + id + ")";
     };
     if (doc.contains("plugins"))

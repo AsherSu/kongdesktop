@@ -1,5 +1,4 @@
 {
-  "apiVersion": 2,
   "id": "dev.learning.text",
   "name": "文字排版练习",
   "kind": "widget",

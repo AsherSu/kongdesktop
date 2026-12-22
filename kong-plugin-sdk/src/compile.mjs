@@ -1,4 +1,4 @@
-import { settingsFor, validateSettings, slotSpec, settingsTypes } from "./settings.mjs"
+import { packageManifest, settingsFor, validateSettings, slotSpec, settingsTypes } from "./settings.mjs"
 import { collectGpu, gpuFeatures } from "./gpu.mjs"
 import { collectAssets } from "./assets.mjs"
 import { integrity } from "./integrity.mjs"
@@ -112,7 +112,8 @@ export async function suggestPermissions(directory) {
   return analyze(path,[],sources,true).permissions
 }
 
-export async function compile(directory, manifest) {
+export async function compile(directory, sourceManifest) {
+  const manifest = packageManifest(sourceManifest)
   const path = resolve(directory, "widget.tsx"), source = read(path)
   if (Buffer.byteLength(source) > 32768) throw Error("widget.tsx exceeds 32 KiB")
   const modules=collectModules(directory,Buffer.byteLength(source))
@@ -122,7 +123,7 @@ export async function compile(directory, manifest) {
   // scripts or use the project's tsconfig, plugins, loader or build hooks.
   const settings=settingsFor(directory)
   const slot=slotSpec(manifest.slot)
-  if(manifest.kind==="extension"&&!slot)throw Error("Invalid V2 widget slot")
+  if(manifest.kind==="extension"&&!slot)throw Error("Invalid widget slot")
   const gpuResource=collectGpu(directory)
   const result = await build({
     define:{__KONG_SCENES__:JSON.stringify(gpuResource?JSON.parse(gpuResource).models??{}:{}),__KONG_SETTINGS__:JSON.stringify(settings?validateSettings(settings):{})},

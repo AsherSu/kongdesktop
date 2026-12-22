@@ -1,0 +1,9 @@
+{
+  "id": "dev.learning.pulse",
+  "name": "脉冲仪表盘",
+  "kind": "widget",
+  "entry": "widget.tsx",
+  "version": "1.0.0",
+  "permissions": ["system.cpu.read", "system.memory.read", "system.gpu.read"],
+  "requires": ["layout.grow", "layout.viewport", "input.node", "input.hover", "input.doublePress"]
+}

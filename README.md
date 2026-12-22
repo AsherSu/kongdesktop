@@ -2,9 +2,9 @@
 
 ## 一句话定制私人桌面组件
 
-Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区。向 Codex 等编程助手描述一个想法，或上传一张参考图，让它使用 Widget SDK 生成可安装的 `.kong` 组件。
+Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸、桌面组件、Dock 和灵动岛放在同一个工作区。向 Codex 等编程助手描述一个想法，或上传一张参考图，让它使用 统一插件 SDK 生成可安装的 `.kong` 组件。
 
-**[下载客户端](https://github.com/AsherSu/kongdesktop/releases/tag/v1.0.2)** · **[获取 Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip)** · **[下载示例组件](https://github.com/AsherSu/kongdesktop-plugins)** · **[官网源码与插件指南](https://github.com/AsherSu/kongdesktop-website)**
+**[下载客户端](https://github.com/AsherSu/kongdesktop/releases/tag/v1.0.2)** · **[获取 统一插件 SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip)** · **[下载示例组件](https://github.com/AsherSu/kongdesktop-plugins)** · **[官网源码与插件指南](https://github.com/AsherSu/kongdesktop-website)**
 
 [快速开始](#快速开始) · [真实组件示例](#真实组件示例) · [自然语言创建组件](#自然语言创建组件) · [数据来源与权限](#数据来源与权限) · [桌面功能](#桌面功能) · [从源码构建](#从源码构建)
 
@@ -22,7 +22,7 @@ Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸�
 | --- | --- |
 | [Windows EXE 版本](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopSetup-1.0.0.exe) | 安装并使用 Kongdesktop |
 | [Windows ZIP 版本](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/Kongdesktop-1.0.0-win-x64.zip) | 解压后运行客户端 |
-| [Widget SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip) | 让编程助手生成组件，或自行编写、预览和打包 |
+| [统一插件 SDK](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip) | 让编程助手生成组件，或自行编写、预览和打包 |
 | [校验文件](https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/SHA256SUMS.txt) | 校验下载文件的 SHA-256 |
 
 上表对应 **Release v1.0.2**，附件文件名中的版本号仍为 **1.0.0**。其他发布版本见 [Releases](https://github.com/AsherSu/kongdesktop/releases)。
@@ -92,7 +92,7 @@ Kongdesktop 是面向 **Windows 10 / 11 x64** 的桌面美化工具，把壁纸�
 
 ### 1. 下载 SDK
 
-下载并解压上方的 **Widget SDK**。制作组件需要 Windows x64 和 **Node.js 22.13 或更高版本**。
+下载并解压上方的 **统一插件 SDK**。制作组件需要 Windows x64 和 **Node.js 22.13 或更高版本**。
 
 ### 2. 将 SDK 设为工作目录
 
@@ -200,7 +200,7 @@ node cli.mjs preview .\my-widget
 node cli.mjs pack .\my-widget --out .\my-widget.kong
 ```
 
-将 `my-widget` 替换为组件源码的文件夹名。关闭预览窗口后继续打包。完整说明见 [独立 SDK 快速开始](kong-plugin-sdk/README-SDK.md)、[TSX 组件开发](kong-plugin-sdk/V2.md)、[字段与权限](kong-plugin-sdk/schema/fields.md) 和 [编程助手 Skill](kong-skills/kong-widget/SKILL.md)。
+将 `my-widget` 替换为组件源码的文件夹名。关闭预览窗口后继续打包。完整说明见 [独立 SDK 快速开始](kong-plugin-sdk/README-SDK.md)、[TSX 组件开发](kong-plugin-sdk/GUIDE.md)、[字段与权限](kong-plugin-sdk/schema/fields.md) 和 [编程助手 Skill](kong-skills/kong-widget/SKILL.md)。
 
 ## 从源码构建
 
@@ -227,7 +227,7 @@ cmake --build --preset windows-release --target KongdesktopShell KongdesktopLaun
 | --- | --- |
 | [native-rebuild](native-rebuild/) | C++ 客户端、Windows 平台集成、界面、测试和安装脚本 |
 | [kong-render](kong-render/) | Rust 渲染引擎与组件宿主 |
-| [kong-plugin-sdk](kong-plugin-sdk/) | 命令行工具、类型声明、组件契约与示例 |
+| [kong-plugin-sdk](kong-plugin-sdk/) | 统一插件 SDK，包含桌面组件、Dock 和灵动岛扩展及主题的开发工具 |
 | [kong-skills](kong-skills/) | 供编程助手使用的组件开发指南 |
 | [kongdesktop-plugins](https://github.com/AsherSu/kongdesktop-plugins) | 五个实际组件的源码、静态截图、动态预览和 Release 安装包 |
 | [kongdesktop-website](https://github.com/AsherSu/kongdesktop-website) | 官网与插件指南，包含参考图、可复制提示词和动态预览 |

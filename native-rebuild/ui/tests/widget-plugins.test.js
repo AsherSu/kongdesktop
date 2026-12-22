@@ -107,3 +107,12 @@ test('container plugins are managed separately from performance renderers',async
   assert.match(performancePage(state),/data-plugin-options="org.demo"/);
   assert.doesNotMatch(performancePage(state),/widget-add-1/);
 });
+
+test('bundled performance extension stays selectable without install or permission controls',()=>{
+  const bundled={...plugin,id:'kong.performance',name:'脉冲仪表盘',extension:true,standalone:false,slot:'performance.content@1'};
+  const data=message(1,[bundled]);
+  assert.ok(validHostMessage(data));
+  const html=performancePage(reduce(initialState(),{type:'host',message:data}));
+  assert.match(html,/脉冲仪表盘/);
+  assert.doesNotMatch(html,/widget-(add|uninstall|rollback|revoke|grant)-/);
+});

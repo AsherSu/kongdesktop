@@ -6,7 +6,7 @@ import {OBJLoader} from 'three/addons/loaders/OBJLoader.js'
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js'
 import {PNG} from 'pngjs'
 import jpeg from 'jpeg-js'
-import {graph,buffer} from '../v2/gpu-graph.mjs'
+import {graph,buffer} from '../src/gpu-graph.mjs'
 
 const MAX=16<<20
 const check=(v,m)=>{if(!v)throw Error(m)}

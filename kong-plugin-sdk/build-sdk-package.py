@@ -45,11 +45,11 @@ def main():
     with TemporaryDirectory(dir=dist) as tmp:
         package = Path(tmp) / output.name
         with ZipFile(package, "w", ZIP_DEFLATED, compresslevel=7) as archive:
-            for name in ("cli.mjs", "mcp.mjs", "sdk.js", "widget.d.ts", "V2.md",
+            for name in ("cli.mjs", "mcp.mjs", "GUIDE.md",
                          "README.md", "README-SDK.md", "package.json", "package-lock.json",
                          "THIRD-PARTY-NOTICES.txt"):
                 archive.write(SDK / name, f"{NAME}/{name}")
-            for folder in ("schema", "v2", "vendor", "examples", "tools"):
+            for folder in ("schema", "src", "vendor", "examples", "tools"):
                 for path in sorted((SDK / folder).rglob("*")):
                     relative = path.relative_to(SDK)
                     if "node_modules" in relative.parts or path.name.endswith((".test.mjs", ".test.js")):

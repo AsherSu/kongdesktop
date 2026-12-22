@@ -5,7 +5,7 @@ import {BoxGeometry,SphereGeometry,CapsuleGeometry,CylinderGeometry,TorusGeometr
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js"
 import {OBJLoader} from "three/addons/loaders/OBJLoader.js"
 import {PNG} from "pngjs"
-import {graph,buffer} from "../v2/gpu-graph.mjs"
+import {graph,buffer} from "../src/gpu-graph.mjs"
 
 const uniforms={
   yaw:{min:-7,max:7,default:0},zoom:{min:.2,max:1.2,default:1},
