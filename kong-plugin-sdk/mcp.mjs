@@ -9,6 +9,7 @@ import { promisify } from "node:util"
 import { randomUUID } from "node:crypto"
 import { validAssetPath, validateAssets } from "./src/assets.mjs"
 import { validModulePath } from "./src/sources.mjs"
+import { searchSkills, readSkill } from "./src/skills.mjs"
 import contract from "./schema/contract.json" with {type:"json"}
 import fields from "./schema/fields.json" with {type:"json"}
 
@@ -69,6 +70,9 @@ function tool(name,description,inputSchema,callback,readOnly=false){
   })
 }
 const path=z.string().min(1).max(512)
+tool("kong_skills","Find bundled visual skills by style, task or name. Read one original SKILL.md by its returned id. No scripts run.",
+  {query:z.string().max(512).optional(),id:path.optional()},async ({query,id})=>
+    content(id ? readSkill(id) : searchSkills(query)),true)
 tool("kong_capabilities","Read supported widget features, nodes and data permissions.",{},async()=>content({contract,fields}),true)
 tool("kong_list","List direct child widget projects and packaged widgets inside the workspace.",{},async()=>{
   const projects=[],packages=[]

@@ -56,8 +56,13 @@ def main():
                         continue
                     if path.is_file():
                         archive.write(path, f"{NAME}/{relative.as_posix()}")
-            for path in sorted((ROOT / "kong-skills").rglob("*")):
-                if path.is_file():
+            for folder, dirs, files in os.walk(ROOT / "kong-skills"):
+                # Some upstream packages permit local use only. Never ship their files.
+                if Path(folder) == ROOT / "kong-skills/third-party" and "local" in dirs:
+                    dirs.remove("local")
+                dirs.sort()
+                for filename in sorted(files):
+                    path = Path(folder) / filename
                     archive.write(path, f"{NAME}/{path.relative_to(ROOT).as_posix()}")
             archive.write(ROOT / "kong-skills/kong-widget/SKILL.md", f"{NAME}/kong-widget/SKILL.md")
             archive.write(ROOT / "kong-render/THIRD-PARTY-NOTICES.txt",

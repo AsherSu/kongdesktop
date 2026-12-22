@@ -15,3 +15,5 @@ native-rebuild/ui/vendor/notes-math/** -text -whitespace
 native-rebuild/ui/vendor/notes-editor/** -text -whitespace
 # Lumiere provenance hashes cover verbatim upstream sources and shader strings.
 native-rebuild/ui/music-visualizers/lumiere/** -text -whitespace
+kong-skills/third-party/design/** -text -whitespace
+kong-skills/third-party/*/SKILL.md -text -whitespace

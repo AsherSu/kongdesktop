@@ -1,8 +1,21 @@
 # 集成的视觉与动画 Skills
 
-这些 Skill 作为项目内的设计参考，供 `kong-widget` 组件开发使用。
+`kong-widget` 经由 [kong-design-router](../kong-design-router/SKILL.md) 按需选读。仓库中可运行 `node kong-plugin-sdk/cli.mjs skills "像素风"`。同名条目用仓库和原始文件路径区分。
 
-## 来源
+## GitHub 原文和分发范围
+
+`design.lock.json` 记录 GitHub 仓库、提交、技能路径和每份 `SKILL.md` 的 SHA-256。用 `https://github.com/{repository}/blob/{revision}/{path}` 核对原件。有 `archive` 时先打开提交里的该压缩包，再查找内部 `path`。分类、检索规则和路由由 Kong 提供。保留上游文件的原始措辞、元数据和格式。
+
+| distribution | 位置和用途 |
+| --- | --- |
+| `design` | `design/{repository}/{path}`。随 SDK 打包，沿用各自的许可证和署名要求。 |
+| `existing` 或带 `existing` 的条目 | 保留原目录，文件位置为 `existing` 字段。 |
+| `local` | `local/{repository}/{path}`。未确认分发条件、附带限制或需单独处理许可的项目仅留本机，Git 和发布包排除此目录。 |
+| `reference` | 资料目录或不含对应设计技能的仓库，仅记录来源。 |
+
+通用合集只选设计相关技能，排除测试夹具和重复客户端镜像。引入的是原始技能入口与选用的配套目录。部分仓库的演示站、示例、影音素材、符号链接和外部运行环境未内置。外部工具、服务、素材授权和商业使用条件需按各上游说明确认。SDK 不会自动执行脚本或注册钩子。手绘风格库来自 [yang0 / handraw-style](https://github.com/yang0/handraw-style)。
+
+## 原有三个入口
 
 - `create-game-assets` 来自 `Skyrant/gamedev-agent-skills`。它用于建立美术方向、资产清单、技术帧、来源记录和原生尺寸验收。
 - `motion-design` 来自 `LottieFiles/motion-design-skill`。它用于确定情绪、主次环境动画、时长、缓动、预备动作和跟随动作。
@@ -10,7 +23,7 @@
 
 ## Kongdesktop 使用约定
 
-`kong-widget` 仍然负责组件 API、原生 Canvas 预算、交互和打包。三个 Skill 负责设计决策。
+`kong-widget` 负责组件 API、原生 Canvas 预算、交互和打包。需要场景资产和连续动画时可按以下流程整理设计。
 
 1. 先写 `art-direction.md`，锁定形状语言、颜色角色、材质和画面层次。
 2. 再写 `asset-manifest.json`，记录每个视觉层的职责、尺寸和来源。
@@ -19,6 +32,6 @@
 
 ## 项目级发现
 
-仓库的 `.agents/skills` 包含三个同名入口，指向这里保留的完整上游内容。无需全局安装或改动个人 Codex 配置。项目入口将在后续对话中由支持项目技能发现的客户端加载。本次任务已经直接读取并应用原文。
+仓库的 `.agents/skills` 提供上述三个同名入口和 `kong-design-router`。无需全局安装或改动个人配置。
 
 `sources.lock.json` 固定了每个仓库的提交与许可。上游 Skill、参考资料、字体和辅助脚本保持原样。入口包装文件和本说明属于项目集成内容。辅助脚本只在需要时运行，下载 Skill 不会自动执行其中的脚本。

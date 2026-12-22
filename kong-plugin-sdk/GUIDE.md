@@ -457,6 +457,8 @@ node kong-plugin-sdk/cli.mjs profile kong-plugin-sdk/examples/pulse --matrix --f
 3. 继续编辑项目或用 `node $cli edit build-artifacts/card.kong build-artifacts/card-copy` 提取源码到新目录。升级同一组件时递增清单版本，重新打包安装。设置页提供回滚和卸载。卸载停止实例，位置偏好保留在配置目录。为另一份副本更换 ID，例如 `dev.local.card2`。
 4. AI 创作时可让助手读取 [Kong Widget Skill](../kong-skills/kong-widget/SKILL.md)，也可连接下述本地 MCP。当前插件包不支持上传商城。
 
+视觉设计通过 `kong-design-router` 选读。运行 `node $cli skills "像素风 动效" --json`，从 `result` 选择条目，再用 `node $cli skills --read "<id>" --json` 获取原文和来源。MCP 的只读工具 `kong_skills` 分别使用 `query` 和 `id`，仅接受登记的技能 ID。独立 SDK 的技能目录在 `cli.mjs` 同级的 `kong-skills/`。
+
 ### 升级保护
 
 从客户端升级正在运行的独立组件时，先用空数据测试首帧。通过后有 30 秒观察期。如新版本在此期间启动失败或收到实际数据后运行失败，宿主核对当前包、备份和权限，再尝试恢复原版本并重新打开已启用的实例。每次升级最多尝试一次。无法验证备份或回退会增加有效权限时，保留当前包并提示手动处理。

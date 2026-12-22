@@ -136,6 +136,12 @@ function layoutOptions(pack,args) {
 }
 
 async function main() {
+  if(command==="skills"){
+    const { searchSkills, readSkill } = await import("./src/skills.mjs")
+    const result=source==="--read" ? readSkill(destination) : searchSkills(process.argv.slice(3).join(" "))
+    console.log(JSON.stringify(result,null,2))
+    return
+  }
   const backendIndex=process.argv.indexOf("--backend")
   if(backendIndex!==-1){
     const backend=process.argv.splice(backendIndex,2)[1]

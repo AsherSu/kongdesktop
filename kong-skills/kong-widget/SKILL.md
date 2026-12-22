@@ -7,9 +7,7 @@ description: 在 Kongdesktop 项目中用 TypeScript 和 TSX 创建、修改、�
 
 ## 画面与动画设计
 
-需要原创插画、明确画风或场景重设计时，先读取 `../third-party/create-game-assets/SKILL.md`，制定美术方向、画面分层、材质和资产来源。静态视觉目标与构图使用 `../third-party/canvas-design/SKILL.md`。需要交互或连续动画时读取 `../third-party/motion-design/SKILL.md`，记录主动作、次动作和环境动作，并检查实际时序。
-
-三个上游 Skill 保留在项目内，来源版本见 `../third-party/sources.lock.json`。它们也通过 `.agents/skills` 的项目级入口提供给 Codex。按任务使用相关部分，原生能力与预算仍以 SDK 和下面的开发流程为准。
+涉及视觉设计且尚未选定技能时，读取 `../kong-design-router/SKILL.md`。若从解压版的兼容入口 `kong-widget/SKILL.md` 进入，则读取 `../kong-skills/kong-design-router/SKILL.md`。用 `skills` 命令或 MCP 的 `kong_skills` 选读原版技能，原生能力与预算以 SDK 和下面的开发流程为准。
 
 ## 选择插件类型
 

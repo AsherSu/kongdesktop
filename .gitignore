@@ -17,3 +17,5 @@ KongdesktopSetup-*.exe
 .env
 .env.local
 .idea/
+# Local-only upstream skills are excluded from publication.
+/kong-skills/third-party/local/
