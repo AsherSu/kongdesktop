@@ -34,7 +34,7 @@ export function validIslandState(m) {
     ['enabled','running','locked','expanded','focusing','finished','saved','hideFullscreen','topmost','hover','autoHide'].every(key=>typeof m[key]==='boolean') &&
     (!hasAutoPopup||typeof m.autoPopupEnabled==='boolean') &&
     islandSizes.includes(m.size) && islandMaterials.includes(m.material) &&
-    (!Object.hasOwn(m,'shape')||['standard','capsule'].includes(m.shape)) &&
+    (!Object.hasOwn(m,'shape')||['standard','capsule','rounded','square'].includes(m.shape)) &&
     (!Object.hasOwn(m,'expandedLayout')||validExpandedLayout(m.expandedLayout)) &&
     (!Object.hasOwn(m,'clockStyle')||['simple','progress','digital','date','flip','pixel'].includes(m.clockStyle)) &&
     (!Object.hasOwn(m,'calendarStyle')||['default','chinese-almanac'].includes(m.calendarStyle)) &&
@@ -80,7 +80,7 @@ export function validIslandPreview(m) {
         typeof row.secondary==='string'&&row.secondary.length<=80&&typeof row.available==='boolean'&&
         (row.progress===null||typeof row.progress==='number'&&row.progress>=0&&row.progress<=1))))&&
     (!Object.hasOwn(m,'animating')||typeof m.animating==='boolean')&&
-    m.version===1&&m.type==='dynamicIsland-preview'&&['compact','expanded'].includes(m.mode)&&['standard','capsule'].includes(m.shape)&&
+    m.version===1&&m.type==='dynamicIsland-preview'&&['compact','expanded'].includes(m.mode)&&['standard','capsule','rounded','square'].includes(m.shape)&&
     islandMaterials.includes(m.material)&&islandSizes.includes(m.size)&&['','render'].includes(m.error)&&
     Number.isInteger(m.width)&&Number.isInteger(m.height)&&typeof m.image==='string'&&
     (m.error==='render'?m.image===''&&m.width===0&&m.height===0:
@@ -133,7 +133,7 @@ function islandHome(state) {
         <div class="island-appearance__row island-appearance__row--inline">
           <div class="island-appearance__label" id="island-shape-label">${t('灵动岛形态','Island shape')}</div>
           <div class="island-appearance__segments" role="group" aria-labelledby="island-shape-label">
-            ${[['standard',t('标准形态','Standard')],['capsule',t('胶囊形态','Capsule')]].map(([shape,label])=>`<button type="button" data-island-shape="${shape}" aria-pressed="${(p.shape||'capsule')===shape}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
+            ${[['standard',t('贴顶','Attached')],['capsule',t('胶囊','Capsule')],['rounded',t('圆角矩形','Rounded')],['square',t('方形','Square')]].map(([shape,label])=>`<button type="button" data-island-shape="${shape}" aria-pressed="${(p.shape||'capsule')===shape}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
           </div>
         </div>
         <div class="island-appearance__row">

@@ -993,7 +993,7 @@ void CheckClockRendering(){
     IslandPreviewRenderer renderer;
     for(const bool english:{false,true}){
         IslandPresentation presentation;presentation.english=english;window.Update(presentation);
-        for(const auto shape:{IslandShape::Standard,IslandShape::Capsule})
+        for(const auto shape:{IslandShape::Standard,IslandShape::Capsule,IslandShape::Rounded,IslandShape::Square})
           for(const auto size:{IslandSize::Small,IslandSize::Standard,IslandSize::Large}){
             display.shape=shape;display.size=size;
             Check(window.SetDisplay(display),"clock shape and size apply without replacing the window");window.Settle();
@@ -1012,8 +1012,9 @@ void CheckClockRendering(){
                   "date and large time remain visible with clear margins rather than clipping against the island");
             Check(std::abs(static_cast<int>(minX+maxX)-static_cast<int>(frame.width))<12,
                   "the clock text group remains horizontally centered");
-            const auto file=std::wstring(L"expanded-clock-")+(english?L"en-":L"zh-")+
-                (shape==IslandShape::Standard?L"standard-":L"capsule-")+
+            const auto shapeName=shape==IslandShape::Standard?L"attached-":shape==IslandShape::Rounded?L"rounded-":
+                shape==IslandShape::Square?L"square-":L"capsule-";
+            const auto file=std::wstring(L"expanded-clock-")+(english?L"en-":L"zh-")+shapeName+
                 (size==IslandSize::Small?L"small":size==IslandSize::Large?L"large":L"normal")+L".png";
             SaveFrame(frame.pixels,file.c_str());
             if(shape==IslandShape::Capsule&&size==IslandSize::Standard)

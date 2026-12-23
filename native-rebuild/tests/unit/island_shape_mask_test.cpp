@@ -272,10 +272,38 @@ void Benchmark() {
         << original << " geometry-change=" << rebuild << " cached-hover=" << cached
         << " entries=" << warm.EntryCount() << '/' << source.pixels.size() << '\n';
 }
+
+void PluginShapeModes() {
+    IslandShapeMask mask;
+    const auto solid = [] {
+        WidgetBitmap bitmap;
+        bitmap.width = 120;
+        bitmap.height = 48;
+        bitmap.pixels.assign(static_cast<std::size_t>(bitmap.width) * bitmap.height, 0xffffffffu);
+        return bitmap;
+    };
+    const auto alpha = [](const WidgetBitmap& bitmap, unsigned x, unsigned y) {
+        return (bitmap.pixels[static_cast<std::size_t>(y) * bitmap.width + x] >> 24) & 255;
+    };
+    constexpr float capsuleRadius = 24.f;
+    auto square = solid();
+    Check(mask.Apply(square, 120, 48, capsuleRadius, 1.f, 1.f, 2, 0.f), "square skin applies");
+    Check(alpha(square, 0, 0) > 200 && alpha(square, 60, 1) > 200,
+          "square skin keeps corner pixels opaque");
+    auto rounded = solid();
+    Check(mask.Apply(rounded, 120, 48, capsuleRadius, 1.f, 1.f, 1, 12.f), "rounded skin applies");
+    Check(alpha(rounded, 0, 0) == 0 && alpha(rounded, 60, 1) > 200,
+          "rounded skin clips the corner while keeping the edge");
+    auto attached = solid();
+    Check(mask.Apply(attached, 120, 48, capsuleRadius, 1.f, 1.f, 0, 0.f), "attached skin applies");
+    Check(alpha(attached, 0, 0) == 0 && alpha(attached, 60, 1) > 200,
+          "attached skin keeps its shoulder outline");
+}
+
 }
 int main() {
     Equivalence(); FractionalEdges(); SmallFractionalEdges(); SeparatedEdgeBoundaries();
-    OverlappingCornerFallback(); RandomGeometryEquivalence(); CacheLifecycle(); Benchmark();
+    OverlappingCornerFallback(); RandomGeometryEquivalence(); CacheLifecycle(); Benchmark(); PluginShapeModes();
     std::cout << "island shape mask failures=" << failures << '\n';
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

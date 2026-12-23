@@ -31,6 +31,7 @@ const directions = [
   [/像素|pixel art/i, "pixelcore", "pixelfx"],
   [/折纸|纸雕|剪纸/, "papercraft"],
   [/手绘|线稿/, "handdraw-style-prompter", "hand-drawn"],
+  [/小游戏|单键游戏|mini[ -]?games?/i, "designing-mini-games", "designing-minimal-game-rules", "prototype-fast", "game-loop"],
   [/游戏|精灵图|game art/i, "create-game-assets", "game-ui-workflow", "sprite-gen"],
   [/三维|立体|3d/i, "3dviz-pro-max", "blender-core"],
   [/等距|机械/, "anatomy"],

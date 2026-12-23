@@ -505,7 +505,10 @@ struct DynamicIslandSession::Impl {
         return "none";
     }
     static const char* SizeName(IslandSize size){return size==IslandSize::Small?"small":size==IslandSize::Large?"large":"standard";}
-    static const char* ShapeName(IslandShape shape){return shape==IslandShape::Standard?"standard":"capsule";}
+    static const char* ShapeName(IslandShape shape){
+        switch(shape){case IslandShape::Standard:return "standard";case IslandShape::Rounded:return "rounded";
+        case IslandShape::Square:return "square";default:return "capsule";}
+    }
     static const char* CalendarStyleName(IslandCalendarStyle style){return style==IslandCalendarStyle::ChineseAlmanac?"chinese-almanac":"default";}
     static const char* CountdownStyleName(IslandCountdownStyle style){
         switch(style){
@@ -579,6 +582,8 @@ struct DynamicIslandSession::Impl {
         if(shape!=json.end()&&shape->is_string()) {
             if(*shape=="standard")display.shape=IslandShape::Standard;
             else if(*shape=="capsule")display.shape=IslandShape::Capsule;
+            else if(*shape=="rounded")display.shape=IslandShape::Rounded;
+            else if(*shape=="square")display.shape=IslandShape::Square;
         }
         const auto clockStyle=json.find("clockStyle");
         if(clockStyle!=json.end()&&clockStyle->is_string()){

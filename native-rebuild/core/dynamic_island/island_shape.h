@@ -20,11 +20,21 @@ inline float AttachedShapeDistance(float x,float y,float width,float height,floa
 }
 inline float IslandShoulder(float height) {return std::min(10.f,height*.25f);}
 inline float IslandLowerRadius(float height) {return std::min(28.f,height*.25f);}
-inline float MorphShapeDistance(float x,float y,float width,float height,float capsuleRadius,float mix,float scale=1.f) {
+inline float RoundedRectDistance(float x,float y,float width,float height,float radius) {
+    const float qx=std::abs(x-width*.5f)-width*.5f+radius;
+    const float qy=std::abs(y-height*.5f)-height*.5f+radius;
+    return std::min(std::max(qx,qy),0.f)+std::hypot(std::max(qx,0.f),std::max(qy,0.f))-radius;
+}
+// targetMode 0 morphs to the attached outline, 1 to a rounded rectangle,
+// and 2 to a square-corner rectangle.
+inline float MorphShapeDistance(float x,float y,float width,float height,float capsuleRadius,float mix,float scale=1.f,
+                                int targetMode=0,float targetRadius=0) {
     const float qx=std::abs(x-width*.5f)-width*.5f+capsuleRadius;
     const float qy=std::abs(y-height*.5f)-height*.5f+capsuleRadius;
     const float capsule=std::min(std::max(qx,qy),0.f)+std::hypot(std::max(qx,0.f),std::max(qy,0.f))-capsuleRadius;
-    const float attached=AttachedShapeDistance(x,y,width,height,IslandShoulder(height/scale)*scale,IslandLowerRadius(height/scale)*scale);
-    return capsule+(attached-capsule)*std::clamp(mix,0.f,1.f);
+    const float target=targetMode==0
+        ?AttachedShapeDistance(x,y,width,height,IslandShoulder(height/scale)*scale,IslandLowerRadius(height/scale)*scale)
+        :RoundedRectDistance(x,y,width,height,targetMode==2?0.f:targetRadius);
+    return capsule+(target-capsule)*std::clamp(mix,0.f,1.f);
 }
 }

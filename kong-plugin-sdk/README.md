@@ -44,6 +44,24 @@ node cli.mjs pack ./my-widget --out ./card.kong
 {"background":"#152337","accent":"#65E6CE","opacity":85,"radius":24}
 ```
 
+## 制作灵动岛主题
+
+灵动岛主题可配置外壳颜色、透明度、形态、转场速度、展开曲线和弹簧回弹强度。形态支持 `capsule`、`rounded`、`square` 和 `attached`。动画支持 `spring`、`smooth` 和 `snappy`。安装或移除主题会通过宿主的岛屿动画应用或还原这些设置。
+
+```json
+{
+  "background":"#101820",
+  "accent":"#66F0D0",
+  "opacity":90,
+  "speed":"normal",
+  "shape":"rounded",
+  "bounce":"bouncy",
+  "motion":"snappy"
+}
+```
+
+内容插件使用 `island.compact@1` 或 `island.expanded@1` 插槽。灵动岛可同时显示多个展开插件卡片，宿主负责尺寸、排列、生命周期和输入转发。参见 [灵动岛专注卡样例](../plugins/island-focus-card)。
+
 运行 `node cli.mjs pack ./lagoon --out ./lagoon.kong`，将生成的 `.kong` 文件导入插件中心。每个插槽允许的事件、数据权限和主题参数由宿主校验。`@1` 是插槽标识的一部分。
 
 [快速开始](README-SDK.md) · [开发指南](GUIDE.md) · [类型声明](src/index.d.ts) · [字段与权限](schema/fields.md) · [插槽与能力](schema/contract.json)

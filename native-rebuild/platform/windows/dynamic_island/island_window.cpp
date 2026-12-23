@@ -232,14 +232,16 @@ struct Spring {
 struct SpringParameters { float stiffness, damping; };
 // Scaling stiffness by rate squared and damping by rate changes duration
 // without changing the damping ratio. Only the size springs gain overshoot.
-SpringParameters MotionParameters(int axis, const IslandDisplay& display) {
+SpringParameters MotionParameters(int axis, const IslandDisplay& display,int style) {
     static constexpr float stiffness[6] = {210,260,300,170,260,230};
     static constexpr float damping[6] = {21,24,34,24,30,30};
+    const float curveStiffness=style==2?1.65f:style==1?.78f:1.f;
+    const float curveDamping=style==2?.92f:style==1?1.48f:1.f;
     const float rate=display.animationSpeed==IslandAnimationSpeed::Slow?.55f:
         display.animationSpeed==IslandAnimationSpeed::Fast?1.75f:1.f;
     const float bounce=axis<2?(display.bounce==IslandBounce::Subtle?1.25f:
         display.bounce==IslandBounce::Bouncy?.64f:1.f):1.f;
-    return {stiffness[axis]*rate*rate,damping[axis]*rate*bounce};
+    return {stiffness[axis]*curveStiffness*rate*rate,damping[axis]*curveDamping*rate*bounce};
 }
 }  // namespace
 
@@ -448,6 +450,9 @@ struct IslandWindow::Impl {
     std::optional<PluginView> pluginNotification;
     std::optional<ContainerTheme> pluginTheme;
     IslandAnimationSpeed baseSpeed=IslandAnimationSpeed::Normal;
+    IslandShape baseShape=IslandShape::Capsule;
+    IslandBounce baseBounce=IslandBounce::Normal;
+    int baseMotionStyle=0,motionStyle=0;
     std::size_t CardCount()const{
         return std::min(cardPlugins.size(),5-std::min<std::size_t>(5,display.expandedWidgets.size()));
     }
@@ -464,6 +469,7 @@ struct IslandWindow::Impl {
     bool AboveApplications() const { return display.topmost || transientLayer; }
     bool Pinned() const { return display.topmost && !display.hideFullscreen; }
     bool Attached() const {return display.shape==IslandShape::Standard;}
+    int ShapeMode()const{return display.shape==IslandShape::Rounded?1:display.shape==IslandShape::Square?2:0;}
     bool Wanted() const { return !suppressed; }  // The idle pill always shows.
     bool Workspace() const {
         return CardCount()||display.expandedWidgets.size()!=1||display.expandedWidgets.front()!=dynamic_island::ExpandedWidget::Music;
@@ -524,7 +530,7 @@ struct IslandWindow::Impl {
     bool ToolPage() const {return page==IslandPage::Clipboard||page==IslandPage::Files;}
 
     void Targets() {
-        shape.target=Attached()?1.f:0.f;
+        shape.target=display.shape==IslandShape::Capsule?0.f:1.f;
         if (reminders.empty() && page == IslandPage::Reminder) page = IslandPage::Music;
         if (!homeSelectedExplicitly&&!Workspace() && !HasMedia() && page == IslandPage::Music && !reminders.empty()) page = IslandPage::Reminder;
         if(copyFeedback){width.target=236;height.target=34;}
@@ -648,6 +654,7 @@ struct IslandWindow::Impl {
     float trajectoryTargets[6]{};
     IslandAnimationSpeed trajectorySpeed=IslandAnimationSpeed::Normal;
     IslandBounce trajectoryBounce=IslandBounce::Normal;
+    int trajectoryMotionStyle=0;
     Motion sampled{};
     std::vector<KongdesktopMaterialKeyframe> keyframes;
     std::vector<float> shapeFrames;
@@ -704,14 +711,14 @@ struct IslandWindow::Impl {
         keyframes.clear();
         shapeFrames.clear();
         trajectoryStart = start;
-        trajectorySpeed=display.animationSpeed;trajectoryBounce=display.bounce;
+        trajectorySpeed=display.animationSpeed;trajectoryBounce=display.bounce;trajectoryMotionStyle=motionStyle;
         Spring work[6];
         Motion m{};
         for (int i = 0; i < 6; ++i) { work[i] = *s[i]; m.x[i] = work[i].x; m.v[i] = work[i].v; trajectoryTargets[i] = work[i].target; }
         trajectory.push_back(m);
         sampled = m;
         SpringParameters parameters[6];
-        for(int i=0;i<6;++i)parameters[i]=MotionParameters(i,display);
+        for(int i=0;i<6;++i)parameters[i]=MotionParameters(i,display,motionStyle);
         for (int n = 0; n < 2000 && !Resting(m); ++n) {
             for (int i = 0; i < 6; ++i) work[i].Step(TrajectoryStepMs / 1000, parameters[i].stiffness, parameters[i].damping);
             work[2].x = std::clamp(work[2].x, 0.f, 1.f);
@@ -741,7 +748,7 @@ struct IslandWindow::Impl {
         bool untouched = !trajectory.empty();
         for (int i = 0; i < 6 && untouched; ++i) untouched = s[i]->x == sampled.x[i] && s[i]->v == sampled.v[i];
         if (untouched) SampleTrajectory(shownAt);
-        bool retarget = !untouched || trajectorySpeed!=display.animationSpeed || trajectoryBounce!=display.bounce;
+        bool retarget = !untouched || trajectorySpeed!=display.animationSpeed || trajectoryBounce!=display.bounce||trajectoryMotionStyle!=motionStyle;
         for (int i = 0; i < 6; ++i) retarget |= s[i]->target != trajectoryTargets[i];
         if (retarget) BuildTrajectory(shownAt);
         const bool done = TrajectoryIndex(shownAt) >= static_cast<double>(trajectory.size() - 1);
@@ -816,7 +823,13 @@ struct IslandWindow::Impl {
         const float e = std::clamp((h - CompactHeight) / (ExpandedHeight - CompactHeight), 0.f, 1.f);
         return std::min(h / 2, h / 2 + (30 - h / 2) * e);
     }
-    float Radius() const { return RadiusFor(height.x); }
+    float RadiusAt(float h,float mix)const{
+        const float capsule=RadiusFor(h);
+        const float target=display.shape==IslandShape::Square?0.f:
+            display.shape==IslandShape::Rounded?std::min(24.f,h*.24f):capsule;
+        return capsule+(target-capsule)*std::clamp(mix,0.f,1.f);
+    }
+    float Radius() const { return RadiusAt(height.x,shape.x); }
     // The glass's copy of the trajectory: where Place puts the capsule at each
     // sample, in DIP from the window's current origin (lensOverride 2 fixes
     // that origin when the timeline is handed over).
@@ -840,10 +853,10 @@ struct IslandWindow::Impl {
             k.lensX = (center - w * px / 2 - static_cast<float>(window.left)) / dipScale;
             k.lensY = (y - static_cast<float>(window.top)) / dipScale;
             k.opacity = std::clamp(m.x[2], 0.f, 1.f);
-            k.cornerRadius = RadiusFor(h) * scale;
+            k.cornerRadius = RadiusAt(h,m.x[5]) * scale;
             CircleLayout(w,h).SetLenses(k,scale);
             keyframes.push_back(k);
-            shapeFrames.push_back(mix);
+            shapeFrames.push_back(ShapeMode()==0?mix:0.f);
         }
         return true;
     }
@@ -857,7 +870,7 @@ struct IslandWindow::Impl {
         p.frosted = display.material == IslandMaterial::Frosted;
         p.opticalProfile = 5u; // One continuous capsule-to-attached outline.
         p.studioScope = kongdesktop::platform::windows::glass_scope::DynamicIsland;
-        p.islandShape=std::clamp(shape.x,0.f,1.f);
+        p.islandShape=ShapeMode()==0?std::clamp(shape.x,0.f,1.f):0.f;
         p.lightForeground = 1;
         p.reducedMotion = Animations() ? 0u : 1u;
         p.cornerRadius = Radius() * scale;
@@ -2737,7 +2750,7 @@ struct IslandWindow::Impl {
             canvas->Rounded({.75f, .75f, w - 1.5f, h - 1.5f}, radius - .75f, 0x000000, 1);
         }
         if(pluginTheme){
-            canvas->Rounded({0,0,w,h},shape.x>0?0:radius,pluginTheme->background,pluginTheme->opacity);
+            canvas->Rounded({0,0,w,h},Radius(),pluginTheme->background,pluginTheme->opacity);
             if(e>.1f)canvas->Rounded({w/2-14,h-6,28,2},1,pluginTheme->accent,e*.8f);
         }
         if(copyFeedback){
@@ -2814,8 +2827,9 @@ struct IslandWindow::Impl {
         const auto scale=static_cast<float>(CanvasDpi())/96.f;
         if(shape.x<=0)return true;
         const float w=drawnWidth*scale,h=drawnHeight*scale;
-        const float radius=Radius()*scale,mix=std::clamp(shape.x,0.f,1.f);
-        return shapeMask.Apply(bitmap,w,h,radius,mix,scale);
+        const float radius=RadiusFor(drawnHeight)*scale,mix=std::clamp(shape.x,0.f,1.f);
+        const float targetRadius=display.shape==IslandShape::Rounded?std::min(24.f,drawnHeight*.24f)*scale:0.f;
+        return shapeMask.Apply(bitmap,w,h,radius,mix,scale,ShapeMode(),targetRadius);
     }
 
     // --- Fullscreen and games ------------------------------------------------
@@ -2871,8 +2885,15 @@ struct IslandWindow::Impl {
         display = options;
         if(pluginTheme){
             baseSpeed=display.animationSpeed;
+            baseShape=display.shape;
+            baseBounce=display.bounce;
+            baseMotionStyle=motionStyle;
             display.animationSpeed=pluginTheme->speed<0?IslandAnimationSpeed::Slow:
                 pluginTheme->speed>0?IslandAnimationSpeed::Fast:IslandAnimationSpeed::Normal;
+            if(pluginTheme->shape>=0)display.shape=static_cast<IslandShape>(pluginTheme->shape);
+            if(pluginTheme->bounce>=0)display.bounce=pluginTheme->bounce==0?IslandBounce::Normal:IslandBounce::Bouncy;
+            else if(pluginTheme->bounce==-1)display.bounce=IslandBounce::Subtle;
+            motionStyle=pluginTheme->motion;
         }
         todoCacheValid = false;
         calendarInfo.clear();
@@ -3906,21 +3927,37 @@ void IslandWindow::SetWeather(dynamic_island::Weather value) {
 void IslandWindow::SetPlugins(const PluginViews& views){
     auto& s=*impl_;
     const auto cards=s.CardCount(),compact=s.compactPlugins.size();
+    const auto oldShape=s.display.shape;
+    const auto oldBounce=s.display.bounce;
+    const auto oldSpeed=s.display.animationSpeed;
+    const auto oldMotion=s.motionStyle;
     s.cardPlugins.clear();s.compactPlugins.clear();
-    if(s.pluginTheme)s.display.animationSpeed=s.baseSpeed;
+    if(s.pluginTheme){
+        s.display.animationSpeed=s.baseSpeed;
+        s.display.shape=s.baseShape;
+        s.display.bounce=s.baseBounce;
+        s.motionStyle=s.baseMotionStyle;
+    }
     s.pluginTheme.reset();s.pluginNotification.reset();
     for(const auto& view:views){
         if(view.slot=="island.theme@1"){
             s.pluginTheme=view.theme;s.baseSpeed=s.display.animationSpeed;
+            s.baseShape=s.display.shape;s.baseBounce=s.display.bounce;
+            s.baseMotionStyle=s.motionStyle;
             s.display.animationSpeed=view.theme.speed<0?IslandAnimationSpeed::Slow:
                 view.theme.speed>0?IslandAnimationSpeed::Fast:IslandAnimationSpeed::Normal;
+            if(view.theme.shape>=0)s.display.shape=static_cast<IslandShape>(view.theme.shape);
+            if(view.theme.bounce>=0)s.display.bounce=view.theme.bounce>0?IslandBounce::Bouncy:IslandBounce::Normal;
+            else if(view.theme.bounce==-1)s.display.bounce=IslandBounce::Subtle;
+            s.motionStyle=view.theme.motion;
         }
         if(view.slot=="island.notification@1")s.pluginNotification=view;
         if(view.slot=="island.expanded@1")s.cardPlugins.push_back(view);
         if(view.slot=="island.compact@1")s.compactPlugins.push_back(view);
     }
     if(!s.hwnd)return;
-    if(cards!=s.CardCount()||compact!=s.compactPlugins.size())s.Animate();
+    if(cards!=s.CardCount()||compact!=s.compactPlugins.size()||oldShape!=s.display.shape||
+       oldBounce!=s.display.bounce||oldSpeed!=s.display.animationSpeed||oldMotion!=s.motionStyle)s.Animate();
     else if(s.visible&&!s.animating)s.Place();
 }
 void IslandWindow::RefreshTodos() {
@@ -4028,7 +4065,7 @@ IslandPreviewFrame IslandWindow::Preview(const IslandDisplay& display,bool expan
         const float advance=std::clamp(advanceSeconds,.001f,.05f);
         const int steps=static_cast<int>(std::ceil(advance/(Impl::TrajectoryStepMs/1000)));
         const float dt=advance/static_cast<float>(steps);
-        const auto width=MotionParameters(0,display),height=MotionParameters(1,display),shape=MotionParameters(5,display);
+        const auto width=MotionParameters(0,display,0),height=MotionParameters(1,display,0),shape=MotionParameters(5,display,0);
         for(int i=0;i<steps;++i) {
             p.width.Step(dt,width.stiffness,width.damping);p.height.Step(dt,height.stiffness,height.damping);
             p.shape.Step(dt,shape.stiffness,shape.damping);p.previewScale.Step(dt,shape.stiffness,shape.damping);

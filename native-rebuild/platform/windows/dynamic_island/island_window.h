@@ -54,7 +54,7 @@ struct IslandNotification {
     bool requireImmediate = false;
 };
 enum class IslandSize { Small, Standard, Large };
-enum class IslandShape { Standard, Capsule };
+enum class IslandShape { Standard, Capsule, Rounded, Square };
 enum class IslandClockStyle { Simple, Progress, Digital, Date, Flip, Pixel };
 enum class IslandCalendarStyle { Default, ChineseAlmanac };
 enum class IslandCountdownStyle { Standard, Violet };

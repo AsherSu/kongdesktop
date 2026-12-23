@@ -36,9 +36,11 @@ function validate(pack, bundled=false) {
       m.name.length&&m.name.length<=48&&!/[\x00-\x1f]/.test(m.name)&&typeof m.version==="string"&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(m.version)&&
       Object.keys(m).length===8&&Object.keys(pack).length===4&&typeof pack.license==="string"&&!!pack.integrity&&
       Buffer.byteLength(JSON.stringify(pack))<=65536,"Invalid theme manifest")
-    check(theme&&Object.keys(theme).length===4&&[theme.background,theme.accent].every(c=>typeof c==="string"&&/^#[a-f0-9]{6}$/i.test(c))&&
+    check(theme&&Object.keys(theme).length===(dock?4:7)&&[theme.background,theme.accent].every(c=>typeof c==="string"&&/^#[a-f0-9]{6}$/i.test(c))&&
       Number.isInteger(theme.opacity)&&theme.opacity>=0&&theme.opacity<=100&&
-      (dock?Number.isInteger(theme.radius)&&theme.radius>=0&&theme.radius<=50:["slow","normal","fast"].includes(theme.speed)),"Invalid theme tokens")
+      (dock?Number.isInteger(theme.radius)&&theme.radius>=0&&theme.radius<=50:
+        ["slow","normal","fast"].includes(theme.speed)&&["capsule","rounded","square","attached"].includes(theme.shape)&&
+        ["subtle","normal","bouncy"].includes(theme.bounce)&&["spring","smooth","snappy"].includes(theme.motion)),"Invalid theme tokens")
     verifyIntegrity(pack)
     return pack
   }

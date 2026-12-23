@@ -15,13 +15,13 @@ namespace kongdesktop::platform::windows {
 class IslandShapeMask final {
 public:
     bool Apply(WidgetBitmap& bitmap, float width, float height, float radius,
-               float mix, float scale) {
+               float mix, float scale, int targetMode=0, float targetRadius=0) {
         const std::size_t count = static_cast<std::size_t>(bitmap.width) * bitmap.height;
         if (!bitmap.width || !bitmap.height || count > MaxPixels || bitmap.pixels.size() != count ||
             !std::isfinite(width) || !std::isfinite(height) || !std::isfinite(radius) ||
             !std::isfinite(mix) || !std::isfinite(scale) || width <= 0 || height <= 0 ||
             width > 8192 || height > 8192 || radius < 0 || scale <= 0) return false;
-        const Key next{bitmap.width, bitmap.height, width, height, radius, mix, scale};
+        const Key next{bitmap.width, bitmap.height, width, height, radius, mix, scale,targetMode,targetRadius};
         if (!valid_ || !(key_ == next)) Build(next);
         for (const auto& entry : entries_) {
             auto& pixel = bitmap.pixels[entry.index];
@@ -49,10 +49,12 @@ private:
     struct Key {
         unsigned bitmapWidth, bitmapHeight;
         float width, height, radius, mix, scale;
+        int targetMode;
+        float targetRadius;
         bool operator==(const Key& other) const {
             return bitmapWidth == other.bitmapWidth && bitmapHeight == other.bitmapHeight &&
                 width == other.width && height == other.height && radius == other.radius &&
-                mix == other.mix && scale == other.scale;
+                mix == other.mix && scale == other.scale && targetMode==other.targetMode&&targetRadius==other.targetRadius;
         }
     };
     Key key_{};
@@ -86,7 +88,7 @@ private:
         const auto distanceAt = [&](unsigned x, unsigned y) {
             return dynamic_island::MorphShapeDistance(
                 static_cast<float>(x) + .5f, static_cast<float>(y) + .5f,
-                key.width, key.height, key.radius, mix, key.scale);
+                key.width, key.height, key.radius, mix, key.scale,key.targetMode,key.targetRadius);
         };
         const auto coverageAt = [&](unsigned x, unsigned y) {
             const float distance = distanceAt(x, y);
@@ -97,7 +99,7 @@ private:
                 coverage += dynamic_island::MorphShapeDistance(
                     static_cast<float>(x) + (static_cast<float>(sx) + .5f) / 8,
                     static_cast<float>(y) + (static_cast<float>(sy) + .5f) / 8,
-                    key.width, key.height, key.radius, mix, key.scale) <= 0 ? 1u : 0u;
+                    key.width, key.height, key.radius, mix, key.scale,key.targetMode,key.targetRadius) <= 0 ? 1u : 0u;
             return coverage;
         };
         const auto record = [&](unsigned x, unsigned y, unsigned coverage) {

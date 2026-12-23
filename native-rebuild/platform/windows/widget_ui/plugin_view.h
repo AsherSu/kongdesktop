@@ -7,6 +7,7 @@ struct ContainerTheme {
     unsigned background=0,accent=0xffffff;
     float opacity=0,radius=34;
     int speed=0;
+    int shape=-1,bounce=-2,motion=-1;
 };
 struct WidgetGpuFrame;
 struct PluginView {

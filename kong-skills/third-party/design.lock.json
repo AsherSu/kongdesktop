@@ -3944,5 +3944,628 @@
         "sha256": "c639050706d07e62501db06c90c644d24d4815d5c05908b64771e1bf775778d7"
       }
     ]
+  },
+  {
+    "repository": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "2edd54a2af7234030770e862b155057df79988be",
+    "category": "游戏开发与玩法设计",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "router",
+        "path": "router/SKILL.md",
+        "sha256": "b6aa5636c9617a9d09ef486a825859ecfb9101d31b7a407943544402dd2fcfa6"
+      },
+      {
+        "name": "ai-behavior-trees-utility-ai",
+        "path": "skills/disciplines/ai-behavior-trees-utility-ai/SKILL.md",
+        "sha256": "d16da2b8b09893d8fcfef715953aa535b254942fde1495d76cabddc7750d9731"
+      },
+      {
+        "name": "audio-design",
+        "path": "skills/disciplines/audio-design/SKILL.md",
+        "sha256": "169206411d340601792e42cbc564622384a88fa120268ee892c298451de19788"
+      },
+      {
+        "name": "camera-systems",
+        "path": "skills/disciplines/camera-systems/SKILL.md",
+        "sha256": "aaeebf4ac0aed2d1343c68dc2ca00ca474f379f681cf07eb121095b39550f9c6"
+      },
+      {
+        "name": "create-game-assets",
+        "path": "skills/disciplines/create-game-assets/SKILL.md",
+        "sha256": "8e1cb79c932e4b4ed7b858671b407c5a192dbff778fdade3de6e78348abd87f3"
+      },
+      {
+        "name": "dialogue-systems",
+        "path": "skills/disciplines/dialogue-systems/SKILL.md",
+        "sha256": "261e011e1b75a7cabaf7f88e609d41b72cccd4b1daf1cc6482280ca7bbb3d24f"
+      },
+      {
+        "name": "game-ai",
+        "path": "skills/disciplines/game-ai/SKILL.md",
+        "sha256": "5b36c3d22fbe60b3fdfd4baefaee4a8781cb1067a7ef7fa638cb04b4455491ca"
+      },
+      {
+        "name": "game-feel",
+        "path": "skills/disciplines/game-feel/SKILL.md",
+        "sha256": "74a224f05f994173f2f82097b0a5fc09a16cdba165ff5bb8033bed4af86cce6b"
+      },
+      {
+        "name": "game-ui-ux",
+        "path": "skills/disciplines/game-ui-ux/SKILL.md",
+        "sha256": "094467853b1f376d26530e548da134835eee2cfc26d283938dc6540c2cf62260"
+      },
+      {
+        "name": "game-visuals",
+        "path": "skills/disciplines/game-visuals/SKILL.md",
+        "sha256": "f5f5b2d60066723c761c85f034c153c78f2f18efcc7b7c943839dcdf2988746b"
+      },
+      {
+        "name": "input-systems",
+        "path": "skills/disciplines/input-systems/SKILL.md",
+        "sha256": "52ce561ddf1fd5dd8ef0a899051ca8bcf3783f393173e49684f3db20d51bde7e"
+      },
+      {
+        "name": "level-design",
+        "path": "skills/disciplines/level-design/SKILL.md",
+        "sha256": "c4ff58feaefbc16f07f168151299348744aa0d2e546ac7f8480063f65a838be9"
+      },
+      {
+        "name": "performance-optimization",
+        "path": "skills/disciplines/performance-optimization/SKILL.md",
+        "sha256": "e7013779f46d79bc33f3ab96e29ff44205b847455bb8fec572f3ab89bb1dc1b8"
+      },
+      {
+        "name": "physics-tuning",
+        "path": "skills/disciplines/physics-tuning/SKILL.md",
+        "sha256": "2786a2ed53a512e3e6abd855cccca27cecfa6457abbff362da8f70e0ba0db9b3"
+      },
+      {
+        "name": "procedural-gen",
+        "path": "skills/disciplines/procedural-gen/SKILL.md",
+        "sha256": "ae40eb327e8c98db26a2831c6a343e2b6093a88413cb806af47d5f7ec538080d"
+      },
+      {
+        "name": "save-systems",
+        "path": "skills/disciplines/save-systems/SKILL.md",
+        "sha256": "38d5dbe0a58cedd4fbcb81eb51cdd2eae46696b27837d145285a68297d323ebb"
+      },
+      {
+        "name": "shader-programming",
+        "path": "skills/disciplines/shader-programming/SKILL.md",
+        "sha256": "52e73b0acc33eeb0d3cf5b07c6686da16054decb7852792cc43d356b7b848d3f"
+      },
+      {
+        "name": "ebitengine-game",
+        "path": "skills/ebitengine/ebitengine-game/SKILL.md",
+        "sha256": "e7920700307246501cad532a7a7e0b49fbb932487af15405494ef78963f4d589"
+      },
+      {
+        "name": "card-game",
+        "path": "skills/genres/card-game/SKILL.md",
+        "sha256": "d1e7eeddf0467aeb644b8f8f3d4c4763c282f035269da337915a6b36b10ff632"
+      },
+      {
+        "name": "fps-shooter",
+        "path": "skills/genres/fps-shooter/SKILL.md",
+        "sha256": "d8650c874bb25651c57d8fa12c6421a83c1f4dcbac7fe3db7e09c95cca2215d7"
+      },
+      {
+        "name": "platformer",
+        "path": "skills/genres/platformer/SKILL.md",
+        "sha256": "20a7ed240ad2389cd869ee3ce3840f0238aba3322e0c1c7b9daa12b2ab7e5c9c"
+      },
+      {
+        "name": "puzzle",
+        "path": "skills/genres/puzzle/SKILL.md",
+        "sha256": "c361d9b010c4ad74c72391e1f36f7433d96f88b2b6f75ebfc5726feeb11a30ba"
+      },
+      {
+        "name": "roguelike",
+        "path": "skills/genres/roguelike/SKILL.md",
+        "sha256": "3eb0d258f59cb4e3af989b5b7c4d2b295916e426373a1323cb7f4dbb313070a2"
+      },
+      {
+        "name": "rpg",
+        "path": "skills/genres/rpg/SKILL.md",
+        "sha256": "d62e3327dba436b697bfbecf34e7af022e54d3eca451d9fea5d814fe6f791caa"
+      },
+      {
+        "name": "survival-crafting",
+        "path": "skills/genres/survival-crafting/SKILL.md",
+        "sha256": "371227f620b439b0047355bd7b3cccd22f965574bc25ab89dc671ce5857b4601"
+      },
+      {
+        "name": "tower-defense",
+        "path": "skills/genres/tower-defense/SKILL.md",
+        "sha256": "ade7127027da298197a7c19552e93c4ccaa7e0f0465dee92ea252b0be3c82a6f"
+      },
+      {
+        "name": "visual-novel",
+        "path": "skills/genres/visual-novel/SKILL.md",
+        "sha256": "f8267b369877820309fda4bbd0a2f0e96f2702fc33aea0ee47e90d9f3958a520"
+      },
+      {
+        "name": "godot-2d-movement",
+        "path": "skills/godot/godot-2d-movement/SKILL.md",
+        "sha256": "41c0376c947c0c2e210db034a5d5c8f1793ab6d53f19af9282b48c9bb3769de7"
+      },
+      {
+        "name": "godot-3d-essentials",
+        "path": "skills/godot/godot-3d-essentials/SKILL.md",
+        "sha256": "48aa07902402f69c5561fa959c731ca5be6e6e70750ae092047b0d40f86b30db"
+      },
+      {
+        "name": "godot-animation",
+        "path": "skills/godot/godot-animation/SKILL.md",
+        "sha256": "4fccb651a5c448163bde7fa32706079257f76dd345bcab985ff3f9d2b00805e3"
+      },
+      {
+        "name": "godot-audio",
+        "path": "skills/godot/godot-audio/SKILL.md",
+        "sha256": "42d7193588b41a0da40d692ec0315a1fbdc03e3d5dce6afbfe409a2ebea0a433"
+      },
+      {
+        "name": "godot-csharp",
+        "path": "skills/godot/godot-csharp/SKILL.md",
+        "sha256": "ab9a1e46b8a372c68efceb38392b8ca5e8d457c8b65e9edf96a9f158ff0bcecd"
+      },
+      {
+        "name": "godot-export",
+        "path": "skills/godot/godot-export/SKILL.md",
+        "sha256": "058d908c3245747ea54de07184fb9236f882ead52acc7ef2c5f8725fc9bcf885"
+      },
+      {
+        "name": "godot-gdscript-headless-testing",
+        "path": "skills/godot/godot-gdscript-headless-testing/SKILL.md",
+        "sha256": "e1ec486aefeb38e9dfdf119903750f5adaab5e952601780b39b2f1467365f722"
+      },
+      {
+        "name": "godot-gdscript",
+        "path": "skills/godot/godot-gdscript/SKILL.md",
+        "sha256": "fc3bf777d66aebf3878e3f89333edad587efb55a67f9e7d960dae5991508da4a"
+      },
+      {
+        "name": "godot-multiplayer",
+        "path": "skills/godot/godot-multiplayer/SKILL.md",
+        "sha256": "286c96d4840fe1cca2788a02845d3779b3c8be0eea692ea6edb56319cdd9637b"
+      },
+      {
+        "name": "godot-nodes-scenes",
+        "path": "skills/godot/godot-nodes-scenes/SKILL.md",
+        "sha256": "641873274443c30f91003929c19d57d77722e04219cc42bff863399850e5ff9d"
+      },
+      {
+        "name": "godot-physics",
+        "path": "skills/godot/godot-physics/SKILL.md",
+        "sha256": "eec64e8fe609e3e0caba5b87403f4c16d3cde92d23cad28485387a58c2e4cf51"
+      },
+      {
+        "name": "godot-resources",
+        "path": "skills/godot/godot-resources/SKILL.md",
+        "sha256": "e5f4b1ebebdc7d6bb0023d20e72f56f245495b27b2c664c913e555c7ecd6aed6"
+      },
+      {
+        "name": "godot-shaders",
+        "path": "skills/godot/godot-shaders/SKILL.md",
+        "sha256": "1a88561039ffd26ffea2b50dfbcc367a5d1de4240b13c5770169781d5dd53e5c"
+      },
+      {
+        "name": "godot-signals-groups",
+        "path": "skills/godot/godot-signals-groups/SKILL.md",
+        "sha256": "3a407d20023b0109fee139fe7e00f1d9996f233ff5ad42443e64ddab09d20f5e"
+      },
+      {
+        "name": "godot-tilemap",
+        "path": "skills/godot/godot-tilemap/SKILL.md",
+        "sha256": "c81c922e99066989c0a9cc6a1add3bf37459d0ce4aa8137239ca90dd02e723a7"
+      },
+      {
+        "name": "godot-ui-control",
+        "path": "skills/godot/godot-ui-control/SKILL.md",
+        "sha256": "e0434fde0ad08032e344470cc667ebde6c6191b53e9d17d9eec030282464aab0"
+      },
+      {
+        "name": "bevy-ecs",
+        "path": "skills/other-engines/bevy-ecs/SKILL.md",
+        "sha256": "e5cfcc4ecbc856c9501db35dae2a0cc1a3ee4ace1dda545aeee924c948bc3f2a"
+      },
+      {
+        "name": "defold-core",
+        "path": "skills/other-engines/defold-core/SKILL.md",
+        "sha256": "ede4b68261433cf42a35c7056cd4dc7bc065b7216325ab52ff660e24b4c91e23"
+      },
+      {
+        "name": "love2d-core",
+        "path": "skills/other-engines/love2d-core/SKILL.md",
+        "sha256": "53422e3d044a0500ff33b67b624535f31972036f3ad681eb334dfbed3025e0dd"
+      },
+      {
+        "name": "pygame-core",
+        "path": "skills/other-engines/pygame-core/SKILL.md",
+        "sha256": "eff9aade1d41fabe9b54831abfd55e5d053e21b9a8d13693f5b645b3a0001b97"
+      },
+      {
+        "name": "roblox-characters",
+        "path": "skills/other-engines/roblox-characters/SKILL.md",
+        "sha256": "0d36f7720af74577003b7fc28b4c67505cb94c50286194e49e8d0ab91b50ef60"
+      },
+      {
+        "name": "roblox-datastores",
+        "path": "skills/other-engines/roblox-datastores/SKILL.md",
+        "sha256": "3241429d3f9a284a3a8358a7efd31988aacb49983372af13115c7f3d1ffaab66"
+      },
+      {
+        "name": "roblox-luau",
+        "path": "skills/other-engines/roblox-luau/SKILL.md",
+        "sha256": "ed19e88b538e22257c4f7faabb4660799817e6b93016b979f189cd90b49ec253"
+      },
+      {
+        "name": "roblox-networking",
+        "path": "skills/other-engines/roblox-networking/SKILL.md",
+        "sha256": "c95e016ff29fa8b50bf806c9a08385eca15855b36251e052417c8f68e481c857"
+      },
+      {
+        "name": "roblox-physics",
+        "path": "skills/other-engines/roblox-physics/SKILL.md",
+        "sha256": "9dd4ac03d7066cd018ed15d84d8208bfe45514bad0e21882757625ffc3b27acc"
+      },
+      {
+        "name": "roblox-simulator-economy",
+        "path": "skills/other-engines/roblox-simulator-economy/SKILL.md",
+        "sha256": "eaf3c798d7b6269e18672f3c72b672f5f43f53ddbed7ca12b17949d52e051052"
+      },
+      {
+        "name": "roblox-studio-workflow",
+        "path": "skills/other-engines/roblox-studio-workflow/SKILL.md",
+        "sha256": "22d66cac9c381f89b5e343eb2f7de8bc897e9048b76c24cfadcc241b7cf1ca0f"
+      },
+      {
+        "name": "roblox-ui",
+        "path": "skills/other-engines/roblox-ui/SKILL.md",
+        "sha256": "ca39ad793002bda4b5b40ed8ae6db467e10bc0f589d6f9bebd1e85da9328c8c8"
+      },
+      {
+        "name": "unity-animation",
+        "path": "skills/unity/unity-animation/SKILL.md",
+        "sha256": "f0ce0258c9eb2bfee791ee2c2148a342bbe28c0ee2b7683abf216a34d878a743"
+      },
+      {
+        "name": "unity-build-pipeline",
+        "path": "skills/unity/unity-build-pipeline/SKILL.md",
+        "sha256": "b516a029ccb9af3a485f39e4449f637b142f6fa8bf0bf3fc446a66360aec1d31"
+      },
+      {
+        "name": "unity-build-size",
+        "path": "skills/unity/unity-build-size/SKILL.md",
+        "sha256": "1dfdc32e859dd40b20f5c7d3f8a62d31b075032847a8a11c8166b3f994a93533"
+      },
+      {
+        "name": "unity-csharp-scripting",
+        "path": "skills/unity/unity-csharp-scripting/SKILL.md",
+        "sha256": "e487510b0ae7e049b2fca0183495551161181e3a7ac0e0fd03c37c6d3dd1e374"
+      },
+      {
+        "name": "unity-input-system",
+        "path": "skills/unity/unity-input-system/SKILL.md",
+        "sha256": "a301f14a05f3754601d366202ec7859ed8d4ccdc0026c7d1929e27f9b43056a8"
+      },
+      {
+        "name": "unity-navmesh",
+        "path": "skills/unity/unity-navmesh/SKILL.md",
+        "sha256": "711521cdd9e450ad795acf38db32b88cb41b10e7f8d474838dd25ed693064361"
+      },
+      {
+        "name": "unity-physics",
+        "path": "skills/unity/unity-physics/SKILL.md",
+        "sha256": "94b8734372703de2ec3ac6bddcabb90f8897a18beda4e6e2e0ab08bedc1fdfe3"
+      },
+      {
+        "name": "unity-scriptableobjects",
+        "path": "skills/unity/unity-scriptableobjects/SKILL.md",
+        "sha256": "dec4e1fb4b2c598e392a857077437c1cf818773339e7fd72090bfec217a67009"
+      },
+      {
+        "name": "unity-tilemap-2d",
+        "path": "skills/unity/unity-tilemap-2d/SKILL.md",
+        "sha256": "8fbf33faee1eecdc3dfac2c078ddf40a1233f7c89f0955e7e750dfbf601c0d07"
+      },
+      {
+        "name": "unreal-behavior-trees",
+        "path": "skills/unreal/unreal-behavior-trees/SKILL.md",
+        "sha256": "06876e822c5b8c5424bdb9a6669ec8acc8df42d63757ee4decd00488e526fad5"
+      },
+      {
+        "name": "unreal-blueprints",
+        "path": "skills/unreal/unreal-blueprints/SKILL.md",
+        "sha256": "65b2b76d6a865b530f1806ad589531e6ab6dbf9d233005fc1b9560d2a7aeba8e"
+      },
+      {
+        "name": "unreal-cpp-gameplay",
+        "path": "skills/unreal/unreal-cpp-gameplay/SKILL.md",
+        "sha256": "cac3f93f58797824e4d517c6c5c48f43b28ce67a4d24b121070d9a8fcc0fde91"
+      },
+      {
+        "name": "unreal-enhanced-input",
+        "path": "skills/unreal/unreal-enhanced-input/SKILL.md",
+        "sha256": "f8ffa64a677fd04ed75b488add7c4d4a4996c5cd96d39d256a6e0a17335ddd63"
+      },
+      {
+        "name": "unreal-niagara",
+        "path": "skills/unreal/unreal-niagara/SKILL.md",
+        "sha256": "5b266f57c12feb5baa63e242285bc68f04a0b54a0c14c91736e70ddcf30f9b56"
+      },
+      {
+        "name": "unreal-packaging",
+        "path": "skills/unreal/unreal-packaging/SKILL.md",
+        "sha256": "4f42de03f24d924bdbfc755a6b231011df45e75be8a3f52db5a7482fa3a2a406"
+      },
+      {
+        "name": "phaser-arcade-physics",
+        "path": "skills/web-engines/phaser-arcade-physics/SKILL.md",
+        "sha256": "83af7a378de6d7c7d1ad0fb4df910172cdf4ae452ad8443865f89df8faf51d45"
+      },
+      {
+        "name": "phaser-core",
+        "path": "skills/web-engines/phaser-core/SKILL.md",
+        "sha256": "321e5792f0c5cb7f77d3459212813a85dd2aae6b7248c1643467014c076d5e81"
+      },
+      {
+        "name": "pixijs-rendering",
+        "path": "skills/web-engines/pixijs-rendering/SKILL.md",
+        "sha256": "743a410003325b3513f3cf98566ca2695ce8cc85e0c7149faaa314da25953814"
+      },
+      {
+        "name": "threejs-gltf-loading",
+        "path": "skills/web-engines/threejs-gltf-loading/SKILL.md",
+        "sha256": "ceb8749313037cf78605a04a0df1aa1d71d599c6e5c0cb75497b4da3e64c483c"
+      },
+      {
+        "name": "threejs-materials-lighting",
+        "path": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+        "sha256": "c7ae4f142b9d4d53ea64b874de78a235bc0fbfe988220f94f70a9a1874f86347"
+      },
+      {
+        "name": "threejs-scene-setup",
+        "path": "skills/web-engines/threejs-scene-setup/SKILL.md",
+        "sha256": "fe374d2ac9cd4537d21cfbac64bd97bc28949de83df9ccb11535ea47bbdceb30"
+      },
+      {
+        "name": "web-game-playtest",
+        "path": "skills/web-engines/web-game-playtest/SKILL.md",
+        "sha256": "342722fa287f2c35718cea076d2045a373ca95e183483ebd9e992532cb4a4c4b"
+      },
+      {
+        "name": "game-docs",
+        "path": "skills/workflows/game-docs/SKILL.md",
+        "sha256": "210b192c944357ca24dcc6ca8054a1138f1f60667d0d8a256d26f51fe1873294"
+      },
+      {
+        "name": "game-jam",
+        "path": "skills/workflows/game-jam/SKILL.md",
+        "sha256": "7160bbe00c45f5b974b507fe45669861453e1daef5c5eff552d3778ea3dd20bd"
+      },
+      {
+        "name": "game-loop",
+        "path": "skills/workflows/game-loop/SKILL.md",
+        "sha256": "b7ee7cb1f1404101b319448fbd03879bfd139d94a5727c6067f32bd62e8438e2"
+      },
+      {
+        "name": "itch-publish",
+        "path": "skills/workflows/itch-publish/SKILL.md",
+        "sha256": "b99896e6da57e110f45c760684ef9d41d8b3606b4c733a11142c3f7638c8e69f"
+      },
+      {
+        "name": "prototype-fast",
+        "path": "skills/workflows/prototype-fast/SKILL.md",
+        "sha256": "de6ea6fa123f955d347d226ee77238d0a18b944c67a6c1131342447b59af9691"
+      },
+      {
+        "name": "steam-publish",
+        "path": "skills/workflows/steam-publish/SKILL.md",
+        "sha256": "f66aa9261d5e152b8fbd7dcc1fbb425810bb3bac73e85e6db5e9ff315ee82df8"
+      }
+    ],
+    "licenses": [
+      "LICENSE",
+      "NOTICE"
+    ]
+  },
+  {
+    "repository": "abagames/agentic-gamedev-skills",
+    "revision": "85d072d6237d8b4531fcdb31ca6fe3d413d11200",
+    "category": "趣味小游戏设计与开发",
+    "distribution": "design",
+    "skills": [
+      {
+        "name": "adversarially-validating-game-repairs",
+        "path": ".agents/skills/adversarially-validating-game-repairs/SKILL.md",
+        "sha256": "1ecaed292f44b40feddd160d9638df41b550b626c9e0d5fc0c7b85204a38c6b7"
+      },
+      {
+        "name": "arcadifying-mini-games",
+        "path": ".agents/skills/arcadifying-mini-games/SKILL.md",
+        "sha256": "3f229e130b68f4b37ff03c34db9858ab6712a12ac3186c53f82ae06b556dac9e"
+      },
+      {
+        "name": "auditing-game-screen-readability",
+        "path": ".agents/skills/auditing-game-screen-readability/SKILL.md",
+        "sha256": "244b5ff554761da9f70f4fc80778747e65a1855db16b51d54908944a5ddae32d"
+      },
+      {
+        "name": "auditing-gameplay-implementation-coverage",
+        "path": ".agents/skills/auditing-gameplay-implementation-coverage/SKILL.md",
+        "sha256": "8767150f8cea36ea7c49eb7cb0380a2c4f3306fb3898b0fe7bfa01edbae6b6bb"
+      },
+      {
+        "name": "building-era-authentic-game-audio",
+        "path": ".agents/skills/building-era-authentic-game-audio/SKILL.md",
+        "sha256": "17d1c3caea6af004957cebfb641eaa08242c84c636b6fc0def0bfca6ee763e5c"
+      },
+      {
+        "name": "creating-godot-procedural-audio",
+        "path": ".agents/skills/creating-godot-procedural-audio/SKILL.md",
+        "sha256": "ccd54d80e44cb90c35e27eb79aae6ae42bcd7eff1a1ea4d6595e0be69bee55a5"
+      },
+      {
+        "name": "critiquing-own-response",
+        "path": ".agents/skills/critiquing-own-response/SKILL.md",
+        "sha256": "ca22dd4ef5b23a543829c9176202c21d464a3808b550c00cedcb82e6f69b6f4e"
+      },
+      {
+        "name": "curating-game-concept-portfolio",
+        "path": ".agents/skills/curating-game-concept-portfolio/SKILL.md",
+        "sha256": "b33109f4b58608fb1a8210719c0cd1b71c666e2f26bbc9b8dfde779f82a8b200"
+      },
+      {
+        "name": "designing-mini-games",
+        "path": ".agents/skills/designing-mini-games/SKILL.md",
+        "sha256": "3960289b673499c64cf5b3592168e653774468ebd28b5e4ab7536a11732ed3c9"
+      },
+      {
+        "name": "designing-minimal-game-rules",
+        "path": ".agents/skills/designing-minimal-game-rules/SKILL.md",
+        "sha256": "89bb9ecdc46b74f0558a167cce4b145c34e0c165359e2903ee3d3c6fe0a87f50"
+      },
+      {
+        "name": "designing-retro-arcade-sound-kits",
+        "path": ".agents/skills/designing-retro-arcade-sound-kits/SKILL.md",
+        "sha256": "9101e86b9f5bb69081445d1d25848726a1690b2c21785dcb2c56f5830dee6a30"
+      },
+      {
+        "name": "developing-with-crisp-game-lib",
+        "path": ".agents/skills/developing-with-crisp-game-lib/SKILL.md",
+        "sha256": "742fee089709f94b5285546e4980486fbdd9fa6bad9a14420f6a2033b54558c0"
+      },
+      {
+        "name": "directing-game-visuals",
+        "path": ".agents/skills/directing-game-visuals/SKILL.md",
+        "sha256": "ccfd8543784cbcaf605a8dfe1b22d79e5fec43a344e55926b6c33889d9ad4c49"
+      },
+      {
+        "name": "dispatching-agent-work",
+        "path": ".agents/skills/dispatching-agent-work/SKILL.md",
+        "sha256": "5988549f9191cc76156637eae47adcc64199087526aac445a4b7a8b2cd868310"
+      },
+      {
+        "name": "evaluating-gameplay-balance",
+        "path": ".agents/skills/evaluating-gameplay-balance/SKILL.md",
+        "sha256": "839f74cd0d7bec38d64339596a109fc29244e03da9ee6a3155f868152c8eccd4"
+      },
+      {
+        "name": "exploring-game-design-space",
+        "path": ".agents/skills/exploring-game-design-space/SKILL.md",
+        "sha256": "31db68993aa93ed8f2513133fc0d8e8c4db2f81cdce8cb501054d4690f05b7a4"
+      },
+      {
+        "name": "extracting-agent-skills",
+        "path": ".agents/skills/extracting-agent-skills/SKILL.md",
+        "sha256": "0d576a1ea6e53a5288df4176b530d4570d4a629fdae1fd4dfb4ba7bc6846f683"
+      },
+      {
+        "name": "extracting-spec-design-ladders",
+        "path": ".agents/skills/extracting-spec-design-ladders/SKILL.md",
+        "sha256": "8747cefd7da08dccafd0683d3d0b437de3fa2eed7e0015276e4d0feae3cbdbc4"
+      },
+      {
+        "name": "gating-by-blind-restoration",
+        "path": ".agents/skills/gating-by-blind-restoration/SKILL.md",
+        "sha256": "a1c0246b436b4134abd67a949f272b438397f9be378433efbd653598ab517d3d"
+      },
+      {
+        "name": "gating-expensive-batch-work",
+        "path": ".agents/skills/gating-expensive-batch-work/SKILL.md",
+        "sha256": "b566713105518d1ac928d129990cb4ae04560edcb7de633b8a3df26b9f755bc6"
+      },
+      {
+        "name": "gating-intent-legibility",
+        "path": ".agents/skills/gating-intent-legibility/SKILL.md",
+        "sha256": "7587cc0e0001abf487b049ef253931a79ac384b5d2ef3e279f4070d4a6949103"
+      },
+      {
+        "name": "generating-dot-assets",
+        "path": ".agents/skills/generating-dot-assets/SKILL.md",
+        "sha256": "1791e8a9e20f304adcd853305a997ec190bc1bf554408a9feb963d6d69c04f40"
+      },
+      {
+        "name": "generating-retro-arcade-concepts",
+        "path": ".agents/skills/generating-retro-arcade-concepts/SKILL.md",
+        "sha256": "96e52532676b1d451e97b4637da0bd5b955c07053eadf493fdd3f616218cc881"
+      },
+      {
+        "name": "generating-semantic-game-mutants",
+        "path": ".agents/skills/generating-semantic-game-mutants/SKILL.md",
+        "sha256": "cc25bee497e62bcde757371fdbe4bc5883b7f42836641f2612b1cd8ce3a2ef44"
+      },
+      {
+        "name": "implementing-gameplay-invariants",
+        "path": ".agents/skills/implementing-gameplay-invariants/SKILL.md",
+        "sha256": "6da114173290995abc3bca7ae9a8f72a56271464edc083d29fd00ba1655dd09f"
+      },
+      {
+        "name": "localizing-game-state-divergence",
+        "path": ".agents/skills/localizing-game-state-divergence/SKILL.md",
+        "sha256": "e9e80dfd366723572dd77af9580610a2b8bad837d5c4c53cebba80e14b5d3305"
+      },
+      {
+        "name": "maximizing-game-feel",
+        "path": ".agents/skills/maximizing-game-feel/SKILL.md",
+        "sha256": "bb706fef53048eb7e7788bc9b80f40b46f6efe5cd5ff935da4e4345321aa3716"
+      },
+      {
+        "name": "migrating-agents-md-to-control-flow",
+        "path": ".agents/skills/migrating-agents-md-to-control-flow/SKILL.md",
+        "sha256": "38e620d671c6e1496c227126121fea7c9e5ae643b5bad97c4b1f1f1319835fa7"
+      },
+      {
+        "name": "probing-web-game-mechanics",
+        "path": ".agents/skills/probing-web-game-mechanics/SKILL.md",
+        "sha256": "202a1f4d5167fc8ba5b0703b3aefe7ed070344e141bcef948b6b1d945ed06ff8"
+      },
+      {
+        "name": "refining-game-prototypes",
+        "path": ".agents/skills/refining-game-prototypes/SKILL.md",
+        "sha256": "df1a4a95b801d3c36e7ceda28a3b4efa57cbf21b68d1083d542748ffc89a4890"
+      },
+      {
+        "name": "refining-workflows-from-artifacts",
+        "path": ".agents/skills/refining-workflows-from-artifacts/SKILL.md",
+        "sha256": "1e5d5284ce256f06cfd2aaa0a4a8226a33368f382ff5245816cd0350922ee2e5"
+      },
+      {
+        "name": "running-headless-godot",
+        "path": ".agents/skills/running-headless-godot/SKILL.md",
+        "sha256": "23c17566beaaa3d3e3747ad6a8eca1850e9c44bc5e9fb6b549c1fa4fd784fb04"
+      },
+      {
+        "name": "scaffolding-godot-mini-games",
+        "path": ".agents/skills/scaffolding-godot-mini-games/SKILL.md",
+        "sha256": "25eeb05e147201d462cf4d2a544d51f9606384a6d873902cc165ba62f185892f"
+      },
+      {
+        "name": "smoke-testing-web-games",
+        "path": ".agents/skills/smoke-testing-web-games/SKILL.md",
+        "sha256": "d7b0ecebc1543e758ddd1cdfa2081c98ac6fe492b7179499eaf1058c2a992f7b"
+      },
+      {
+        "name": "stress-testing-game-concepts",
+        "path": ".agents/skills/stress-testing-game-concepts/SKILL.md",
+        "sha256": "765bca7e82fef0d84acddfd2879011d380c3048949cf221fe7542bb665296ca7"
+      },
+      {
+        "name": "styling-web-game-typography",
+        "path": ".agents/skills/styling-web-game-typography/SKILL.md",
+        "sha256": "aca3a524bd4a539df9158862fe03c8361bc94248e87c7193fbc761a706c28ed7"
+      },
+      {
+        "name": "verifying-turn-based-games",
+        "path": ".agents/skills/verifying-turn-based-games/SKILL.md",
+        "sha256": "37ab51cdf1e61fb0551260fbd605085e0d0e9721ae35a50e87353fa3f4b745d9"
+      }
+    ],
+    "licenses": [
+      "LICENSE"
+    ]
   }
 ]

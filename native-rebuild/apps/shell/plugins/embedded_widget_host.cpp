@@ -115,12 +115,30 @@ void EmbeddedWidgets::Reconcile(const WidgetCatalog& catalog){
             const auto v=Json::parse(p->theme);
             auto color=[](const Json& c){return static_cast<unsigned>(std::stoul(c.get<std::string>().substr(1),nullptr,16));};
             i->theme={color(v.at("background")),color(v.at("accent")),v.at("opacity").get<int>()/100.f,v.value("radius",34.f),
-                v.value("speed","")=="slow"?-1:v.value("speed","")=="fast"?1:0};
+                v.value("speed","")=="slow"?-1:v.value("speed","")=="fast"?1:0,
+                v.value("shape","")=="capsule"?1:v.value("shape","")=="rounded"?2:v.value("shape","")=="square"?3:0,
+                v.value("bounce","")=="subtle"?-1:v.value("bounce","")=="bouncy"?1:0,
+                v.value("motion","")=="smooth"?1:v.value("motion","")=="snappy"?2:0};
         }
         if(p->slot=="island.expanded@1"){i->width=216;i->height=144;}
         if(p->slot=="island.compact@1"){i->width=98;i->height=32;}
         if(p->slot=="island.notification@1"){i->width=256;i->height=80;}
         i->settings.Load(*p,registry_.Base(r));
+        if(p->slot=="island.expanded@1"){
+            // Start the worker during reconciliation. The first island
+            // expansion should reveal an already mounted frame instead of
+            // paying process startup and TSX mount latency on the animation.
+            std::string path;
+            try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
+            if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
+                i->failed=true;
+            }else{
+                if(i->settings.Enabled())i->host.Settings(i->settings.Values());
+                i->host.Visible(false);
+                i->Paint();
+                i->host.Warm();
+            }
+        }
         next.push_back(i);
     }
     instances_=std::move(next);
@@ -137,6 +155,19 @@ bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expande
         if(!i->package.theme.empty())continue;
         const bool card=i->package.slot=="island.expanded@1";
         const bool available=!card||displayedCards++<expandedCapacity;
+        // Compile and render expanded cards while the island is collapsed so
+        // the first expansion does not wait for a cold plugin worker.
+        if(card&&available&&!i->host.Active()&&!i->failed){
+            std::string path;
+            try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
+            if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
+                i->failed=true;i->Paint();paint=true;
+            }else{
+                if(i->settings.Enabled())i->host.Settings(i->settings.Values());
+                i->host.Visible(false);i->Paint();paint=true;
+                i->host.Warm();
+            }
+        }
         const bool visible=i->Dock()?dock:island&&available&&(card?expanded:
             i->package.slot=="island.notification@1"||!expanded);
         if(visible!=i->visible){
@@ -156,7 +187,7 @@ bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expande
         }
         if(i->host.TakeUpdate()){
             i->failed=i->host.Failed();
-            if(i->visible){i->Paint();paint=true;}
+            if(i->visible||card){i->Paint();paint=true;}
         }
     }
     return paint;
