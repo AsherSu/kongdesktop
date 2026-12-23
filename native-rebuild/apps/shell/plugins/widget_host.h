@@ -71,6 +71,8 @@ public:
     void PatrolArea(const RECT&,LONG,LONG,UINT);
     void Patrol(int direction);
     void Visible(bool visible);
+    // Render one hidden first frame so embedded cards are ready before reveal.
+    void Warm();
     void Update(Metrics data);
     // Deterministic preview clock. Suppresses wall-clock animation scheduling.
     void ReplaySample(Metrics data,uint64_t time);

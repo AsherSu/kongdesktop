@@ -149,10 +149,13 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
                requiresFeatures||!m.at("permissions").empty())return {};
             const auto& v=doc.at("theme");
             const auto color=[](const Json& j){return j.is_string()&&std::regex_match(j.get<std::string>(),std::regex("#[A-Fa-f0-9]{6}"));};
-            if(v.size()!=4||!color(v.at("background"))||!color(v.at("accent"))||!v.at("opacity").is_number_unsigned()||v.at("opacity")>100)return {};
+            if(v.size()!=(slot=="island.theme@1"?7u:4u)||!color(v.at("background"))||!color(v.at("accent"))||!v.at("opacity").is_number_unsigned()||v.at("opacity")>100)return {};
             if(slot=="dock.theme@1"){
                 if(!v.at("radius").is_number_unsigned()||v.at("radius")>50)return {};
-            }else if(v.at("speed")!="slow"&&v.at("speed")!="normal"&&v.at("speed")!="fast")return {};
+            }else if((v.at("speed")!="slow"&&v.at("speed")!="normal"&&v.at("speed")!="fast")||
+                     (v.at("shape")!="capsule"&&v.at("shape")!="rounded"&&v.at("shape")!="square"&&v.at("shape")!="attached")||
+                     (v.at("bounce")!="subtle"&&v.at("bounce")!="normal"&&v.at("bounce")!="bouncy")||
+                     (v.at("motion")!="spring"&&v.at("motion")!="smooth"&&v.at("motion")!="snappy"))return {};
             p.slot=slot;p.extension=true;p.theme=v.dump();
         }else{
             p.slot=slot;

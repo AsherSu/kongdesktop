@@ -1,0 +1,9 @@
+{
+  "id": "dev.simcraft.skill-catalog",
+  "name": "雨巷回环",
+  "kind": "widget",
+  "entry": "widget.tsx",
+  "version": "1.0.0",
+  "permissions": [],
+  "requires": ["paint.canvas", "canvas.frames", "input.node"]
+}

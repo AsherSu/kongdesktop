@@ -513,7 +513,7 @@ struct WidgetHost::State {
     std::thread worker;
     std::mutex mutex;
     FrameWake cv;
-    bool dirty=true,visible=true,stopping=false,resume=false;
+    bool dirty=true,visible=true,stopping=false,resume=false,warmPending=false;
     struct Action {
         const char* name;
         uint32_t target,focus;
@@ -682,14 +682,15 @@ struct WidgetHost::State {
             for(;;){
                 failure="update-failed";
                 std::unique_lock lock(mutex);
-                const auto ready=[&]{return stopping||(visible&&width>0&&height>0&&(dirty||!actions.empty()||inside!=hover||!actionResults.empty()));};
+                const auto ready=[&]{return stopping||((visible||warmPending)&&width>0&&height>0&&(dirty||warmPending||!actions.empty()||inside!=hover||!actionResults.empty()));};
                 if((active||canvasRate)&&visible&&!captureTime){
                     const auto animation=FrameClock::now()+std::chrono::milliseconds(16);
                     const auto deadline=!canvasRate?animation:active?std::min(animation,nextCanvas):nextCanvas;
                     cv.until(lock,deadline,[&]{return ready()||!visible;});
                 }else cv.wait(lock,ready);
                 if(stopping)return;
-                if(!visible)continue;
+                if(!visible&&!warmPending)continue;
+                warmPending=false;
                 const auto now=FrameClock::now();
                 const bool replay=captureTime.has_value();
                 const auto frameTime=captureTime.value_or(ElapsedMs(now));
@@ -945,6 +946,14 @@ void WidgetHost::Visible(bool visible){
             return std::string_view(event.name)!="pointercancel";
         }),queued.end());
     }
+    state_->cv.notify_one();
+}
+void WidgetHost::Warm(){
+    if(!state_)return;
+    std::lock_guard lock(state_->mutex);
+    if(state_->failed||state_->frame)return;
+    state_->warmPending=true;
+    state_->dirty=true;
     state_->cv.notify_one();
 }
 void WidgetHost::Update(Metrics data){

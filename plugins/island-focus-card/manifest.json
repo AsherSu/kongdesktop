@@ -1,0 +1,9 @@
+{
+  "id": "dev.local.island-focus-card",
+  "name": "灵动岛专注卡",
+  "version": "1.0.0",
+  "entry": "widget.tsx",
+  "kind": "extension",
+  "permissions": [],
+  "slot": "island.expanded@1"
+}

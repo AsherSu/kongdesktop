@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "lib": [
+      "ES2020"
+    ],
+    "types": [],
+    "jsx": "react-jsx",
+    "jsxImportSource": "@kong/widget",
+    "paths": {
+      "@kong/widget": [
+        "./.kong/index.d.ts"
+      ],
+      "@kong/widget/jsx-runtime": [
+        "./.kong/jsx-runtime.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "widget.tsx"
+  ]
+}

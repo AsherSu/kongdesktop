@@ -107,6 +107,19 @@ int main(int argc,char** argv){
         Check(events.size()==5&&events[0].event=="started"&&events[1].event=="ready"&&
               events[2].event=="paused"&&events[3].event=="resumed"&&events[4].event=="stopped"&&
               events[0].pluginId==demo->id&&events[0].instance==2&&events[0].time>0,"runtime log lifecycle without per-frame noise");
+        WidgetHost warmHost;
+        Check(warmHost.Start(window,*demo,{}, {},3),"warm worker launch");
+        warmHost.Visible(false);
+        WidgetCanvas warmCanvas;WidgetBitmap warmBitmap;
+        Check(warmCanvas.Begin(400,190,96)&&!warmHost.Draw(warmCanvas,400,190)&&warmCanvas.Finish(warmBitmap),
+              "hidden card records its first-frame size");
+        const auto warmingAt=GetTickCount64();
+        warmHost.Warm();
+        const bool warmed=Wait(warmHost);
+        Check(warmed&&warmCanvas.Begin(400,190,96)&&warmHost.Draw(warmCanvas,400,190)&&warmCanvas.Finish(warmBitmap),
+              "hidden expanded card renders its first frame before reveal");
+        Check(GetTickCount64()-warmingAt<3000,"hidden first frame is ready before the old cold-mount delay");
+        warmHost.Stop();
         doc["manifest"]["id"]="org.demo.test";
         doc["script"]=R"(const widget={render({data}){if(Object.keys(data).join()!=='cpu')throw Error();return {dependencies:1,scene:{type:'text',text:'OK'}}}})";
         auto fixture=WidgetCatalog::Parse(doc.dump());
