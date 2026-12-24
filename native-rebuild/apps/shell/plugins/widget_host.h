@@ -1,6 +1,7 @@
 #pragma once
 #include "apps/shell/plugins/widget_catalog.h"
 #include "platform/windows/widget_ui/widget_gpu_presenter.h"
+#include "platform/windows/widget_ui/plugin_view.h"
 #include <windows.h>
 #include "core/performance/performance_metrics.h"
 #include "core/weather/weather.h"
@@ -23,6 +24,9 @@ struct Metrics {
     std::optional<double> cpu,memory,gpu,network;
     std::optional<double> memoryUsedBytes,memoryTotalBytes,networkUpload;
     std::optional<std::string> media,mediaArtist,mediaCover;
+    std::optional<std::string> app,appName;
+    std::optional<double> appWindowCount;
+    std::optional<bool> appForeground;
     std::optional<bool> mediaPlaying;
     std::optional<std::string> weatherCondition,calendar,docker;
     std::optional<double> weather,weatherHumidity,calendarWeekday;
@@ -73,6 +77,9 @@ public:
     void Visible(bool visible);
     // Render one hidden first frame so embedded cards are ready before reveal.
     void Warm();
+    void CircleExpanded(bool);
+    bool CircleReady(bool) const;
+    std::optional<platform::windows::CircleSummary> Circle() const;
     void Update(Metrics data);
     // Deterministic preview clock. Suppresses wall-clock animation scheduling.
     void ReplaySample(Metrics data,uint64_t time);

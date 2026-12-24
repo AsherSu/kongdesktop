@@ -11,6 +11,7 @@
 #include "platform/windows/ui_stall_trace.h"
 #include "apps/shell/calendar_session.h"
 #include "platform/windows/music_desktop_controls.h"
+#include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/calendar/todo_sheet_window.h"
 #include "platform/windows/control_center/control_center_window.h"
 #include "core/todo/todo_time.h"
@@ -84,6 +85,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <utility>
+#include <algorithm>
 #include <type_traits>
 
 namespace kongdesktop::shell {
@@ -1387,13 +1389,27 @@ struct DesktopApplication::State {
     void DrainPendingWork(){
         if(exiting)return;
         if(!managingPlugins&&embedded.Drain(dock.Running(),dynamicIsland.Running(),dynamicIsland.Expanded(),dynamicIsland.AvailablePluginCards())){
-            dock.SetPlugins(embedded.Views(true,true));
-            dynamicIsland.SetPlugins(embedded.Views(false,true));
+            auto dockViews=embedded.Views(true,true);
+            dockViews.erase(std::remove_if(dockViews.begin(),dockViews.end(),
+                [](const auto& view){return view.slot!="dock.theme@1";}),dockViews.end());
+            dock.SetPlugins(std::move(dockViews));
+            auto islandViews=embedded.Views(false,true);
+            islandViews.erase(std::remove_if(islandViews.begin(),islandViews.end(),
+                [](const auto& view){return view.slot!="island.theme@1";}),islandViews.end());
+            dynamicIsland.SetPlugins(std::move(islandViews));
         }
         if(!managingPlugins){
-            if(auto sample=pluginData.Drain(desktopWidgets.DataFields()|embedded.DataFields(),desktopWidgets.readWeather)){
+            if(auto sample=pluginData.Drain(desktopWidgets.DataFields()|(embedded.DataFields()&~(1u<<9)),desktopWidgets.readWeather)){
                 desktopWidgets.Update(*sample);
                 embedded.Update(*sample);
+            }
+            const bool monitorApps=(embedded.DataFields()&(1u<<9))!=0;
+            static ULONGLONG nextAppRead=0;
+            const auto now=GetTickCount64();
+            if(monitorApps&&now>=nextAppRead){
+                nextAppRead=now+500;
+                const auto apps=dock_sources::RunningApps();
+                embedded.UpdateApps(apps,reinterpret_cast<std::uint64_t>(GetForegroundWindow()));
             }
         }
         if(!managingPlugins&&widgetWeatherConsumer!=(desktopWidgets.WeatherRequested()||embedded.WeatherRequested())){
@@ -1520,7 +1536,7 @@ struct DesktopApplication::State {
             managingPlugins=true;
             const auto id=package->id;
             const auto& profile=options.applicationSettings.dataDirectory;
-            static constexpr const wchar_t* permissions[]={L"读取 CPU 使用率",L"读取内存用量",L"读取 GPU 使用率",L"读取网络速率",L"读取媒体信息与封面",L"读取当前天气",L"读取本地日期",L"控制媒体播放",L"读取本机 Docker 容器信息与资源用量"};
+            static constexpr const wchar_t* permissions[]={L"读取 CPU 使用率",L"读取内存用量",L"读取 GPU 使用率",L"读取网络速率",L"读取媒体信息与封面",L"读取当前天气",L"读取本地日期",L"控制媒体播放",L"读取本机 Docker 容器信息与资源用量",L"读取应用窗口状态"};
             const auto prompt=L"允许 "+Wide(package->name)+L" ("+Wide(id)+L") 的所有实例"+permissions[field-1]+L"？";
             if(!allow||MessageBoxW(window.Handle(),prompt.c_str(),L"桌面组件数据权限",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)==IDYES){
                 if(!exiting&&plugins::PluginInstaller(profile).SetAccess(*package,field,allow)){

@@ -97,6 +97,18 @@ test('Docker requires a separate local read grant',()=>{
   assert.deepEqual(sent,['v1|widget|grant|129']);
 });
 
+test('application status permission keeps expanded island plugins in the catalog',()=>{
+  const item={...plugin,id:'org.demo.app-monitor',slot:'island.circle@1',extension:true,standalone:false,
+    app:true,denied:512};
+  const data=message(0,[item]);
+  assert.ok(validHostMessage(data));
+  assert.equal(validHostMessage(message(0,[{...item,denied:1024}])),false);
+  assert.equal(validHostMessage(message(0,[{...item,denied:0}])),true);
+  const html=performancePage(reduce(initialState(),{type:'host',message:data}));
+  assert.match(html,/应用状态 · 关/);
+  assert.match(html,/widget-grant-145"/);
+});
+
 test('container plugins are managed separately from performance renderers',async()=>{
   const {extensionSettings}=await import('../plugin-settings.js');
   const item={...plugin,slot:'dock.item@1',extension:true,standalone:false,configurable:true};

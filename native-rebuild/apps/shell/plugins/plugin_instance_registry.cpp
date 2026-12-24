@@ -47,6 +47,7 @@ unsigned PluginInstanceRegistry::Capacity(const std::string& slot){
     if(slot=="dock.item@1")return 8;
     if(slot=="island.expanded@1")return 5;
     if(slot=="island.compact@1")return 2;
+    if(slot=="island.circle@1")return 7;
     if(slot=="dock.theme@1"||slot=="island.theme@1"||slot=="island.notification@1")return 1;
     return 0;
 }

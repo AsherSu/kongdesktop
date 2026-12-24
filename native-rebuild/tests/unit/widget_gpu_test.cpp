@@ -120,10 +120,14 @@ void TestContainer(HWND hwnd){
     frame->accepted=[&]{++accepted;};
     PluginView view;view.width=view.height=100;view.scene=frame;
     compositor.Begin(true);
-    Expect(compositor.Add(view,{0,0,80,80})&&compositor.Add(view,{90,10,100,80},.75f),"container slots");
+    Expect(!compositor.Add(view,{0,0,80,80})&&!compositor.Add(view,{90,10,100,80},.75f),"container first frame uses software fallback");
     compositor.Submit(hwnd,320,240,96);
     Expect(Pump([&]{Expect(!compositor.Message(hwnd,WidgetGpuPresenter::Ready,0),"container fallback");return accepted==2;}),"slot acknowledgements");
     if(GetEnvironmentVariableW(L"KONG_TEST_SCREEN",nullptr,0))Expect(ScreenVisible(hwnd),"container pixel");
+    compositor.Begin(true);
+    Expect(compositor.Add(view,{0,0,80,80}),"presented container uses GPU foreground");
+    compositor.Submit(hwnd,320,240,96);
+    Expect(Pump([&]{Expect(!compositor.Message(hwnd,WidgetGpuPresenter::Ready,0),"container fallback");return accepted==3;}),"presented slot acknowledgement");
     compositor.Begin(false);
     Expect(!compositor.Add(view,{0,0,80,80}),"container transition fallback");
 }

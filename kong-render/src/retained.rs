@@ -16,6 +16,7 @@ use std::{
 #[serde(deny_unknown_fields)]
 struct Commit {
     dependencies: u32,
+    circle: Option<Value>,
     #[serde(default)]
     bindings: u32,
     #[serde(default)]
@@ -290,6 +291,17 @@ impl Renderer {
         let old_layout = self.scene.layout.clone();
         let mut painted = false;
         let c: Commit = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+        if let Some(circle)=&c.circle {
+            let text=|key:&str,max:usize|circle[key].as_str().is_some_and(|s|s.chars().count()<=max&&!s.chars().any(char::is_control));
+            if !circle.is_object() || circle.as_object().unwrap().len()>6
+                || !text("value",4) || !text("hint",80)
+                || !matches!(circle["state"].as_str(),Some("idle"|"active"|"warning"|"error"|"unknown"))
+                || circle.get("badge").is_some_and(|v|!v.as_u64().is_some_and(|v|v<=99999))
+                || circle.get("progress").is_some_and(|v|!v.as_f64().is_some_and(|v|(0.0..=1.0).contains(&v)))
+                || circle.get("visible").is_some_and(|v|!v.is_boolean()) {
+                return Err("invalid circle summary".into());
+            }
+        }
         if c.tone.is_some_and(|(hz,ms,volume)| !(80..=4000).contains(&hz) || !(10..=400).contains(&ms) || volume>100)
             || c.regions.as_ref().is_some_and(|areas| areas.len()>24 || areas.iter().any(|r| r.iter().any(|v| v.abs()>8192.) || r[2]<=0. || r[3]<=0.)) {
             return Err("invalid game effects".into());
@@ -348,7 +360,7 @@ impl Renderer {
             }
             painted = self.viewport == (w, h) && tree.repaint(&self.tree, &mut self.scene, ms)?;
             if !painted {
-                self.scene.compose(tree.root_node()?, w, h, ms)?;
+                self.scene.compose(tree.root_node()?, w, h, ms, c.circle.is_some())?;
             }
             self.animations = tree
                 .nodes
@@ -375,12 +387,12 @@ impl Renderer {
                 return Err("scene too large".into());
             }
             let node = serde_json::from_value(scene).map_err(|e| e.to_string())?;
-            self.scene.compose(node, w, h, ms)?;
+            self.scene.compose(node, w, h, ms, c.circle.is_some())?;
             self.tree = Tree::default();
-        } else if self.scene.layout.is_none() {
+        } else if self.scene.layout.is_none() && c.circle.is_none() {
             return Err("missing initial scene".into());
-        } else if self.viewport != (w, h) {
-            self.scene.compose(self.tree.root_node()?, w, h, ms)?;
+        } else if self.scene.layout.is_some() && self.viewport != (w, h) {
+            self.scene.compose(self.tree.root_node()?, w, h, ms, c.circle.is_some())?;
         }
         if self
             .scene

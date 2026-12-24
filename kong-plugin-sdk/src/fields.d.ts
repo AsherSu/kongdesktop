@@ -16,4 +16,6 @@ export interface Kong {
   readonly calendar: { readonly date: string | null, readonly weekday: number | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
   /** Requires docker.read. Missing data stays null. */
   readonly docker: { readonly snapshot: string | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
+  /** Requires app.status.read. Missing data stays null. */
+  readonly app: { readonly id: string | null, readonly name: string | null, readonly windowCount: number | null, readonly foreground: boolean | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
 }

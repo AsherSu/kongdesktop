@@ -146,9 +146,6 @@ unsafe extern "C" fn kong_scene_frame(
             scene.commit(raw, width, height, ms).ok()?;
         }
         let active = scene.sample(ms);
-        if scene.ops.is_empty() {
-            return None;
-        }
         worker.commands.clear();
         worker
             .commands

@@ -171,11 +171,11 @@ function validPluginCatalog(p) {
   return exactKeys(p,["items","selected","failed"]) && Array.isArray(p.items) && p.items.length<=16 &&
     integerIn(p.selected,0,p.items.length) && typeof p.failed==="boolean" &&
     !p.items[p.selected-1]?.standalone && (!p.items[p.selected-1]?.slot||p.items[p.selected-1]?.slot==="performance.content@1") &&
-    p.items.every(item=>exactKeys(item,["id","name","version","cpu","memory","gpu"],["slot","configurable","standalone","denied","extension","network","media","weather","calendar","mediaControl","docker"]) &&
-      (!Object.hasOwn(item,"denied")||(integerIn(item.denied,0,511)&&
-        !(item.denied&~((item.cpu?1:0)|(item.memory?2:0)|(item.gpu?4:0)|(item.network?8:0)|(item.media?16:0)|(item.weather?32:0)|(item.calendar?64:0)|(item.mediaControl?128:0)|(item.docker?256:0))))) &&
+    p.items.every(item=>exactKeys(item,["id","name","version","cpu","memory","gpu"],["slot","configurable","standalone","denied","extension","network","media","weather","calendar","mediaControl","docker","app"]) &&
+      (!Object.hasOwn(item,"denied")||(integerIn(item.denied,0,1023)&&
+        !(item.denied&~((item.cpu?1:0)|(item.memory?2:0)|(item.gpu?4:0)|(item.network?8:0)|(item.media?16:0)|(item.weather?32:0)|(item.calendar?64:0)|(item.mediaControl?128:0)|(item.docker?256:0)|(item.app?512:0))))) &&
       (!Object.hasOwn(item,"slot")||typeof item.slot==="string"&&item.slot.length<=64) &&
-      ["configurable","extension","network","media","weather","calendar","mediaControl","docker"].every(k=>!Object.hasOwn(item,k)||typeof item[k]==="boolean") &&
+      ["configurable","extension","network","media","weather","calendar","mediaControl","docker","app"].every(k=>!Object.hasOwn(item,k)||typeof item[k]==="boolean") &&
       (!Object.hasOwn(item,"standalone")||typeof item.standalone==="boolean") &&
       typeof item.id==="string" && item.id.length<=64 && /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(item.id) &&
       typeof item.version==="string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(item.version) &&

@@ -36,6 +36,8 @@ function read({group, id}, status,wire=group) {
   return !allowed ? "denied" : value === undefined ? "loading" : value === null ? "unavailable" : "ready"
 }
 let viewport, frameRate=0, sampleRead=false, sampleTime=0, nowMs=0
+let circleExpanded=true, circleSummary
+export function setCircleSummary(summary){circleSummary=summary}
 let gameRate=0, defaultRate=30, gameCallbacks=[], gameHookCursor=0, hitRegions=[], nextTone=null
 let game={x:0,y:0,keys:0,down:false,inside:false,focused:false,direction:0}
 const keyBits={KeyA:0,KeyD:1,KeyW:2,KeyS:3,ArrowLeft:4,ArrowRight:5,ArrowUp:6,ArrowDown:7,Space:8,Enter:9,KeyR:10,KeyP:11}
@@ -113,6 +115,7 @@ const providers = Object.fromEntries(fields.map(field => {
 }))
 export const kong = Object.freeze({
   ...providers,
+  get circleExpanded(){return circleExpanded},
   get settings(){return settings},
   get sampleTime() { if(collecting)sampleRead=true; return sampleTime },
   get viewport() {
@@ -142,7 +145,7 @@ function changeFocus(id) {
   focused?.handlers.onFocus?.()
 }
 
-export function input({event, data, game:incomingGame, gameEdges, gameWork, allowed, target, width, height, key, delta, focus, time, sampleTime:stamp,actionResults=[],theme:nextTheme,settings:nextSettings}) {
+export function input({event, data, game:incomingGame, gameEdges, gameWork, allowed, target, width, height, key, delta, focus, time, sampleTime:stamp,actionResults=[],theme:nextTheme,settings:nextSettings,circleExpanded:nextCircleExpanded=true}) {
   if(nextSettings)settings=Object.freeze({...defaults,...nextSettings})
   if(nextTheme){
     const next=validateTheme(nextTheme)
@@ -156,6 +159,7 @@ export function input({event, data, game:incomingGame, gameEdges, gameWork, allo
   }
   if (viewport?.width !== width || viewport?.height !== height)
     viewport = Object.freeze({width, height})
+  circleExpanded=nextCircleExpanded
   nowMs=time??0
   advanceGame(event,incomingGame,gameEdges,gameWork)
   const clockChanged=stamp!==undefined && stamp!==sampleTime
@@ -317,7 +321,7 @@ export function output() {
   if(!Number.isInteger(frameRate)||frameRate<0||frameRate>144)throw Error("Canvas fps must be an integer between 0 and 144")
   let bindings=0
   for(const node of nodes.values())if(node.handlers.bind)bindings|=bit(fields.find(f=>f.group===node.handlers.bind).id)
-  return {dependencies, ...(bindings?{bindings}:{}), clock:sampleRead, frameRate:Math.max(frameRate,gameRate), ...(gameRate?{gameRate}:{}), ...(hitRegions.length?{regions:hitRegions}:{}),...(tone?{tone}:{}),scale,patch,storage:exportState(),actions:actionQueue.splice(0)}
+  return {dependencies, ...(circleSummary?{circle:circleSummary}:{}), ...(bindings?{bindings}:{}), clock:sampleRead, frameRate:Math.max(frameRate,gameRate), ...(gameRate?{gameRate}:{}), ...(hitRegions.length?{regions:hitRegions}:{}),...(tone?{tone}:{}),scale,patch,storage:exportState(),actions:actionQueue.splice(0)}
 }
 const typography = new Set(["textAlign","fontWeight","truncate","lineClamp"])
 const supported = new Set(["gap","padding","radius","background","backgroundGradient","textColor","fontScale","width","height","grow","shrink","overflowHidden"])

@@ -8,6 +8,7 @@ pub const FIELDS: &[(u32, &str, &str)] = &[
     (6, "weather", "weather.read"),
     (7, "calendar", "calendar.read"),
     (9, "docker", "docker.read"),
+    (10, "app", "app.status.read"),
 ];
 pub const PROPERTIES: &[(u32, &str, &str, f64)] = &[
     (1, "cpu", "number", 100.0),
@@ -32,6 +33,10 @@ pub const PROPERTIES: &[(u32, &str, &str, f64)] = &[
     (7, "calendar", "string", 9007199254740991.0),
     (7, "calendarWeekday", "number", 7.0),
     (9, "docker", "string", 9007199254740991.0),
+    (10, "app", "string", 9007199254740991.0),
+    (10, "appName", "string", 9007199254740991.0),
+    (10, "appWindowCount", "number", 9007199254740991.0),
+    (10, "appForeground", "boolean", 9007199254740991.0),
 ];
 #[rustfmt::skip]
 pub const ACTIONS: &[(u32, &str, &str)] = &[

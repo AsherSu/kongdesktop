@@ -16,8 +16,9 @@ class PluginCompositor final {
     std::unique_ptr<WidgetGpuPresenter> presenter_;
     std::optional<WidgetParticles> particles_;
     bool failed_=false,enabled_=false;
+    bool hasPresented_=false;
 public:
-    void Reset(){presenter_.reset();entries_.clear();particles_.reset();failed_=enabled_=false;}
+    void Reset(){presenter_.reset();entries_.clear();particles_.reset();failed_=enabled_=hasPresented_=false;}
     void Begin(bool supported){
         entries_.clear();particles_.reset();
         enabled_=supported&&!failed_;
@@ -37,14 +38,18 @@ public:
             particles_->bounds.height*=area.height/view.height;
         }
         entries_.push_back({view.scene,area,view.width,view.height,opacity,view.report});
-        return true;
+        // Keep the caller's software bitmap visible until the asynchronous
+        // foreground has actually presented its first frame. Creating the
+        // D3D device and DirectComposition surface on first use can otherwise
+        // leave a newly opened plugin detail page blank for several frames.
+        return hasPresented_;
     }
     void Draw(WidgetCanvas& canvas,const PluginView& view,WidgetRect area,float opacity,float scale=1,float x=0){
         const WidgetRect dest{area.x*scale+x,area.y*scale,area.width*scale,area.height*scale};
         if(!Add(view,dest,opacity))canvas.ImageBitmap(view.Bitmap(),area,opacity);
     }
     void Submit(HWND parent,unsigned w,unsigned h,unsigned dpi){
-        if(entries_.empty()||!w||!h){presenter_.reset();return;}
+        if(entries_.empty()||!w||!h){presenter_.reset();hasPresented_=false;return;}
         if(!presenter_){
             presenter_=std::make_unique<WidgetGpuPresenter>(parent,parent);
             presenter_->Visible(IsWindowVisible(parent)!=FALSE);
@@ -71,7 +76,8 @@ public:
         if(message!=WidgetGpuPresenter::Ready)return false;
         WidgetGpuResult result;
         if(!presenter_->Take(result))return false;
-        if(FAILED(result.error)){failed_=true;presenter_.reset();return true;}
+        if(FAILED(result.error)){failed_=true;presenter_.reset();hasPresented_=false;return true;}
+        hasPresented_=true;
         if(result.accepted)result.accepted();
         return false;
     }

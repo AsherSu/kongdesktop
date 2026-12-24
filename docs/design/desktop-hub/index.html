@@ -186,6 +186,77 @@ dialog.wall-detail{width:min(900px,94%,calc(136dvh - 200px))}
 @media(max-width:520px){dialog.wall-detail{width:94%}.gallery .body{padding:12px}.wall-detail .df{justify-content:space-between}}
 @media(max-height:490px){dialog.wall-detail{width:min(640px,94%)}}
 </style>
+<style>
+.plaza-shell{display:grid;grid-template-columns:216px minmax(0,1fr);gap:24px;align-items:start}
+.plaza-side{position:sticky;top:82px;display:grid;gap:6px}
+.plaza-side-head{font-size:12px;color:var(--sub);padding:2px 12px 4px}
+.plaza-side button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;min-height:56px;border:1px solid transparent;background:transparent;border-radius:11px}
+.plaza-side button:hover{background:var(--hover)}
+.plaza-side button.active{background:var(--selected);border-color:var(--edge)}
+.plaza-side .ps-ic{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--bar);border:1px solid var(--edge);color:var(--label);flex:none}
+.plaza-side button.active .ps-ic{background:var(--accent);color:var(--on);border-color:transparent}
+.plaza-side b{display:block;font-size:14px;color:var(--ink);font-weight:600}
+.plaza-side small{display:block;font-size:12px;color:var(--sub);margin-top:1px}
+.plaza-main{min-width:0}
+.agent-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;align-items:start}
+.agent-compose,.agent-stage{min-width:0}
+.agent-compose{display:grid;gap:16px;padding:22px;border:1px solid var(--edge);border-radius:15px;background:var(--paper)}
+.agent-compose h1+.tag{justify-self:start}
+.agent-lead{color:var(--text);font-size:13px;margin-top:-4px}
+.agent-field{display:grid;gap:8px;color:var(--text);font-size:13px}
+.agent-field .switch{gap:6px}.agent-field .switch button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--bar);border-radius:8px;font-size:13px}
+.agent-field .switch button.active{background:var(--selected);border-color:var(--accent);color:var(--label)}
+textarea#agentPrompt{min-height:120px;background:var(--bar)}
+.agent-examples{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:30px;padding:0 11px;font-size:12px;border:1px solid var(--line);background:var(--bar);border-radius:999px}
+.chip:hover{background:var(--hover)}
+.agent-stage{min-height:440px}.agent-empty{height:100%;min-height:440px;display:grid;place-items:center;align-content:center;gap:10px;border:1px dashed var(--line);border-radius:15px;color:var(--sub);padding:28px;text-align:center}.agent-empty svg{width:28px;height:28px}
+.agent-result{display:grid;gap:14px;padding:22px;border:1px solid var(--edge);border-radius:15px;background:var(--paper)}
+.agent-result p{font-size:13px;color:var(--text)}
+.agent-preview{aspect-ratio:16/10;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;background:linear-gradient(145deg,#26332c,#1b2420);box-shadow:0 0 0 1px #ffffff0f inset}
+.agent-widget{width:min(80%,380px)}
+.agent-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--sub)}
+@media(max-width:880px){.agent-shell{grid-template-columns:1fr}.agent-stage,.agent-empty{min-height:0}}
+@media(max-width:810px){.plaza-shell{grid-template-columns:1fr}.plaza-side{position:static;display:flex;overflow-x:auto;gap:8px;padding-bottom:2px}.plaza-side-head{display:none}.plaza-side button{width:auto;flex:0 0 auto;min-height:46px;padding:8px 11px}.plaza-side small{display:none}.plaza-side .ps-ic{width:30px;height:30px}}
+.plaza-shell{grid-template-columns:204px minmax(0,1fr);gap:30px}
+.plaza-side{top:78px;padding:12px 9px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(155deg,#2a302c,#242a26)}
+.plaza-side-head{padding:2px 10px 8px;text-transform:uppercase;letter-spacing:1.5px;font-size:10px;font-weight:700;color:#849087}
+.plaza-side button{min-height:62px;padding:10px;border-radius:11px;transition:transform .18s,background .18s,border-color .18s}
+.plaza-side button:hover{transform:translateX(2px)}.plaza-side button.active{background:linear-gradient(110deg,#36483a,#303b33);border-color:#50604f;box-shadow:inset 2px 0 var(--accent)}
+.plaza-side .ps-ic{width:36px;height:36px;border-radius:11px;background:#202522}.plaza-side button.active .ps-ic{box-shadow:0 4px 12px #1117}
+.plaza-side b{font-size:13px}.plaza-side small{font-size:11px;color:#9ba79c}
+.plaza-hero{height:226px;position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;padding:28px 34px;border:1px solid #536557;border-radius:18px;background:linear-gradient(110deg,#26372e 0%,#26322d 51%,#354339 100%);margin-bottom:22px}
+.plaza-hero:before{position:absolute;content:"";z-index:-1;inset:0;background:radial-gradient(ellipse at 75% 60%,#acc69d22,transparent 41%),linear-gradient(125deg,transparent 52%,#dce8d508)}
+.plaza-hero-1{background:linear-gradient(110deg,#302d29,#38372f 58%,#494337)}.plaza-hero-1:before{background:radial-gradient(ellipse at 75% 60%,#d7b88725,transparent 42%)}
+.plaza-hero-2{background:linear-gradient(110deg,#26343a,#28383b 57%,#334748)}.plaza-hero-2:before{background:radial-gradient(ellipse at 75% 60%,#9ad2cd26,transparent 42%)}
+.plaza-hero-copy{position:relative;z-index:2;max-width:480px}.eyebrow{display:block;margin-bottom:8px;color:#a9bf9d;font-size:10px;font-weight:700;letter-spacing:1.8px}.plaza-hero h1,.agent-banner h1{font-size:28px;letter-spacing:-.7px}.plaza-lead{font-size:17px;font-weight:600;color:#e8eee5;margin-top:5px}.plaza-desc{color:#b6c0b6;font-size:12px;margin-top:3px;max-width:420px}.plaza-hero-actions{display:flex;align-items:center;gap:15px;margin-top:15px}.plaza-hero-actions button{min-height:34px;font-size:12px}.plaza-count{font-size:11px;color:#c2cec2;letter-spacing:.2px}
+.plaza-hero-art{position:absolute;right:4%;top:0;width:37%;height:100%;overflow:hidden;opacity:.86}.hero-orbit{position:absolute;display:block;border:1px solid #c5d6b838;border-radius:50%;transform:rotate(-28deg)}.orbit-a{width:198px;height:198px;top:8px;right:38px}.orbit-b{width:145px;height:145px;top:35px;right:64px;border-color:#dce8d844}.orbit-c{width:86px;height:86px;top:65px;right:94px;background:radial-gradient(circle at 38% 32%,#d0dfc8a8,#6c866a40 65%,#28382d);box-shadow:0 0 45px #b7d1aa27}.hero-art-label{position:absolute;right:14px;bottom:20px;color:#d2dfcf88;font-size:9px;letter-spacing:1.5px}
+.plaza-section-head{display:flex;justify-content:space-between;align-items:end;margin:24px 0 12px}.plaza-section-head h2{font-size:17px}.plaza-section-head p{font-size:12px;color:var(--sub);margin-top:3px}.plaza-section-head>span{font-size:11px;color:#9fab9e;padding-bottom:2px}
+.plaza-main .tabs{margin-top:4px}.plaza-main .toolbar{margin-top:15px}.plaza-main .grid{gap:16px}.plaza-main .tile{border-radius:13px;background:linear-gradient(145deg,#2b312d,#272d29)}.plaza-main .tile:hover{transform:translateY(-2px);box-shadow:0 12px 26px #1113}.plaza-main .tile{transition:transform .18s,border-color .18s,box-shadow .18s}.plaza-main .body{padding:13px 14px 14px}
+.agent-banner{height:148px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;padding:22px 30px;margin-bottom:18px;border:1px solid #52614f;border-radius:18px;background:linear-gradient(105deg,#2d3930,#27342f 58%,#30433a)}.agent-banner:after{content:"";position:absolute;width:330px;height:330px;right:100px;top:-100px;border:1px solid #b5c99d28;border-radius:50%;box-shadow:0 0 0 35px #b5c99d08,0 0 0 72px #b5c99d06}.agent-banner>div:first-child{z-index:1}.agent-banner h1{font-size:27px}.agent-banner p{font-size:13px;color:#bbc7ba;margin-top:3px}.agent-banner .eyebrow{margin-bottom:2px}.agent-banner-badge{z-index:1;display:grid;grid-template-columns:10px auto;align-items:center;gap:2px 9px;padding:10px 14px;border:1px solid #b5c99d35;border-radius:12px;background:#1d28228c}.agent-banner-badge b{font-size:12px;color:#d4e1d0}.agent-banner-badge small{grid-column:2;color:#98aa9b;font-size:10px}.agent-pulse{width:8px;height:8px;border-radius:50%;background:#abc69d;box-shadow:0 0 10px #abc69d}.agent-banner-mark{position:absolute;right:48%;bottom:-70px;color:#d8e5d512;font:italic 220px Georgia,serif;line-height:1}.agent-banner-mark span{font:50px 'Segoe UI',sans-serif;vertical-align:top}
+.agent-workbench{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:17px;align-items:stretch}.agent-compose,.agent-stage{border:1px solid var(--edge);border-radius:16px;background:linear-gradient(145deg,#2b312d,#272d29)}.agent-compose{padding:22px;gap:20px}.agent-section-title,.stage-top>div{display:flex;align-items:flex-start;gap:11px}.step-no{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#34463a;color:#c3d6b9;font:700 10px 'Segoe UI',sans-serif;letter-spacing:.4px}.agent-section-title h2,.stage-top h2{font-size:16px}.agent-section-title p,.stage-top p{font-size:11px;color:var(--sub);margin-top:3px}
+.agent-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.agent-type{white-space:normal;justify-content:flex-start;align-items:flex-start;gap:8px;min-height:86px;padding:10px 9px;border:1px solid var(--edge);border-radius:11px;background:#242a26;text-align:left;position:relative}.agent-type.active{background:#344438;border-color:#72856d;box-shadow:inset 0 0 0 1px #a9c59b19}.agent-type-icon{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:8px;background:#36463a;color:#bcd1b1}.agent-type-icon svg{width:15px;height:15px}.agent-type>span:nth-child(2){min-width:0}.agent-type b{display:block;font-size:11px;color:#e2e9df}.agent-type small{display:block;font-size:9px;line-height:1.4;margin-top:4px;color:#9ca99c}.agent-type>i{position:absolute;right:7px;top:7px;font-style:normal;color:#829483;font-size:10px}.agent-type.active>i{color:#bed2b2}
+.agent-field{gap:9px}.agent-field>span:first-child{display:flex;align-items:center;justify-content:space-between}.agent-field>span small{font-size:10px}.prompt-label textarea{min-height:128px;border-radius:11px;background:#222824;border-color:#465148;line-height:1.7;padding:12px 13px;font-size:12px}.prompt-foot{display:flex;justify-content:space-between;color:#88968b;font-size:10px;margin-top:-5px}.agent-suggestions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.agent-suggestions>span{color:#9ba79d;font-size:10px;margin-right:2px}.agent-suggestions .chip{font-size:10px;min-height:27px;padding:0 9px}.agent-submit{display:flex;align-items:center;justify-content:space-between;gap:8px}.agent-submit .actions{gap:6px}.agent-submit .primary{min-height:39px;padding:0 16px}.agent-submit>span{font-size:9px;color:#8d998e;text-align:right;max-width:145px;line-height:1.45}
+.agent-stage{padding:20px;min-height:540px}.stage-top{display:flex;justify-content:space-between;align-items:flex-start}.stage-state{padding-top:2px}.stage-state .tag{font-size:10px}.agent-empty{border:0;min-height:470px;padding:14px 4px;display:flex;flex-direction:column;justify-content:center;gap:20px}.empty-window{width:100%;max-width:410px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid #465248;border-radius:15px;background:linear-gradient(145deg,#232a26,#202622);box-shadow:0 16px 34px #12171336}.empty-window:after{content:"";position:absolute;width:250px;height:250px;border:1px solid #afc69a12;border-radius:50%;box-shadow:0 0 0 32px #afc69a06,0 0 0 66px #afc69a04}.window-bar{position:absolute;top:0;left:0;right:0;height:34px;display:flex;align-items:center;gap:5px;padding:0 11px;border-bottom:1px solid #3b443d;background:#252b27}.window-bar i{width:6px;height:6px;border-radius:50%;background:#647064}.window-bar span{margin:auto;font-size:9px;color:#879388}.empty-glow{z-index:1;display:grid;place-items:center;width:52px;height:52px;border:1px solid #83947b4d;border-radius:16px;background:linear-gradient(145deg,#35483a,#29352d);color:#bdd2b2;box-shadow:0 0 34px #abc69d12}.empty-glow svg{width:24px;height:24px}.empty-window>b{z-index:1;margin-top:13px;font-size:12px;color:#d4ddd1}.empty-window>p{z-index:1;max-width:245px;text-align:center;font-size:10px;line-height:1.6;color:#8e9a90;margin-top:4px}.stage-checks{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px}.stage-checks span{font-size:9px;color:#9eaa9e}.stage-checks i{font-style:normal;color:#a9c79c;margin-right:4px}
+.agent-result{padding:0;border:0;background:transparent;gap:13px;margin-top:22px}.agent-result h2{font-size:16px}.agent-preview{aspect-ratio:16/10;border:1px solid #465248;border-radius:14px}.agent-meta{padding:10px 12px;border:1px solid #3b453d;border-radius:10px;background:#242a26;font-size:10px}.agent-result p{font-size:11px}.agent-result .actions{margin-top:2px}
+@media(max-width:1000px){.plaza-shell{grid-template-columns:172px minmax(0,1fr);gap:17px}.plaza-hero{padding:23px}.agent-workbench{grid-template-columns:1fr}.agent-stage{min-height:0}.agent-empty{min-height:390px}}
+@media(max-width:810px){.plaza-shell{grid-template-columns:1fr}.plaza-side{display:flex;overflow-x:auto;padding:8px;gap:5px}.plaza-side button{min-height:45px}.plaza-side button:hover{transform:none}.plaza-side small{display:none}.plaza-hero{height:auto;min-height:205px;padding:24px 21px}.plaza-hero-art{right:-4%;width:42%;opacity:.55}.plaza-hero-copy{max-width:75%}.plaza-desc{max-width:330px}.agent-banner{height:134px;padding:18px 20px}.agent-banner-mark{right:42%;font-size:150px;bottom:-42px}.agent-banner-badge{padding:8px 10px}.agent-compose,.agent-stage{padding:17px}.agent-type-grid{grid-template-columns:1fr}.agent-type{min-height:58px;align-items:center}.agent-type small{font-size:10px}.agent-type-icon{width:30px;height:30px}.agent-submit{align-items:flex-start;flex-direction:column}.agent-submit>span{max-width:none;text-align:left}.stage-checks{justify-content:flex-start}}
+@media(max-width:560px){.plaza-hero{min-height:190px;padding:20px 16px}.plaza-hero-copy{max-width:86%}.plaza-hero h1,.agent-banner h1{font-size:23px}.plaza-lead{font-size:14px}.plaza-desc{font-size:11px}.plaza-hero-art{right:-18%;width:56%;opacity:.42}.plaza-hero-actions{margin-top:11px}.plaza-section-head{margin-top:19px}.plaza-section-head>span{display:none}.agent-banner{padding:16px}.agent-banner-badge{transform:scale(.9);transform-origin:right center}.agent-banner>div:first-child{max-width:70%}.agent-banner p{font-size:11px}.agent-banner-mark{display:none}.agent-workbench{gap:12px}.agent-compose{padding:14px;gap:16px}.agent-stage{padding:14px}.agent-type-grid{gap:6px}.agent-submit .actions{width:100%}.agent-submit .actions button{flex:1}}
+.plaza-shell{grid-template-columns:174px minmax(0,1fr);gap:28px}
+.plaza-side{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 15px 8px 0;border:0;border-right:1px solid #ffffff0b;border-radius:0;background:transparent}
+.plaza-rail{position:absolute;left:9px;top:27px;bottom:27px;width:1px;background:#69776a42}
+.plaza-side button{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:47px;padding:5px 10px 5px 22px;border:0;border-radius:8px;background:transparent;color:#9da89e;font-size:15px;font-weight:500;box-shadow:none}
+.plaza-side button:hover{transform:none;background:#ffffff06;color:var(--ink)}
+.plaza-label{transition:color .16s}.plaza-marker{position:absolute;left:9px;top:50%;width:3px;height:3px;transform:translate(-1px,-50%);border:1px solid #69776a;background:var(--bg);border-radius:50%;transition:transform .16s,background .16s,border-color .16s,box-shadow .16s}
+.plaza-side button.active{background:#abc69d0d;color:#d2e2c8;font-weight:650}
+.plaza-side button.active .plaza-marker{transform:translate(-1px,-50%) scale(1.7);background:var(--accent);border-color:var(--accent);box-shadow:0 0 7px #abc69d55}
+.plaza-side button:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+@media(max-width:810px){.plaza-shell{grid-template-columns:1fr;gap:16px}.plaza-side{flex-direction:row;gap:4px;padding:0 0 6px;border:0;border-bottom:1px solid #ffffff12}.plaza-rail{left:18px;right:18px;top:auto;bottom:0;width:auto;height:1px;background:#69776a42}.plaza-side button{width:auto;min-height:39px;padding:0 10px 0 20px;gap:8px;font-size:14px}.plaza-side button.active{background:#abc69d0a}.plaza-side button.active .plaza-marker{transform:translate(-1px,-50%) scale(1.5)}}
+.agent-nav{display:flex;gap:4px;margin:-5px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--edge)}.agent-nav button{min-height:35px;padding:0 12px;border:0;background:transparent;color:#9ea99f;font-size:12px}.agent-nav button.active{background:transparent;color:var(--label);box-shadow:inset 0 -2px var(--accent);border-radius:0}.agent-nav button:hover{background:#ffffff08;border-color:transparent}
+.agent-history{min-height:360px;padding:23px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(145deg,#2b312d,#272d29)}.agent-history-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:16px}.agent-history-head h2{font-size:16px}.agent-history-head p{color:var(--sub);font-size:11px;margin-top:3px}.agent-history-head>span{font-size:10px;color:#a6b2a6}.history-card{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:18px;align-items:center;padding:12px;border:1px solid #414b42;border-radius:13px;background:#252b27}.history-thumb{display:grid;place-items:center;min-height:130px;overflow:hidden;border:1px solid #435045;border-radius:9px;background:linear-gradient(145deg,#202a24,#303a31)}.history-thumb .agent-widget{width:78%}.history-copy{min-width:0}.history-copy h3{margin-top:8px;font-size:14px}.history-copy p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aeb9af;font-size:11px;margin:5px 0 12px}.history-copy .agent-meta{font-size:10px}.history-actions{display:grid;gap:9px;justify-items:end}.history-actions .tag{font-size:10px}.history-empty{min-height:270px;display:grid;justify-items:center;align-content:center;text-align:center;gap:8px}.history-empty>span{display:grid;place-items:center;width:48px;height:48px;border:1px solid #51604f;border-radius:15px;background:#344438;color:#bdd2b2}.history-empty h3{font-size:14px}.history-empty p{font-size:11px;color:var(--sub);margin-bottom:8px}
+.history-card{grid-template-columns:180px minmax(0,1fr)}.history-actions{grid-column:2;display:flex;justify-content:flex-start;justify-items:start}
+@media(max-width:560px){.agent-history{padding:14px}.history-card{grid-template-columns:1fr;gap:12px}.history-thumb{min-height:150px}.history-actions{grid-column:1;flex-wrap:wrap}.agent-history-head{align-items:start}}
+</style>
 <header class="top"></header><main></main><dialog aria-labelledby="dh"></dialog><div id="toast" role="status"></div>
 <script>
 
@@ -259,6 +330,7 @@ const meta={
  icons:['图标隐藏',1,'触发方式',['双击桌面','手动控制']]
 }
 let pick='time',slot=0,section=0,localTab=2,stockFilter=0,cloudFilter=0
+let plaza=0,agentType=0,agentPrompt='',agentResult=null,agentView='create'
 const defaults=(id,i)=>({mode:id==='time'?(i?2:1):['dock','bug'].includes(id)?1:0,alpha:100,position:['左上角','右上角','左下角','右下角'][i],lock:false})
 const createState=t=>Object.fromEntries(Object.entries(meta).map(([id,m])=>{
  const n=Number(!!(goods[id]?t.ids.includes(id):['dock','island','clock'].includes(id)))
@@ -358,14 +430,14 @@ function addWallpaper(){
 }
 function addTemplate(){
  const examples=['t1','t2'].map(id=>row(`<span>${name(id)}</span>`+btn(code(id),'example:'+id,'mini'))).join('')
- modal('添加模板',`<label>模板码<input id="redeem" data-template-only autofocus maxlength="40" autocomplete="off" placeholder="例如 T-MORN-62" aria-describedby="err"></label><div class="error" role="alert" id="err"></div><div class="stack info"><b>示例模板</b>${examples}</div>`,btn('浏览模板广场','page:2','plain','bag')+btn('查看模板','resolve','primary','go'))
+ modal('添加模板',`<label>模板码<input id="redeem" data-template-only autofocus maxlength="40" autocomplete="off" placeholder="例如 T-MORN-62" aria-describedby="err"></label><div class="error" role="alert" id="err"></div><div class="stack info"><b>示例模板</b>${examples}</div>`,btn('浏览模板广场','plaza:1','plain','bag')+btn('查看模板','resolve','primary','go'))
 }
 function localPage(){
- const tools=[restoreBtn()+btn('添加模板','addTemplate','','plus')+btn('保存为模板','save','','save')+shareBtn(),btn('添加壁纸','addWallpaper','','plus')+btn('壁纸广场','page:3','primary','bag'),btn('安装本地组件','file','','plus')+btn('获取组件','page:1','primary','bag')]
+ const tools=[restoreBtn()+btn('添加模板','addTemplate','','plus')+btn('保存为模板','save','','save')+shareBtn(),btn('添加壁纸','addWallpaper','','plus')+btn('壁纸广场','plaza:2','primary','bag'),btn('安装本地组件','file','','plus')+btn('获取组件','plaza:0','primary','bag')]
  const header=row('<h1>本地</h1>'+act(tools[localTab]),localTab===0?'template-actions':'')+choices(localTabs,localTab,'local','tabs')
  if(localTab===2)return header+workbench()
  if(localTab===1)return header+row('<h2>我的壁纸</h2><small>更换壁纸会保留组件和布局</small>','toolbar')+`<div class="grid papers">${Object.entries(walls).filter(([id])=>localWalls.has(id)).map(([art,n])=>`<article class="tile">${covers(art,wallTag(art))}<div class="body">${row(`<h3>${esc(n)}</h3>`+(art===current.art?tag('当前壁纸','check'):btn('设为壁纸','wall:'+art,'mini')))}</div></article>`).join('')}</div>`
- return header+row('<h2>本地模板</h2>'+btn('浏览在线模板','page:2','plain','go'),'toolbar')+`<div class="grid saved">${Object.entries(saved).map(([id,t])=>`<article class="tile">${drawDesktop(t)}<div class="body">${row(`<h3>${btn(esc(t.n),'load:'+id)}</h3>`+btn('查看','load:'+id,'mini'))}${cardReport(t)}</div></article>`).join('')}</div>`
+ return header+row('<h2>本地模板</h2>'+btn('浏览在线模板','plaza:1','plain','go'),'toolbar')+`<div class="grid saved">${Object.entries(saved).map(([id,t])=>`<article class="tile">${drawDesktop(t)}<div class="body">${row(`<h3>${btn(esc(t.n),'load:'+id)}</h3>`+btn('查看','load:'+id,'mini'))}${cardReport(t)}</div></article>`).join('')}</div>`
 }
 function account(){
  const ids=[...acquired].filter(i=>!cloudFilter||(cloudFilter===1?!installed.includes(i):installed.includes(i)))
@@ -443,7 +515,7 @@ function change(a){
  case 'lock':{let s=local(pick).items[slot];s.lock=!s.lock;render();return}
  case 'reset':local(pick).items[slot]=createState(current)[pick].items[slot];render();toast('已重置当前参数');return
  case 'dress':current.ids=current.ids.filter(i=>i!==skinFor(pick));if(id!=='base')current.ids.push(id);render();return toast(local(pick).n?'外观已更新':'已保存皮肤，下次开启生效')
- case 'skins':go(1,0,0);query=cat(pick);render();return
+ case 'skins':plaza=0;go(1,0,0);query=cat(pick);render();return
  case 'grant':weather=!weather;if(!weather&&local('sky').n)updateLocal('sky',0);else render();return
  case 'allow':weather=true;closeDialog();updateLocal('sky',n);return
  case 'check':toast('检查完成 · '+(local(pick).n?'运行正常':'当前未运行'));return
@@ -498,8 +570,7 @@ function drawDesktop(t,cls=''){
 }
 
 
-const tabs=['发现','已获取'],nav=['本地','组件广场','模板广场','壁纸广场']
-const navOrder=[0,2,3,1]
+const tabs=['发现','已获取'],nav=['本地','广场','智能生成']
 function choices(labels,on,kind,css='switch',order=labels.map((_,i)=>i)){return `<nav aria-label="${({page:'主导航',tab:'组件广场',filter:'筛选'})[kind.split(':')[0]]||'选项'}" class="${css}">${order.map(i=>btn(labels[i],kind+':'+i,i===on?'active':'').replace('<button ',`<button aria-pressed="${i===on}" `)).join('')}</nav>`}
 function search(h){return `<label class="search">${icon('search')}<input type="search" id="query" aria-label="${h}" placeholder="${h}" value="${esc(query)}"></label>`}
 const active=id=>current.ids.includes(id)
@@ -542,6 +613,7 @@ const wallType=id=>wallTypes[(gallery[id]||importedWalls.get(id)).dynamic?1:2]
 const wallTag=id=>`<span class="tag wall-type">${wallType(id)}</span>`
 paths.trash='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'
 paths.save='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7'
+paths.spark='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z'
 paths.play='M6 4L20 12 6 20Z'
 paths.pause='M7 5v14M17 5v14'
 function playbackButton(paused){
@@ -596,8 +668,8 @@ function downloadPaper(id,set){
  advance()
 }
 function cards(){
- if(page===3)return wallpaperCards()
- const temp=page===2
+ if(plaza===2)return wallpaperCards()
+ const temp=plaza===1
  const ids=(temp?Object.keys(templates):['ice','bug','rose','sky','night','time','mist','amber']).filter(id=>{
  const g=goods[id],t=templates[id]
  if(!temp&&Boolean(isSkin(id))!==(flt===0))return false
@@ -617,16 +689,81 @@ const author=t?t.a:g[3]
  }).join('')
 }
 const shareBtn=()=>btn('分享我的桌面','share','primary','share'),restoreBtn=()=>backup?btn('恢复上一次桌面','restore','','undo'):''
+const heading=(t,buttons)=>row(`<h1>${t}</h1>`+act(buttons))
+const plazaMeta=[
+ ['模板',1],
+ ['壁纸',2],
+ ['组件',0]
+]
+function plazaSidebar(){
+ return `<aside class="plaza-side" aria-label="广场分类"><span class="plaza-rail" aria-hidden="true"></span>${plazaMeta.map(([label,target])=>`<button class="${plaza===target?'active':''}" data-act="plaza:${target}" aria-pressed="${plaza===target}"><span class="plaza-label">${label}</span><span class="plaza-marker" aria-hidden="true"></span></button>`).join('')}</aside>`
+}
+function plazaBody(){
+ const features=[
+  ['组件广场','让桌面拥有新的能力','从 Dock 皮肤到独立功能组件，发现并获取适合你的桌面扩展。','组件与皮肤','探索组件'],
+  ['模板广场','把喜欢的桌面，一键带回家','浏览完整桌面方案，连同壁纸、组件、皮肤和布局一起复刻。','完整桌面方案','分享我的桌面'],
+  ['壁纸广场','为桌面换一种氛围','精选动态与静态壁纸，找到适合工作、放松或专注的背景。','动态 · 静态','查看我的壁纸']
+ ]
+ if(plaza===0)return choices(tabs,tab,'tab','tabs')+(tab===0?row(choices(['皮肤','功能组件'],flt,'filter')+search('搜索组件、作者或安装码'),'toolbar')+`<div class="plaza-section-head"><div><h2>发现组件</h2><p>由创作者分享的皮肤与桌面能力</p></div><span>${cards().split('<article').length-1} 个作品</span></div><div class="grid">${cards()}</div>`:account())
+ if(plaza===1)return row(choices(['精选模板','我的分享'],flt,'filter')+search('搜索模板、作者或模板码'),'toolbar')+`<div class="plaza-section-head"><div><h2>${flt===1?'我的分享':'本周精选'}</h2><p>包含所需资源与桌面布局的完整方案</p></div><span>桌面方案</span></div><div class="grid">${cards()}</div>`
+ return row(choices(wallTypes,flt,'filter')+search('搜索壁纸、类型或作者'),'toolbar')+`<div class="plaza-section-head"><div><h2>${wallTypes[flt]||'精选壁纸'}</h2><p>动态与静态作品，为桌面注入新的色彩</p></div><span>${localWalls.size} 张本地壁纸</span></div><div class="grid papers gallery">${cards()}</div>`
+}
+function plazaPage(){
+ return `<div class="plaza-shell">${plazaSidebar()}<section class="plaza-main">${plazaBody()}</section></div>`
+}
+function openPlaza(k){closeDialog();page=1;plaza=k;tab=0;flt=0;query='';render();window.scrollTo(0,0)}
+const agentKinds=['独立组件','桌面扩展','Dock 皮肤'],agentTitles=['专注计时器','今日天气','雾林 Dock']
+const agentExamples=['极简番茄钟，深色玻璃卡片，显示 25 分钟倒计时与开始按钮','今日天气面板，显示温度、天气图标和未来三小时变化','把 Dock 换成半透明苔绿玻璃，保留应用与排列']
+function agentPreview(r){
+ if(r.kind===0)return `<div class="agent-widget">${focus.replace('24:58','25:00')}</div>`
+ if(r.kind===1)return `<div class="agent-widget">${sky}</div>`
+ return `<div class="agent-widget">${dock('green')}</div>`
+}
+function agentResultFor(kind,prompt){
+ const sizes=['320 × 180','360 × 140','按 Dock 容器'],caps=['layout.viewport · input.node','layout.viewport · 只读天气','仅声明外观'],kb=[11,9,3]
+ return {kind,type:agentKinds[kind],title:agentTitles[kind],size:sizes[kind],caps:caps[kind],kb:kb[kind],desc:'由内置 Agent 根据描述生成。预览为模拟结果，正式版本通过 SDK 校验并打包。',prompt,added:false}
+}
+function agentResultView(r){
+ return `<div class="agent-result">${row(`<h2>${esc(r.title)}</h2>`+tag(r.type,'box'))}
+ <div class="agent-preview">${agentPreview(r)}</div>
+ <div class="agent-meta"><span>${r.size}</span><span>预计 ${r.kb} KB</span><span>${r.caps}</span></div>
+ <p>${esc(r.desc)}</p>
+ ${act(r.added?tag('已加入本地','check'):btn('加入本地组件','agentAdd','primary','check')+btn('重新生成','agentReset','plain','undo'))}</div>`
+}
+function agentPage(){
+ if(agentView==='history')return `<section class="agent-banner"><div><span class="eyebrow">KONGDESKTOP  /  YOUR WORKSPACE</span><h1>智能生成</h1><p>继续编辑、预览或加入本地的桌面创意。</p></div><div class="agent-banner-mark" aria-hidden="true">K<span>+</span></div></section><nav class="agent-nav" aria-label="智能生成页面">${btn('创作','agentCreate','')+btn('我的生成','agentHistory','active')}</nav><section class="agent-history"><div class="agent-history-head"><div><h2>最近生成</h2><p>管理通过 Agent 创建的组件与 Dock 皮肤</p></div><span>${agentResult?'1 个项目':'暂无记录'}</span></div>${agentResult?`<article class="history-card"><div class="history-thumb">${agentPreview(agentResult)}</div><div class="history-copy"><span class="tag">${esc(agentResult.type)}</span><h3>${esc(agentResult.title)}</h3><p>${esc(agentResult.prompt)}</p><div class="agent-meta"><span>${agentResult.size}</span><span>${agentResult.caps}</span></div></div><div class="history-actions">${btn('打开项目','agentOpen','mini','go')}${agentResult.added?tag('已加入本地','check'):''}</div></article>`:`<div class="history-empty"><span>${icon('spark')}</span><h3>还没有生成记录</h3><p>创建第一个组件后，可在这里继续预览和调整。</p>${btn('开始生成','agentCreate','primary','plus')}</div>`}</section>`
+ const examples=agentExamples.map((t,i)=>`<button class="chip" data-act="agentExample:${i}">${t.split('，')[0].split(',')[0]}</button>`).join('')
+ return `<section class="agent-banner"><div><span class="eyebrow">KONGDESKTOP  /  SDK STUDIO</span><h1>智能生成</h1><p>从一句描述开始，把你的桌面创意变成可预览的组件。</p></div><div class="agent-banner-badge"><span class="agent-pulse"></span><b>内置 Agent</b><small>SDK 辅助生成</small></div><div class="agent-banner-mark" aria-hidden="true">K<span>+</span></div></section><nav class="agent-nav" aria-label="智能生成页面">${[['agentCreate','创作'],['agentHistory','我的生成']].map(([action,label])=>btn(label,action,agentView==='create'?'active':'')).join('')}</nav>
+ <div class="agent-workbench"><section class="agent-compose"><div class="agent-section-title"><span class="step-no">01</span><div><h2>描述你的想法</h2><p>选择产物类型，再告诉 Agent 你希望它如何呈现。</p></div></div>
+ <label class="agent-field">生成类型<div class="agent-type-grid">${agentKinds.map((t,i)=>`<button class="agent-type ${agentType===i?'active':''}" data-act="agentType:${i}" aria-pressed="${agentType===i}"><span class="agent-type-icon">${icon(['box','desk','skin'][i])}</span><span><b>${t}</b><small>${['独立运行的桌面小组件','组合多个组件与布局','改变 Dock 的视觉风格'][i]}</small></span><i>${agentType===i?'●':'○'}</i></button>`).join('')}</div></label>
+ <label class="agent-field prompt-label"><span>生成描述 <small>尽量包含尺寸、风格和主要内容</small></span><textarea id="agentPrompt" rows="6" maxlength="200" placeholder="例如：设计一个 320×180 的专注计时器，深色玻璃卡片，突出剩余时间，并提供开始与暂停按钮">${esc(agentPrompt)}</textarea><span class="prompt-foot"><span>Agent 将参考 SDK 组件规范</span><span>${agentPrompt.length} / 200</span></span></label>
+ <div class="agent-suggestions"><span>灵感示例</span>${examples}</div><div class="error" id="agentErr" role="alert"></div>
+ <div class="agent-submit">${act(btn('生成并预览','agentRun','primary','spark')+btn('清空内容','agentClear','plain'))}<span>生成前将检查组件能力与权限声明</span></div></section>
+ <section class="agent-stage"><div class="stage-top"><div><span class="step-no">02</span><div><h2>预览与检查</h2><p>运行预览，检查 SDK 结构、权限与运行状态</p></div></div><span class="stage-state">${agentResult?tag('已生成','check'):tag('等待输入','spark')}</span></div>${agentResult?agentResultView(agentResult):`<div class="agent-empty"><div class="empty-window"><div class="window-bar"><i></i><i></i><i></i><span>桌面预览</span></div><div class="empty-glow">${icon('spark')}</div><b>你的预览将在这里出现</b><p>生成后可在预览舞台试用组件，并核对 SDK 能力声明和权限。</p></div><div class="stage-checks"><span><i>✓</i> SDK 结构校验</span><span><i>✓</i> 宿主能力检查</span><span><i>✓</i> 权限确认后加入本地</span></div></div>`}</section></div>`
+}
+function agentRun(){
+ if(!agentPrompt.trim()){$('#agentErr').textContent='请先描述要生成的页面。';$('#agentPrompt').focus();return}
+ $('#agentErr').textContent=''
+ busy=true
+ const kind=agentType,stages=['解析页面描述','检查 SDK 能力与权限','生成页面结构','校验尺寸与预算','渲染预览']
+ let i=0
+ function next(){
+ if(i<stages.length){
+ const final=i===stages.length-1
+ modal('Agent 正在生成',`<b>${esc(agentPrompt.slice(0,42))}${agentPrompt.length>42?'…':''}</b>${row(`<span role="status">${stages[i]}</span><small>${i+1} / ${stages.length}</small>`)}<progress max="${stages.length}" value="${i+1}"></progress>`+(final?'':btn('取消','agentCancel')))
+ i++;timerWork=setTimeout(next,final?300:420);return
+ }
+ busy=false;agentResult=agentResultFor(kind,agentPrompt)
+ closeDialog();render();toast('已生成页面预览，尚未加入本地')
+ }
+ next()
+}
 function render(){
- const prevAction=document.activeElement?.dataset?.act;$('.top').innerHTML=`<div class="brand"><i class="mark"></i><span>Kongdesktop</span></div>${choices(nav,page,'page','nav',navOrder)}`+act(btn('','info','plain','info')+btn('','mine','plain','user'))
- let heading=(t,buttons)=>row(`<h1>${t}</h1>`+act(buttons))
+ const prevAction=document.activeElement?.dataset?.act;$('.top').innerHTML=`<div class="brand"><i class="mark"></i><span>Kongdesktop</span></div>${choices(nav,page,'page','nav')}`+act(btn('','info','plain','info')+btn('','mine','plain','user'))
  let content=''
- if(page===1)content=heading(nav[1],btn('输入安装码','redeem','primary','code'))+choices(tabs,tab,'tab','tabs')+(tab===0?
-
- row(choices(['皮肤','功能组件'],flt,'filter')+search('搜索组件、作者或安装码'),'toolbar')+`<div class="grid">${cards()}</div>`:account())
- if(page===2)content=heading(nav[2],btn('输入模板码','redeem','','code')+shareBtn())+row(choices(['精选模板','我的分享'],flt,'filter')+search('搜索模板、作者或模板码'),'toolbar')+`<div class="grid">${cards()}</div>`
- if(page===3)content=heading(nav[3],btn('我的壁纸 · '+localWalls.size,'local:1','','desk'))+row(choices(wallTypes,flt,'filter')+search('搜索壁纸、类型或作者'),'toolbar')+`<div class="grid papers gallery">${cards()}</div>`
  if(page===0)content=localPage()
+ if(page===1)content=plazaPage()
+ if(page===2)content=agentPage()
  main.innerHTML=content
  if(prevAction&&!dlg.open)document.querySelector(`[data-act="${prevAction}"]`)?.focus({preventScroll:true})
 }
@@ -816,7 +953,7 @@ function apply(id,just=false){
  if(!isSkin(id))local(id).n=local(id).last
  }
  closeDialog()
- if(just){cloudFilter=0;go(1,1);toast('已下载到本机，未更改桌面');return}
+ if(just){plaza=0;cloudFilter=0;go(1,1);toast('已下载到本机，未更改桌面');return}
 
  openPart(id,true);toast(isSkin(id)?(local(pick).n?target+' 皮肤已应用':'皮肤已保存，下次开启生效'):'已添加到桌面')
  }
@@ -870,15 +1007,26 @@ function handle(a){
  case 'paper':return wallpaperDetail(id)
  case 'download':return downloadPaper(id,extra==='set')
  case 'page':cloudFilter=0;return go(n)
+ case 'plaza':return openPlaza(n)
  case 'tab':cloudFilter=0;return go(1,n)
- case 'mine':cloudFilter=0;return go(1,1)
+ case 'mine':plaza=0;cloudFilter=0;return go(1,1)
  case 'filter':return go(page,0,n)
+ case 'agentType':agentType=n;return render()
+ case 'agentCreate':agentView='create';return render()
+ case 'agentHistory':agentView='history';return render()
+ case 'agentOpen':agentView='create';return render()
+ case 'agentExample':agentPrompt=agentExamples[n];return render()
+ case 'agentClear':agentPrompt='';agentResult=null;return render()
+ case 'agentRun':return agentRun()
+ case 'agentCancel':clearTimeout(timerWork);busy=false;closeDialog();return toast('已取消生成')
+ case 'agentReset':agentResult=null;return render()
+ case 'agentAdd':if(agentResult){agentResult.added=true;render();toast('已加入本地组件，刷新后重置')}return
  case 'view':failed=false;return view(id)
  case 'redeem':failed=false;return redeem()
  case 'example':$('#redeem').value=code(id);return resolveCode()
  case 'resolve':return resolveCode()
  case 'close':return closeDialog()
- case 'own':acquired.add(id);cloudFilter=0;go(1,1);toast('已加入账号资源');return
+ case 'own':acquired.add(id);plaza=0;cloudFilter=0;go(1,1);toast('已加入账号资源');return
  case 'copy':return copy(id)
  case 'install':return apply(id,true)
  case 'apply':return apply(id)
@@ -903,11 +1051,11 @@ function handle(a){
  }
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b)handle(b.dataset.act)})
-document.addEventListener('input',e=>{if(e.target.id==='query'){query=e.target.value;$('.grid').innerHTML=cards()}})
+document.addEventListener('input',e=>{if(e.target.id==='query'){query=e.target.value;$('.grid').innerHTML=cards()}else if(e.target.id==='agentPrompt')agentPrompt=e.target.value})
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return
  if(e.key==='Enter'&&e.target.id==='redeem'){e.preventDefault();resolveCode();return}
- if(e.key==='Enter'&&e.target.id==='query'&&page!==3){e.preventDefault();let id=Object.keys({...goods,...templates}).find(i=>code(i)===query.trim().toUpperCase());if(id)view(id)}
+ if(e.key==='Enter'&&e.target.id==='query'&&!(page===1&&plaza===2)){e.preventDefault();let id=Object.keys({...goods,...templates}).find(i=>code(i)===query.trim().toUpperCase());if(id)view(id)}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'&&!dlg.open){e.preventDefault();redeem()}
 })
 dlg.oncancel=e=>{if(busy)e.preventDefault()}

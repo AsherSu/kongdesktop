@@ -3,6 +3,7 @@
 #include "plugin_instance_registry.h"
 #include "widget_host.h"
 #include "platform/windows/widget_ui/plugin_view.h"
+#include "core/dock/dock_model.h"
 #include <optional>
 namespace kongdesktop::shell::plugins {
 class EmbeddedWidgets {
@@ -24,6 +25,7 @@ public:
     bool Drain(bool dock,bool island,bool expanded,unsigned expandedCapacity=5);
     unsigned DataFields()const;
     void Update(const Metrics&);
+    void UpdateApps(const std::vector<dock::RunningApp>&,std::uint64_t foreground);
     platform::windows::PluginViews Views(bool dock,bool scenes=false)const;
     std::string Configure(const WidgetCatalog&,const Package&,const nlohmann::json& request,unsigned expandedCapacity=5);
 };

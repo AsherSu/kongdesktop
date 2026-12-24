@@ -717,9 +717,9 @@ impl Scene {
             return Err("invalid viewport or scene".into());
         }
         let node: Node = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        self.compose(node, w, h, ms)
+        self.compose(node, w, h, ms, false)
     }
-    fn compose(&mut self, node: Node, w: f32, h: f32, ms: u64) -> Result<(), String> {
+    fn compose(&mut self, node: Node, w: f32, h: f32, ms: u64, allow_empty: bool) -> Result<(), String> {
         let mut geometry = Vec::new();
         if node.cell.is_some() {
             return Err("grid placement requires a grid parent".into());
@@ -756,7 +756,7 @@ impl Scene {
             next: Scene::default(),
         };
         composer.visit(layout.root, node, 0., 0., None)?;
-        if composer.next.ops.is_empty() {
+        if composer.next.ops.is_empty() && !allow_empty {
             return Err("empty scene".into());
         }
         composer.next.layout = Some(Rc::clone(&layout));

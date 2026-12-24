@@ -8,10 +8,13 @@ const requestInventory=()=>webview?.postMessage({version:1,scope:'plugin-options
 let activePage;
 
 function subscriptions(mask){
-  const names=['CPU',t('内存','Memory'),'GPU',t('网络','Network'),t('媒体','Media'),
-    t('天气','Weather'),t('日期','Date'),t('媒体控制','Media control'),'Docker'];
-  if(mask&(1<<30))names.push(t('时钟','Clock'));
-  return names.filter((name,i)=>name&&(i===9||(mask&(1<<i)))).join(' · ')||'—';
+  const fields=[
+    ['CPU',0],[t('内存','Memory'),1],['GPU',2],[t('网络','Network'),3],[t('媒体','Media'),4],
+    [t('天气','Weather'),5],[t('日期','Date'),6],[t('媒体控制','Media control'),7],['Docker',8],
+    [t('应用状态','App status'),9]
+  ];
+  if(mask&(1<<30))fields.push([t('时钟','Clock'),30]);
+  return fields.filter(([,bit])=>mask&(1<<bit)).map(([name])=>name).join(' · ')||'—';
 }
 
 function renderDetails(render){

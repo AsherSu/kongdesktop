@@ -59,7 +59,7 @@ enum class IslandClockStyle { Simple, Progress, Digital, Date, Flip, Pixel };
 enum class IslandCalendarStyle { Default, ChineseAlmanac };
 enum class IslandCountdownStyle { Standard, Violet };
 // Active to-do reminders and the full notification history have separate views.
-enum class IslandPage { Music, Reminder, Clipboard, Files, History, Codex, Idea, Clion, Docker };
+enum class IslandPage { Music, Reminder, Clipboard, Files, History, Codex, Idea, Clion, Docker, Circle, Circles };
 struct IslandHistoryEntry {
     std::wstring source, title, body, time;
     bool update = false;

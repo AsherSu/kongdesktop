@@ -120,6 +120,36 @@ int main(int argc,char** argv){
               "hidden expanded card renders its first frame before reveal");
         Check(GetTickCount64()-warmingAt<3000,"hidden first frame is ready before the old cold-mount delay");
         warmHost.Stop();
+        auto circleDoc=doc;
+        circleDoc["manifest"]["id"]="org.demo.circle-ready";
+        circleDoc["manifest"]["kind"]="extension";
+        circleDoc["manifest"]["slot"]="island.circle@1";
+        circleDoc["manifest"]["requires"]={"extension.islandCircle","scene.patch"};
+        circleDoc["manifest"]["permissions"]={"system.network.read"};
+        circleDoc["script"]=R"(const widget={render({circleExpanded}){
+            return {dependencies:0,circle:{value:"UP",hint:"test",state:"active"},
+                ...(circleExpanded?{scene:{type:"text",text:"detail"}}:{})};
+        }})";
+        auto circlePackage=WidgetCatalog::Parse(circleDoc.dump());
+        Check(circlePackage.has_value(),"circle empty-collapsed-scene fixture");
+        WidgetHost circleHost;
+        Check(circleHost.Start(window,*circlePackage,{}, {},4),"circle worker launch");
+        circleHost.CircleExpanded(false);
+        circleHost.GpuFrame(320,180,WidgetBackground::Ready);
+        const bool collapsedReady=Wait(circleHost)&&circleHost.CircleReady(false);
+        if(!collapsedReady){for(const auto& entry:PluginRuntimeLog::Current().Since(0))
+            if(entry.pluginId==circlePackage->id)std::cerr<<"circle "<<entry.event<<" "<<entry.text<<"\n";
+            for(const auto& entry:PluginRuntimeLog::Current().Since(0,circlePackage->id))std::cerr<<"circle-console "<<entry.text<<"\n";}
+        Check(collapsedReady,"collapsed circle summary ready");
+        Sleep(80);
+        Check(!circleHost.Failed(),"active circle survives scheduled frame ticks");
+        circleHost.CircleExpanded(true);
+        for(int tick=0;tick<100&&!circleHost.CircleReady(true);++tick){
+            circleHost.TakeUpdate();
+            Sleep(10);
+        }
+        Check(circleHost.CircleReady(true),"expanded circle frame becomes ready");
+        circleHost.Stop();
         doc["manifest"]["id"]="org.demo.test";
         doc["script"]=R"(const widget={render({data}){if(Object.keys(data).join()!=='cpu')throw Error();return {dependencies:1,scene:{type:'text',text:'OK'}}}})";
         auto fixture=WidgetCatalog::Parse(doc.dump());
@@ -267,6 +297,25 @@ int main(int argc,char** argv){
                 Check(ready,"embedded renders within timeout");
             };
             pump(false);pump(true);
+            // Exercise the production EmbeddedWidgets path for a circle. The
+            // first collapsed drain must register the detail viewport before
+            // the worker is asked for its first expanded frame.
+            const auto embeddedViews=runtime.Views(false);
+            if(const auto circleIt=std::find_if(embeddedViews.begin(),embeddedViews.end(),
+                [](const auto& view){return view.slot=="island.circle@1";});circleIt!=embeddedViews.end()){
+                auto circleView=*circleIt;
+                Check(circleView.circle.has_value(),"embedded circle summary available");
+                const auto owner=static_cast<std::uintptr_t>(0xfeed);
+                if(circleView.detail)circleView.detail(owner,true);
+                bool detailReady=false;
+                for(int tick=0;tick<240&&!detailReady;++tick){
+                    runtime.Drain(true,true,true);
+                    detailReady=!circleView.ready||circleView.ready();
+                    if(!detailReady)Sleep(10);
+                }
+                Check(detailReady,"embedded circle detail becomes ready after viewport registration");
+                if(circleView.detail)circleView.detail(owner,false);
+            }
             Check(runtime.DataFields()&1,"CPU direct binding subscribes");
             Check(runtime.WeatherRequested(),"expanded weather consumer");
             runtime.Drain(true,true,true,0);

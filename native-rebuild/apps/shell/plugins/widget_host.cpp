@@ -218,7 +218,8 @@ struct Child {
     void Load(const Package& package){
         static const Json local=Json::parse(WidgetContract);
         wchar_t option[8]{};
-        const bool negotiate=GetEnvironmentVariableW(L"KONG_WIDGET_PATCH_WIRE",option,8)!=1||option[0]!=L'0';
+        const bool negotiate=(GetEnvironmentVariableW(L"KONG_WIDGET_PATCH_WIRE",option,8)!=1||option[0]!=L'0')&&
+            package.slot!="island.circle@1";
         Write(Json{{"patchWire",negotiate?1:0},{"hello",local.at("protocol")},{"apiVersion",local.at("apiVersion")},
                    {"renderer",local.at("renderer")},{"allowed",package.Allowed()}}.dump());
         const auto runtime=Json::parse(Read());
@@ -268,6 +269,8 @@ bool SamePaint(const Op& a,const Op& b){
 }
 struct PaintGroup {size_t start=0,end=0;std::shared_ptr<const void> identity;};
 struct List {
+    bool circleExpanded=true;
+    std::optional<CircleSummary> circle;
     std::vector<std::array<float,4>> regions;
     std::array<PaintGroup,2> groups;
     void Group(const List* previous){
@@ -309,7 +312,8 @@ struct Renderer {
         } catch(...) { return 0; }
     }
     std::shared_ptr<GpuResources> resources;
-    explicit Renderer(const Package& package):resources(package.resources) {
+    bool emptyAllowed=false;
+    explicit Renderer(const Package& package):resources(package.resources),emptyAllowed(package.slot=="island.circle@1") {
         if(!handle)throw std::runtime_error("scene creation failed");
         if(resources){
             const auto& catalog=resources->catalog;
@@ -351,8 +355,10 @@ struct Renderer {
     }
     std::shared_ptr<List> Sample(std::string_view commit,float w,float h,uint64_t ms,bool& active,unsigned& dependencies){
         scene::Frame result{};
-        if(!scene::kong_scene_frame(handle.get(),commit.data(),commit.size(),w,h,ms,&result)||
-           !result.count||result.count>128||result.hitCount>64)throw std::runtime_error("invalid scene");
+        if(!scene::kong_scene_frame(handle.get(),commit.data(),commit.size(),w,h,ms,&result))
+            throw std::runtime_error("invalid scene commit");
+        if(!result.count&&!emptyAllowed)throw std::runtime_error("empty scene");
+        if(result.count>128||result.hitCount>64)throw std::runtime_error("scene limit");
         active=result.active!=0;frameRate=result.frameRate;
         stats.commits=result.commits;stats.layouts=result.layouts;stats.repaints=result.repaints;stats.samples=result.samples;
         dependencies=result.dependencies;
@@ -616,6 +622,7 @@ struct WidgetHost::State {
         Queue("focus",id);
     }
     float width=0,height=0;
+    bool circleExpanded=true,presentationChanged=false;
     Metrics metrics;
     Json settings;
     bool settingsChanged=false;
@@ -679,6 +686,8 @@ struct WidgetHost::State {
             uint64_t lastAction=0;
             uint64_t processed=0;
             float oldWidth=0,oldHeight=0;
+            bool oldCircleExpanded=true;
+            std::optional<CircleSummary> summary;
             for(;;){
                 failure="update-failed";
                 std::unique_lock lock(mutex);
@@ -697,8 +706,9 @@ struct WidgetHost::State {
                 const bool canvasDue=canvasRate&&(replay?frameTime>=nextCapture:now>=nextCanvas);
                 Json bindingValues;
                 bool direct=false;
+                bool requestedPresentationChange=false,requestedCircleExpanded=false;
                 std::string request="tick";
-                if(dirty||!actions.empty()||inside!=hover||canvasDue||!actionResults.empty()){
+                if(dirty||!actions.empty()||inside!=hover||canvasDue||!actionResults.empty()||(active&&!dirty)){
                     Json data=Json::object();
                     auto add=[&](const char* key,const auto& value){data[key]=value?Json(*value):Json(nullptr);};
                     if(mediaSource&&(subscribed&(1u<<4))){
@@ -715,17 +725,23 @@ struct WidgetHost::State {
 #undef KONG_PROPERTY
                     uint32_t target=0;
                     std::optional<Action> action;
-                    const char* event=clockOnly||(canvasDue&&!dirty)?"frame":"update";
+                    // An active retained scene is paced by the host's 16 ms
+                    // timer even without a canvas node. Give the plugin a
+                    // frame event on those timer wakes so it can advance its
+                    // animations instead of sampling an empty commit and
+                    // failing the worker.
+                    const char* event=clockOnly||(canvasDue&&!dirty)||(active&&!dirty)?"frame":"update";
                     if(!actionResults.empty())event="action";
                     if(first)event="mount";
                     else if(resume){event="resume";inside.reset();}
-                    else if(width!=oldWidth||height!=oldHeight)event="resize";
+                    else if(width!=oldWidth||height!=oldHeight||presentationChanged)event="resize";
                     else if(!actions.empty()){
                         action=actions.front();actions.pop_front();
                         event=action->name;target=action->target;processed=action->serial;
                     }
                     else if(inside!=hover){inside=hover;target=hover.value_or(0);event=hover?"enter":"leave";}
                     Json message={{"event",event},{"width",width},{"height",height},{"data",data}};
+                    if(package.slot=="island.circle@1")message["circleExpanded"]=circleExpanded;
                     if(package.gameInput){
                         message["game"]=Json::array({controls.x,controls.y,controls.keys,controls.down,controls.inside,controls.focused,controls.direction});
                         if(std::string_view(event)=="frame"){
@@ -749,7 +765,10 @@ struct WidgetHost::State {
                         if(action->delta)message["delta"]=action->delta;
                     }
                     request=nativeOnly&&!canvasRate&&!first?"tick":message.dump();
-                    first=dirty=resume=clockOnly=nativeOnly=false;oldWidth=width;oldHeight=height;
+                    requestedPresentationChange=presentationChanged;
+                    requestedCircleExpanded=circleExpanded;
+                    first=dirty=resume=clockOnly=nativeOnly=presentationChanged=false;oldWidth=width;oldHeight=height;
+                    oldCircleExpanded=circleExpanded;
                 }
                 lock.unlock();
                 std::shared_ptr<List> next;
@@ -767,13 +786,56 @@ struct WidgetHost::State {
                     while(!commit.empty()&&(commit.back()=='\n'||commit.back()=='\r'))commit.pop_back();
                     // A replay tick without a changed script scene must still sample retained animations.
                     if(commit=="null"){
-                        if(!replay)continue;
+                        if(!replay){
+                            // A circle may keep the exact same scene when its
+                            // expanded state changes. The script protocol then
+                            // returns null, but the host still needs to retire
+                            // the pending presentation transition or readiness
+                            // can remain stuck on the previous mode forever.
+                            if(requestedPresentationChange&&package.slot=="island.circle@1"){
+                                bool changed=false;
+                                {
+                                    std::lock_guard guard(mutex);
+                                    if(circleExpanded==requestedCircleExpanded&&frame&&frame->circle&&
+                                       frame->circleExpanded!=requestedCircleExpanded){
+                                        auto tagged=std::make_shared<List>(*frame);
+                                        tagged->circleExpanded=requestedCircleExpanded;
+                                        frame=std::move(tagged);
+                                        changed=true;
+                                    }
+                                }
+                                if(changed)Notify();
+                            }
+                            continue;
+                        }
                         commit.clear();
                     }else{
                         failure="invalid-frame";
                         if(commit.empty())throw std::runtime_error("empty commit");
                         payload=Json::parse(commit);
                         if(payload.contains("values"))throw std::runtime_error("reserved host binding field");
+                        if(payload.contains("circle")){
+                            if(package.slot!="island.circle@1")throw std::runtime_error("circle summary outside circle slot");
+                            const auto& value=payload.at("circle");
+                            summary=CircleSummary{value.at("value").get<std::string>(),value.at("hint").get<std::string>(),
+                                value.at("state").get<std::string>(),value.value("badge",-1),value.value("progress",-1.f),
+                                value.value("visible",true)};
+                            if(value.contains("detail")){
+                                const auto& detail=value.at("detail");
+                                summary->detailTemplate=detail.value("template",std::string{});
+                                summary->detailTitle=detail.value("title",std::string{});
+                                if(summary->detailTemplate!="metrics"||summary->detailTitle.size()>120||
+                                   !detail.contains("metrics")||!detail.at("metrics").is_array()||detail.at("metrics").size()>8)
+                                    throw std::runtime_error("invalid native circle detail");
+                                for(const auto& metric:detail.at("metrics")){
+                                    if(!metric.is_object()||!metric.contains("label")||!metric.contains("value")||
+                                       !metric.at("label").is_string()||!metric.at("value").is_string()||
+                                       metric.at("label").get<std::string>().size()>48||metric.at("value").get<std::string>().size()>80)
+                                        throw std::runtime_error("invalid native circle metric");
+                                    summary->detailMetrics.push_back({metric.at("label").get<std::string>(),metric.at("value").get<std::string>()});
+                                }
+                            }
+                        }
                         sampleClock=payload.value("clock",false);
                         bindings=payload.value("bindings",0u);
                         bindingOnly=bindings&&!payload.value("dependencies",0u)&&!payload.value("clock",false)&&!payload.value("frameRate",0u);
@@ -838,6 +900,8 @@ struct WidgetHost::State {
                     if(rendered)Log("subscriptions","info",fields);
                 }
                 if(next){
+                    next->circleExpanded=oldCircleExpanded;
+                    next->circle=summary;
                     if(!rendered){Log("ready","info",subscriptions.load());rendered=true;}
                     next->processed=actionResults.empty()?processed:0;
                     {std::lock_guard guard(mutex);frame=std::move(next);stats=renderer.stats;
@@ -845,12 +909,19 @@ struct WidgetHost::State {
                     Notify();
                 }
             }
-        }catch(...){
+        }catch(const std::exception&){
             child.Disarm();
             // Closing the job on normal shutdown also interrupts pipe I/O.
             {std::lock_guard lock(mutex);if(stopping)return;}
             DWORD exitCode=0;
-            Log(GetExitCodeProcess(child.process.value,&exitCode)&&exitCode==ERROR_TIMEOUT?"timeout":failure,"error");
+            const bool timeout=GetExitCodeProcess(child.process.value,&exitCode)&&exitCode==ERROR_TIMEOUT;
+            Log(timeout?"timeout":failure,"error");
+            failed=true;
+            Notify();
+        }catch(...){
+            child.Disarm();
+            {std::lock_guard lock(mutex);if(stopping)return;}
+            Log(failure,"error");
             failed=true;
             Notify();
         }
@@ -955,6 +1026,24 @@ void WidgetHost::Warm(){
     state_->warmPending=true;
     state_->dirty=true;
     state_->cv.notify_one();
+}
+void WidgetHost::CircleExpanded(bool expanded){
+    if(!state_||state_->package.slot!="island.circle@1")return;
+    std::lock_guard lock(state_->mutex);
+    if(state_->circleExpanded==expanded)return;
+    state_->circleExpanded=expanded;
+    state_->presentationChanged=state_->dirty=true;
+    state_->cv.notify_one();
+}
+bool WidgetHost::CircleReady(bool expanded) const{
+    if(!state_||Failed())return false;
+    std::lock_guard lock(state_->mutex);
+    return state_->frame&&state_->frame->circle&&state_->frame->circleExpanded==expanded;
+}
+std::optional<CircleSummary> WidgetHost::Circle() const{
+    if(!state_||Failed())return {};
+    std::lock_guard lock(state_->mutex);
+    return state_->frame?state_->frame->circle:std::nullopt;
 }
 void WidgetHost::Update(Metrics data){
     if(!Active())return;

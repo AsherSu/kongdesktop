@@ -12,7 +12,7 @@ inline constexpr size_t MaxPackageBytes=24*1024*1024;
 struct Package {
     std::string id, name, version, bytes;
     bool cpu=false, memory=false, gpu=false,network=false;
-    bool media=false,mediaControl=false,weather=false,calendar=false,docker=false;
+    bool media=false,mediaControl=false,weather=false,calendar=false,docker=false,app=false;
     bool extension=false;
     int width=400,height=190;
     unsigned denied=0;

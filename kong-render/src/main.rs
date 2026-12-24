@@ -15,6 +15,8 @@ use std::{
 #[serde(deny_unknown_fields)]
 struct Input {
     event: String,
+    #[serde(default, rename = "circleExpanded")]
+    circle_expanded: Option<bool>,
     width: f32,
     height: f32,
     data: serde_json::Value,
@@ -276,7 +278,7 @@ fn run() -> Result<(), String> {
                 });
                 snapshot = request.data.clone();
                 let message = serde_json::json!({"event":request.event,"width":request.width,"height":request.height,
-                    "data":snapshot,"allowed":allowed,"target":request.target,
+                    "data":snapshot,"allowed":allowed,"target":request.target,"circleExpanded":request.circle_expanded.unwrap_or(true),
                     "game":request.game,"gameEdges":request.game_edges,"gameWork":request.game_work,"key":request.key,"delta":request.delta,"focus":request.focus,"time":ms,"sampleTime":request.sample_time.unwrap_or(ms),"storage":request.storage,"theme":request.theme,"settings":request.settings,"actionResults":request.action_results}).to_string();
                 if execute {
                     deadline.set(Instant::now() + Duration::from_millis(30));

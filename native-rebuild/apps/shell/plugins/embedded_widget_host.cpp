@@ -6,11 +6,13 @@
 #include "platform/windows/local_settings_file_store.h"
 #include <filesystem>
 #include <algorithm>
+#include <set>
 namespace kongdesktop::shell::plugins {
 using namespace platform::windows;
 using Json=nlohmann::json;
 using Registry=PluginInstanceRegistry;
 struct EmbeddedWidgets::Instance {
+    enum class RuntimeState { Stopped, Starting, Running, Failed };
     Package package;
     InstanceRecord record;
     WidgetHost host;
@@ -18,6 +20,11 @@ struct EmbeddedWidgets::Instance {
     WidgetCanvas canvas;
     float width=96,height=96;
     bool visible=false,failed=false;
+    RuntimeState runtime=RuntimeState::Stopped;
+    bool summaryReady=false;
+    bool detailReady=false;
+    bool detailCached=false;
+    std::set<std::uintptr_t> detailOwners;
     std::optional<Package> previous;
     ULONGLONG trialUntil=0;
     std::shared_ptr<const WidgetBitmap> bitmap;
@@ -26,12 +33,36 @@ struct EmbeddedWidgets::Instance {
     std::shared_ptr<const WidgetGpuFrame> scene;
     std::string lastPath;
     void Paint(){
+        // A circle's collapsed presentation is drawn by the island window from
+        // its summary. Keep refreshing the current frame so the summary and
+        // the detail-ready state cannot depend on the first expanded frame
+        // arriving before the initial collapsed frame.
+        const bool circle=package.slot=="island.circle@1";
+        const bool detailFrame=!circle||host.CircleReady(true);
+        summaryReady=!circle||host.Circle().has_value();
+        // The collapsed island is painted from CircleSummary by IslandWindow.
+        // Preserve the last expanded plugin frame while the worker switches
+        // back to its collapsed summary. This makes a repeated open immediate
+        // and keeps the previous detail visible during a later frame update.
+        if(circle&&!detailFrame&&!failed){
+            // Establish the plugin viewport before waiting for a circle frame.
+            // The worker will not render its first frame until width and height
+            // are known. GpuFrame records those dimensions even when there is
+            // no frame to return yet.
+            host.GpuFrame(width,height,WidgetBackground::Ready);
+            detailReady=false;
+            detailCached=static_cast<bool>(scene||bitmap);
+            return;
+        }
         bitmap.reset();scene.reset();
+        detailReady=false;
         if(!failed){
             auto snapshot=host.GpuFrame(width,height,WidgetBackground::Ready);
             if(snapshot.paint)scene=std::make_shared<WidgetGpuFrame>(std::move(snapshot));
         }
         if(!scene)Raster();
+        detailReady=!failed&&detailFrame&&(scene||bitmap);
+        detailCached=detailCached||detailReady;
     }
     void Raster(){
         if(bitmap)return;
@@ -123,17 +154,21 @@ void EmbeddedWidgets::Reconcile(const WidgetCatalog& catalog){
         if(p->slot=="island.expanded@1"){i->width=216;i->height=144;}
         if(p->slot=="island.compact@1"){i->width=98;i->height=32;}
         if(p->slot=="island.notification@1"){i->width=256;i->height=80;}
+        if(p->slot=="island.circle@1"){i->width=static_cast<float>(p->width);i->height=static_cast<float>(p->height);}
         i->settings.Load(*p,registry_.Base(r));
-        if(p->slot=="island.expanded@1"){
+        if(p->slot=="island.expanded@1"||p->slot=="island.circle@1"){
             // Start the worker during reconciliation. The first island
             // expansion should reveal an already mounted frame instead of
             // paying process startup and TSX mount latency on the animation.
             std::string path;
             try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
+            i->runtime=Instance::RuntimeState::Starting;
             if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
                 i->failed=true;
+                i->runtime=Instance::RuntimeState::Failed;
             }else{
                 if(i->settings.Enabled())i->host.Settings(i->settings.Values());
+                if(p->slot=="island.circle@1")i->host.CircleExpanded(true);
                 i->host.Visible(false);
                 i->Paint();
                 i->host.Warm();
@@ -153,22 +188,31 @@ bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expande
     bool paint=std::exchange(changed_,false);
     for(auto& i:instances_){
         if(!i->package.theme.empty())continue;
+        // Dock functionality is native-only now. Keep dock.theme@1 as the
+        // visual skin, but never start or expose dock widget instances.
+        if(i->Dock()){
+            if(i->host.Active())i->host.Stop();
+            i->visible=false;
+            continue;
+        }
         const bool card=i->package.slot=="island.expanded@1";
+        const bool circle=i->package.slot=="island.circle@1";
         const bool available=!card||displayedCards++<expandedCapacity;
         // Compile and render expanded cards while the island is collapsed so
         // the first expansion does not wait for a cold plugin worker.
-        if(card&&available&&!i->host.Active()&&!i->failed){
+        if(island&&(card||circle)&&available&&!i->host.Active()&&!i->failed){
             std::string path;
             try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
             if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
-                i->failed=true;i->Paint();paint=true;
+                i->failed=true;i->runtime=Instance::RuntimeState::Failed;i->Paint();paint=true;
             }else{
                 if(i->settings.Enabled())i->host.Settings(i->settings.Values());
+                if(i->package.slot=="island.circle@1")i->host.CircleExpanded(true);
                 i->host.Visible(false);i->Paint();paint=true;
                 i->host.Warm();
             }
         }
-        const bool visible=i->Dock()?dock:island&&available&&(card?expanded:
+        const bool visible=i->Dock()?dock:island&&available&&(circle?(!expanded||!i->detailOwners.empty()):card?expanded:
             i->package.slot=="island.notification@1"||!expanded);
         if(visible!=i->visible){
             i->visible=visible;
@@ -178,8 +222,9 @@ bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expande
                 std::string path;
                 try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
                 if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
-                    i->failed=true;i->Paint();paint=true;continue;
+                    i->failed=true;i->runtime=Instance::RuntimeState::Failed;i->Paint();paint=true;continue;
                 }
+                i->runtime=Instance::RuntimeState::Running;
                 if(i->settings.Enabled())i->host.Settings(i->settings.Values());
             }
             i->host.Visible(visible);
@@ -187,7 +232,20 @@ bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expande
         }
         if(i->host.TakeUpdate()){
             i->failed=i->host.Failed();
-            if(i->visible||card){i->Paint();paint=true;}
+            i->runtime=i->failed?Instance::RuntimeState::Failed:i->host.Active()?Instance::RuntimeState::Running:Instance::RuntimeState::Stopped;
+            if(i->visible||card||circle){i->Paint();paint=true;}
+            if(circle&&i->host.CircleReady(true)&&i->detailOwners.empty()){
+                i->host.CircleExpanded(false);
+                i->host.Warm();
+            }
+        }
+        // A circle can switch presentation while a previous update notification
+        // is already queued. In that case TakeUpdate may consume the older frame
+        // before the expanded frame arrives. Poll the frame mode on each shell
+        // drain so the detail view cannot remain on its loading placeholder.
+        if(circle&&!i->detailOwners.empty()&&i->host.CircleReady(true)&&!i->detailReady){
+            i->Paint();
+            paint=true;
         }
     }
     return paint;
@@ -198,7 +256,29 @@ unsigned EmbeddedWidgets::DataFields()const{
     return fields;
 }
 void EmbeddedWidgets::Update(const Metrics& sample){
-    for(auto& i:instances_)if(i->visible&&i->host.Subscriptions())i->host.Update(sample);
+    for(auto& i:instances_)if(i->visible&&i->host.Subscriptions()){
+        auto reading=sample;
+        i->host.Update(std::move(reading));
+    }
+}
+void EmbeddedWidgets::UpdateApps(const std::vector<dock::RunningApp>& apps,std::uint64_t foreground){
+    const auto key=[](std::string value){
+        std::replace(value.begin(),value.end(),'/', '\\');
+        std::transform(value.begin(),value.end(),value.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+        return value;
+    };
+    for(auto& i:instances_){
+        if(!i->package.app||!i->visible||!i->host.Active()||!(i->host.Subscriptions()&(1u<<9)))continue;
+        Json settings=Json::object();try{settings=Json::parse(i->settings.Values());}catch(...){}
+        const auto executable=settings.value("appExecutable",std::string{});
+        Metrics sample;
+        if(!executable.empty())if(const auto found=std::find_if(apps.begin(),apps.end(),[&](const auto& app){return key(app.executable)==key(executable);});found!=apps.end()){
+            sample.app=found->executable;sample.appName=found->name;
+            sample.appWindowCount=static_cast<double>(found->windows.size());
+            sample.appForeground=std::find(found->windows.begin(),found->windows.end(),foreground)!=found->windows.end();
+        }
+        i->host.Update(std::move(sample));
+    }
 }
 PluginViews EmbeddedWidgets::Views(bool dock,bool scenes)const{
     PluginViews result;
@@ -207,8 +287,37 @@ PluginViews EmbeddedWidgets::Views(bool dock,bool scenes)const{
         std::weak_ptr<Instance> ref=i;
         if(!scenes&&i->scene)i->Raster();
         result.push_back({i->record.id,i->record.name.empty()?p.name:i->record.name,p.slot,i->bitmap,
-            [ref](float x,float y){if(auto item=ref.lock())item->host.Press(x*item->width,y*item->height);},
+            [ref](float x,float y){if(auto item=ref.lock()){
+                if(item->package.slot!="island.circle@1"||item->host.CircleReady(true))item->host.Press(x*item->width,y*item->height);
+            }},
             [ref](bool inside){if(auto item=ref.lock())item->host.Hover(inside);},i->theme});
+        auto& entry=result.back();
+        entry.width=i->width;entry.height=i->height;
+        if(p.slot=="island.circle@1"){
+            entry.circle=i->host.Circle().value_or(CircleSummary{"…",entry.name,"unknown"});
+            entry.detail=[ref,wake=wake_](std::uintptr_t owner,bool open){
+                if(auto item=ref.lock()){
+                    const bool nativeDetail=item->host.Circle().value_or(CircleSummary{}).detailTemplate=="metrics";
+                    if(open)item->detailOwners.insert(owner);else item->detailOwners.erase(owner);
+                    if(!nativeDetail)item->host.CircleExpanded(!item->detailOwners.empty());
+                    if(!nativeDetail&&!item->visible&&open)item->host.Visible(true);
+                    // The worker can already hold a frame for the requested
+                    // presentation when the click arrives. Refresh the cached
+                    // scene immediately so the island does not keep showing
+                    // the preparation placeholder until another update tick.
+                    if(!nativeDetail&&open&&item->host.CircleReady(true))item->Paint();
+                    if(!nativeDetail)item->host.Warm();
+                    wake();
+                }
+            };
+            entry.ready=[ref]{auto item=ref.lock();
+                if(!item)return false;
+                const bool nativeDetail=item->host.Circle().value_or(CircleSummary{}).detailTemplate=="metrics";
+                return nativeDetail||item->failed||item->detailReady||item->detailCached;
+            };
+            entry.wheel=[ref](float x,float y,float delta){auto item=ref.lock();return item&&item->host.CircleReady(true)&&item->host.Wheel(x*item->width,y*item->height,delta);};
+            entry.navigate=[ref](unsigned key,bool reverse){auto item=ref.lock();return item&&item->host.CircleReady(true)&&item->host.Navigate(key,reverse);};
+        }
         if(scenes&&i->scene){
             auto& view=result.back();view.scene=i->scene;view.width=i->width;view.height=i->height;
             view.raster=[ref]()->std::shared_ptr<const WidgetBitmap>{

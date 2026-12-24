@@ -16,6 +16,7 @@ export const kong: Kong & {
   readonly settings: Readonly<Record<string,string | boolean | number>>
   /** Current widget client area in device-independent pixels, before animation. */
   readonly viewport: { readonly width: number, readonly height: number }
+  readonly circleExpanded: boolean
 }
 export type HostActionError = Error & {code:"PERMISSION_DENIED"|"INVALID_CONTEXT"|"RESOURCE_LIMIT"|"NO_SESSION"|"PREVIEW_ONLY"}
 export type UsageBinding = "cpu" | "memory" | "gpu"
@@ -25,6 +26,17 @@ export interface StateConfig {
   migrate?: (previous: {[key:string]:JsonValue}, fromVersion: number) => {[key:string]:JsonValue}
 }
 export function widget(config: {size: [number, number], state?: StateConfig, game?: {hz?:number,mode?:"focused",space?:"local"|"roam"}, material?: {type:"glass"|"none", fallback:string}}, component: () => JSX.Element): { render: unknown }
+export interface CircleSummary {
+  value:string
+  hint:string
+  state:"idle"|"active"|"warning"|"error"|"unknown"
+  badge?:number
+  progress?:number
+  visible?:boolean
+  detail?: {template:"metrics",title:string,metrics:{label:string,value:string}[]}
+}
+/** Native summary and an independent detail component in one script instance. */
+export function circle(config:{size:[number,number],summary:()=>CircleSummary,state?:StateConfig},component:()=>JSX.Element):{render:unknown}
 /** Per-instance JSON state, persisted only after a valid scene commit. */
 export function usePersistentState(key: string, initial: number | (() => number)): [number, (value: number | ((old:number)=>number)) => void]
 export function usePersistentState(key: string, initial: string | (() => string)): [string, (value: string | ((old:string)=>string)) => void]

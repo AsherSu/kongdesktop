@@ -215,7 +215,7 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
                 doc.erase("gpu");doc["gpuCatalog"]=Json::parse(catalog);p.bytes=doc.dump();
                 if(p.bytes.size()>1048576)return {};
             }
-            p.extension=extension;p.width=doc["size"][0].get<int>();p.height=doc["size"][1].get<int>();
+            p.extension=extension||bundled;p.width=doc["size"][0].get<int>();p.height=doc["size"][1].get<int>();
         }
         static const std::regex id(R"([a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+)");
         static const std::regex version(R"([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5})");
@@ -276,7 +276,7 @@ std::wstring WidgetCatalog::Describe(const std::string& selected,bool failed)con
     auto list=Json::array();
     for(const auto& p:packages_)list.push_back({{"id",p.id},{"name",p.name},{"version",p.version},
         {"cpu",p.cpu},{"memory",p.memory},{"gpu",p.gpu},{"network",p.network},{"media",p.media},
-        {"weather",p.weather},{"calendar",p.calendar},{"docker",p.docker},{"mediaControl",p.mediaControl},{"standalone",!p.extension},{"extension",p.extension},{"slot",p.slot},{"configurable",!p.schema.empty()},{"denied",p.denied&p.Requested()}});
+        {"weather",p.weather},{"calendar",p.calendar},{"docker",p.docker},{"app",p.app},{"mediaControl",p.mediaControl},{"standalone",!p.extension},{"extension",p.extension},{"slot",p.slot},{"configurable",!p.schema.empty()},{"denied",p.denied&p.Requested()}});
     const auto index=Index(selected);
     return text::Wide(Json{{"items",list},{"selected",index},{"failed",failed||(!selected.empty()&&!index)}}.dump());
 }

@@ -1,6 +1,6 @@
 # 灵动圆岛扩展插件设计
 
-本文是接口提案。文中的 `island.circle@1`、`circle()`、`kong.app` 和应用权限尚未实现。示例按新接口编写，不能直接交给现有 SDK 打包。
+本文保留完整扩展方向。当前已实现 `island.circle@1` 原生摘要协议、独立详情渲染、悬停提示、键盘与滚轮转发、溢出列表和最多 7 个实例的容量管理。SDK 的 `circle()` 为摘要和详情分别追踪依赖，收起时不挂载详情视图。新增 `kong.app` 只读状态字段和按插件实例路径绑定的可见窗口监控。
 
 ## 1. 使用体验
 
@@ -103,6 +103,10 @@ export default circle({
 | `plugin_data_service.h`、`desktop_application.cpp`、`dynamic_island_session.cpp` | 汇总各屏打开的实例 ID，按实例过滤应用数据。只用现有的 `Expanded()` 布尔值会同时唤醒无关插件 |
 | `task_circles.h`、`island_window.cpp` | 在 `RefreshTaskCircles()` 合并内置和插件入口，复用 `TaskCircleLayout` 排列、命中和玻璃面板。新增通用详情页 `IslandPage::PluginCircle` |
 | `ui/plugin-settings.js`、`ui/plugin-center.js` | 增加圆岛分类、添加实例、绑定应用、排序、可见条件和诊断 |
+
+宿主在实例协调时启动并预热圆岛插件，收起主岛时由原生层绘制短值、状态、角标和进度。悬停显示提示，点击进入独立详情页，点击、滚轮和键盘输入转发给插件。窗口应用监控只读取已绑定路径匹配的可见窗口数量和前台标志。当前样例包括 `plugins/island-circle-network.kong` 和 `plugins/island-circle-app-monitor.kong`。应用状态包的原生安装预检通过，SDK 模拟检查通过。
+
+当前实现还支持两种可选的快速路径。摘要可以携带 `detail: { template: "metrics", title, metrics }`，由原生窗口直接绘制最多 8 行指标，适合网络速率和窗口数量等简单详情。摘要也可以携带 `style: { background, accent }`，自定义收起圆岛入口的背景和强调色。复杂详情继续使用 TSX 场景和 SDK 的 `animate`、`transition` 属性，主岛外壳的形状、速度和回弹仍由 `island.theme@1` 控制。
 
 ### 布局与输入
 

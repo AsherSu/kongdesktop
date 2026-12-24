@@ -263,10 +263,28 @@ struct IslandWindow::Impl {
     bool DeveloperOpen() const { return expanded && page>=IslandPage::Idea && page<=IslandPage::Docker; }
     static IslandPage DeveloperPage(int i) { return static_cast<IslandPage>(static_cast<int>(IslandPage::Idea)+i); }
     std::vector<TaskCircle> circles;
+    PluginViews circlePlugins;
+    std::optional<PluginView> circleDetail;
+    std::vector<TaskCircle> allCircles;
+    size_t circleOffset=0;
+    POINT releasePoint{};
+    static constexpr int CirclePluginHitBase=4300;
+    static constexpr int CircleDetailHit=4390;
+    static constexpr int CircleOverflowHit=4299,CircleListHit=4400;
+    float CircleDetailHeight() const {return circleDetail?std::clamp(circleDetail->height+64,160.f,420.f):244.f;}
+    WidgetRect CircleDetailArea() const {
+        return {16,42,circleDetail?std::min(std::max(1.f,width.x-32),circleDetail->width):std::max(1.f,width.x-32),
+            circleDetail?circleDetail->height:std::max(1.f,CircleDetailHeight()-64)};
+    }
+    void CloseCircle(){
+        if(circleDetail&&circleDetail->detail)circleDetail->detail(reinterpret_cast<std::uintptr_t>(this),false);
+    }
+    bool CircleHit(int hit) const {return hit==CircleOverflowHit||(hit>=CirclePluginHitBase&&hit<CirclePluginHitBase+static_cast<int>(circlePlugins.size()));}
     static bool DeveloperCircleVisible(const dev::Feed& feed) {
         return feed.enabled && !feed.items.empty();
     }
     void RefreshTaskCircles() {
+        const auto previous=circles;
         circles.clear();
         AppendCodexCircle();
         constexpr const char* logos[]={"idea","clion","docker"};
@@ -276,6 +294,42 @@ struct IslandWindow::Impl {
             circles.push_back({DeveloperPanel::Open+i,[this,i](WidgetCanvas& c,float x,float y,float r,float a,bool hot) {
                 developer.Ring(c,static_cast<dev::Source>(i),x,y,r,a,hot);
             }});
+        for(size_t i=0;i<circlePlugins.size();++i) {
+            if(circlePlugins[i].circle&&!circlePlugins[i].circle->visible&&(!circleDetail||circleDetail->id!=circlePlugins[i].id))continue;
+            circles.push_back({CirclePluginHitBase+static_cast<int>(i),
+            [this,i](WidgetCanvas& c,float x,float y,float r,float alpha,bool hot){
+                const auto& plugin=circlePlugins[i];
+                const auto summary=plugin.circle.value_or(CircleSummary{"?",plugin.name,"unknown"});
+                const auto color=summary.state=="error"?0xff6969u:summary.state=="warning"?0xffc96bu:0x8cddffu;
+                c.Text(text::Wide(summary.value),{x-r+2,y-7,2*r-4,14},11,color,alpha,true,WidgetTextAlign::Center);
+                if(summary.progress>=0)c.AnnularSector(x,y,r-2,r-1,-90,summary.progress*360, color,alpha);
+                if(summary.badge>=0){
+                    const auto label=summary.badge>99?L"99+":std::to_wstring(summary.badge);
+                    c.Text(label,{x+r-14,y-r,16,10},7,color,alpha,true,WidgetTextAlign::Center);
+                }
+                if(summary.state=="unknown"||summary.state=="warning"||summary.state=="error")
+                    c.Text(summary.state=="unknown"?L"?":L"!",{x-3,y+r-8,6,7},6,color,alpha,true,WidgetTextAlign::Center);
+                if(hot)c.Rounded({x-r,y-r,2*r,2*r},r,0xffffff,.10f*alpha);
+            },circlePlugins[i].id,text::Wide(circlePlugins[i].circle?circlePlugins[i].circle->hint:circlePlugins[i].name)});
+        }
+        for(auto& circle:circles)if(circle.id.empty()){
+            circle.id="builtin-"+std::to_string(circle.hit);
+            circle.hint=circle.hit==CodexPanel::Open?L"Codex":L"开发者状态";
+        }
+        allCircles=circles;
+        const auto capacity=TaskCircleLayout::Capacity(ToolPanelWidth(CanvasWidth),HasCompactWidgets()?260.f:HasMedia()?CompactWidth+HoverGrowWidth:IdleWidth+HoverGrowWidth,38);
+        if(circles.size()>capacity){
+            circles.resize(capacity?capacity-1:0);
+            if(capacity)circles.push_back({CircleOverflowHit,[this](WidgetCanvas& c,float x,float y,float r,float a,bool){
+                c.Text(L"+"+std::to_wstring(allCircles.size()-circles.size()),{x-r,y-8,2*r,16},11,0xffffff,a,true,WidgetTextAlign::Center);
+            },"overflow",L"全部圆岛"});
+        }
+        const bool changed=previous.size()!=circles.size()||!std::equal(previous.begin(),previous.end(),circles.begin(),
+            [](const auto& a,const auto& b){return a.id==b.id;});
+        if(changed&&(CircleHit(pressed)||(pressed>=CircleListHit&&pressed<CircleListHit+128))){
+            pressed=-1;
+            if(hwnd&&GetCapture()==hwnd)ReleaseCapture();
+        }
     }
     void AppendCodexCircle() {
         if (!panel.tasks.empty()) panel.icon=notificationIcons.Load("codex");
@@ -540,6 +594,10 @@ struct IslandWindow::Impl {
         else if (CodexOpen()) { width.target=ToolPanelWidth(CodexPanel::Width); height.target=panel.Height(); }
         else if (expanded && page == IslandPage::Reminder) { width.target = PageWidth; height.target = ReminderHeight; }
         else if (expanded && page == IslandPage::History) { width.target = ToolPanelWidth(HistoryWidth); height.target = HistoryHeight; }
+        else if (expanded && page == IslandPage::Circle) {
+            width.target=ToolPanelWidth(circleDetail?circleDetail->width+32:352);height.target=CircleDetailHeight();
+        }
+        else if (expanded && page == IslandPage::Circles) {width.target=352;height.target=300;}
         else if (expanded && ToolPage()) { width.target = ToolPanelWidth(); height.target = ToolHeight; }
         else if (expanded) {
             const auto size=WorkspaceSize();
@@ -921,6 +979,7 @@ struct IslandWindow::Impl {
 
     float Expansion() const {
         const float full=(DeveloperOpen()||foldingDeveloper)?DeveloperPanel::Height:(CodexOpen()||foldingCodex)?panel.Height():notificationDetail?PageHeight:ToolPage()?ToolHeight:
+            page==IslandPage::Circle?CircleDetailHeight():page==IslandPage::Circles?300.f:
             page==IslandPage::History?HistoryHeight:page==IslandPage::Reminder?ReminderHeight:
             Workspace()&&page==IslandPage::Music?WorkspaceSize().height:ExpandedHeight;
         return std::clamp((height.x - CompactHeight) / (full - CompactHeight), 0.f, 1.f);
@@ -2366,6 +2425,8 @@ struct IslandWindow::Impl {
         if (!panel.tasks.empty()) pages.push_back(IslandPage::Codex);
         for (int i=0;i<dev::Count;++i) if (developer.feeds[i].enabled) pages.push_back(DeveloperPage(i));
         if (!reminders.empty()) pages.push_back(IslandPage::Reminder);
+        if(circleDetail)pages.push_back(IslandPage::Circle);
+        if(!allCircles.empty())pages.push_back(IslandPage::Circles);
         return pages;
     }
     void Dots(float w, float h, float alpha) {
@@ -2587,6 +2648,9 @@ struct IslandWindow::Impl {
     void SetPage(IslandPage next, int direction = 0) {
         if((next==IslandPage::Clipboard&&!tools->clipboardEnabled)||(next==IslandPage::Files&&!tools->stashEnabled))next=IslandPage::Music;
         if (next == page) return;
+        if(page==IslandPage::Circle)CloseCircle();
+        if(next==IslandPage::Circle&&circleDetail&&circleDetail->detail)
+            circleDetail->detail(reinterpret_cast<std::uintptr_t>(this),true);
         CancelToolDrag();
         copiedHit=-1;
         homeSelectedExplicitly=next==IslandPage::Music;
@@ -2620,6 +2684,18 @@ struct IslandWindow::Impl {
         POINT local{GET_X_LPARAM(position),GET_Y_LPARAM(position)};
         ScreenToClient(hwnd,&local);
         const float scale=96.f/static_cast<float>(CanvasDpi());
+        if(expanded&&page==IslandPage::Circles&&!horizontal){
+            if(delta<0)circleOffset=std::min(circleOffset+1,allCircles.size()>5?allCircles.size()-5:0);
+            else if(circleOffset)--circleOffset;
+            pressed=hoverHit=-1;Place();return;
+        }
+        if(expanded&&page==IslandPage::Circle&&circleDetail&&!horizontal){
+            const auto area=CircleDetailArea();
+            if(Inside(area,local.x*scale,local.y*scale)){
+                if(circleDetail->wheel)circleDetail->wheel((local.x*scale-area.x)/area.width,(local.y*scale-area.y)/area.height,-static_cast<float>(delta)*40/WHEEL_DELTA);
+                return;
+            }
+        }
         if (DeveloperOpen() && !horizontal) {
             if (!developer.Detail()) developer.Click(delta<0?DeveloperPanel::Next:DeveloperPanel::Prev);
             pressed=hoverHit=-1;
@@ -2785,6 +2861,17 @@ struct IslandWindow::Impl {
                 canvas->Ellipse({bounds.x+.75f,bounds.y+.75f,2*r-1.5f,2*r-1.5f},0x000000,shellAlpha);
             }
         });
+        if(!expanded&&hoverHit>=CirclePluginHitBase&&hoverHit<CirclePluginHitBase+static_cast<int>(circlePlugins.size())){
+            const auto& plugin=circlePlugins[hoverHit-CirclePluginHitBase];
+            if(plugin.circle&&!plugin.circle->hint.empty()){
+                const float tipWidth=std::min(196.f,std::max(112.f,static_cast<float>(text::Wide(plugin.circle->hint).size())*7.f+20));
+                const auto circle=std::find_if(circles.begin(),circles.end(),[&](const auto& item){return item.hit==hoverHit;});
+                const float center=circle==circles.end()?w-tipWidth*.5f:CircleLayout(w,h).Center(static_cast<size_t>(circle-circles.begin()));
+                const float x=std::clamp(center-tipWidth*.5f,4.f,std::max(4.f,w-tipWidth-4));
+                canvas->Rounded({x,2,tipWidth,24},9,Glass()||Acrylic()?0x263341:0x20272f,.96f);
+                canvas->SingleLine(text::Wide(plugin.circle->hint),{x+8,5,tipWidth-16,18},9,0xeaf4ff,WidgetTextWeight::Normal,WidgetTextAlign::Center,true);
+            }
+        }
         const float openingReveal=std::clamp((e-.55f)/.45f,0.f,1.f);
         // The shell may overshoot and contract again. Content reveals once;
         // reusing that oscillation as opacity made dark print pulse on paper.
@@ -2813,6 +2900,39 @@ struct IslandWindow::Impl {
         case IslandPage::Reminder: ReminderPage(w, h, content); break;
         case IslandPage::History: HistoryView(w, h, content); break;
         case IslandPage::Clipboard: case IslandPage::Files: ToolsView(w,h,content); break;
+        case IslandPage::Circle:
+            if(circleDetail){
+                const auto area=CircleDetailArea();
+                const auto nativeDetail=circleDetail->circle&&circleDetail->circle->detailTemplate=="metrics";
+                if(nativeDetail){
+                    const auto& detail=*circleDetail->circle;
+                    canvas->Text(text::Wide(detail.detailTitle.empty()?circleDetail->name:detail.detailTitle),
+                        {area.x+2,area.y+4,area.width-4,22},15,0xffffff,content,WidgetTextWeight::Semibold);
+                    const auto count=std::max<std::size_t>(1,detail.detailMetrics.size());
+                    const float rowHeight=std::min(36.f,std::max(24.f,(area.height-34)/static_cast<float>(count)));
+                    for(std::size_t index=0;index<detail.detailMetrics.size();++index){
+                        const auto& metric=detail.detailMetrics[index];
+                        const float y=area.y+34+static_cast<float>(index)*rowHeight;
+                        canvas->Text(text::Wide(metric.label),{area.x+4,y,area.width*.48f,rowHeight},12,0xb9c5d0,content);
+                        canvas->Text(text::Wide(metric.value),{area.x+area.width*.5f,y,area.width*.48f,rowHeight},13,0x8cddff,content,
+                            WidgetTextWeight::Semibold,WidgetTextAlign::Right);
+                    }
+                }
+                else if(!circleDetail->ready||circleDetail->ready())plugins.Draw(*canvas,*circleDetail,area,content,1,slide);
+                else {
+                    canvas->Text(text::Wide(circleDetail->circle?circleDetail->circle->value:"?"),{16,60,w-32,32},24,0x8cddff,content,true,WidgetTextAlign::Center);
+                    canvas->Text(view.english?L"Preparing details":L"正在准备详情",{16,100,w-32,20},12,0xa8b4bf,content,false,WidgetTextAlign::Center);
+                }
+            }
+            break;
+        case IslandPage::Circles:
+            circleOffset=std::min(circleOffset,allCircles.size()>5?allCircles.size()-5:0);
+            for(size_t n=circleOffset;n<std::min(circleOffset+5,allCircles.size());++n){
+                const float y=46+static_cast<float>(n-circleOffset)*44;
+                if(allCircles[n].draw)allCircles[n].draw(*canvas,34,y+18,15,content,hoverHit==CircleListHit+static_cast<int>(n));
+                canvas->Text(allCircles[n].hint,{58,y+7,w-78,28},11,0xe4edf7,content);
+            }
+            break;
         }
         canvas->Offset(0, 0);
         canvas->PopClip();
@@ -2974,6 +3094,7 @@ struct IslandWindow::Impl {
         }
     }
     void Stop() {
+        CloseCircle();
         plugins.Reset();
         CancelToolDrag();toolMotion.Reset();toolMotionAt=0;
         if(hwnd)RemovePropW(hwnd,kongdesktop::window_ids::FileDropProp);
@@ -3040,6 +3161,7 @@ struct IslandWindow::Impl {
         }
     }
     void Expand(bool next, bool byHover = false) {
+        if(!next)CloseCircle();
         if(!next)CancelToolDrag();
         if (!next && notificationDetail) { DismissNotice(); return; }
         if (next && notice && notice->transient && !notice->activate && !notificationDetail) { OpenNotificationDetail(); return; }
@@ -3082,6 +3204,7 @@ struct IslandWindow::Impl {
         if (notice && !expanded) return 400;
         if (DeveloperOpen()) return Expansion()>.95f ? developer.Hit(width.x,x,y) : -1;
         if (CodexOpen()) return Expansion()>.95f ? panel.Hit(width.x,x,y) : -1;
+        if(expanded&&page==IslandPage::Circle&&circleDetail&&Inside(CircleDetailArea(),x,y))return CircleDetailHit;
         if(!expanded){
             if(display.leftWidget!=dynamic_island::CompactWidget::None&&x<120)return 600;
             if(display.rightWidget!=dynamic_island::CompactWidget::None&&x>layout.mainWidth-120)return 601;
@@ -3098,6 +3221,10 @@ struct IslandWindow::Impl {
             if(tools->clipboardEnabled){if(x>=next&&x<next+28)return 151;next+=28;}
             if(tools->stashEnabled){if(x>=next&&x<next+28)return 152;next+=28;}
             if(history&&x>=next&&x<next+28)return HistoryTabHit;
+        }
+        if(page==IslandPage::Circles&&x>=12&&x<width.x-12&&y>=46&&y<266){
+            const auto n=circleOffset+static_cast<size_t>((y-46)/44);
+            return n<allCircles.size()?CircleListHit+static_cast<int>(n):-1;
         }
         if (page == IslandPage::History) {
             if (historyDetail && Inside({16 + viewSlide, 34, 24, 24}, x, y)) return HistoryBackHit;
@@ -3314,6 +3441,28 @@ struct IslandWindow::Impl {
         CopyFiles(chosen);
     }
     void Click(int hit) {
+        if(hit==CircleOverflowHit){CloseCircle();SetPage(IslandPage::Circles);Expand(true);return;}
+        if(hit>=CircleListHit&&hit<CircleListHit+static_cast<int>(allCircles.size())){
+            Click(allCircles[hit-CircleListHit].hit);return;
+        }
+        if(hit==CircleDetailHit&&circleDetail){
+            const float scale=96.f/static_cast<float>(CanvasDpi());
+            const auto area=CircleDetailArea();
+            if(circleDetail->press&&area.width>0&&area.height>0)
+                circleDetail->press((static_cast<float>(releasePoint.x)*scale-area.x)/area.width,
+                    (static_cast<float>(releasePoint.y)*scale-area.y)/area.height);
+            return;
+        }
+        if(hit>=CirclePluginHitBase&&hit<CirclePluginHitBase+static_cast<int>(circlePlugins.size())){
+            auto& plugin=circlePlugins[hit-CirclePluginHitBase];
+            CloseCircle();
+            circleDetail=plugin;
+            if(plugin.detail)plugin.detail(reinterpret_cast<std::uintptr_t>(this),true);
+            page=IslandPage::Circle;
+            Expand(true);
+            if(expanded)Animate();
+            return;
+        }
         if (DeveloperPanel::Circle(hit)) {
             const int index=hit-DeveloperPanel::Open;
             if (!developer.feeds[index].enabled) return;
@@ -3525,7 +3674,7 @@ struct IslandWindow::Impl {
     void SyncHoverExpansion() {
         if(!hwnd)return;
         KillTimer(hwnd,HoverTimer);
-        if(display.hoverExpand&&hovered&&!expanded&&!suppressed&&!menuOpen&&(!notice||!notice->transient))
+        if(display.hoverExpand&&hovered&&!expanded&&!CircleHit(hoverHit)&&!suppressed&&!menuOpen&&(!notice||!notice->transient))
             SetTimer(hwnd,HoverTimer,SnapIslandHoverDelay(display.hoverDelayMs),nullptr);
     }
     void Hover(bool inside) {
@@ -3691,7 +3840,7 @@ struct IslandWindow::Impl {
                 return 0;
             case HoverTimer:
                 KillTimer(hwnd, HoverTimer);
-                if (self->display.hoverExpand&&self->hovered&&self->hoverHit!=CodexPanel::Open&&!DeveloperPanel::Circle(self->hoverHit)&&!self->suppressed&&!self->menuOpen&&
+                if (self->display.hoverExpand&&self->hovered&&!self->CircleHit(self->hoverHit)&&self->hoverHit!=CodexPanel::Open&&!DeveloperPanel::Circle(self->hoverHit)&&!self->suppressed&&!self->menuOpen&&
                     (!self->notice||!self->notice->transient)) self->Expand(true, true);
                 return 0;
             case CollapseTimer:
@@ -3747,8 +3896,15 @@ struct IslandWindow::Impl {
                 (hit>=ClipboardDeleteFirst&&hit<ClipboardDeleteFirst+static_cast<int>(IslandClipboardMaxLimit))||
                 (hit>=WorkspaceEditFirst&&hit<WorkspaceEditFirst+7))?IDC_HAND:IDC_ARROW));
             if (self->hoverHit != hit) {
-                const bool leftRing=self->hoverHit==CodexPanel::Open || DeveloperPanel::Circle(self->hoverHit);
+                const bool leftRing=self->hoverHit==CodexPanel::Open || DeveloperPanel::Circle(self->hoverHit)||self->CircleHit(self->hoverHit);
+                if(self->hoverHit>=CirclePluginHitBase&&self->hoverHit<CirclePluginHitBase+static_cast<int>(self->circlePlugins.size())){
+                    auto& plugin=self->circlePlugins[self->hoverHit-CirclePluginHitBase];if(plugin.hover)plugin.hover(false);
+                }
                 self->hoverHit = hit;
+                if(self->CircleHit(hit))KillTimer(hwnd,HoverTimer);
+                if(hit>=CirclePluginHitBase&&hit<CirclePluginHitBase+static_cast<int>(self->circlePlugins.size())){
+                    auto& plugin=self->circlePlugins[hit-CirclePluginHitBase];if(plugin.hover)plugin.hover(true);
+                }
                 if (leftRing) self->SyncHoverExpansion();
                 if (!self->animating) self->Place();
             }
@@ -3756,7 +3912,11 @@ struct IslandWindow::Impl {
             TrackMouseEvent(&tracking);
             return 0;
         }
-        case WM_MOUSELEAVE: self->Hover(false); return 0;
+        case WM_MOUSELEAVE:
+            if(self->hoverHit>=CirclePluginHitBase&&self->hoverHit<CirclePluginHitBase+static_cast<int>(self->circlePlugins.size())){
+                auto& plugin=self->circlePlugins[self->hoverHit-CirclePluginHitBase];if(plugin.hover)plugin.hover(false);
+            }
+            self->Hover(false); return 0;
         case WM_LBUTTONUP: {
             if(self->toolInteraction.Dragging()){
                 self->toolPointer=self->ToolPoint(l);self->PreviewToolDrag();
@@ -3765,6 +3925,7 @@ struct IslandWindow::Impl {
                 return 0;
             }
             const auto hit = self->pressed;
+            self->releasePoint={GET_X_LPARAM(l),GET_Y_LPARAM(l)};
             const bool clicked = GetCapture() == hwnd && hit >= 0 && self->Hit(l) == hit;
             self->pressed = -1;
             if (GetCapture() == hwnd) ReleaseCapture();
@@ -3785,6 +3946,11 @@ struct IslandWindow::Impl {
         }
         case WM_KEYDOWN:
             if(w==VK_ESCAPE&&self->toolInteraction.Dragging()){self->EndToolDrag(false);return 0;}
+            if(self->expanded&&(self->page==IslandPage::Circle||self->page==IslandPage::Circles)){
+                if(w==VK_ESCAPE){self->Expand(false);return 0;}
+                if(self->circleDetail&&self->page==IslandPage::Circle&&self->circleDetail->navigate&&
+                   self->circleDetail->navigate(static_cast<unsigned>(w),(GetKeyState(VK_SHIFT)&0x8000)!=0))return 0;
+            }
             break;
         case WM_CONTEXTMENU: return 0;
         case WM_RBUTTONUP: {
@@ -3926,12 +4092,12 @@ void IslandWindow::SetWeather(dynamic_island::Weather value) {
 }
 void IslandWindow::SetPlugins(const PluginViews& views){
     auto& s=*impl_;
-    const auto cards=s.CardCount(),compact=s.compactPlugins.size();
+    const auto cards=s.CardCount(),compact=s.compactPlugins.size(),circles=s.circlePlugins.size();
     const auto oldShape=s.display.shape;
     const auto oldBounce=s.display.bounce;
     const auto oldSpeed=s.display.animationSpeed;
     const auto oldMotion=s.motionStyle;
-    s.cardPlugins.clear();s.compactPlugins.clear();
+    s.cardPlugins.clear();s.compactPlugins.clear();s.circlePlugins.clear();
     if(s.pluginTheme){
         s.display.animationSpeed=s.baseSpeed;
         s.display.shape=s.baseShape;
@@ -3954,9 +4120,16 @@ void IslandWindow::SetPlugins(const PluginViews& views){
         if(view.slot=="island.notification@1")s.pluginNotification=view;
         if(view.slot=="island.expanded@1")s.cardPlugins.push_back(view);
         if(view.slot=="island.compact@1")s.compactPlugins.push_back(view);
+        if(view.slot=="island.circle@1")s.circlePlugins.push_back(view);
     }
+    if(s.circleDetail){
+        const auto active=std::find_if(s.circlePlugins.begin(),s.circlePlugins.end(),[&](const auto& view){return view.id==s.circleDetail->id;});
+        if(active==s.circlePlugins.end()){s.circleDetail.reset();if(s.page==IslandPage::Circle)s.page=IslandPage::Music;}
+        else s.circleDetail=*active;
+    }
+    s.RefreshTaskCircles();
     if(!s.hwnd)return;
-    if(cards!=s.CardCount()||compact!=s.compactPlugins.size()||oldShape!=s.display.shape||
+    if(cards!=s.CardCount()||compact!=s.compactPlugins.size()||circles!=s.circlePlugins.size()||oldShape!=s.display.shape||
        oldBounce!=s.display.bounce||oldSpeed!=s.display.animationSpeed||oldMotion!=s.motionStyle)s.Animate();
     else if(s.visible&&!s.animating)s.Place();
 }

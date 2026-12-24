@@ -1,5 +1,5 @@
 import { widget as mount, flushHostFrame } from "../vendor/weaver/reconciler.ts"
-import { input, output, setGameRate, useGameLoop, usePointer, useKeyboard, setHitRegions, playTone } from "./bridge.js"
+import { input, output, kong, setCircleSummary, setGameRate, useGameLoop, usePointer, useKeyboard, setHitRegions, playTone } from "./bridge.js"
 import { configureState, restoreState, readState, writeState } from "./storage.js"
 import { useState } from "../vendor/weaver/reconciler.ts"
 import { jsx as makeElement } from "../vendor/weaver/jsx-runtime.ts"
@@ -35,6 +35,27 @@ export function widget(config, component) {
       return output()
     }
   }
+}
+// The summary runs inside the dependency collection pass. Hidden detail
+// components are unmounted so they cannot subscribe or schedule animation.
+export function circle(config, component) {
+  return widget(config,()=>{
+    const summary=config.summary()
+    if(!summary||!["idle","active","warning","error","unknown"].includes(summary.state)||
+       typeof summary.value!=="string"||[...summary.value].length>4||
+       typeof summary.hint!=="string"||[...summary.hint].length>80||
+       (summary.badge!==undefined&&(!Number.isInteger(summary.badge)||summary.badge<0||summary.badge>99999))||
+       (summary.progress!==undefined&&(!Number.isFinite(summary.progress)||summary.progress<0||summary.progress>1))||
+       (summary.visible!==undefined&&typeof summary.visible!=="boolean")||
+       (summary.detail!==undefined&&(!summary.detail||summary.detail.template!=="metrics"||
+        typeof summary.detail.title!=="string"||[...summary.detail.title].length>120||
+        !Array.isArray(summary.detail.metrics)||summary.detail.metrics.length>8||
+        summary.detail.metrics.some(row=>!row||typeof row.label!=="string"||[...row.label].length>48||
+          typeof row.value!=="string"||[...row.value].length>80))))
+      throw Error("Invalid circle summary")
+    setCircleSummary(summary)
+    return kong.circleExpanded?component():makeElement("panel",{})
+  })
 }
 export { overlaps, stepBody, createBehavior } from './game.js'
 import {createScene} from './scene.js'

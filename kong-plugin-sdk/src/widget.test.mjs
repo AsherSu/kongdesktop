@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { compile } from "./compile.mjs"
+import { runInNewContext } from "node:vm"
+import { mkdtempSync as makeTempDirectory, rmSync as removeTempDirectory } from "node:fs"
 import { PNG } from "pngjs"
 
 const repo=fileURLToPath(new URL("../../",import.meta.url))
@@ -34,6 +36,27 @@ function setup(t) {
   writeFileSync(join(dir,"widget.tsx"),widget)
   return {dir,manifest}
 }
+
+test("circle submits a bounded native summary and mounts detail only while expanded",async t=>{
+  const dir=makeTempDirectory(join(tmpdir(),"kong-circle-"))
+  t.after(()=>removeTempDirectory(dir,{recursive:true,force:true}))
+  writeFileSync(join(dir,"manifest.json"),JSON.stringify({id:"dev.test.circle",name:"Circle",version:"1.0.0",kind:"extension",slot:"island.circle@1",entry:"widget.tsx",permissions:["system.network.read"]}))
+  writeFileSync(join(dir,"widget.tsx"),`import {circle,kong,useState} from "@kong/widget"
+    export default circle({size:[240,120],summary:()=>({value:String(Math.round(kong.network.downloadBytesPerSecond??0)),hint:"Network status",state:"active",badge:2,progress:.5,detail:{template:"metrics",title:"Network",metrics:[{label:"Down",value:"4K/s"}]}})},()=>{
+      const [count,setCount]=useState(0)
+      return <panel onPress={()=>setCount(v=>v+1)}><text>DETAIL {count}</text></panel>
+    })`)
+  const pack=await compile(dir,JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8")))
+  const exports=runInNewContext(pack.script+"\nentry",{console})
+  const app=exports.default
+  const base={width:240,height:120,allowed:8,data:{network:4096,networkUpload:512},time:0,sampleTime:1}
+  const collapsed=app.render({...base,event:"mount",circleExpanded:false})
+  assert.deepEqual(JSON.parse(JSON.stringify(collapsed.circle)),{value:"4096",hint:"Network status",state:"active",badge:2,progress:.5,detail:{template:"metrics",title:"Network",metrics:[{label:"Down",value:"4K/s"}]}})
+  assert.equal(collapsed.dependencies,8)
+  assert.equal(collapsed.patch.put.some(([,node])=>node.text?.startsWith("DETAIL")),false)
+  const opened=app.render({...base,event:"resize",circleExpanded:true,time:16})
+  assert.equal(opened.patch.put.some(([,node])=>node.text?.startsWith("DETAIL")),true)
+})
 
 test("native overlapping cards share stacking order for paint, clicks and keyboard activation",
   {skip:!existsSync(join(bin,"KongPluginPreview.exe"))}, t=>{

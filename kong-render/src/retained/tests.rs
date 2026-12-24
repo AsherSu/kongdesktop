@@ -2,6 +2,17 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn circle_summary_only_frame_is_valid_before_first_scene() {
+    let mut renderer = Renderer::default();
+    let commit = json!({"dependencies":0,"clock":false,"frameRate":0,
+        "circle":{"value":"—","hint":"network","state":"unknown"},
+        "actions":[]});
+    renderer.commit(&commit.to_string(), 320., 180., 0).unwrap();
+    assert!(!renderer.sample(0));
+    assert!(renderer.ops.is_empty());
+}
+
+#[test]
 fn node_effects_share_animated_geometry_clipping_and_hit_regions() {
     let mut r = Renderer::default();
     let commit = json!({"dependencies":0,"patch":{"root":1,"put":[

@@ -13,11 +13,16 @@ namespace kongdesktop::platform::windows {
 struct TaskCircle {
     int hit;
     std::function<void(WidgetCanvas&,float,float,float,float,bool)> draw;
+    std::string id{};
+    std::wstring hint{};
 };
 struct TaskCircleLayout {
     static constexpr float Gap = 6;
     float groupWidth, mainWidth, radius, step, y;
     size_t circleCount;
+    static size_t Capacity(float available,float main,float height) {
+        return static_cast<size_t>(std::clamp((available-main)/(height+Gap),0.f,7.f));
+    }
     static float Extra(float height, size_t count) {
         return (height+Gap)*static_cast<float>(count);
     }

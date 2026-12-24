@@ -2569,6 +2569,8 @@ void CheckCodexPanel() {
     IslandWindow win(GetModuleHandleW(nullptr),{},[]{return true;});
     const std::vector<TaskCircle> circles{{41,{}},{42,{}},{43,{}}};
     const TaskCircleLayout layout(120+TaskCircleLayout::Extra(30,3),30,3);
+    Check(TaskCircleLayout::Capacity(120+TaskCircleLayout::Extra(30,3),120,30)==3&&
+          TaskCircleLayout::Capacity(120,120,30)==0,"circle capacity follows the available lane");
     Check(layout.mainWidth==120 && layout.Center(0)==141 && layout.Center(2)==213 &&
         layout.Hit(141,15,circles)==41 && layout.Hit(177,15,circles)==42 &&
         layout.Hit(213,15,circles)==43 && layout.Hit(159,15,circles)==-1,

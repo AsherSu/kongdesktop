@@ -24,3 +24,7 @@
 | 7 | kong.calendar.date | YYYY-MM-DD | calendar.read | 2026-12-19 |
 | 7 | kong.calendar.weekday | ISO 1-7 | calendar.read | 6 |
 | 9 | kong.docker.snapshot | JSON | docker.read | null |
+| 10 | kong.app.id | path | app.status.read | null |
+| 10 | kong.app.name | name | app.status.read | null |
+| 10 | kong.app.windowCount | windows | app.status.read | 2 |
+| 10 | kong.app.foreground | boolean | app.status.read | true |
