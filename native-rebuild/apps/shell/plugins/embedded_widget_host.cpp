@@ -183,70 +183,12 @@ bool EmbeddedWidgets::WeatherRequested()const{
     for(const auto& i:instances_)if(i->visible&&i->host.Active()&&(i->host.Subscriptions()&32))return true;
     return false;
 }
-bool EmbeddedWidgets::Drain(bool dock,bool island,bool expanded,unsigned expandedCapacity){
-    unsigned displayedCards=0;
+bool EmbeddedWidgets::Drain(bool,bool,bool,unsigned){
     bool paint=std::exchange(changed_,false);
     for(auto& i:instances_){
-        if(!i->package.theme.empty())continue;
-        // Dock functionality is native-only now. Keep dock.theme@1 as the
-        // visual skin, but never start or expose dock widget instances.
-        if(i->Dock()){
-            if(i->host.Active())i->host.Stop();
-            i->visible=false;
-            continue;
-        }
-        const bool card=i->package.slot=="island.expanded@1";
-        const bool circle=i->package.slot=="island.circle@1";
-        const bool available=!card||displayedCards++<expandedCapacity;
-        // Compile and render expanded cards while the island is collapsed so
-        // the first expansion does not wait for a cold plugin worker.
-        if(island&&(card||circle)&&available&&!i->host.Active()&&!i->failed){
-            std::string path;
-            try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
-            if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
-                i->failed=true;i->runtime=Instance::RuntimeState::Failed;i->Paint();paint=true;
-            }else{
-                if(i->settings.Enabled())i->host.Settings(i->settings.Values());
-                if(i->package.slot=="island.circle@1")i->host.CircleExpanded(true);
-                i->host.Visible(false);i->Paint();paint=true;
-                i->host.Warm();
-            }
-        }
-        const bool visible=i->Dock()?dock:island&&available&&(circle?(!expanded||!i->detailOwners.empty()):card?expanded:
-            i->package.slot=="island.notification@1"||!expanded);
-        if(visible!=i->visible){
-            i->visible=visible;
-            if(visible&&!i->host.Active()){
-                if(i->previous&&!i->trialUntil)i->trialUntil=GetTickCount64()+30000;
-                i->failed=false;
-                std::string path;
-                try{path=registry_.Base(i->record)+".state";}catch(...){path.clear();}
-                if(path.empty()||!i->host.Start(nullptr,i->package,path,wake_,i->record.number)){
-                    i->failed=true;i->runtime=Instance::RuntimeState::Failed;i->Paint();paint=true;continue;
-                }
-                i->runtime=Instance::RuntimeState::Running;
-                if(i->settings.Enabled())i->host.Settings(i->settings.Values());
-            }
-            i->host.Visible(visible);
-            if(visible){i->Paint();paint=true;}
-        }
-        if(i->host.TakeUpdate()){
-            i->failed=i->host.Failed();
-            i->runtime=i->failed?Instance::RuntimeState::Failed:i->host.Active()?Instance::RuntimeState::Running:Instance::RuntimeState::Stopped;
-            if(i->visible||card||circle){i->Paint();paint=true;}
-            if(circle&&i->host.CircleReady(true)&&i->detailOwners.empty()){
-                i->host.CircleExpanded(false);
-                i->host.Warm();
-            }
-        }
-        // A circle can switch presentation while a previous update notification
-        // is already queued. In that case TakeUpdate may consume the older frame
-        // before the expanded frame arrives. Poll the frame mode on each shell
-        // drain so the detail view cannot remain on its loading placeholder.
-        if(circle&&!i->detailOwners.empty()&&i->host.CircleReady(true)&&!i->detailReady){
-            i->Paint();
-            paint=true;
-        }
+        if(i->package.slot=="dock.theme@1"||i->package.slot=="island.theme@1")continue;
+        if(i->host.Active()){i->host.Stop();paint=true;}
+        if(i->visible){i->visible=false;paint=true;}
     }
     return paint;
 }
