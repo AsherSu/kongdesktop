@@ -10,6 +10,7 @@ export function collectGpu(dir){
   return JSON.stringify(JSON.parse(readFileSync(path,"utf8")))
 }
 export function launchPackage(pack){
+  if(pack.web){const {web,...script}=pack;return script}
   if(!pack.gpu)return pack
   const {gpu,...script}=pack
   const {scenes}=JSON.parse(gpu)

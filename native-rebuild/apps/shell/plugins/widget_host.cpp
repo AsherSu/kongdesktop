@@ -8,6 +8,7 @@
 #include "widget_patch_wire.h"
 #include "widget_state.h"
 #include "widget_media.h"
+#include "widget_web_scene.h"
 #include "widget_game.h"
 #include "widget_docker.h"
 #include <windowsx.h>
@@ -294,6 +295,7 @@ struct List {
     std::vector<Op> ops;
     std::optional<WidgetParticles> particles;
     std::optional<WidgetGpuLayer> gpuLayer;
+    std::optional<WebLayer> webLayer;
     std::vector<scene::Hit> hits;
     bool legacy=false;
     uint64_t processed=0;
@@ -312,8 +314,9 @@ struct Renderer {
         } catch(...) { return 0; }
     }
     std::shared_ptr<GpuResources> resources;
+    const std::map<std::string,std::string>& webAssets;
     bool emptyAllowed=false;
-    explicit Renderer(const Package& package):resources(package.resources),emptyAllowed(package.slot=="island.circle@1") {
+    explicit Renderer(const Package& package):resources(package.resources),webAssets(package.webAssets),emptyAllowed(package.slot=="island.circle@1") {
         if(!handle)throw std::runtime_error("scene creation failed");
         if(resources){
             const auto& catalog=resources->catalog;
@@ -396,6 +399,16 @@ struct Renderer {
                     }
                 }
             }
+            if(op.kind==9){
+                const auto p=Json::parse(op.label,op.label+op.bytes);
+                const auto source=p.at("source").get<std::string>();
+                if(webAssets.find(source)==webAssets.end())throw std::runtime_error("missing packaged WebGL entry");
+                const auto settings=Json{{"type","kong.webScene"},{"fps",p.at("fps")},{"uniforms",p.at("uniforms")}};
+                const auto& input=p.at("input");
+                list->webLayer=WebLayer{source,text::Wide(settings.dump()),input.at("pointer"),input.at("wheel"),
+                                        input.value("dragHeight",0),op.size};
+                target.image=images.at(p.at("fallbackImage").get<std::string>());
+            }
             if(op.kind==7){
                 const auto p=Json::parse(op.label,op.label+op.bytes);
                 target.image=images.at(p.at("fallbackImage").get<std::string>());
@@ -467,6 +480,7 @@ void Replay(WidgetCanvas& c,const Op& op,std::vector<LabelLayout>* labels){
     if(r.width<=0||r.height<=0)return;
     const float shortSide=std::min(r.width,r.height),x=r.x+r.width/2,y=r.y+r.height/2;
     if((op.kind==7||op.kind==8)&&!c.DrawGpuLayer(r))c.PackagedImage(op.image,r,2,1,0);
+    if(op.kind==9)c.PackagedImage(op.image,r,2,1,op.size);
     if(!c.Gpu()&&GpuGeometry(c,op)){
         const auto inner=shortSide/2-op.size;
         if(op.kind==3&&inner>0)c.Text(op.label,r,std::min(24.f,inner*.65f),0xffffff,1,true,WidgetTextAlign::Center);
@@ -494,6 +508,7 @@ void Replay(WidgetCanvas& c,const Op& op,std::vector<LabelLayout>* labels){
 struct WidgetHost::State {
     HWND window;
     Package package;
+    WidgetWebScene web;
     unsigned instance=0;
     void Log(const char* event,const char* level="info",unsigned mask=0) const noexcept {
         PluginRuntimeLog::Current().Record(package,instance,event,level,mask);
@@ -647,6 +662,7 @@ struct WidgetHost::State {
         if(!statePath.empty()&&(p.Allowed()&((1u<<4)|(1u<<7))))mediaSource=AcquireWidgetMedia();
     }
     ~State(){
+        web.Reset();
         CancelPress();
         {std::lock_guard lock(mutex);stopping=true;}
         cv.notify_one();
@@ -1002,6 +1018,7 @@ void WidgetHost::Patrol(int direction){
 }
 void WidgetHost::Visible(bool visible){
     if(!state_)return;
+    state_->web.Visible(visible);
     if(!visible)state_->CancelPress();
     std::lock_guard lock(state_->mutex);
     if(state_->visible==visible)return;
@@ -1143,6 +1160,7 @@ bool WidgetHost::Wheel(float x,float y,float deltaY,WidgetInputOptions options){
 }
 std::optional<LRESULT> WidgetHost::Input(HWND hwnd,UINT message,WPARAM wp,LPARAM lp,WidgetInputOptions options){
     if(!state_)return {};
+    if(!Failed()&&state_->web.Input(message,wp,lp,options.beginMove))return message==WM_SETCURSOR?TRUE:0;
     if(Failed()||(message==WM_MOUSEMOVE&&(state_->drag||state_->orbit)&&!(wp&MK_LBUTTON))){
         state_->CancelPress();return {};
     }
@@ -1260,7 +1278,7 @@ std::optional<LRESULT> WidgetHost::Pointer(HWND hwnd,UINT message,LPARAM positio
     return {};
 }
 namespace {
-void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,std::vector<LabelLayout>* labels){
+void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,std::vector<LabelLayout>* labels,bool liveWeb=false){
     auto range=[&](size_t start,size_t end){
         std::optional<WidgetRect> batchClip;
         auto flush=[&]{if(batchClip){c.PopClip();batchClip.reset();}};
@@ -1281,7 +1299,8 @@ void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,std::vector<L
                 }
                 batchClip=r;
             }
-            Replay(c,op,labels);
+            if(liveWeb&&op.kind==9)c.Rounded(op.bounds,op.size,0,1.f/255); // layered HWND hit surface
+            else Replay(c,op,labels);
             if(effect){flush();c.EndEffect();}
         }
         flush();
@@ -1298,7 +1317,7 @@ void PaintFrame(WidgetCanvas& c,const std::shared_ptr<List>& frame,std::vector<L
 }
 void WidgetHost::RenderPath(const char* path)const{if(state_)state_->Log(path);}
 WidgetGpuFrame WidgetHost::GpuFrame(float w,float h,WidgetBackground background){
-    if(!state_||Failed())return {};
+    if(!state_||Failed()||!state_->package.webAssets.empty())return {};
     std::shared_ptr<List> frame;
     {
         std::lock_guard lock(state_->mutex);
@@ -1387,7 +1406,26 @@ bool WidgetHost::Draw(WidgetCanvas& c,float w,float h,std::vector<LabelLayout>* 
     }
     if(!frame)return false;
     state_->orbitTarget=0;state_->orbit.reset();
-    PaintFrame(c,frame,labels);
+    bool liveWeb=false;
+    if(!labels&&!state_->package.webAssets.empty()&&!frame->ops.empty()){
+        // A composition visual is above the native canvas. Keep the packaged
+        // fallback when later siblings or effects require native compositing.
+        auto& s=*state_;
+        const auto& op=frame->ops.back();
+        const auto& r=op.bounds;
+        const bool covered=!op.clip||(op.clip->x<=r.x&&op.clip->y<=r.y&&
+            op.clip->x+op.clip->width>=r.x+r.width&&op.clip->y+op.clip->height>=r.y+r.height);
+        if(!Failed()&&frame->webLayer&&op.kind==9&&op.opacity==1&&!op.clippedPath&&covered&&
+           op.transform==std::array<float,6>{1,0,0,1,0,0}&&r.width>0&&r.height>0&&s.window){
+            const float scale=GetDpiForWindow(s.window)/96.f;
+            const RECT bounds{std::lround(r.x*scale),std::lround(r.y*scale),
+                              std::lround((r.x+r.width)*scale),std::lround((r.y+r.height)*scale)};
+            liveWeb=s.web.Update(s.window,s.package.webAssets,*frame->webLayer,bounds,s.visible,[&s](bool ok){
+                s.Log(ok?"web-scene-ready":"web-scene-failed",ok?"info":"error");s.Notify();
+            });
+        }else s.web.Reset();
+    }
+    PaintFrame(c,frame,labels,liveWeb);
     // An input can scroll a new row under a stationary pointer. Re-hit only
     // after an action, never in response to a hover animation itself.
     const bool recheck=!state_->displayed||state_->displayed->processed!=frame->processed;

@@ -148,6 +148,15 @@ export namespace JSX {
       fps?: number
       input?: {pointer?: boolean}
     }
+    /** WebView2-backed WebGL surface. The packaged entry must live under web/. */
+    webScene: Omit<Container,"children"> & {
+      source: string
+      fallbackImage: string
+      fps?: number
+      /** dragHeight reserves a top strip for moving unlocked widgets, in DIP (0–96). */
+      input?: {pointer?: boolean, wheel?: boolean, dragHeight?: number}
+      uniforms?: Record<string,number|string|boolean>
+    }
     particles: Omit<Container,"children"> & {
       preset: "winterTree.v1", fallbackImage: string, count: number, seed?: number, snowCount?: number,
       rotationSpeed?: number, yaw?: number, tilt?: number, burstId?: number, paused?: boolean, dragRotate?: boolean,

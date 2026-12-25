@@ -12,6 +12,7 @@ import actions from "./schema/actions.json" with {type:"json"}
 
 import { launchPackage,validateGpu } from "./src/gpu.mjs"
 import { validateAssets } from "./src/assets.mjs"
+import { validateWebAssets } from "./src/web-assets.mjs"
 import { integrity, verifyIntegrity } from "./src/integrity.mjs"
 import { validateModules } from "./src/sources.mjs"
 import { diagnostic } from "./src/diagnostics.mjs"
@@ -47,6 +48,12 @@ function validate(pack, bundled=false) {
   if(Object.hasOwn(pack,"gpu"))validateGpu(pack)
   if(Object.hasOwn(pack,"modules"))validateModules(pack.modules,Buffer.byteLength(pack.source))
   if(Object.hasOwn(pack,"assets"))validateAssets(pack.assets)
+  if(Object.hasOwn(pack,"web")){
+    check(m.kind==="widget"&&!pack.gpu&&pack.integrity,"Web resources require a standalone widget with integrity")
+    validateWebAssets(pack.web)
+    check(Buffer.byteLength(JSON.stringify(launchPackage(pack)))<=1048576,"Widget script package exceeds 1 MiB")
+    check(m.requires?.includes("paint.webScene")&&m.requires?.includes("package.webAssets"),"Missing WebGL scene capabilities")
+  }
   if(pack.material)check(Object.keys(pack.material).length===2&&["glass","none"].includes(pack.material.type)&&/^#[0-9a-f]{8}$/i.test(pack.material.fallback),"Invalid material")
   if(pack.sourceInfo){
     check(Object.keys(pack.sourceInfo).length===1&&Array.isArray(pack.sourceInfo.origins)&&pack.sourceInfo.origins.length<=8,"Invalid source information")
@@ -70,10 +77,10 @@ function validate(pack, bundled=false) {
   check(!m.requires?.includes("package.integrity")||Object.hasOwn(pack,"integrity"),"Missing package integrity")
   check(validId(m.id) && typeof m.name === "string" && m.name.length > 0 && m.name.length <= 48 && !/[\x00-\x1f]/.test(m.name), "Invalid widget id or name")
   check(typeof m.version === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(m.version), "Expected x.y.z")
-  check(Object.keys(m).length === (Object.hasOwn(m,"requires")?8:7)+(m.kind==="extension"?1:0) && Object.keys(pack).length === (5+["gpu","assets","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length), "Unexpected field")
+  check(Object.keys(m).length === (Object.hasOwn(m,"requires")?8:7)+(m.kind==="extension"?1:0) && Object.keys(pack).length === (5+["gpu","assets","web","material","sourceInfo","integrity","modules","settings"].filter(k=>Object.hasOwn(pack,k)).length), "Unexpected field")
   check(Array.isArray(m.permissions) && new Set(m.permissions).size === m.permissions.length &&
     m.permissions.every(p => [...fields,...actions].some(f=>f.permission===p)), "Invalid permissions")
-  const limit=pack.gpu?(JSON.parse(pack.gpu).version===2?25165824:8388608):1048576
+  const limit=pack.gpu?(JSON.parse(pack.gpu).version===2?25165824:8388608):pack.web?25165824:1048576
   check(typeof script === "string" && script.length && Buffer.byteLength(JSON.stringify(pack)) <= limit, "Invalid script or package exceeds "+limit/1024+" KiB")
   new Script('"use strict";\n' + script)
   return pack
@@ -208,6 +215,7 @@ async function main() {
     if(manifest.kind==="theme"){save(join(destination,"theme.json"),JSON.stringify(pack.theme,null,2));return}
     save(join(destination,"widget.tsx"),pack.source)
     if(pack.gpu)save(join(destination,"gpu.json"),pack.gpu)
+    for(const [path,encoded] of Object.entries(pack.web??{}))save(join(destination,path),Buffer.from(encoded,"base64"))
     for(const [path,source] of Object.entries(pack.modules??{}))save(join(destination,path),source)
     for(const [path,encoded] of Object.entries(pack.assets??{}))save(join(destination,path),Buffer.from(encoded,"base64"))
     projectTypes(destination)

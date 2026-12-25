@@ -1,6 +1,7 @@
 import { packageManifest, settingsFor, validateSettings, slotSpec, settingsTypes } from "./settings.mjs"
 import { collectGpu, gpuFeatures } from "./gpu.mjs"
 import { collectAssets } from "./assets.mjs"
+import { collectWebAssets } from "./web-assets.mjs"
 import { integrity } from "./integrity.mjs"
 import { collectModules, resolveSource, validateImports } from "./sources.mjs"
 import { build } from "esbuild"
@@ -36,7 +37,7 @@ function analyze(path, permissions, sources, infer=false) {
     getCurrentDirectory: process.cwd, getCanonicalFileName: f => f, getNewLine: () => "\n"
   }))
   const source = program.getSourceFile(path)
-  let size, material, highRefresh=false, particles=false, gpuScene=false, game=false, roam=false, tone=false
+  let size, material, highRefresh=false, particles=false, gpuScene=false, webScene=false, game=false, roam=false, tone=false
   function visit(node, inFunction=false, current=source) {
     if (current===source && ts.isExportAssignment(node) && ts.isCallExpression(node.expression)) {
       const config = node.expression.arguments[0]
@@ -73,6 +74,7 @@ function analyze(path, permissions, sources, infer=false) {
       if(node.text==="playTone")tone=true
     }
     if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="gpuScene") gpuScene=true
+    if ((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) && node.tagName.getText()==="webScene") webScene=true
     if (ts.isJsxAttribute(node) && node.name.getText()==="fps" && node.initializer &&
         ts.isJsxExpression(node.initializer) && node.initializer.expression &&
         ts.isNumericLiteral(node.initializer.expression) && Number(node.initializer.expression.text)>60)
@@ -102,7 +104,7 @@ function analyze(path, permissions, sources, infer=false) {
   }
   if (size?.length !== 2 || !size.every(n => Number.isInteger(n) && n >= 80 && n <= 1024))
     throw Error("Expected export default widget({size: [width, height]}, ...) with literal dimensions 80–1024")
-  return {size,material,highRefresh,particles,gpuScene,game,roam,tone,permissions:[...suggested].sort()}
+  return {size,material,highRefresh,particles,gpuScene,webScene,game,roam,tone,permissions:[...suggested].sort()}
 }
 export async function suggestPermissions(directory) {
   const path=resolve(directory,"widget.tsx"),source=read(path)
@@ -151,9 +153,13 @@ export async function compile(directory, sourceManifest) {
   if (!Array.isArray(requires) || new Set(requires).size !== requires.length)
     throw Error("Expected unique required capabilities")
   const assets = collectAssets(directory)
+  const web=collectWebAssets(directory)
   const gpu=gpuResource
-  const {size,material,highRefresh,particles,gpuScene,game,roam,tone}=analyze(path,manifest.permissions,sources)
+  const {size,material,highRefresh,particles,gpuScene,webScene,game,roam,tone}=analyze(path,manifest.permissions,sources)
   if(gpuScene&&!gpu)throw Error("gpuScene requires gpu.json in the project root")
+  if(webScene&&!web)throw Error("webScene requires packaged web/ resources")
+  if(web&&(!webScene||manifest.kind!=="widget"))throw Error("web/ requires a standalone webScene widget")
+  if(webScene&&gpu)throw Error("gpuScene and webScene cannot share one package yet")
   const infoPath=join(directory,"source-info.json"),licensePath=join(directory,"LICENSE")
   const sourceInfo=existsSync(infoPath)?JSON.parse(read(infoPath)):undefined
   const authorLicense=existsSync(licensePath)?read(licensePath):""
@@ -165,10 +171,11 @@ export async function compile(directory, sourceManifest) {
   const license=authorLicense.endsWith(notice)?authorLicense:(authorLicense?authorLicense+"\n\n":"")+notice
   if(Buffer.byteLength(license)>65536)throw Error("Complete license exceeds 64 KiB")
   const pack = {
-    manifest: {...manifest, requires:[...new Set([...requires, ...(gpu?gpuFeatures:[]), ...(gpu&&JSON.parse(gpu).version===2?["gpu.modelScene"]:[]), ...(particles?["paint.particles"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), ...(game||roam?["game.loop","input.game","input.gameEdges"]:[]), ...(roam?["desktop.roam"]:[]), ...(tone?["audio.tone"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
+    manifest: {...manifest, requires:[...new Set([...requires, ...(gpu?gpuFeatures:[]), ...(gpu&&JSON.parse(gpu).version===2?["gpu.modelScene"]:[]), ...(particles?["paint.particles"]:[]), ...(webScene?["paint.webScene","package.webAssets"]:[]), ...(highRefresh?["canvas.highRefresh"]:[]), ...(game||roam?["game.loop","input.game","input.gameEdges"]:[]), ...(roam?["desktop.roam"]:[]), ...(tone?["audio.tone"]:[]), "theme.variables", "data.binding", ...(slot?[slot.feature]:[]), ...(settings?["settings.schema"]:[]), "scene.patch", "text.singleLine", "text.measure", "layout.clip", "input.navigation", "layout.position", "paint.linearGradient", "layout.grid", "paint.image", "paint.canvas", "paint.material", "canvas.frames", "data.sampleTime", "package.integrity", "state.persistence", "state.migration", ...manifest.permissions.flatMap(p=>({"system.memory.read":["data.memoryBytes"],"system.network.read":["data.network"],"media.read":["data.media"],"media.control":["action.mediaToggle"],"weather.read":["data.weather"],"calendar.read":["data.calendar"],"docker.read":["data.docker"]}[p]??[])), "paint.transform", "paint.clipPath", "animation.keyframes", "input.pointer", ...(modules?["package.modules"]:[])])]},
     ...(settings&&{settings}),
     ...(modules&&{modules}),
     ...(assets && {assets}),
+    ...(web && {web}),
     ...(gpu && {gpu}),
     ...(material && {material}),
     ...(sourceInfo && {sourceInfo}),

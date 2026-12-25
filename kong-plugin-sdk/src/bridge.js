@@ -235,6 +235,21 @@ function particleLayer(p) {
     throw Error("Invalid particle layer or particle budget exceeded")
   return {preset,fallbackImage,count,seed,snowCount,rotationSpeed,yaw,tilt,burstId,paused,dragRotate,intensity:bloom.intensity}
 }
+function webLayer(p) {
+  const source=p.source, fallbackImage=p.fallbackImage, fps=p.fps??60
+  const input=p.input??{}, uniforms=p.uniforms??{}
+  const dragHeight=input.dragHeight===undefined?0:input.dragHeight
+  if(typeof source!=="string"||!/^web\/[a-z0-9_./-]+\.html$/.test(source)||source.includes("..")||
+     typeof fallbackImage!=="string"||!fallbackImage.startsWith("assets/")||
+     !Number.isInteger(fps)||fps<0||fps>60||typeof input!=="object"||input===null||
+     Object.keys(input).some(k=>!['pointer','wheel','dragHeight'].includes(k))||
+     !Number.isInteger(dragHeight)||dragHeight<0||dragHeight>96||
+     Object.entries(input).some(([k,v])=>k!=="dragHeight"&&typeof v!=="boolean")||typeof uniforms!=="object"||uniforms===null||Array.isArray(uniforms)||
+     Object.keys(uniforms).length>32||Object.entries(uniforms).some(([k,v])=>! /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(k)||
+       !(typeof v==='string'&&v.length<=128||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e9)))
+    throw Error("Invalid WebGL scene descriptor")
+  return {source,fallbackImage,fps,input:{pointer:!!input.pointer,wheel:!!input.wheel,...(dragHeight?{dragHeight}:{})},uniforms}
+}
 function serialize(node) {
   const {type, props: p, gauge, children, text, handlers} = node
   if(gauge&&handlers.bind===undefined&&handlers.value===undefined)throw Error("Gauge requires value or bind")
@@ -249,6 +264,7 @@ function serialize(node) {
     cell: ["columnStart","rowStart","columnSpan","rowSpan"].some(key => handlers[key] !== undefined)
       ? {columnStart:handlers.columnStart,rowStart:handlers.rowStart,columnSpan:handlers.columnSpan,rowSpan:handlers.rowSpan} : undefined,
     gpuScene: type === "gpuScene" ? gpuLayer(handlers) : undefined,
+    webScene: type === "webScene" ? webLayer(handlers) : undefined,
     particles: type === "particles" ? particleLayer(handlers) : undefined,
     drawing: type === "canvas" ? drawing(handlers.draw,handlers.viewBox,{time:nowMs/1000,delta:node.lastTime===undefined?0:Math.max(0,nowMs-node.lastTime)/1000}) : undefined,
     image: type === "image" ? {src:handlers.src,fit:handlers.fit ?? "cover",opacity:handlers.opacity ?? 1} : undefined,
@@ -334,7 +350,7 @@ export const native = {
   endBatch() { collecting = false;gameCallbacks.length=gameHookCursor },
   abortBatch() { collecting = false },
   createNode(type) {
-    if (!["panel","row","column","stack","grid","image","canvas","particles","gpuScene","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
+    if (!["panel","row","column","stack","grid","image","canvas","particles","gpuScene","webScene","text","bar","ring"].includes(type)) throw Error("Unsupported node: " + type)
     if (nodes.size >= 128) throw Error("Node budget exceeded")
     nodes.set(++serial, {id:serial, type, props:{}, handlers:{}, events:0, text:"", children:[]})
     modified.add(serial)
@@ -360,7 +376,7 @@ export const native = {
         props.scrollY !== node.handlers.scrollY || props.fit !== node.handlers.fit || props.wrap !== node.handlers.wrap ||
         ["position","left","top","right","bottom","zIndex","columnStart","rowStart","columnSpan","rowSpan","src","opacity"].some(key => props[key] !== node.handlers[key]) ||
         ["columns","rows","transform","clipPath","animate","transition"].some(key => JSON.stringify(props[key]) !== JSON.stringify(node.handlers[key]))) modified.add(id)
-    if(node.type === "particles" || node.type === "gpuScene") modified.add(id)
+    if(node.type === "particles" || node.type === "gpuScene" || node.type === "webScene") modified.add(id)
     if(node.type === "canvas"){
       if(props.fps!==undefined&&(!Number.isInteger(props.fps)||props.fps<0||props.fps>144))throw Error("Canvas fps must be an integer between 0 and 144")
       modified.add(id)

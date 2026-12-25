@@ -31,6 +31,8 @@ enum Kind {
     Particles,
     #[serde(rename = "gpuScene")]
     GpuScene,
+    #[serde(rename = "webScene")]
+    WebScene,
 }
 
 #[derive(Default, Deserialize, Clone, Copy, PartialEq)]
@@ -146,6 +148,24 @@ struct Particles {
     intensity: f32,
 }
 
+#[derive(Clone, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct WebScene {
+    source: String,
+    fallback_image: String,
+    fps: u8,
+    input: WebInput,
+    uniforms: std::collections::BTreeMap<String, serde_json::Value>,
+}
+#[derive(Clone, Deserialize, serde::Serialize, Default)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct WebInput {
+    pointer: bool,
+    wheel: bool,
+    #[serde(default)]
+    drag_height: u8,
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Node {
@@ -189,6 +209,7 @@ struct Node {
     drawing: Option<canvas::Drawing>,
     particles: Option<Particles>,
     gpu_scene: Option<gpu_scene::Layer>,
+    web_scene: Option<WebScene>,
     gradient: Option<LinearGradient>,
     #[serde(default)]
     color: Option<String>,
@@ -300,6 +321,26 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
     if (node.kind == Kind::GpuScene) != node.gpu_scene.is_some()
         || (node.gpu_scene.is_some() && (node.target == 0 || !node.children.is_empty())) {
         return Err("invalid GPU node".into());
+    }
+    if (node.kind == Kind::WebScene) != node.web_scene.is_some()
+        || (node.web_scene.is_some() && (node.target == 0 || !node.children.is_empty())) {
+        return Err("invalid WebGL node".into());
+    }
+    if let Some(scene) = &node.web_scene {
+        let valid_source = scene.source.starts_with("web/") && scene.source.ends_with(".html")
+            && scene.source.len() <= 192 && !scene.source.contains("..")
+            && scene.source.bytes().all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+        let valid_fallback = scene.fallback_image.starts_with("assets/")
+            && scene.fallback_image.ends_with(".png") && scene.fallback_image.len() <= 128;
+        if !valid_source || !valid_fallback || scene.fps > 60 || scene.input.drag_height > 96 || scene.uniforms.len() > 32
+            || scene.uniforms.keys().any(|key| key.is_empty() || key.len() > 32
+                || !key.as_bytes()[0].is_ascii_alphabetic()
+                || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+            || scene.uniforms.values().any(|value| !(value.is_boolean() || value.is_number()
+                || value.as_str().is_some_and(|text| text.len() <= 128)))
+            || scene.uniforms.values().filter_map(serde_json::Value::as_f64).any(|value| !value.is_finite() || value.abs() > 1e9) {
+            return Err("invalid WebGL scene descriptor".into());
+        }
     }
     if (node.kind == Kind::Particles) != node.particles.is_some() {
         return Err("invalid particle properties".into());
@@ -622,6 +663,11 @@ impl Composer<'_> {
             Kind::GpuScene => {
                 let layer = node.gpu_scene.ok_or("missing GPU scene")?;
                 self.next.ops.push((8, node.target, x, y, w, h, 0., 1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+            }
+            Kind::WebScene => {
+                let layer = node.web_scene.ok_or("missing WebGL scene")?;
+                self.next.ops.push((9, node.target, x, y, w, h, (node.radius as f32).min(w.min(h)*0.5), 1.,
                     serde_json::to_string(&layer).map_err(|e| e.to_string())?));
             }
             Kind::Particles => {

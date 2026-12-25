@@ -1,4 +1,5 @@
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/plugin_runtime_log.h"
 #include "apps/shell/plugins/widget_patrol.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
@@ -19,6 +20,7 @@ struct Preview {
     WidgetHost host;
     WidgetPatrol patrol;
     bool roam=false;
+    WidgetInputOptions input;
     std::unique_ptr<WidgetGpuPresenter> gpu;
     WidgetCanvas canvas;
     WidgetBitmap bitmap;
@@ -84,7 +86,7 @@ struct Preview {
         }
         if(!p)return DefWindowProcW(w,message,wp,lp);
         if(p->roam&&p->patrol.Event(p->host,w,message,wp,lp,false,!IsIconic(w)))return 0;
-        if(const auto result=p->host.Input(w,message,wp,lp))return *result;
+        if(const auto result=p->host.Input(w,message,wp,lp,p->input))return *result;
         switch(message){
         case WM_MOVE:case WM_DISPLAYCHANGE:
             if(p->gpu)p->gpu->RefreshRate(WidgetRefreshRate(w));
@@ -143,7 +145,7 @@ struct Preview {
 };
 // Standalone desktop preview. It never registers a package in the user's catalog.
 int PetPreview(const Package& package){
-    if(!package.gameInput||!WidgetHost::CheckFirstFrame(package))return 6;
+    if((!package.gameInput&&package.webAssets.empty())||!WidgetHost::CheckFirstFrame(package))return 6;
     const kongdesktop::widget::Limits limits{package.width,package.height,package.width,package.height,package.width,package.height};
     WidgetHost host;
     WidgetPatrol patrol;
@@ -154,7 +156,7 @@ int PetPreview(const Package& package){
     WidgetWindowPorts ports;
     ports.glass=ports.hoverPane=ports.showCloseButton=false;
     ports.draw=[&](WidgetCanvas& c,float w,float h){host.Draw(c,w,h,nullptr,WidgetBackground::Transparent);};
-    ports.gpuFrame=[&](float w,float h){return host.GpuFrame(w,h,WidgetBackground::Transparent);};
+    if(package.webAssets.empty())ports.gpuFrame=[&](float w,float h){return host.GpuFrame(w,h,WidgetBackground::Transparent);};
     ports.contentVisibilityChanged=[&](bool visible){host.Visible(visible);};
     ports.update=[&]{
         if(host.Failed()){PostQuitMessage(6);return;}
@@ -194,7 +196,9 @@ int Run(int argc,wchar_t** argv){
     }
     if(argc==3&&std::wstring_view(argv[2])==L"--verify")return package&&WidgetHost::CheckFirstFrame(*package)?0:6;
     if(argc==3&&std::wstring_view(argv[2])==L"--pet"&&local)return PetPreview(*local);
-    int output=2;
+    const bool verifyWeb=argc==3&&std::wstring_view(argv[2])==L"--verify-web";
+    if(verifyWeb&&(!local||local->webAssets.empty()))return 3;
+    int output=verifyWeb?3:2;
     if(argc>2&&std::wstring_view(argv[2])==L"--deny"){
         if(!local||argc<4)return 3;
         const std::wstring_view value(argv[3]);
@@ -306,6 +310,7 @@ int Run(int argc,wchar_t** argv){
     if(!package||!RegisterClassW(&wc)||!CreateWindowW(wc.lpszClassName,L"Kongdesktop · 插件预览",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,wc.hInstance,&p))return 4;
     if(!p.host.Start(p.window,*package))return 5;
+    if(!package->webAssets.empty())p.input.beginMove=NativeWidgetWindow::BeginMove;
     p.roam=package->roam&&argc<=output;
     if(!theme.empty())p.host.Theme(theme);
     if(argc>output){
@@ -406,8 +411,29 @@ int Run(int argc,wchar_t** argv){
         DestroyWindow(p.window);return 0;
     }
     if(package->Allowed()&&!p.monitor.Start())return 7;
-    if(WidgetGpuPresenter::Requested())p.gpu=std::make_unique<WidgetGpuPresenter>(p.window,p.window);
+    if(package->webAssets.empty()&&WidgetGpuPresenter::Requested())p.gpu=std::make_unique<WidgetGpuPresenter>(p.window,p.window);
     ShowWindow(p.window,SW_SHOW);
+    if(verifyWeb){
+        // Pump the STA until the live visual is attached. A valid offline
+        // fallback alone must never make this check pass.
+        const auto deadline=GetTickCount64()+15000;
+        int result=6;
+        while(IsWindow(p.window)&&GetTickCount64()<deadline&&!p.host.Failed()){
+            MSG msg{};
+            if(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){
+                if(msg.message==WM_QUIT)break;
+                TranslateMessage(&msg);DispatchMessageW(&msg);
+            }else MsgWaitForMultipleObjects(0,nullptr,FALSE,50,QS_ALLINPUT);
+            for(const auto& row:PluginRuntimeLog::Current().Since(0)){
+                if(row.event=="web-scene-ready")result=0;
+                if(row.event=="web-scene-failed")result=7;
+            }
+            if(result!=6)break;
+        }
+        if(IsWindow(p.window))DestroyWindow(p.window);
+        if(result==0)std::cout<<"web-scene-ready\n";
+        return result;
+    }
     MSG message{};
     while(GetMessageW(&message,nullptr,0,0)>0){TranslateMessage(&message);DispatchMessageW(&message);}
     return 0;

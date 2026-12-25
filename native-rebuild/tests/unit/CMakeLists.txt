@@ -616,6 +616,8 @@ set_target_properties(kongdesktop-widget-plugin-test PROPERTIES RUNTIME_OUTPUT_D
 kongdesktop_enable_native_warnings(kongdesktop-widget-plugin-test)
 add_test(NAME kongdesktop-widget-plugin-test COMMAND kongdesktop-widget-plugin-test)
 set_tests_properties(kongdesktop-widget-plugin-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
+add_test(NAME kongdesktop-web-scene-input-test COMMAND kongdesktop-widget-plugin-test --web-scene-input)
+set_tests_properties(kongdesktop-web-scene-input-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-plugin-containers-test COMMAND "${CMAKE_COMMAND}" -E env
   "KONG_TEST_ROOT=${CMAKE_SOURCE_DIR}/.." "KONG_TEST_NODE=${KONG_NODE}"
   "KONG_TEST_BIN=${CMAKE_BINARY_DIR}" "KONG_TEST_EXE=$<TARGET_FILE:kongdesktop-widget-plugin-test>"
@@ -1464,6 +1466,8 @@ add_test(NAME kongdesktop-native-widget-material-hit-test COMMAND kongdesktop-na
 set_tests_properties(kongdesktop-native-widget-material-hit-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-native-widget-drag-release-test COMMAND kongdesktop-native-widget-window-test --snap-system-release)
 set_tests_properties(kongdesktop-native-widget-drag-release-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
+add_test(NAME kongdesktop-web-scene-layer-test COMMAND kongdesktop-native-widget-window-test --web-scene-layer)
+set_tests_properties(kongdesktop-web-scene-layer-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-native-widget-desktop-level-test COMMAND kongdesktop-native-widget-window-test --desktop-level)
 set_tests_properties(kongdesktop-native-widget-desktop-level-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 

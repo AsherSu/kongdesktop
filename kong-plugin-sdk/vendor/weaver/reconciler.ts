@@ -28,7 +28,7 @@ const deterministicCapture = native.captureMode;
 
 export type WidgetChild = VNode | string | number | Signal<string | number> | null | undefined | false;
 export type Component = () => VNode;
-export type NodeType = "column" | "row" | "stack" | "grid" | "panel" | "text" | "icon" | "button" | "slider" | "image" | "canvas";
+export type NodeType = "column" | "row" | "stack" | "grid" | "panel" | "text" | "icon" | "button" | "slider" | "image" | "canvas" | "webScene";
 export type ProviderName = "time" | "cpu" | "memory" | "audio" | "media";
 
 export interface WidgetConfig {
@@ -579,6 +579,8 @@ function reconcileHost(parentId: number | null, previous: Instance | null, vnode
     }
   } else if (type === "canvas") {
     if (vnode.children.some(isRenderable)) throw new Error("<canvas> does not accept children");
+  } else if (type === "webScene") {
+    if (vnode.children.some(isRenderable)) throw new Error("<webScene> does not accept children");
   } else {
     instance.children = reconcileChildren(instance.id, instance.children, vnode.children);
   }
@@ -695,6 +697,8 @@ function applyElementProps(instance: HostInstance, props: Record<string, unknown
     next.iconStroke = props.iconStroke;
   } else if (instance.type === "canvas") {
     if (typeof props.draw !== "function") throw new Error("<canvas> requires draw={(ctx) => ...}");
+  } else if (instance.type === "webScene") {
+    if (typeof props.source !== "string" || typeof props.fallbackImage !== "string") throw new Error("<webScene> requires source and fallbackImage");
   }
   if (Boolean(previous.onPress) !== Boolean(next.onPress)) native.setHandler(instance.id, "press", Boolean(next.onPress));
   if (Boolean(previous.onDoublePress) !== Boolean(next.onDoublePress)) native.setHandler(instance.id, "doublepress", Boolean(next.onDoublePress));

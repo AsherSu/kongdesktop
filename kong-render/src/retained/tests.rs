@@ -670,3 +670,27 @@ fn gpu_scene_uses_small_validated_patches_and_preserves_last_good_frame() {
         [3,{"type":"gpuScene","gpuScene":layer},[],1]],"remove":[]}});
     assert!(r.commit(&two.to_string(), 320., 400., 3).is_err());
 }
+
+#[test]
+fn web_scene_descriptor_is_bounded_and_requires_packaged_fallback() {
+    let mut r = Renderer::default();
+    let mut layer = json!({"source":"web/index.html","fallbackImage":"assets/still.png","fps":30,
+        "input":{"pointer":true,"wheel":false},"uniforms":{"rotation":0.5}});
+    let commit = |p: &Value| json!({"dependencies":0,"frameRate":30,"patch":{"root":1,"put":[
+        [1,{"type":"webScene","webScene":p,"radius":24},[],1]],"remove":[]}}).to_string();
+    assert!(r.commit(&commit(&layer), 320., 240., 0).is_err());
+    r.assets.insert("assets/still.png".into());
+    r.commit(&commit(&layer), 320., 240., 0).unwrap();
+    r.sample(0);
+    assert_eq!(r.ops[0].0, 9);
+    assert_eq!(r.ops[0].6, 24.);
+    for (key, value) in [("source",json!("web/../escape.html")),("fps",json!(61)),
+        ("input",json!({"pointer":true,"wheel":true,"dragHeight":97})),
+        ("uniforms",json!({"bad-name":1})),("fallbackImage",json!("assets/missing.jpg"))] {
+        let mut bad=layer.clone();bad[key]=value;
+        assert!(r.commit(&commit(&bad),320.,240.,1).is_err());
+    }
+    layer["uniforms"]=json!({});
+    layer["input"]["dragHeight"]=json!(64);
+    assert!(r.commit(&commit(&layer),320.,240.,2).is_ok());
+}

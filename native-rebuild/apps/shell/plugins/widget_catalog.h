@@ -6,6 +6,7 @@ namespace kongdesktop::platform::windows { struct GpuResources; }
 #include <optional>
 #include <string>
 #include <vector>
+#include <map>
 
 namespace kongdesktop::shell::plugins {
 inline constexpr size_t MaxPackageBytes=24*1024*1024;
@@ -21,6 +22,7 @@ struct Package {
     std::string slot,schema,theme;
     std::shared_ptr<platform::windows::GpuResources> resources={};
     std::shared_ptr<const std::string> fullPackage={};
+    std::map<std::string,std::string> webAssets;
     bool gameInput=false,roam=false,tone=false;
     const std::string& Serialized()const{return fullPackage?*fullPackage:bytes;}
     bool Performance()const{return extension&&slot=="performance.content@1";}

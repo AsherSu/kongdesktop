@@ -3,10 +3,12 @@
 #include "apps/shell/plugins/plugin_settings.h"
 #include "apps/shell/plugins/embedded_widget_host.h"
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/widget_web_scene.h"
 #include "apps/shell/plugins/plugin_runtime_log.h"
 #include "apps/shell/plugins/desktop_widgets.h"
 #include "core/ui/page_bridge.h"
 #include "platform/windows/user_data_files.h"
+#include "platform/windows/widget_ui/native_widget_window.h"
 #include <fstream>
 #include "apps/shell/performance_session.h"
 #include "vendor/nlohmann/json.hpp"
@@ -32,6 +34,56 @@ bool Wait(WidgetHost& host){
     }
     return false;
 }
+// Use a real composition controller, but intercept HTCAPTION before Windows
+// enters the modal move loop. No system mouse input is generated.
+void WebSceneInput(){
+    static unsigned moves=0;
+    static LPARAM anchor=0;
+    WNDCLASSW wc{};
+    wc.hInstance=GetModuleHandleW(nullptr);
+    wc.lpszClassName=L"KongWebSceneInputTest";
+    wc.lpfnWndProc=[](HWND w,UINT msg,WPARAM key,LPARAM pos)->LRESULT{
+        if(msg==WM_NCLBUTTONDOWN&&key==HTCAPTION){++moves;anchor=pos;return 0;}
+        return DefWindowProcW(w,msg,key,pos);
+    };
+    Check(RegisterClassW(&wc)!=0,"register input fixture");
+    const HWND window=CreateWindowW(wc.lpszClassName,L"",WS_POPUP,40,50,560,448,nullptr,nullptr,wc.hInstance,nullptr);
+    Check(window!=nullptr,"create input fixture");
+    const std::map<std::string,std::string> assets{{"web/input.html",
+        "<script>chrome.webview.postMessage('kong.webScene.ready')</script>"}};
+    WidgetWebScene web;
+    std::optional<bool> ready;
+    web.Update(window,assets,WebLayer{"web/input.html",L"{}",true,true,88,24},{0,0,560,448},true,
+        [&](bool ok){ready=ok;});
+    for(const auto end=GetTickCount64()+12000;!ready&&GetTickCount64()<end;){
+        MSG msg{};
+        if(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+        else MsgWaitForMultipleObjects(0,nullptr,FALSE,20,QS_ALLINPUT);
+    }
+    Check(ready.value_or(false),"WebView2 controller ready");
+    const auto move=NativeWidgetWindow::BeginMove;
+    const auto body=MAKELPARAM(200,300),title=MAKELPARAM(45,38);
+    for(int i=0;i<12;++i){
+        Check(web.Input(i%2?WM_LBUTTONDBLCLK:WM_LBUTTONDOWN,MK_LBUTTON,body,move)&&
+            GetCapture()==window,"repeated model press captures mouse");
+        Check(web.Input(WM_LBUTTONUP,0,body,move)&&GetCapture()!=window,"release ends capture");
+    }
+    web.Input(WM_LBUTTONDOWN,MK_LBUTTON,body,move);
+    web.Input(WM_MOUSEMOVE,MK_LBUTTON|MK_SHIFT,title,move);
+    web.Input(WM_LBUTTONUP,MK_SHIFT,title,move);
+    Check(!moves,"rotation stays captured across title and modifier changes");
+    web.Input(WM_LBUTTONDOWN,MK_LBUTTON,title,move);
+    POINT pt{45,38};ClientToScreen(window,&pt);
+    Check(moves==1&&anchor==MAKELPARAM(pt.x,pt.y),"title initiates a native move at the cursor");
+    web.Input(WM_LBUTTONDOWN,MK_LBUTTON|MK_SHIFT,body,move);
+    Check(moves==2&&GetCapture()!=window,"Shift starts native move from the model");
+    web.Input(WM_LBUTTONDOWN,MK_LBUTTON|MK_SHIFT,title,nullptr);
+    Check(moves==2&&GetCapture()==window,"locked widgets keep events in the scene");
+    web.Input(WM_CANCELMODE,0,0,nullptr);
+    Check(GetCapture()!=window,"cancel releases capture");
+    web.Reset();
+    DestroyWindow(window);
+}
 }
 int main(int argc,char** argv){
     {
@@ -48,6 +100,9 @@ int main(int argc,char** argv){
         Check(paused.at("failed")==false&&paused.at("instance")==3&&!paused.contains("values"),"disabled instance has no live settings");
     }
     Check(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
+    if(argc==2&&std::string(argv[1])=="--web-scene-input"){
+        WebSceneInput();CoUninitialize();return 0;
+    }
     {
         weather::Snapshot source;
         source.temperature=0;source.humidity=0;source.condition="Clear";

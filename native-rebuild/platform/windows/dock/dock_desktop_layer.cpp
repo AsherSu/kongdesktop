@@ -10,6 +10,7 @@ namespace kongdesktop::platform::windows {
 namespace {
 thread_local std::vector<DockDesktopLayer*> watchers;
 bool OwnOverlay(HWND window) {
+    if (desktop_level::WebSceneBrowser::Surface(window)) return true;
     // Do not exempt the whole process: Kongdesktop's management/music window must
     // cover the Dock just like a browser or game. Only desktop surfaces and
     // the launchpad's own window family are part of the Dock interaction.

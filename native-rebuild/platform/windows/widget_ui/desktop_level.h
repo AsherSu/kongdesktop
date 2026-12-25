@@ -3,6 +3,9 @@
 #include "platform/windows/kongdesktop_window_ids.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include <cwchar>
+#include <unordered_map>
+#include <mutex>
+#include <atomic>
 
 namespace kongdesktop::platform::windows::desktop_level {
 // Desktop widgets sit directly above Explorer's desktop host. That host can
@@ -59,13 +62,65 @@ inline HWND SurfaceOwner(HWND window) {
     if (const auto owner = GetPropW(window, kongdesktop::window_ids::GlassSurfaceOwnerProp)) return reinterpret_cast<HWND>(owner);
     return reinterpret_cast<HWND>(GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp));
 }
+// WebView2 composition creates a transparent, non-activating popup behind
+// the host. Treating that popup as an application moves the host underneath
+// it on the next desktop sweep, so Windows delivers mouse input to Chromium.
+// Controllers on the desktop STA can share a dedicated browser process.
+class WebSceneBrowser {
+public:
+    WebSceneBrowser()=default;
+    WebSceneBrowser(const WebSceneBrowser&)=delete;
+    WebSceneBrowser& operator=(const WebSceneBrowser&)=delete;
+    void Bind(DWORD pid) {
+        std::lock_guard guard(lock_);
+        if (!pid_ && pid) { ++browsers_[pid]; pid_=pid; active_=true; }
+    }
+    ~WebSceneBrowser() {
+        if (!pid_) return;
+        std::lock_guard guard(lock_);
+        if (!--browsers_.at(pid_)) browsers_.erase(pid_);
+        active_=!browsers_.empty();
+    }
+    static bool Active() { return active_.load(std::memory_order_relaxed); }
+    static bool Surface(HWND window) {
+        if (!Active()) return false;
+        constexpr LONG mask=WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_LAYERED|WS_EX_NOREDIRECTIONBITMAP;
+        if ((GetWindowLongW(window,GWL_EXSTYLE)&mask)!=mask) return false;
+        DWORD pid=0;
+        GetWindowThreadProcessId(window,&pid);
+        std::lock_guard guard(lock_);
+        return browsers_.count(pid)!=0;
+    }
+    // Chromium may raise its composition popup above the Dock, where moving
+    // a widget above it would violate the desktop bands. Layered windows
+    // with WS_EX_TRANSPARENT pass mouse hit testing through even then.
+    // Only touch the dedicated WebView2 browser processes registered above.
+    static void EnsurePassThrough() {
+        if(!Active())return;
+        HWND popup=nullptr;
+        while((popup=FindWindowExW(nullptr,popup,L"Chrome_WidgetWin_1",nullptr))!=nullptr){
+            const LONG style=GetWindowLongW(popup,GWL_EXSTYLE);
+            if((style&WS_EX_TRANSPARENT)||!Surface(popup))continue;
+            // SetWindowLong can dispatch messages. Surface released the PID
+            // registry lock before we get here.
+            SetWindowLongW(popup,GWL_EXSTYLE,style|WS_EX_TRANSPARENT);
+        }
+    }
+private:
+    DWORD pid_=0;
+    inline static std::atomic<bool> active_{false};
+    inline static std::mutex lock_;
+    inline static std::unordered_map<DWORD,unsigned> browsers_;
+};
 // Kongdesktop's desktop layer: its widgets, their glass surfaces and display
-// windows, which sit right below each owner. Hidden windows do not separate the layer.
+// windows, which sit right below each owner. Minimized managers retain
+// WS_VISIBLE, but like hidden windows cannot separate a widget from the
+// WebView2 popup above it. Match ApplicationCeiling's treatment of them.
 inline bool InDesktopLayer(HWND window) {
-    if (!IsWindowVisible(window)) return true;
+    if (!IsWindowVisible(window) || IsIconic(window)) return true;
     // Another Kongdesktop process counts too: taken for applications, two instances
     // would keep pushing their widgets below each other.
-    if (IsDesktopWidget(window)) return true;
+    if (IsDesktopWidget(window) || WebSceneBrowser::Surface(window)) return true;
     const HWND owner = SurfaceOwner(window);
     return owner && IsDesktopWidget(owner);
 }
@@ -91,7 +146,7 @@ inline HWND BandCeiling(HWND window, HWND host) {
     if (!host) return nullptr;
     const auto band = BandOf(window);
     for (HWND above = GetWindow(host, GW_HWNDPREV); above && InDesktopLayer(above); above = GetWindow(above, GW_HWNDPREV)) {
-        if (!IsWindowVisible(above) || SameFamily(window, above)) continue;
+        if (!IsWindowVisible(above) || IsIconic(above) || SameFamily(window, above)) continue;
         if (BandOf(above) > band) return above;
     }
     return nullptr;
@@ -102,7 +157,7 @@ inline bool BandViolated(HWND window, HWND host) {
     const auto band = BandOf(window);
     for (HWND above = GetWindow(host, GW_HWNDPREV); above && above != window && InDesktopLayer(above);
          above = GetWindow(above, GW_HWNDPREV))
-        if (IsWindowVisible(above) && !SameFamily(window, above) && BandOf(above) > band) return true;
+        if (IsWindowVisible(above) && !IsIconic(above) && !SameFamily(window, above) && BandOf(above) > band) return true;
     return false;
 }
 // An application window (Kongdesktop's manager included) lies over part of `window`.
@@ -396,7 +451,7 @@ inline void Place(HWND window, bool show, bool raise) {
         HWND anchor = nullptr, first = nullptr;
         for (HWND above = GetWindow(host, GW_HWNDPREV); above; above = GetWindow(above, GW_HWNDPREV)) {
             if (SameFamily(window, above)) continue;
-            if (!IsWindowVisible(above)) continue;
+            if (!IsWindowVisible(above) || IsIconic(above)) continue;
             if (!first) first = above;
             DWORD pid = 0;
             GetWindowThreadProcessId(above, &pid);
@@ -425,7 +480,13 @@ inline void Place(HWND window, bool show, bool raise) {
     // higher band: leave the order alone. Inserting after the window above
     // the host would put the widget below its own glass surface, and the
     // surface would then jump back (flicker).
-    const bool reorder = raise || BandViolated(window, host);
+    bool reorder = raise || BandViolated(window, host);
+    if (!reorder && WebSceneBrowser::Active()) {
+        for (HWND w=GetWindow(window,GW_HWNDPREV); w && InDesktopLayer(w); w=GetWindow(w,GW_HWNDPREV)) {
+            if (IsWindowVisible(w) && !(GetWindowLongW(w,GWL_EXSTYLE)&WS_EX_TRANSPARENT) &&
+                WebSceneBrowser::Surface(w)) { reorder=true; break; }
+        }
+    }
     HWND after = GetWindow(host, GW_HWNDPREV);
     for (; after && InDesktopLayer(after); after = GetWindow(after, GW_HWNDPREV)) {
         if (after != window || Above(window, ceiling) || reorder) continue;
@@ -619,6 +680,8 @@ private:
         if (!self) return DefWindowProcW(window, message, w, l);
         if (message == PolicyMessage || (message == WM_TIMER && w == PolicyTimer)) {
             self->policyPending_=false;
+            // A replacement composition popup can appear long after startup.
+            if(message==WM_TIMER)WebSceneBrowser::EnsurePassThrough();
             window_layer::Refresh();
             if(self->slowPolicy_!=window_layer::balancedPolicyIdle) {
                 self->slowPolicy_=window_layer::balancedPolicyIdle;

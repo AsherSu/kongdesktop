@@ -182,7 +182,7 @@ struct DesktopWidgets::Instance {
         ports.glass=package.glass;ports.hoverPane=package.glass;
         ports.contentVisibilityChanged=[this](bool visible){if(localMonitor)localMonitor->SetActive(visible);host.Visible(visible);if(owner.visibilityChanged)owner.visibilityChanged();};
         ports.showCloseButton=false;
-        ports.gpuFrame=[this](float w,float h){
+        if(package.webAssets.empty())ports.gpuFrame=[this](float w,float h){
             const auto prefs=window.PreferredBounds();
             const bool ready=window.MaterialState()==WidgetMaterialState::Ready||prefs.solid||prefs.acrylic;
             return host.GpuFrame(w,h,prefs.transparent?WidgetBackground::Transparent:ready?WidgetBackground::Ready:WidgetBackground::Fallback);

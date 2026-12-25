@@ -443,6 +443,86 @@ bool Below(HWND window,HWND other){
     for(HWND w=GetWindow(window,GW_HWNDPREV);w;w=GetWindow(w,GW_HWNDPREV))if(w==other)return true;
     return false;
 }
+// Run on an isolated desktop without depending on the system's glass worker.
+int WebSceneLayerRegression(){
+    WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
+    type.lpszClassName=L"SHELLDLL_DefView";
+    Expect(RegisterClassExW(&type)!=0,"register simulated desktop icon view");
+    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"STATIC",L"",WS_POPUP|WS_VISIBLE,
+        0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
+    Expect(host&&CreateWindowExW(0,type.lpszClassName,L"",WS_CHILD,0,0,1,1,host,nullptr,type.hInstance,nullptr),
+        "create simulated desktop host");
+    const kongdesktop::widget::Limits limits{340,216,320,204,720,720};
+    NativeWidgetWindow widget(type.hInstance,L"Web scene input",limits,{});
+    auto prefs=kongdesktop::widget::Defaults(limits);
+    prefs.placed=true;prefs.x=120;prefs.y=160;prefs.transparent=true;prefs.frosted=false;
+    Expect(widget.Configure(prefs)&&widget.Start(),"start transparent desktop widget");
+    // Reproduce the invisible WebView2 composition popup intercepting clicks
+    // after desktop and Dock placement. Only registered browser PIDs qualify.
+    type.lpszClassName=L"Chrome_WidgetWin_1";
+    Expect(RegisterClassExW(&type)!=0,"register simulated composition surface");
+    const auto proxy=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_LAYERED|WS_EX_NOREDIRECTIONBITMAP,
+        type.lpszClassName,L"",WS_POPUP,120,160,340,216,nullptr,nullptr,type.hInstance,nullptr);
+    Expect(proxy&&SetLayeredWindowAttributes(proxy,0,1,LWA_ALPHA),"create WebView2 surface fixture");
+    ShowWindow(proxy,SW_SHOWNOACTIVATE);
+    Expect(!desktop_level::InDesktopLayer(proxy),"unrelated layered windows remain applications");
+    desktop_level::WebSceneBrowser::EnsurePassThrough();
+    Expect(!(GetWindowLongW(proxy,GWL_EXSTYLE)&WS_EX_TRANSPARENT),"unregistered browser windows remain interactive");
+    {
+        desktop_level::WebSceneBrowser first;
+        first.Bind(GetCurrentProcessId());
+        {desktop_level::WebSceneBrowser second;second.Bind(GetCurrentProcessId());}
+        Expect(desktop_level::InDesktopLayer(proxy),"remaining scene owns shared browser surface");
+        Expect(!desktop_level::WebSceneBrowser::Surface(host),"ordinary windows retain their original role");
+        Expect(Below(widget.Handle(),proxy),"fixture covers widget");
+        desktop_level::Place(widget.Handle(),false);
+        Expect(Below(proxy,widget.Handle()),"desktop restack restores input above WebView2 surface");
+        // A minimized manager still has WS_VISIBLE. It can split the desktop
+        // band when the browser raises its popup again after a click.
+        const auto manager=CreateWindowExW(0,L"STATIC",L"Manager",WS_OVERLAPPEDWINDOW,
+            40,40,300,200,nullptr,nullptr,type.hInstance,nullptr);
+        ShowWindow(manager,SW_SHOWMINNOACTIVE);
+        const UINT flags=SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE;
+        Expect(manager&&IsIconic(manager)&&IsWindowVisible(manager)&&
+            SetWindowPos(proxy,HWND_TOP,0,0,0,0,flags)&&SetWindowPos(manager,proxy,0,0,0,0,flags)&&
+            Below(widget.Handle(),manager)&&Below(manager,proxy),"minimized manager separates scene and popup");
+        desktop_level::Place(widget.Handle(),false);
+        Expect(Below(proxy,widget.Handle()),"minimized manager cannot hide a popup stealing input");
+        ShowWindow(manager,SW_SHOWNOACTIVATE);
+        Expect(!desktop_level::InDesktopLayer(manager),"restored manager is an application again");
+        desktop_level::Select(widget.Handle());
+        Expect(Below(widget.Handle(),manager),"selecting a scene respects a restored manager");
+        const LONG original=GetWindowLongW(proxy,GWL_EXSTYLE);
+        for(int i=0;i<3;++i){
+            SetWindowLongW(proxy,GWL_EXSTYLE,original);
+            SetWindowPos(proxy,HWND_TOP,0,0,0,0,flags);
+            desktop_level::WebSceneBrowser::EnsurePassThrough();
+            Expect(Below(widget.Handle(),manager)&&Below(manager,proxy),"no raising a widget past other windows");
+            Expect(GetWindowLongW(proxy,GWL_EXSTYLE)==(original|WS_EX_TRANSPARENT),
+                "popup above the application remains click-through after style reset");
+        }
+        DestroyWindow(manager);
+        desktop_level::Watcher watcher;
+        Expect(watcher.Start(type.hInstance),"start desktop policy watcher");
+        const HWND replacement=CreateWindowExW(original,type.lpszClassName,L"",WS_POPUP,
+            120,160,340,216,nullptr,nullptr,type.hInstance,nullptr);
+        Expect(replacement&&SetLayeredWindowAttributes(replacement,0,1,LWA_ALPHA),"recreated composition popup");
+        ShowWindow(replacement,SW_SHOWNOACTIVATE);
+        for(const auto until=GetTickCount64()+3000;GetTickCount64()<until&&
+                !(GetWindowLongW(replacement,GWL_EXSTYLE)&WS_EX_TRANSPARENT);){
+            MSG msg{};
+            if(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+            else MsgWaitForMultipleObjects(0,nullptr,FALSE,20,QS_ALLINPUT);
+        }
+        Expect(GetWindowLongW(replacement,GWL_EXSTYLE)&WS_EX_TRANSPARENT,"policy repairs a new popup without a click");
+        watcher.Stop();
+        DestroyWindow(replacement);
+    }
+    Expect(!desktop_level::InDesktopLayer(proxy),"last scene unregisters browser process");
+    DestroyWindow(proxy);
+    widget.Stop();DestroyWindow(host);
+    return 0;
+}
 // Explorer can replace the desktop host after a widget is shown (Win10 creates
 // WorkerW hosts above the old one on a wallpaper's 0x052C). A widget left
 // behind the host must return above it when the shell asks for a restack.
@@ -794,7 +874,8 @@ int main(int argc,char** argv){
         return 0;
     }
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
-    if(argc==2&&std::string(argv[1])=="--desktop-level"){
+    const bool webLayer=argc==2&&std::string(argv[1])=="--web-scene-layer";
+    if(webLayer||(argc==2&&std::string(argv[1])=="--desktop-level")){
         const auto name=L"KongdesktopWidgetLayerTest-"+std::to_wstring(GetCurrentProcessId());
         HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"isolated layer desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind isolated layer desktop");
@@ -804,13 +885,16 @@ int main(int argc,char** argv){
                 std::cerr<<"layer phase="<<name<<" begin\n";
                 const int code=test();std::cerr<<"layer phase="<<name<<" result="<<code<<'\n';return code;
             };
-            result=scenario("desktop",DesktopLevelRegression);
-            result|=scenario("placement-refusal",PlacementRefusalRegression);
-            result|=scenario("glass-pair",GlassPairRegression);
-            result|=scenario("manager-ceiling",ManagerCeilingRegression);
-            result|=scenario("deselect",DeselectRegression);
-            result|=scenario("bands",BandRegression);
-            result|=scenario("split-hit",SplitHitRegression);
+            if(webLayer)result=scenario("web-scene",WebSceneLayerRegression);
+            else{
+                result=scenario("desktop",DesktopLevelRegression);
+                result|=scenario("placement-refusal",PlacementRefusalRegression);
+                result|=scenario("glass-pair",GlassPairRegression);
+                result|=scenario("manager-ceiling",ManagerCeilingRegression);
+                result|=scenario("deselect",DeselectRegression);
+                result|=scenario("bands",BandRegression);
+                result|=scenario("split-hit",SplitHitRegression);
+            }
             window_layer::contextReader={};std::cerr<<"layer phase=com-shutdown begin\n";CoUninitialize();
             std::cerr<<"layer phase=com-shutdown complete\n";});
         run.join();CloseDesktop(desktop);CoUninitialize();

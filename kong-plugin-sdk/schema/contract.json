@@ -14,7 +14,8 @@
     "image",
     "canvas",
     "particles",
-    "gpuScene"
+    "gpuScene",
+    "webScene"
   ],
   "renderer": 2,
   "rootEvents": [
@@ -63,6 +64,8 @@
     "paint.canvas",
     "paint.particles",
     "paint.gpuScene",
+    "paint.webScene",
+    "package.webAssets",
     "gpu.modelScene", "input.gameEdges", "game.loop",
     "input.game",
     "desktop.roam",

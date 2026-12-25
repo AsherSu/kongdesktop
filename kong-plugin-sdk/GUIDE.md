@@ -501,6 +501,43 @@ node kong-plugin-sdk/cli.mjs pack kong-plugin-sdk/examples/pulse "$bin/pulse.kon
 
 每组件最多一个粒子节点，不接受子节点。`count` 为正整数，与 `snowCount` 合计最多 65,536。`seed` 和 `burstId` 为无符号 32 位整数。改变 `burstId` 触发散开。`yaw`、`tilt` 以弧度计，`rotationSpeed` 为每秒弧度。`bloom.intensity` 为 0 至 3，采样层级固定为 4。`dragRotate` 默认关闭，开启后可拖动节点中央 58% 宽度内的区域调整视角，边缘仍可用于移动桌面组件。纯粒子动画不需要 Canvas `fps`。
 
+## Three.js 与 WebGL 桌面组件
+
+独立桌面组件和交互预览器通过 WebView2 的合成控制器呈现场景。将页面、Three.js 模块和模型资源放进项目的 `web/` 目录，将静态占位图放在 `assets/`。使用同一构建的 Shell、PluginHost 和 PluginPreview。运行实时页面需要 Windows WebView2 Runtime 和可用的 WebGL 上下文。
+
+```tsx
+<webScene source="web/index.html" fallbackImage="assets/still.png" fps={30}
+  input={{pointer:true,wheel:true,dragHeight:88}} uniforms={{speed:0.42}} />
+```
+
+场景是最上层的矩形叶节点，放在绘制顺序的最后。每个组件最多一个场景，不与 `gpuScene` 或粒子层混用。需要叠在模型上的文字和按钮可放在场景 HTML 中。原生变换、局部裁切、透明度效果或后续原生绘制命令会使此层使用占位图。
+
+鼠标左键和滚轮按需开启。`input.dragHeight` 指定顶部可拖动区域的高度，取 0 至 96 的整数，单位为 DIP，默认为 0。未锁定的桌面组件可通过拖动该区域移动，也可按住 Shift 在场景内拖动。从模型区开始的旋转即使经过标题区也会继续。请将页面内可点击的按钮放在拖动区之外。
+
+在 `webScene` 节点本身添加 `class="rounded-3xl"` 可设置 24 DIP 圆角。实时合成层、鼠标命中面和占位图共用节点的圆角半径。需要露出桌面时，父容器应保持透明。
+
+页面用相对路径导入本地模块。宿主在页面加载完成及参数变化时发送 `kong.webScene` 消息，页面负责按 `fps` 调度帧和应用 `uniforms`。帧率范围为 0 至 60，默认 60。示例在 0 时仅按需重绘。参数最多 32 个，值可以是布尔值、有限数字或短字符串。
+
+```js
+const host = window.chrome?.webview
+host?.addEventListener("message", ({data}) => {
+  if (data?.type === "kong.webScene") updateSettings(data.fps, data.uniforms)
+})
+// 放在 Three.js 场景和相机初始化完成之后
+try {
+  renderer.render(scene, camera)
+  if (!renderer.getContext().isContextLost()) host?.postMessage("kong.webScene.ready")
+} catch (error) {
+  host?.postMessage("kong.webScene.failed")
+}
+```
+
+将 `updateSettings` 替换为页面自己的更新函数。首次成功绘制后发送一次 ready。页面初始化或上下文丢失时可发送 failed。宿主在收到 ready 前、WebView2 不可用或场景失败时显示 `fallbackImage`。离线 `capture` 和 `--verify` 走静态路径。运行 `KongPluginPreview.exe my.kong --verify-web` 可单独检查页面首帧通知和原生合成层挂载，15 秒内没有收到通知会失败。此检查依赖页面如实报告首帧。
+
+`web/` 最多 128 个文件，单文件最多 8 MiB，合计最多 16 MiB。完整包上限 24 MiB，移除 Web 资源后交给 QuickJS 的包上限 1 MiB。文件名使用小写字母、数字、下划线或短横线，资源路径必须与包内路径精确匹配。支持 HTML、JS、MJS、CSS、JSON、GLB、glTF、BIN、PNG、JPEG、WebP、SVG、WOFF 和 WOFF2。资源参与完整性校验，拒绝符号链接、嵌入页面和 HTML 中的远程 URL。页面使用独立来源，宿主从内存提供包内资源，禁用下载、弹窗、权限请求和管理页桥接。请只安装可信组件。
+
+完整示例见 [潮汐棱镜](examples/three-webgl-probe/README.md)。
+
 ## 自定义原生 GPU 场景
 
 在独立 SDK 目录执行以下命令。旧宿主需要同步更新，`capabilities` 应列出 `paint.gpuScene`、`package.gpuResources`、`gpu.materialGraph` 和 `gpu.postprocess`。桌面端的 `KongdesktopShell.exe`、`KongPluginHost.exe`、`KongGpuCompiler.exe` 需来自同一构建。

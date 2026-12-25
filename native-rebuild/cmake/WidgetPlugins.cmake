@@ -36,12 +36,27 @@ target_include_directories(KongGpuCompiler PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
 target_link_libraries(KongGpuCompiler PRIVATE d3dcompiler)
 add_library(kongdesktop-widget-plugins STATIC apps/shell/plugins/widget_host.cpp apps/shell/plugins/widget_catalog.cpp apps/shell/plugins/plugin_installer.cpp "${demo_header}")
 add_dependencies(kongdesktop-widget-plugins kongdesktop-plugin-runtime KongGpuCompiler)
-target_sources(kongdesktop-widget-plugins PRIVATE apps/shell/plugins/embedded_widget_host.cpp apps/shell/plugins/plugin_instance_registry.cpp apps/shell/plugins/plugin_settings.cpp apps/shell/plugins/widget_media.cpp apps/shell/plugins/widget_docker.cpp)
-target_link_libraries(kongdesktop-widget-plugins PRIVATE kongdesktop-system-media windowscodecs ole32)
+target_sources(kongdesktop-widget-plugins PRIVATE apps/shell/plugins/widget_web_scene.cpp apps/shell/plugins/embedded_widget_host.cpp apps/shell/plugins/plugin_instance_registry.cpp apps/shell/plugins/plugin_settings.cpp apps/shell/plugins/widget_media.cpp apps/shell/plugins/widget_docker.cpp)
+target_include_directories(kongdesktop-widget-plugins SYSTEM PRIVATE "${KONGDESKTOP_WEBVIEW2_PACKAGE}/build/native/include")
+target_link_libraries(kongdesktop-widget-plugins PRIVATE kongdesktop-system-media windowscodecs ole32 dcomp shlwapi
+  "${KONGDESKTOP_WEBVIEW2_PACKAGE}/build/native/x64/WebView2LoaderStatic.lib")
 target_include_directories(kongdesktop-widget-plugins PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(kongdesktop-widget-plugins PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-plugins PUBLIC kongdesktop-widget-window kongdesktop-platform-windows PRIVATE userenv comdlg32 "${scene_lib}" ws2_32 ntdll bcrypt crypt32 advapi32 psapi synchronization)
 kongdesktop_enable_native_warnings(kongdesktop-widget-plugins)
+
+# Older CMake and UTF-8 Ninja builds can disagree on the encoding of the
+# localized /showIncludes prefix. Never mix different Package layouts.
+if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
+  set_property(SOURCE
+    apps/shell/desktop_application.cpp apps/shell/desktop_templates.cpp apps/shell/performance_session.cpp
+    apps/shell/plugins/desktop_widgets.cpp apps/shell/plugins/embedded_widget_host.cpp
+    apps/shell/plugins/plugin_installer.cpp apps/shell/plugins/plugin_instance_registry.cpp
+    apps/shell/plugins/plugin_options.cpp apps/shell/plugins/plugin_settings.cpp
+    apps/shell/plugins/widget_host.cpp apps/shell/plugins/widget_catalog.cpp
+    apps/plugin-preview/main.cpp apps/plugin-preview/benchmark.cpp
+    APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/plugins/widget_catalog.h")
+endif()
 
 add_executable(KongPluginPreview EXCLUDE_FROM_ALL apps/plugin-preview/main.cpp)
 target_compile_definitions(KongPluginPreview PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)

@@ -346,6 +346,12 @@ impl Renderer {
                     layer.validate(&self.gpu)?;
                     has_layer = true;
                 }
+                if let Some(layer) = &entry.node.web_scene {
+                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&layer.fallback_image) {
+                        return Err("expected one WebGL leaf with a packaged fallback".into());
+                    }
+                    has_layer = true;
+                }
                 if let Some(p) = &entry.node.particles {
                     if has_layer || !entry.children.is_empty() || !self.assets.contains(&p.fallback_image) {
                         return Err("expected one leaf particle layer with a packaged fallback image".into());

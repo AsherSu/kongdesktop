@@ -14,6 +14,7 @@ export function integrity(pack) {
     "manifest.json":canonical(pack.manifest),
     "widget.tsx":pack.source,
     ...(pack.gpu&&{"gpu.json":pack.gpu}),
+    ...(pack.web&&Object.fromEntries(Object.entries(pack.web).map(([path,bytes])=>[path,Buffer.from(bytes,"base64")]))),
     "widget.js":pack.script,
     "LICENSE":pack.license,
     "widget-config.json":canonical({size:pack.size,...(pack.material&&{material:pack.material})}),

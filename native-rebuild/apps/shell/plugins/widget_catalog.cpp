@@ -32,10 +32,10 @@ std::string Digest(const std::string& bytes){
     for(const auto byte:digest){result+=hex[byte>>4];result+=hex[byte&15];}
     return result;
 }
-bool Integrity(const Json& doc){
+bool Integrity(const Json& doc,std::map<std::string,std::string>* web=nullptr){
     const bool required=doc.at("manifest").contains("requires")&&
         std::find(doc["manifest"]["requires"].begin(),doc["manifest"]["requires"].end(),"package.integrity")!=doc["manifest"]["requires"].end();
-    if(!doc.contains("integrity"))return !required;
+    if(!doc.contains("integrity"))return !required&&!web;
     const auto& info=doc["integrity"];
     if(!info.is_object()||info.size()!=1||!info.at("sha256").is_object())return false;
     const auto& hashes=info["sha256"];
@@ -64,9 +64,30 @@ bool Integrity(const Json& doc){
             reinterpret_cast<BYTE*>(bytes.data()),&size,nullptr,nullptr))return false;
         bytes.resize(size);files[asset.key()]=std::move(bytes);
     }
+    if(doc.contains("web")){
+        if(!doc["web"].is_object()||doc["web"].size()>128)return false;
+        static const std::regex pathPattern(R"(web/[a-z0-9_-]+(/[a-z0-9_-]+)*\.(html|js|mjs|css|json|glb|gltf|bin|png|jpg|jpeg|webp|svg|woff2?))");
+        size_t total=0;
+        for(const auto& asset:doc["web"].items()){
+            if(asset.key().size()>192||!std::regex_match(asset.key(),pathPattern)||!asset.value().is_string())return false;
+            const auto& encoded=asset.value().get_ref<const std::string&>();
+            DWORD decodedSize=0;
+            if(encoded.size()>12*1024*1024||!CryptStringToBinaryA(encoded.data(),static_cast<DWORD>(encoded.size()),CRYPT_STRING_BASE64|CRYPT_STRING_STRICT,nullptr,&decodedSize,nullptr,nullptr)||decodedSize>8*1024*1024)return false;
+            std::string decoded(decodedSize,'\0');
+            if(!CryptStringToBinaryA(encoded.data(),static_cast<DWORD>(encoded.size()),CRYPT_STRING_BASE64|CRYPT_STRING_STRICT,reinterpret_cast<BYTE*>(decoded.data()),&decodedSize,nullptr,nullptr))return false;
+            decoded.resize(decodedSize);total+=decoded.size();if(total>16*1024*1024)return false;
+            if(asset.key().size()>=5&&asset.key().compare(asset.key().size()-5,5,".html")==0){
+                const std::string html=decoded;
+                if(std::regex_search(html,std::regex(R"(<\s*(iframe|object|embed)\b|https?://)",std::regex::icase)))return false;
+            }
+            files[asset.key()]=std::move(decoded);
+        }
+        if(std::none_of(files.begin(),files.end(),[](const auto& item){return item.first.size()>5&&item.first.compare(0,4,"web/")==0&&item.first.compare(item.first.size()-5,5,".html")==0;}))return false;
+    }
     if(hashes.size()!=files.size())return false;
     for(const auto& file:files)
         if(!hashes.contains(file.first)||hashes[file.first]!=Digest(file.second))return false;
+    if(web)for(const auto& asset:doc.at("web").items())web->emplace(asset.key(),std::move(files.at(asset.key())));
     return true;
 }
 }
@@ -101,7 +122,8 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
             if(depth>10)throw std::invalid_argument("package depth");
             return true;
         });
-        if(!doc.is_object()||(!doc.contains("gpu")&&bytes.size()>1048576))return {};
+        const bool hasWebAssets=doc.is_object()&&doc.contains("web");
+        if(!doc.is_object()||(!doc.contains("gpu")&&!doc.contains("web")&&bytes.size()>1048576))return {};
         const auto& m=doc.at("manifest");
         if(!m.is_object()||!m.at("apiVersion").is_number_integer())return {};
         if(m.at("apiVersion")!=2){
@@ -164,7 +186,7 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
                    std::find(m.at("requires").begin(),m.at("requires").end(),"settings.schema")==m.at("requires").end())return {};
                 p.schema=doc.at("settings").dump();
             }
-            if(doc.size()!=5u+doc.count("gpu")+doc.count("settings")+doc.count("assets")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||
+            if(doc.size()!=5u+doc.count("gpu")+doc.count("settings")+doc.count("assets")+doc.count("web")+doc.count("material")+doc.count("sourceInfo")+doc.count("integrity")+doc.count("modules")||(!extension&&m.at("kind")!="widget")||m.at("entry")!="widget.tsx"||
                !doc.at("source").is_string()||doc.at("source").get_ref<const std::string&>().size()>32768||
                !doc.at("license").is_string()||!doc.at("size").is_array()||doc.at("size").size()!=2)return {};
             for(const auto& n:doc.at("size"))if(!n.is_number_integer()||n<80||n>1024)return {};
@@ -188,6 +210,16 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
                 const auto assets=doc.at("assets").dump();
                 if(!scene::kong_scene_assets(nullptr,assets.data(),assets.size(),0,nullptr,nullptr))return {};
             }
+            if(doc.contains("web")){
+                if(doc.contains("gpu"))return {};
+                if(!requiresFeatures||!m.contains("requires")||
+                   std::find(m["requires"].begin(),m["requires"].end(),"paint.webScene")==m["requires"].end()||
+                   std::find(m["requires"].begin(),m["requires"].end(),"package.webAssets")==m["requires"].end()||
+                   extension||!Integrity(doc,&p.webAssets))return {};
+                p.fullPackage=std::make_shared<const std::string>(std::move(p.bytes));
+                doc.erase("web");p.bytes=doc.dump();
+                if(p.bytes.size()>1048576)return {};
+            }
             if(doc.contains("modules")){
                 const auto& modules=doc["modules"];
                 if(!modules.is_object()||modules.size()>16)return {};
@@ -200,7 +232,11 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
                 }
                 if(sourceBytes>65536)return {};
             }
-            if(!Integrity(doc))return {};
+            // The full web package was integrity-checked before extracting its
+            // resources above. p.bytes intentionally omits the large web map,
+            // so checking its original digest against this reduced envelope
+            // would reject every valid webScene package.
+            if(!hasWebAssets&&!Integrity(doc))return {};
             if(doc.contains("gpu")){
                 if(extension||!requiresFeatures||!doc.contains("integrity")||p.bytes.size()>MaxPackageBytes)return {};
                 const auto& features=m.at("requires");
