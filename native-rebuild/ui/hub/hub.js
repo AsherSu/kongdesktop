@@ -37,7 +37,7 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
     send({action:'get'});
   }
   let leavePlugin;
-  const routeFor=(section,params={})=>({section,page:1,q:'',kind:section==='local'?'WIDGET':'',filter:'',...params});
+  const routeFor=(section,params={})=>({section,page:1,q:'',kind:section==='local'?'TEMPLATE':'',filter:'',...params});
   let route=routeFor('local');
   function leave(){
     community.clear();

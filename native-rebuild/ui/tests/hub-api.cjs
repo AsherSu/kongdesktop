@@ -26,7 +26,8 @@ async function run(){
    console.log('Logged in as',handle);
  };
  try{
-   await wait('[data-act="pick:clock"]');
+   await wait('[data-act="local:0"][aria-pressed="true"]');
+   await wait('[data-list="saved"]');
    if(process.env.KONG_TEST_READER){
      await login(process.env.KONG_TEST_READER,'dev_reader');
      assert.equal(await p.locator('[data-act="page:3"]').count(),0);
@@ -38,10 +39,46 @@ async function run(){
      assert.equal(await p.locator('#feed article').count(),2);
      await act('hub:category:1');await wait('#feed .works');
      await p.locator('.artwork').first().click();await wait('.detail-layout');
+     await wait('.detail-layout [data-act="hub:keepTemplate"]');
+     await wait('[data-list=bundle] .pager');
+     assert.equal(await p.locator('.published-description,.detail-layout .check-assets').count(),0);
+     await p.screenshot({path:require('node:path').join(process.argv[2],'explore-template.png')});
+     await act('hub:inspectTemplate');
+     assert.match(await p.textContent('dialog .check-assets'),/模板资源/);
+     await act('close');
      await p.locator('.detail-layout [data-act^="hub:author:"]').first().click();await wait('#author-results .works');
      await act('hub:back');await wait('.detail-layout');
      await act('hub:back');await wait('#feed .works');
+     // The demo template has no dependencies. Supply a second page without changing the database.
+     const templateId=(await p.locator('.artwork').first().getAttribute('data-act')).split(':')[2];
+     const pattern='**/app-api/kong/works/'+templateId;
+     const listing=p.waitForResponse(r=>r.url().includes('/works?')&&r.url().includes('kind=WIDGET'));
      await act('hub:category:2');await wait('#feed .works');
+     const widgets=(await (await listing).json()).data.list;
+     const deps=Array.from({length:7},(_,i)=>({...widgets[i%widgets.length],available:true,required:true}));
+     await p.route(pattern,async route=>{
+       const response=await route.fetch(),json=await response.json();
+       json.data.dependencies=deps;
+       await route.fulfill({response,json});
+     });
+     await act('hub:category:1');await wait('#feed .works');
+     await p.locator('.artwork').first().click();
+     await wait('[data-list=bundle] .artwork');
+     assert.equal(await p.locator('[data-list=bundle] .bookmark').count(),6);
+     await p.evaluate(()=>document.documentElement.dataset.theme='dark');
+     await p.waitForTimeout(300);
+     await p.screenshot({path:require('node:path').join(process.argv[2],'explore-bundle.png')});
+     await act('turn:bundle:1');
+     await wait('[data-list=bundle] .artwork');
+     assert.equal(await p.locator('[data-list=bundle] .artwork').count(),1);
+     await p.click('[data-list=bundle] .artwork');
+     await wait('.published-description');
+     await act('hub:back');await wait('[data-list=bundle] .artwork');
+     assert.equal(await p.locator('[data-list=bundle] .artwork').count(),1);
+     await p.unroute(pattern);
+     await act('hub:back');await wait('#feed .works');
+     await act('hub:category:2');await wait('#feed .works');
+     console.log('Template bundle cards, pagination, versioned detail and back passed');
      assert.equal(await p.locator('#feed article').count(),3);
      await p.locator('.artwork').first().click();await wait('.detail-layout');
      if(process.env.KONG_TEST_WRITES==='1'){

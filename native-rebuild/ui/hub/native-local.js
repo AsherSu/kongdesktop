@@ -70,11 +70,8 @@ function connect(webview){
   }
   function available(){return [...system,...packages().filter(p=>!theme(p)).map(p=>p.id)];}
   function components(){
-    const matched=available().filter(id=>matchesText(query,name(id),id,installed(id)?'本地组件':'系统内置 系统组件'));
-    const items=matched.filter(id=>[true,enabled(id),!enabled(id),isSystemComponent(id)][stockFilter]);
-    const scope=stockFilter===3?items:matched;
-    const toolbar=row(choices(stockFilters.map(f=>f.label),stockFilter,'stock','switch',[0,3,1,2])+
-      `<small>已开启 ${scope.filter(enabled).length} / ${scope.length}</small>`,'toolbar');
+    const matched=available().filter(id=>matchesText(query,name(id),id,installed(id)?'本地组件 功能组件':'系统内置 系统组件'));
+    const {items,toolbar}=stockView(matched);
     const body=paged('stock',items,ids=>{
       if(!ids.length)return '<div class="empty">当前筛选没有匹配的组件</div>';
       return '<div class="stock head"><span>组件名称</span><span>实例数 / 上限</span><span>开关</span><span></span></div>'+ids.map(id=>{
@@ -110,7 +107,7 @@ function connect(webview){
   function results(){return localTab===2?components():localTab===3?skins():library.results(localTab===1);}
   function open(id,fromTray=false,tab=0){
     if(!available().includes(id))return;
-    if(fromTray){query='';stockFilter=0;listPages.set('stock',Math.floor(available().indexOf(id)/pageSize));}
+    if(fromTray){query='';selectStockPage(available(),id);}
     stockScroll=fromTray?0:scrollY;
     plugin.clear();
     pick=id;slot=0;section=tab;localTab=2;partDetail=true;page=0;

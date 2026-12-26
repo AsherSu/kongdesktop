@@ -59,14 +59,15 @@ function tile(x,template){
   ${template?`<button class="hb-plain hb-danger" data-template-action="delete" data-template-id="${id}">删除</button>`:button('remove:'+x.id,'删除','','hb-plain hb-danger')}</div></article>`;
 }
 export function localPage(route,state,instances){
-  const {kind,q,filter}=route, template=kind==='TEMPLATE',wall=kind==='WALLPAPER',skin=kind==='SKIN';
+  const {kind,q}=route, template=kind==='TEMPLATE',wall=kind==='WALLPAPER',skin=kind==='SKIN';
+  const filter=route.filter||(kind==='WIDGET'?'functional':'');
   const list=template?state.desktopTemplates?.items||[]:wall?state.wallpaper.library:inventory(state,instances,kind);
   const matched=list.filter(x=>[x.name,x.title,x.id,x.description,x.version,x.system?'系统内置':'',wall?(x.kind==='image'?'静态':'动态'):'',skin?types.SKIN[x.subtype]:'']
     .join(' ').toLowerCase().includes(q.trim().toLowerCase()));
   const rows=matched.filter(x=>!filter||filter==='all'||(skin?filter===x.subtype:wall?filter===(x.kind==='image'?'STATIC':'DYNAMIC'):
-    filter==='system'?x.system:filter==='on'?x.enabled:!x.enabled));
-  const scope=filter==='system'?rows:matched;
-  const choices=wall||skin?{all:'全部',...types[kind]}:{all:'全部组件',system:'系统组件',on:'已开启',off:'已关闭'};
+    filter==='functional'?!x.system:filter==='system'?x.system:filter==='on'?x.enabled:!x.enabled));
+  const scope=filter==='system'||filter==='functional'?rows:matched;
+  const choices=wall||skin?{all:'全部',...types[kind]}:{functional:'功能组件',system:'系统组件',on:'已开启',off:'已关闭'};
   route.page=Math.min(route.page,Math.ceil(rows.length/6)||1);
   const visible=rows.slice((route.page-1)*6,route.page*6);
   const actions=template?`<button data-template-action="save">${icon('plus')}保存为模板</button>`:

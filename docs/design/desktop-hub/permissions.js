@@ -6,9 +6,7 @@ function registerPackage(item){
   localPackages.set(item.key,item)
 }
 
-function createPermissionPage(host,t,message){
-  const displayName=id=>window.nativeLocal?.name(id)??preferenceWidgetName(id,t)
-  const find=selector=>host.querySelector(selector)
+function permissionLabels(){
   // Permission identifiers follow kong-plugin-sdk/schema/{fields,actions}.json.
   const catalog=new Map([
     ['weather.read',['读取天气数据','Read weather data','讀取天氣資料']],
@@ -37,6 +35,12 @@ function createPermissionPage(host,t,message){
     taskbar:['调整任务栏外观','Customize the taskbar','調整工作列外觀'],
     icons:['显示或隐藏桌面图标','Show or hide desktop icons','顯示或隱藏桌面圖示']
   }
+  return {catalog,builtins}
+}
+function createPermissionPage(host,t,message){
+  const displayName=id=>window.nativeLocal?.name(id)??preferenceWidgetName(id,t)
+  const find=selector=>host.querySelector(selector)
+  const {catalog,builtins}=permissionLabels()
   const keys=id=>window.nativeLocal?nativeLocal.keys(id):id==='sky'?['weather.read']:[...new Set(localPackages.get(id)?.permissions)]
   const granted=(id,key)=>window.nativeLocal?nativeLocal.granted(id,key):id==='sky'?weather:!!packageGrants.get(id)?.has(key)
   const label=key=>catalog.has(key)?t(...catalog.get(key)):key

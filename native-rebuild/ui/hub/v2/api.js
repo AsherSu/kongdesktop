@@ -46,7 +46,21 @@ function createHubApi(expired){
     for(let i=0;i<ids.length;i+=100)result.push(...await post('/version-checks',{versionIds:ids.slice(i,i+100)}))
     return result
   }
-  async function download(work){
+  async function savedTemplates(){
+    const cache=await cacheForAccount(),items=[]
+    for(const key of await cache.keys()){
+      const response=await cache.match(key)
+      const name=response?.headers.get('X-Layout-Title')
+      if(name)items.push({name:decodeURIComponent(name),workId:key.url.split('/').pop(),
+        versionId:response.headers.get('X-Version')})
+    }
+    return items
+  }
+  async function removeTemplate(id){
+    const cache=await cacheForAccount(),key=cacheKey(id)
+    if((await cache.match(key))?.headers.has('X-Layout-Title'))await cache.delete(key)
+  }
+  async function download(work,saveAs=true){
     const user=account
     const cache=await cacheForAccount()
     const key=cacheKey(work.workId)
@@ -61,10 +75,16 @@ function createHubApi(expired){
     if(!file){
       file=await fetchArtifact(await client,work)
       if(user!==account)throw Error('登录状态已改变')
-      await cache.put(key,new Response(file,{headers:{'X-Version':work.versionId,'Content-Type':file.type}}))
+      const headers={'X-Version':work.versionId,'Content-Type':file.type}
+      if(work.kind==='TEMPLATE'){
+        const {templateDependencies}=await import('../template-layout.js')
+        await templateDependencies(file)
+        headers['X-Layout-Title']=encodeURIComponent(work.title)
+      }
+      await cache.put(key,new Response(file,{headers}))
     }
     if(user!==account)throw Error('登录状态已改变')
-    exportArtifact(work,file)
+    if(saveAs)exportArtifact(work,file)
   }
-  return {get,post,put,del,challenge,login,logout,release,upload,download,localVersions,checkVersions}
+  return {get,post,put,del,challenge,login,logout,release,upload,download,localVersions,checkVersions,savedTemplates,removeTemplate}
 }

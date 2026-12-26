@@ -88,6 +88,12 @@ function createCommunity() {
   const studio=createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote,perform,safeUrl})
   const draftReviews=new Map()
   let downloads=new Map(),updates=new Map()
+  let savedLayouts=[]
+  async function readTemplates(){
+    const owner=session
+    const items=await api.savedTemplates()
+    if(owner===session)savedLayouts=items
+  }
   function disposeImages(){
     for(const d of draftReviews.values())for(const image of d.photos)URL.revokeObjectURL(image.url)
     draftReviews.clear()
@@ -95,11 +101,12 @@ function createCommunity() {
   function invalidate(){screen=null;key='';ticket++;clearTimeout(searchTimer)}
   function reload(){invalidate();render()}
   function endSession(){
-    invalidate();disposeImages();downloads.clear();updates.clear();session=null;history=[];work=author=shareCode=versionId='';studio.clear()
+    invalidate();disposeImages();downloads.clear();updates.clear();savedLayouts=[];session=null;history=[];work=author=shareCode=versionId='';studio.clear()
     go(4)
   }
   function acceptSession(me){
     session=me
+    readTemplates().then(()=>{if(page===0&&localTab===0)render()}).catch(()=>toast('本地布局缓存不可用'))
     closeDialog()
     reload()
   }
@@ -174,13 +181,17 @@ function createCommunity() {
   }
   const paging=(name,size=pageSize)=>({pageNo:1+(listPages.get(name)||0),pageSize:size})
   const route=()=>JSON.stringify([session?.userId,page,tab,work,author,query,scope,category,libraryType,cloudFilter,studioTab,versionId,
-    [...listPages].filter(([k,n])=>n>0&&['works','reviews','people','messages','studio','library'].includes(k))])
+    [...listPages].filter(([k,n])=>n>0&&['works','reviews','bundle','people','messages','studio','library'].includes(k))])
   async function fetchPage(){
     const q=query.trim()
     if(work){
       const [item,reviews]=await Promise.all([
         shareCode?api.get('/codes/'+encodeURIComponent(shareCode)):api.get('/works/'+work,{versionId}),
         api.get('/works/'+work+'/reviews',paging('reviews'))])
+      if(item.kind==='TEMPLATE'){
+        const [parts,versions]=await Promise.all([bundle(item),api.localVersions()])
+        return {item,reviews,bundle:parts,versions,upgrades:[]}
+      }
       return {item,reviews}
     }
     if(author){
@@ -291,10 +302,12 @@ function createCommunity() {
     return `<div class="works${library?' library-grid':''}">${items.map(item=>{
       const e=item.card||item
       if(item.available===false)return '<article><h3>'+esc(e.title)+'</h3><small>作品已下架</small>'+(tab===1?action('取消收藏','save:'+e.workId,'mini'):'')+'</article>'
-      const dest='hub:show:'+e.workId
+      const target=item.versionId&&item.card&&!library?'dependency:'+item.versionId:'show:'+e.workId
+      if(item.loadFailed)return '<article><h3>'+esc(item.title)+'</h3>'+action('查看详情','dependency:'+item.versionId,'mini')+'</article>'
+      const dest='hub:'+target
       return `<article${library?' data-act="'+dest+'"':''}><button class="artwork" data-act="${dest}" aria-label="查看${esc(e.title)}">${picture(e.coverUrl)}
         ${library&&updates.has(e.workId)?'<span class="download-needed">可更新</span>':library&&!downloaded(e)?'<span class="download-needed">未下载</span>':''}</button>
-        <div class="work-heading">${action(esc(e.title),'show:'+e.workId,'work-title')}${bookmark(e)}</div>
+        <div class="work-heading">${action(esc(e.title),target,'work-title')}${bookmark(e)}</div>
         <div class="work-meta"><small>${esc(e.author.nickname)} · ${typeLabel(e)}</small>${metrics(e)}</div></article>`
     }).join('')}</div>`
   }
@@ -386,6 +399,59 @@ function createCommunity() {
     return `<section class="comment">${row(creator(r.author)+act(controls))}<p>${esc(r.body)}</p>
       <div class="review-photos">${photos(r.images)}</div></section>`
   }
+  const bundleItems=e=>e.dependencies.filter(r=>r.kind==='WIDGET'||r.kind==='SKIN')
+  async function bundle(e){
+    const all=bundleItems(e)
+    const start=(paging('bundle').pageNo-1)*pageSize
+    const list=await Promise.all(all.slice(start,start+pageSize).map(async ref=>{
+      if(!ref.available)return ref
+      try{
+        const card=await api.get('/works/'+ref.workId,{versionId:ref.versionId})
+        return {...ref,card}
+      }catch{return {...ref,loadFailed:true}}
+    }))
+    return {list,total:all.length}
+  }
+  function templatePanel(e,description){
+    const added=downloads.get(e.workId)===e.versionId
+    const controls=action('检查并应用','inspectTemplate','primary','desk')+
+      (added?tag('已在本地','check'):action('添加到本地','keepTemplate','','plus'))
+    return `<small>桌面模板</small><h1>${esc(e.title)}</h1>
+      ${row(creator(e.author)+follow(e.author))}
+      <div class="work-prose template-intro">${description}</div>
+      <small>包含 ${screen.bundle.total} 个组件 · 应用前检查依赖并备份桌面</small>
+      ${act(controls)}${row(metrics(e)+bookmark(e),'sep')}`
+  }
+  function inspectTemplate(){
+    const e=screen.item,deps=e.dependencies
+    const blocked=deps.some(d=>d.required&&!d.available)
+    const needed=deps.filter(d=>d.required&&!d.acquired).length
+    const added=downloads.get(e.workId)===e.versionId
+    const head=blocked?'必需资源已下架':needed?'需要获取 '+needed+' 项资源':deps.length?'已检查套装资源':'此模板未引用其他资源'
+    const note=blocked?'暂时无法应用，原桌面已保留。':'云端布局与本机快照格式不同，暂不支持直接应用。可将布局文件保存到本地。'
+    const resources=deps.map(r=>{
+      const status=!r.available?'已下架':downloads.get(r.workId)===r.versionId?'已缓存':r.acquired?'已获取':'需获取'
+      return `<div class="resource"><div class="rtype">${icon(({WIDGET:'box',SKIN:'skin'})[r.kind]||'desk')}${kindNames[r.kind].replace('桌面','')}</div>
+        <div><b>${esc(r.title)}</b><small>${r.required?'必需':'可选'} · @${esc(r.author.handle)}</small></div>
+        <div class="rstatus">${status} ${r.available?action('查看详情','dependency:'+r.versionId,'mini'):''}</div></div>`
+    }).join('')
+    modal('桌面模板详情',`<div class="split asset-view"><div class="stack"><h2>${esc(e.title)}</h2>
+      ${picture(e.coverUrl)}</div><div class="stack check-assets">${row('<h3>模板资源</h3><small>共 '+deps.length+' 项</small>')}
+      <div role="status" class="plan-note attention"><b>${head}</b><p>${note}</p></div>
+      <div class="resources">${resources}</div></div></div>`,btn('取消','close')+
+      (added?action('导出布局文件','download','','down'):blocked?'':action('添加到本地','keepTemplate','','plus'))+
+      '<button class="primary" disabled>暂时无法应用</button>',true)
+  }
+  async function keepTemplate(item){
+    if(item.dependencies.some(d=>d.required&&!d.available))throw Error('必需资源已下架，无法添加此模板')
+    if(!item.acquired||item.dependencies.some(d=>d.required&&!d.acquired))
+      await api.put('/me/library/'+item.workId,{versionId:item.versionId,includeRequired:true,shareCode:shareCode||undefined})
+    await api.download(item,false)
+    if(screen?.item!==item)return
+    downloads.set(item.workId,item.versionId)
+    await readTemplates()
+    closeDialog();await refreshMe();toast('已添加到本地模板，尚未应用')
+  }
   function detail(e,reviews){
     const draft=reviewDraft()
     const meta=e.manifest||{}
@@ -395,16 +461,19 @@ function createCommunity() {
     const extra=changes?.latestVersionId===e.versionId?changes.addedPermissions:[]
     const cover=safeUrl(e.demoUrl)?`<video class="cover submitted-video" src="${esc(e.demoUrl)}" poster="${esc(safeUrl(e.coverUrl))}" autoplay muted controls loop playsinline></video>`:picture(e.coverUrl)
     const description=workDescription.render({desc:e.bodyMd,images:e.images.map(i=>({...i,url:safeUrl(i.url)}))})
-    return row(action('返回','back','plain','back')+act(action('分享','share','plain','share')+action('举报','report','plain','flag')),'page-title')+
-      `<div class="detail-layout"><div class="wall-detail">${cover}</div><section class="stack">
-      <small>${typeLabel(e)} · 第 ${e.versionNo} 版</small><h1>${esc(e.title)}</h1>
+    const isTemplate=e.kind==='TEMPLATE'
+    const bundleSection=isTemplate?'<h2 class="subheading">套装内的组件</h2>'+
+      remote('bundle',screen.bundle,rows=>rows.length?cards(rows):empty('此模板未包含组件或皮肤')):''
+    const acquire=e.acquired
+      ? action(downloads.get(e.workId)===e.versionId?'另存文件':'下载到本机','download','primary','down')+tag('已获取','check')
+      : action('获取作品','acquire','primary','plus')
+    const info=isTemplate?templatePanel(e,description):`<small>${typeLabel(e)} · 第 ${e.versionNo} 版</small><h1>${esc(e.title)}</h1>
       ${row(creator(e.author)+follow(e.author))}<small>${esc(specs)}</small>
       ${extra.length?'<p>更新新增权限 · '+esc(extra.join('、'))+'</p>':''}
-      ${act(e.acquired?action(downloads.get(e.workId)===e.versionId?'另存文件':'下载到本机','download','primary','down')+tag('已获取','check'):action('获取作品','acquire','primary','plus'))}
-      ${row(metrics(e)+bookmark(e),'sep')}</section></div>
-      <section class="published-description"><h2 class="subheading">作品介绍</h2><div class="work-prose">${description}</div></section>`+
-      (e.dependencies.length?'<h2 class="subheading">模板资源</h2>'+e.dependencies.map(d=>row('<span>'+esc(d.title)+' · '+(d.required?'必需':'可选')+'</span>'+
-        (d.available?action('查看详情','dependency:'+d.versionId,'mini'):'已下架'),'hub-row')).join(''):'')+
+      ${act(acquire)}${row(metrics(e)+bookmark(e),'sep')}`
+    return row(action('返回','back','plain','back')+act(action('分享','share','plain','share')+action('举报','report','plain','flag')),'page-title')+
+      `<div class="detail-layout"><div class="wall-detail">${cover}</div><section class="stack">${info}</section></div>`+
+      (isTemplate?bundleSection:`<section class="published-description"><h2 class="subheading">作品介绍</h2><div class="work-prose">${description}</div></section>`)+
       row(`<h2>评价 <small>${reviews.total} · ${e.ratingCount?e.avgStars+' 星':'暂无评分'}</small></h2>`+action(e.myStars?e.myStars+' 星':'评分','rate','plain','star'),'subheading')+
       `<section class="review-editor"><textarea id="comment" rows="3" placeholder="写下你的使用感受，支持粘贴或拖入图片" maxlength="300">${esc(draft.text)}</textarea>
        <div id="review-photos" class="review-photos">${photos(draft.photos,true)}</div>
@@ -479,7 +548,8 @@ function createCommunity() {
   }
   async function toggle(key,id){
     const items=screen.items?.list||[]
-    const card=screen.item||items.map(i=>i.card||i).find(i=>i.workId===id)
+    const card=screen.item?.workId===id?screen.item:
+      [...(screen.bundle?.list||[]),...items].map(i=>i.card||i).find(i=>i.workId===id)
     const person=screen.person||screen.item?.author||items.find(u=>u.userId===id)
     const [path,on]=key==='follow'?['following',person?.following]:key==='save'?['favorites',card?.available===false||card?.favorite]:['likes',card?.liked]
     await (on?api.del:api.put)('/me/'+path+'/'+id)
@@ -499,6 +569,16 @@ function createCommunity() {
       case 'my':return navigate(4,n)
       case 'edit':return account.edit(session)
       case 'show':return push(arg)
+      case 'inspectTemplate':return inspectTemplate()
+      case 'keepTemplate':return keepTemplate(screen.item)
+      case 'openLayout':{
+        const layout=savedLayouts.find(l=>l.workId===arg)
+        if(layout){navigate(1);push(layout.workId,'','',layout.versionId)}
+        return
+      }
+      case 'deleteLayout':return modal('删除本地模板','确定移除已保存的云端布局文件吗？',btn('取消','close')+action('删除','removeLayout:'+arg,'danger'))
+      case 'removeLayout':
+        await api.removeTemplate(arg);await readTemplates();downloads.delete(arg);closeDialog();break
       case 'dependency':return push(screen.item.dependencies.find(d=>d.versionId===arg).workId,'','',arg)
       case 'author':return push('',arg)
       case 'back':return back()
@@ -520,6 +600,7 @@ function createCommunity() {
       case 'download':{
         const item=screen.item
         await api.download(item)
+        if(item.kind==='TEMPLATE')closeDialog()
         downloads.set(item.workId,item.versionId);updates.delete(item.workId)
         reload();toast('文件已校验并缓存，可从本地页面导入');return
       }
@@ -557,7 +638,7 @@ function createCommunity() {
     if(k==='versions'){perform(()=>studio.history(dlg.dataset.work,n));return true}
     return false
   }
-  return {owner:()=>session?.userId,sidebar,content,mountEditor,navigate,explore,results,openMatch,settings,
+  return {owner:()=>session?.userId,savedLayouts:()=>savedLayouts,sidebar,content,mountEditor,navigate,explore,results,openMatch,settings,
     action:(k,arg)=>perform(()=>handle(k,arg)),turn,redeem:()=>perform(redeem),resolveCode:()=>perform(()=>resolveCode()),checkUpdate,
     start:()=>render(),viewState:()=>({detail:session?(studio.editing()?'publish':work||author):'guest',scope,category,studioTab})}
 }

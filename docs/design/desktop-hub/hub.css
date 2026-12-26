@@ -410,9 +410,12 @@ dialog .paged{scroll-margin-top:84px}
 #code-history .page-content{min-height:180px;align-content:start}
 #code-history .page-content>.spread{min-height:36px}
 [data-list=resources]:not([data-pages="1"]) .page-content{min-height:358px}
-[data-list=specs]:not([data-pages="1"]) .spec-grid{grid-template-rows:repeat(2,1fr)}
-@media(max-width:790px){
- [data-list=specs]:not([data-pages="1"]) .spec-grid{grid-template-rows:repeat(4,1fr)}
+.component-specs [data-list]:not([data-pages="1"]) .spec-grid{grid-template-rows:repeat(2,1fr)}
+@media(max-width:895px){
+ .component-specs [data-list]:not([data-pages="1"]) .spec-grid{grid-template-rows:repeat(3,1fr)}
+}
+@media(max-width:605px){
+ .component-specs [data-list]:not([data-pages="1"]) .spec-grid{grid-template-rows:repeat(6,1fr)}
 }
 #code-history .pager{margin-top:2px;padding-top:12px;border-top:1px solid var(--edge)}
 #code-history .pager small{margin-right:auto}
@@ -913,6 +916,7 @@ html[data-sizing],html[data-sizing] *{cursor:var(--sizing)!important}
 .template-parameters dd{margin:0;text-align:right}
 .native-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}
 .builtin-label{font-size:14cqw;font-weight:600;color:white;text-shadow:0 1px 4px #13182242}
+.spec-card .builtin-label{display:block;text-align:center;font-size:10cqw}
 
 
 /* Keep the outermost strip free for sizing, even on a scrollable page. */

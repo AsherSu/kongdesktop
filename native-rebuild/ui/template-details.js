@@ -128,7 +128,8 @@ function parameter(kind,key,value) {
   if(key==="expandedLayout")return value?String(value).split(",").map(k=>label(names,k)).join(" · "):t("无","None");
   return key==="city"?String(value):label(choices,value);
 }
-function component(c,i) {
+export const templateComponentName=kind=>label(names,kind);
+export function templateParameters(c) {
   const rows=[];
   if(positioned(c))rows.push([t("位置","Position"),`X ${c.x} · Y ${c.y} px`]);
   else if(size(c))rows.push([t("位置","Position"),t("自动定位","Automatic")]);
@@ -136,6 +137,10 @@ function component(c,i) {
   for(const [key,title] of Object.entries(fields)){
     if(Object.hasOwn(c,key))rows.push([t(...title),parameter(c.kind,key,c[key])]);
   }
+  return rows;
+}
+function component(c,i) {
+  const rows=templateParameters(c);
   return `<details${!i?" open":""}><summary><b>${i+1}</b>${h(label(names,c.kind))}${c.index?` · ${c.index+1}`:""}</summary>
     ${rows.length?`<dl>${rows.map(([name,value])=>`<div><dt>${name}</dt><dd>${h(value)}</dd></div>`).join("")}</dl>`:
       `<p>${t("未记录其他参数","No additional settings recorded")}</p>`}</details>`;

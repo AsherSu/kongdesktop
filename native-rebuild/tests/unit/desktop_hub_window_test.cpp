@@ -49,6 +49,11 @@ int main() {
           await new Promise(resolve=>setTimeout(resolve,110));
         };
         if(document.querySelector('[data-act="page:3"]'))throw Error('unexpected creator');
+        get('[data-act="local:0"][aria-pressed="true"]');get('[data-list="saved"]');
+        await click('local:2');get('[data-act="stock:0"][aria-pressed="true"]');get('[data-act="pick:time"]');
+        if(document.querySelector('[data-act="pick:dock"]'))throw Error('system component in functional list');
+        await click('stock:3');
+        if(document.querySelector('[data-act="pick:time"]'))throw Error('functional component in system list');
         await click('pick:dock');await click('section:2');get('[data-dock-toggle]');await click('return');
         await click('pick:island');await click('section:3');get('.clip-pad');await click('return');
         await click('local:0');await click('load:home');get('[data-act="use:home"]');await click('close');
@@ -70,7 +75,10 @@ int main() {
         };
         const click=async selector=>{find(selector).click();await wait();};
         await wait();
-        find('#desktop-hub [data-open="clock"]');
+        find('#desktop-hub [data-template-action="save"]');
+        await click('[data-hub="kind:WIDGET"]');
+        find('[data-hub="filter:functional"][aria-pressed=true]');
+        if(document.querySelector('[data-open="clock"]'))throw Error('system component in functional list');
         if(document.querySelector('[data-hub="nav:studio"]'))throw Error('creator access without a session');
         await click('[data-hub="filter:system"]');
         await click('[data-hub="page:2"]');

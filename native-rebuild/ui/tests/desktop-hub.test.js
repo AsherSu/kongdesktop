@@ -99,6 +99,11 @@ test('installed skins are separate and only third-party packages can be removed'
   const route={kind:'WIDGET',q:'',filter:'system',page:1};
   assert.equal(inventory(state,[],'SKIN').filter(x=>!x.system).length,1);
   assert.doesNotMatch(localPage(route,state,[]),/uninstall:|demo.theme/);
+  const functional=localPage({...route,filter:''},state,[]);
+  assert.match(functional,/功能组件/);
+  assert.match(functional,/uninstall:2/);
+  assert.match(functional,/共 1 项/);
+  assert.doesNotMatch(functional,/demo.theme|全部组件/);
   route.filter='on';
   const rendered=localPage(route,state,[{pluginId:'demo.app',enabled:true}]);
   assert.match(rendered,/uninstall:2/);assert.doesNotMatch(rendered,/demo.theme/);

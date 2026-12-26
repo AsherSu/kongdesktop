@@ -1,25 +1,26 @@
-import {detailContent} from '../template-details.js';
+import {openLocalTemplate,templateGroups} from './native-template.js';
 import {defaultTemplateCover,readCover} from '../cover-image.js';
 import {wallpaperLocalThumbnailUrl,wallpaperError} from '../wallpapers.js';
 
 export function createLibrary(bridge,packages,refresh){
-  let templates={items:[]},wall={library:[],displays:[],revision:-1},preview;
+  let templates={items:[]},wall={library:[],displays:[],revision:-1},preview,templateAction;
   const active=id=>wall.displays.some(d=>d.wallpaperId===id&&d.state!=='stopped');
   const filtered=()=>wall.library.filter(w=>matchesText(query,w.title,w.kind==='image'?'静态壁纸':'动态壁纸'));
   const cancel=()=>btn('取消','close');
   const send=ok=>{if(ok)closeDialog();else toast('操作失败，请检查本地资源');};
   function tile(item,paper){
-    const id=item.id,name=esc(item.title||item.name),kind=paper?'壁纸':'模板';
+    const id=item.id||item.workId,name=esc(item.title||item.name),kind=paper?'壁纸':'模板';
     const url=paper?wallpaperLocalThumbnailUrl(item):item.cover||defaultTemplateCover;
     const state=paper?item.missing?tag('资源缺失'):active(id)?tag('当前壁纸','check'):btn('设为壁纸','applyPaper:'+id,'mini'):
-      templates.activeId===id?tag('正在使用','check'):'';
-    const action=(paper?'previewWall:':'load:')+id;
+      !item.workId&&templates.activeId===id?tag('正在使用','check'):'';
+    const action=(paper?'previewWall:':item.workId?'hub:openLayout:':'load:')+id;
+    const remove=(paper?'deletePaper:':item.workId?'hub:deleteLayout:':'deleteTemplate:')+id;
     return `<article class="tile"><div class="native-image">${url?`<img alt="" src="${esc(url)}">`:icon('desk')}</div>
-      <div class="body">${row(`<h3>${btn(name,action)}</h3>`+act(state+btn('','delete'+(paper?'Paper':'Template')+':'+id,'delete-local','trash').replace('aria-label="查看"',`aria-label="删除${kind}${name}"`)))}
-      <small>${paper?item.kind==='image'?'静态壁纸':'动态壁纸':item.count+' 个组件'}</small></div></article>`;
+      <div class="body">${row(`<h3>${btn(name,action)}</h3>`+act(state+btn('',remove,'delete-local','trash').replace('aria-label="查看"',`aria-label="删除${kind}${name}"`)))}
+      <small>${paper?item.kind==='image'?'静态壁纸':'动态壁纸':item.workId?'云端布局文件':item.details?templateGroups(item.details).length+' 个组件':'本地模板'}</small></div></article>`;
   }
   function results(paper){
-    const list=paper?filtered():templates.items.filter(t=>matchesText(query,t.name,t.id));
+    const list=paper?filtered():templates.items.concat(hub.savedLayouts()).filter(t=>matchesText(query,t.name,t.id||t.workId));
     const tools=paper?(wall.libraryLoadStatus==='failed'?btn('重新读取','retryPaper','mini'):'')+
       (wall.displays.some(d=>active(d.wallpaperId))?btn('停止壁纸','stopPaper','mini'):''):
       templates.undo?btn('撤销上次应用','undoTemplate','mini'):'';
@@ -29,18 +30,9 @@ export function createLibrary(bridge,packages,refresh){
         '<div class="blank">'+(query.trim()?'没有匹配的内容':paper?'暂无本地壁纸':'暂无本地模板')+'</div>'}</div>`);
   }
   function load(item){
-    const missing=[];
-    for(const p of item.details?.wallpapers||[]){
-      if(!wall.library.some(w=>w.id===p.id&&!w.missing))missing.push(p.title||p.id);
-    }
-    for(const p of item.details?.plugins||[]){
-      if(!packages().some(w=>w.id===p.pluginId))missing.push(p.packageName||p.pluginId);
-    }
-    const warning=missing.length?`<p class="error">本地未找到资源 · ${missing.map(esc).join('、')}</p>`:'';
-    modal('桌面模板详情','<h3>'+esc(item.name)+'</h3>'+warning+
-      '<div class="split">'+detailContent(item)+'</div><small>应用会切换当前桌面并重新加载客户端。'+
-      (item.todos?'此模板会替换本地待办。':'')+'</small>',cancel()+btn('应用到桌面','applyTemplate:'+item.id,'primary'),true);
+    templateAction=openLocalTemplate(item,wall.library,packages());
   }
+  dlg.addEventListener('close',()=>{templateAction=null;});
   function save(){
     modal('保存为本地模板',`<label>模板名称<input id="title" autofocus maxlength="60" value="我的桌面 ${templates.items.length+1}"></label>
       <label>封面（选填）<input id="native-cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -116,6 +108,7 @@ export function createLibrary(bridge,packages,refresh){
       cancel()+btn('删除',(paper?'removePaper:':'removeTemplate:')+item.id,'remove-confirm','trash'));
   }
   return {results,end,handle(k,id,extra){
+    if(dlg.open&&templateAction?.(k,id,extra))return true;
     if(!Object.hasOwn(actions,k))return false;
     const list=k==='previewWall'||k.endsWith('Paper')?wall.library:templates.items;
     const item=id?list.find(t=>t.id===id):null;

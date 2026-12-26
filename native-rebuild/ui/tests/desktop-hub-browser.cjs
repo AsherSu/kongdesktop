@@ -64,7 +64,7 @@ const {chromium}=require("playwright"),path=require('path'),assert=require('node
  try{
  await page.goto('https://kongdesktop.local/index.html');
  assert.equal(await page.locator('.kongdesktop-titlebar__login,[data-hub="nav:studio"]').count(),0);
- await click('kind:TEMPLATE');
+ await page.locator('[data-template-action="save"]').waitFor();
  await page.locator('[data-template-action="save"]').click();
  await fill('title','本地测试');
  await page.locator('.template-save [type=submit]').click();
