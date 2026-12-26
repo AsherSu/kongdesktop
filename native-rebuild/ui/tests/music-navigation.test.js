@@ -4,9 +4,9 @@ import {initialState, reduce} from '../state.js';
 import {createWallpaperScrollMemory} from '../wallpaper-navigation.js';
 import {enterMusic, leaveMusic} from '../music-navigation.js';
 
-for (const view of ['store','wallpaperOfficial','wallpaperLocal','wallpaperDetail','search']) {
+for (const view of ['hub','wallpaperLibrary','wallpaperLocal','wallpaperDetail','search']) {
   test(`music returns to ${view} without retaining playback data or duplicating history`,()=>{
-    const state={...initialState(),view,history:['wallpaperLocal','wallpaperOfficial'],query:'forest',
+    const state={...initialState(),view,history:['wallpaperLocal','wallpaperLibrary'],query:'forest',
       wallpaperSearchPage:3,wallpaperSelection:{source:'official',id:'fixture'}};
     state.wallpaperBrowse.official={kind:'image',query:'forest',page:3};
     const memory=createWallpaperScrollMemory(),grid={scrollTop:0};
@@ -26,7 +26,7 @@ for (const view of ['store','wallpaperOfficial','wallpaperLocal','wallpaperDetai
       assert.equal(current.query,'forest');
       assert.equal(current.wallpaperSearchPage,3);
       memory.restore(root,current);
-      if(['wallpaperOfficial','wallpaperLocal','search'].includes(view))assert.equal(grid.scrollTop,1250);
+      if(['wallpaperLibrary','wallpaperLocal','search'].includes(view))assert.equal(grid.scrollTop,1250);
     }
   });
 }

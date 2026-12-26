@@ -260,6 +260,7 @@ function createPreferences(){
     if(key.includes('-'))return folder(b,key.split('-')[1])
     if(key==='update'){
       const result=query('.update-status')
+      if(hub.checkUpdate)return hub.checkUpdate(b,result)
       b.disabled=true
       result.textContent=t('正在检查更新（演示）…','Checking for updates (demo)…','正在檢查更新（示範）…')
       setTimeout(()=>{

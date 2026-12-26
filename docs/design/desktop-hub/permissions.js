@@ -7,7 +7,7 @@ function registerPackage(item){
 }
 
 function createPermissionPage(host,t,message){
-  const displayName=id=>preferenceWidgetName(id,t)
+  const displayName=id=>window.nativeLocal?.name(id)??preferenceWidgetName(id,t)
   const find=selector=>host.querySelector(selector)
   // Permission identifiers follow kong-plugin-sdk/schema/{fields,actions}.json.
   const catalog=new Map([
@@ -24,6 +24,12 @@ function createPermissionPage(host,t,message){
   ])
   // Built-in features follow the component switch, not a separate SDK grant.
   const builtins={
+    calendar:['显示本地日历','Local calendar'],weather:['定位与天气','Location and weather'],
+    todayTodo:['管理本地待办','Local tasks'],almanac:['读取系统日期','System date'],
+    performance:['读取系统性能','System performance'],music:['读取媒体信息','Media'],
+    spectrum:['捕获播放音频','Playback audio'],pomodoro:['计时与提醒','Timer'],
+    moments:['显示所选照片','Selected photos'],countdown:['读取系统日期','System date'],
+    notes:['本地便签','Local notes'],minimize:['管理窗口动画','Window animation'],radial:['注册快捷键','Global shortcut'],
     clock:['显示系统时间','Show system time','顯示系統時間'],
     dock:['显示应用快捷方式','Show app shortcuts','顯示應用程式捷徑'],
     island:['显示正在播放的曲目','Show the current track','顯示正在播放的曲目'],
@@ -31,8 +37,8 @@ function createPermissionPage(host,t,message){
     taskbar:['调整任务栏外观','Customize the taskbar','調整工作列外觀'],
     icons:['显示或隐藏桌面图标','Show or hide desktop icons','顯示或隱藏桌面圖示']
   }
-  const keys=id=>id==='sky'?['weather.read']:[...new Set(localPackages.get(id)?.permissions)]
-  const granted=(id,key)=>id==='sky'?weather:!!packageGrants.get(id)?.has(key)
+  const keys=id=>window.nativeLocal?nativeLocal.keys(id):id==='sky'?['weather.read']:[...new Set(localPackages.get(id)?.permissions)]
+  const granted=(id,key)=>window.nativeLocal?nativeLocal.granted(id,key):id==='sky'?weather:!!packageGrants.get(id)?.has(key)
   const label=key=>catalog.has(key)?t(...catalog.get(key)):key
   const stateText=on=>on?t('已授权','Allowed','已授權'):t('未授权','Not allowed','未授權')
   let pending=null
@@ -49,10 +55,10 @@ function createPermissionPage(host,t,message){
       <div id="access-results">${results('',0)}</div>`
   }
   function results(term,filter){
-    const rows=stockIds().map(id=>{
+    const rows=(window.nativeLocal?.ids()??stockIds()).map(id=>{
       const all=keys(id)
       const builtin=builtins[id]?t(...builtins[id]):''
-      const nameMatch=matchesText(term,title(id),displayName(id),localPackages.get(id)?.id,builtin)
+      const nameMatch=matchesText(term,id,displayName(id),localPackages.get(id)?.id,builtin)
       const shown=all.filter(key=>(nameMatch||matchesText(term,key,label(key)))&&
         (filter!==1||granted(id,key))&&(filter!==2||!granted(id,key)))
       return {id,builtin,all,shown,nameMatch}
@@ -68,14 +74,14 @@ function createPermissionPage(host,t,message){
     },pageSize,t)
   }
   function componentRow({id,builtin,shown}){
-    const running=local(id).n>0
+    const running=window.nativeLocal?nativeLocal.enabled(id):local(id).n>0
     const state=running?t('已开启','Enabled','已開啟'):t('已关闭','Disabled','已關閉')
-    const source=isSystemComponent(id)?t('系统内置','Built-in','系統內建'):localPackages.has(id)?t('本地安装','Local','本機安裝'):t('功能组件','Widget','功能元件')
+    const source=isSystemComponent(id)?t('系统内置','Built-in','系統內建'):window.nativeLocal||localPackages.has(id)?t('本地安装','Local','本機安裝'):t('功能组件','Widget','功能元件')
     const control=builtin?`<div class="access-item"><span>${builtin}</span>
       <button class="plain access-link" data-manage-widget="${id}" aria-label="${t('管理组件','Manage component','管理元件')} ${esc(displayName(id))}">${t('随组件启停','Component settings','隨元件啟停')}${icon('go')}</button></div>`:
       shown.map(key=>permissionRow(id,key)).join('')||`<span class="muted">${t('无需额外权限','No extra permissions','無需額外權限')}</span>`
     return `<article class="access-row" data-component="${id}">
-      <div class="access-name"><div aria-hidden="true">${sample(id)}</div>
+      <div class="access-name"><div aria-hidden="true">${window.nativeLocal?.art(id)??sample(id)}</div>
       <div><b>${esc(displayName(id))}</b><small>${source} · ${state}</small></div></div>
       <div class="access-items">${control}</div></article>`
   }
@@ -101,6 +107,7 @@ function createPermissionPage(host,t,message){
   }
   function apply(id,key,allow){
     if(!catalog.has(key)||!keys(id).includes(key))return
+    if(window.nativeLocal)return nativeLocal.permission(id,key,allow)
     const stop=id==='sky'&&!allow&&local(id).n>0
     if(id==='sky'){
       setWeatherAccess(allow)
@@ -129,7 +136,8 @@ function createPermissionPage(host,t,message){
     }
     if(manageWidget){
       host.close()
-      openPart(manageWidget,true)
+      if(window.nativeLocal)nativeLocal.open(manageWidget,true)
+      else openPart(manageWidget,true)
       return
     }
     const id=button.closest('[data-component]').dataset.component

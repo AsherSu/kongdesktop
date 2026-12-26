@@ -1,7 +1,6 @@
 #include "apps/shell/desktop_application.h"
 #include "apps/shell/desktop_templates.h"
 #include "apps/shell/template_zip.h"
-#include "apps/shell/store_download.h"
 #include "core/calendar/calendar_preferences_codec.h"
 #include "core/settings/json_settings_codec.h"
 #include "core/organizer/organizer_store.h"
@@ -98,10 +97,6 @@ void PluginLayouts(const fs::path &root) {
             "separate instances, positions and per-slot order, no private settings in UI");
     const auto zip = root / "DesktopTemplates" / (id + ".zip");
     Require(Read(zip).find("private-runtime-data")==std::string::npos, "exclude transient plugin data");
-    const auto publication = library.PreparePublication({{"source",id},{"name","Public"},{"author","Tester"},
-                                                       {"intro","Description"},{"price",0}})();
-    Require(Read(publication.file).find("test.clock")==std::string::npos &&
-            Read(publication.file).find("private-value")==std::string::npos, "plugin layout stays local");
 
     auto altered = slots;
     std::swap(altered["instances"][0], altered["instances"][2]);
@@ -391,10 +386,6 @@ void LocalCovers(const fs::path &root, const fs::path &ui) {
     auto bad = save;
     bad["path"] = "extra";
     Require(send(bad).at("items").size() == 1, "reject extra cover fields");
-    const auto submission = library.PreparePublication({{"source",id},{"name","Public"},{"author","Tester"},
-                                                      {"intro","Description"},{"price",0}})();
-    Require(submission.cover.empty() && !submission.listing.contains("cover") &&
-            Read(submission.file).find(image) == std::string::npos, "local cover must stay private");
     auto plain = save;
     plain.erase("cover");
     Write(root / "dock.json",
@@ -427,7 +418,7 @@ void LocalCovers(const fs::path &root, const fs::path &ui) {
     Require(std::any_of(listing.at("items").begin(), listing.at("items").end(), [&](const Json &i) {
         return i.at("id") == damagedId && !i.contains("cover") && i.at("details") == item.at("details");
     }) && Read(damaged) == before, "bad cover falls back without losing or rewriting a template");
-    std::cout << "Local template cover, persistence, fallback and publication isolation passed\n";
+    std::cout << "Local template cover, persistence, fallback passed\n";
 }
 
 void DesktopLibrary(const fs::path &root) {
@@ -517,11 +508,11 @@ void LegacyActivity(const fs::path &root) {
     std::cout << "Legacy desktop identity exact and ambiguous matching passed\n";
 }
 
-std::string PublishDesktop(const shell::DesktopApplicationOptions &options, const fs::path &ui) {
+std::string SaveDesktop(const shell::DesktopApplicationOptions &options, const fs::path &ui) {
     const auto home = fs::u8path(options.applicationSettings.dataDirectory);
     wallpaper::Library library(options.wallpaperOptions.root);
-    Require(library.Load().ok, "load store test library");
-    auto image = library.ImportLocal((ui / "assets/store/dusk.jpg").u8string());
+    Require(library.Load().ok, "load local test library");
+    auto image = library.ImportLocal((ui / "assets/island-preview/forest.jpg").u8string());
     Require(image.ok, "import test wallpaper");
     std::string primary = "1";
     for (const auto &display : platform::windows::EnumerateMpvDisplays())
@@ -546,7 +537,7 @@ void SystemWallpaperTemplates(const fs::path &root, const fs::path &ui) {
     const auto &screen = displays.front();
     const auto home = root / "windows-source", target = root / "windows-target";
     const auto path = home / "PrivateWallpaperCache";
-    Write(path, Read(ui / "assets/store/dusk.jpg") + "private-trailing-data");
+    Write(path, Read(ui / "assets/island-preview/forest.jpg") + "private-trailing-data");
     auto image = path;
     int reads = 0;
     auto reader = [&](const RECT &bounds, bool *cover) -> std::optional<std::wstring> {
@@ -574,14 +565,9 @@ void SystemWallpaperTemplates(const fs::path &root, const fs::path &ui) {
     for (const auto &entry : fs::directory_iterator(home / "DesktopTemplates"))
         Require(entry.path().extension() != ".jpg", "temporary wallpaper removed");
     fs::remove(path);
-    const auto upload = source.PreparePublication({{"source",saved.at("id")},{"name","Desktop"},
-        {"author","Tester"},{"intro","Windows wallpaper"},{"price",0}})();
-    const auto bytes = Read(upload.file);
-    Require(upload.listing.at("assets") == 1 && upload.listing.at("wallpapers") == 1 &&
-            bytes.find("PrivateWallpaperCache") == bytes.npos && bytes.find("private-trailing-data") == bytes.npos,
-            "public package embeds a rendered copy without the original path or metadata");
-    const std::string id = "41fdd58a-b676-42da-a082-a74bf692cc33";
-    customer.InstallPublication(id, upload.file);
+    const auto copy = root / "desktop.zip";
+    source.Export(saved.at("id").get<std::string>(), copy);
+    const auto id = customer.Import(copy);
     customer.Apply(id);
     const auto prefs = target / "wallpapers/preferences.json";
     const auto row = Json::parse(Read(prefs)).at("displays").at(0);
@@ -595,275 +581,11 @@ void SystemWallpaperTemplates(const fs::path &root, const fs::path &ui) {
     Require(!fs::exists(prefs), "undo restores absence of a playback override");
     Require(save(false).at("details").at("wallpapers").empty(), "missing wallpaper still allows saving");
     image = home / "wallpapers/frames/display-1-123.jpg";
-    Write(image, Read(ui / "assets/store/dusk.jpg"));
+    Write(image, Read(ui / "assets/island-preview/forest.jpg"));
     Require(save(false).at("details").at("wallpapers").empty(), "never share a managed sign-in still");
     std::cout << "Windows wallpaper fallback, privacy, publication, playback preferences and undo passed\n";
 }
 
-void CheckEtags(const fs::path &root) {
-    account::Cancellation cancel;
-    const auto file=root/"etag.bin";
-    Write(file,"abc");
-    Require(shell::StoreDownload::FileEtag(file,cancel)=="FqmZPjZHBoFquj4lcXhQwmyc0Nid","Kodo Etag for one chunk");
-    Write(file,std::string(4*1024*1024,'X'));
-    Require(shell::StoreDownload::FileEtag(file,cancel)=="FlJ9zFGHDk0bIp1LQAaQ0K5vasee","Kodo Etag exact 4 MiB");
-    std::ofstream(file,std::ios::binary|std::ios::app)<<"X";
-    Require(shell::StoreDownload::FileEtag(file,cancel)=="lgzbMEnDEDeZUdnooEehYkwZdrUk","Kodo multi-block Etag");
-    fs::remove(file);
-}
-
-void WallpaperPublications(const fs::path &root, const fs::path &ui) {
-    const auto options = Options(root / "wallpaper-listings");
-    wallpaper::Library library(options.wallpaperOptions.root);
-    Require(library.Load().ok, "load wallpaper listing library");
-    const auto image = library.ImportLocal((ui / "assets/store/dusk.jpg").u8string());
-    Require(image.ok, "import wallpaper for publishing");
-    const auto path = fs::u8path(library.Find(image.id)->localPath);
-    shell::DesktopTemplates shop(options);
-    const auto invalid=[&](const Json &value){
-        try{shop.PreparePublication(value)();}catch(const std::exception&){return true;}
-        return false;
-    };
-    Json cmd = {{"scope", "store-publications"}, {"version", 1}, {"action", "publish"}, {"kind", "wallpaper"},
-                {"source", image.id}, {"name", "Dusk"}, {"author", "Artist"}, {"intro", "Local image"}, {"price", 0}};
-    for(const auto &bad:{"custom-../image","custom-missing","official"}) {
-        auto change=cmd;change["source"]=bad;Require(invalid(change),"reject unknown or unsafe wallpaper source");
-    }
-    for(const auto &field:{"options","path","url","token","publishedAt","cover"}) {
-        auto change=cmd;change[field]="untrusted";Require(invalid(change),"reject unsafe fields");
-    }
-    auto submission=shop.PreparePublication(cmd)();
-    auto listing=submission.listing;
-    Require(submission.type=="wallpaper" && submission.file==path && submission.mediaType=="image/jpeg","native wallpaper resolution");
-    Require(listing.at("mediaKind")=="image" && listing.at("source")==image.id && listing.at("bytes")==fs::file_size(path) &&
-            !listing.contains("url") && !listing.contains("localPath") && !listing.contains("id"),"publish only wallpaper metadata");
-    for(const auto *action:{"import","import-apply","export","publish","unpublish"}) {
-        auto disabled=cmd;disabled["scope"]="desktop-templates";disabled["action"]=action;
-        auto reply=Json::parse(text::Utf8(*shop.Handle(text::Wide(disabled.dump()),nullptr)));
-        Require(reply.at("items").empty() && !reply.contains("published"),"old local commands cannot create publications");
-    }
-    Require(library.Remove(image.id).ok && invalid(cmd),"missing media cannot be republished");
-    const auto cover=Read(ui/"assets/black-texture.webp");
-    const auto original=root/"wallpaper.webp";
-    Write(original,"original WebP media");
-    const auto imported=library.ImportLocal(original.u8string(),nullptr,"Dusk #1",cover);
-    Require(imported.ok && library.Load().ok,"reload store wallpaper");
-    const auto entry=library.Find(imported.id);
-    Require(entry && entry->item.title=="Dusk #1" && entry->localPath!=entry->coverPath &&
-            Read(fs::u8path(entry->coverPath))==cover && Read(fs::u8path(entry->localPath))==Read(original),
-            "store title and cover are preserved separately from the original WebP");
-    cmd["source"]=imported.id;
-    Require(shop.PreparePublication(cmd)().file==fs::u8path(entry->localPath),"publish the original, never its cover");
-    Require(library.Remove(imported.id).ok && !fs::exists(fs::u8path(entry->coverPath)) &&
-            !fs::exists(fs::u8path(entry->localPath)), "remove both store files");
-    const auto fallback=library.ImportLocal(original.u8string(),nullptr,"No cover",cover.substr(0,24));
-    Require(fallback.ok && library.Find(fallback.id)->coverPath==fallback.path,"invalid store cover falls back to media");
-    const auto video=root/"wallpaper.mp4";
-    Write(video,"original video");
-    const auto movie=library.ImportLocal(video.u8string(),nullptr,"Movie",cover);
-    Require(movie.ok && Read(fs::u8path(library.Find(movie.id)->coverPath))==cover &&
-            Read(fs::u8path(movie.path))==Read(video),"store video keeps the uploaded poster");
-}
-
-void Store(const fs::path &root, const fs::path &ui) {
-    auto source = Options(root / "store"), target = Options(root / "customer");
-    shell::DesktopTemplates shop(source), customer(target);
-    auto acquire = [&](const std::string &id) {
-        auto cmd = Json{{"scope", "desktop-templates"}, {"version", 1}, {"action", "acquire"}, {"id", id}};
-        auto response = shop.Handle(text::Wide(cmd.dump()), nullptr);
-        Require(response.has_value(), "store reply");
-        return Json::parse(text::Utf8(*response));
-    };
-    Require(Json::parse(Read(ui / "assets/store/catalog.json")) == Json::array(), "no desktop samples staged");
-    Require(acquire("99c01e3d-e98a-49da-b3ca-1c0065968001").at("items").empty(), "retired sample unavailable");
-    Write(root/"store/private.jpg","unshared media");
-    Write(root/"store/moments.json.media",Json{{"version",1},{"items",Json::array({(root/"store/private.jpg").u8string()})}}.dump());
-    const auto originalId=PublishDesktop(source,ui);
-    Json cmd{{"scope","store-publications"},{"version",1},{"action","publish"},{"source",originalId},
-             {"name","Desktop A"},{"author","Test"},{"intro","Test submission"},{"price",12}};
-    auto packageFromServer=root/"store-test.zip";
-    fs::path temporary;
-    {
-        auto upload=shop.PreparePublication(cmd)();
-        temporary=upload.file;
-        Require(upload.type=="template" && upload.listing.at("todos")==false && upload.listing.at("assets")==1 &&
-            !upload.listing.contains("id") && !upload.listing.contains("publishedAt"),"public archive metadata");
-        const auto content=Read(temporary);
-        Require(content.find("unshared media")==content.npos && content.find("moments.json")==content.npos &&
-                content.find("moments.media")==content.npos && content.find("Local desktop")==content.npos,"private media excluded");
-        fs::copy_file(temporary,packageFromServer);
-    }
-    Require(!fs::exists(temporary),"upload temporary data released");
-    const std::string id="c5f5d0cb-bbeb-4912-aabe-2367fbdff58b";
-    {
-        const auto privateId=customer.Save("Private",true);
-        auto privateCommand=cmd;
-        privateCommand["source"]=privateId;
-        bool rejected=false;
-        try { customer.PreparePublication(privateCommand)(); } catch(const std::exception&) { rejected=true; }
-        Require(rejected,"personal task snapshots must not be published");
-        const auto privateFile=root/"personal.zip";
-        customer.Export(privateId,privateFile);
-        for(const auto &file:{privateFile,root/"damaged.zip"}) {
-            if(file!=privateFile)Write(file,"invalid archive");
-            rejected=false;
-            try { shop.InstallPublication(id,file); } catch(const std::exception&) { rejected=true; }
-            Require(rejected && !fs::exists(root/"store/DesktopTemplates"/(id+".zip")),
-                    "unreviewable or corrupt ZIP cannot be installed");
-        }
-    }
-    const auto cover=Read(ui/"assets/black-texture.webp");
-    shop.InstallPublication(id,packageFromServer,cover);
-    shop.InstallPublication(id,packageFromServer);
-    auto reply = acquire(id);
-    Require(reply.at("items").size() == 2 && acquire(id).at("items").size() == 2, "no duplicate acquisition");
-    const auto &items = reply.at("items");
-    const auto acquired = std::find_if(items.begin(),items.end(),[&](const Json &item){return item.at("id")==id;});
-    Require(acquired!=items.end(),"reviewed template is installed");
-    Require(acquired->at("cover")=="data:image/webp;base64,"+music::auth::Base64(cover),
-            "store cover survives local template reload");
-    auto republish=cmd;
-    republish["source"]=id;
-    const auto sanitized=shop.PreparePublication(republish)();
-    Require(sanitized.cover.empty() && Read(sanitized.file).find("data:image/webp")==std::string::npos,
-            "acquired cover stays out of public archives");
-    const auto &details = acquired->at("details");
-    Require(details.at("wallpapers").at(0).at("thumbnail").is_string(), "store JPEG thumbnail");
-    {
-        wallpaper::Library images(source.wallpaperOptions.root);
-        Require(images.Load().ok,"load replacement wallpaper library");
-        const auto replacement=images.ImportLocal((ui / "assets/store/mist.jpg").u8string());
-        Require(replacement.ok,"import new wallpaper");
-        const Json edit={{"scope","desktop-templates"},{"version",1},{"action","customize"},{"id",id},
-                         {"name","New wallpaper"},{"apply",true},{"changes",Json::array()},
-                         {"papers",Json::array({{{"display",details.at("wallpapers").at(0).at("display")},
-                             {"fit","contain"},{"id",replacement.id}}})}};
-        auto response=shop.Handle(text::Wide(edit.dump()),nullptr);
-        if (response && !response->empty())
-            throw std::runtime_error("apply edited copy: "+Json::parse(text::Utf8(*response)).at("notice").get<std::string>());
-        Require(response && !shop.pending.empty() && shop.pending!=id,"apply edited copy");
-        const auto updated=Json::parse(text::Utf8(shop.State())).at("items");
-        bool found=false;
-        for(const auto &saved:updated)if(saved.at("id")==shop.pending){
-            const auto &paper=saved.at("details").at("wallpapers").at(0);
-            found=paper.at("id")==replacement.id && paper.at("fit")=="contain";
-        }
-        Require(found,"new wallpaper and fit saved in copy");
-        shop.pending.clear();
-    }
-    auto package = root / "published.zip";
-    shop.Export(id, package);
-    auto home = root / "customer";
-    auto tasks = home / "todo-data/local/todo-data.json";
-    Write(tasks, "private tasks");
-    customer.Apply(customer.Import(package));
-    Require(Json::parse(Read(home / "today.json")).at("material") == "acrylic", "apply published desktop");
-    Require(Read(tasks) == "private tasks", "preserve personal data");
-    customer.Apply("undo");
-    Require(!fs::exists(home / "today.json") && Read(tasks) == "private tasks", "undo store template");
-    Require(Json::parse(text::Utf8(shell::DesktopTemplates(source).State())).at("items").size() == 3,
-            "original, acquired and customized templates persist after restart");
-    const auto remove = [&](const std::string &removedId) {
-        const Json cmd{{"scope", "desktop-templates"}, {"version", 1}, {"action", "delete"}, {"id", removedId}};
-        return Json::parse(text::Utf8(*shop.Handle(text::Wide(cmd.dump()), nullptr)));
-    };
-    auto deleted = remove(originalId);
-    Require(deleted.at("items").size()==2 && !deleted.contains("published") &&
-            !fs::exists(root/"store/DesktopTemplates/published"),"source deletion never creates a local publication");
-    deleted=remove(id);
-    Require(deleted.at("items").size()==1 && acquire(id).at("items").size()==1,"no fallback to author packages");
-    shop.InstallPublication(id,packageFromServer);
-    Require(acquire(id).at("items").size()==2,"can reacquire a reviewed package after deleting source and copy");
-    shop.InstallPublication(id,packageFromServer,cover);
-    const auto restored=Json::parse(text::Utf8(shell::DesktopTemplates(source).State())).at("items");
-    Require(restored.size()==2 && std::any_of(restored.begin(),restored.end(),[&](const Json &item) {
-        return item.at("id")==id && item.contains("cover");
-    }),"reacquisition restores missing covers without a duplicate");
-    std::cout << "Store purchase, export, import, apply and undo passed\n";
-}
-
-void Widgets(const fs::path &home, const fs::path &ui) {
-    const auto options = Options(home);
-    const auto catalog = Json::parse(Read(ui / "assets/store/widgets.json"));
-    Require(catalog.size() == 6, "widget catalog staged");
-    Write(home / "wallpapers/preferences.json", "untouched");
-    Write(home / "island.json", "untouched");
-    settings::SettingsSnapshot clock;
-    clock.clock.Active().x = 125;
-    std::string original;
-    Require(settings::JsonSettingsCodec{}.Encode(clock, original), "original clock");
-    Write(home / "clock.json", original);
-    size_t count = 0;
-    for (const auto &p : catalog) {
-        shell::DesktopTemplates shop(options);
-        const auto kind = p.at("kind").get<std::string>();
-        auto cmd = Json{{"scope", "desktop-templates"},
-                        {"version", 1},
-                        {"action", "widget-save"},
-                        {"id", p.at("id")},
-                        {"options", p.at("options")}};
-        auto send = [&] { return Json::parse(text::Utf8(shop.Handle(text::Wide(cmd.dump()), nullptr).value())); };
-        cmd["options"]["locked"] = true;
-        cmd["options"][kind == "spectrum" ? "barGap" : "size"] = -2;
-        Require(send().at("widgets").size() == count, "reject invalid slider value");
-        cmd["options"][kind == "spectrum" ? "barGap" : "size"] = kind == "spectrum" ? 8 : 250;
-        auto state = send();
-        if (state.at("widgets").size() != ++count)
-            throw std::runtime_error(state.dump());
-        Require(state.at("items").empty() && Read(home / "clock.json") == original,
-                "separate ownership, no auto-apply");
-        Require(send().at("widgets").size() == count, "save again without duplicates");
-        cmd.erase("options");
-        cmd["action"] = "widget-apply";
-        auto response = shop.Handle(text::Wide(cmd.dump()), nullptr);
-        Require(response && response->empty() && !shop.pending.empty(), "widget apply command");
-        shop.Apply(shop.pending);
-        const auto path = home / (kind + ".json");
-        const auto config = Json::parse(Read(path));
-        const auto style = p.at("style").get<std::string>();
-        if (kind == "spectrum") {
-            Require(config.at("style") == style && config.at(style).at("barGap") == 8 &&
-                        config.at("window").at("locked") == true,
-                    "spectrum controls");
-        } else {
-            const auto &base = kind == "clock" ? config.at("clock") : config;
-            const auto &profile = base.at("profiles").at(style);
-            Require(base.at("enabled") == true && profile.at("width") == 250 && profile.at("height") == 250,
-                    "widget size");
-            if (kind == "clock")
-                Require(profile.at("x") == 125 && profile.at("locked") == true, "keep position and apply lock");
-            else
-                Require(base.at("locked") == true && profile.at("highlightColor") == p.at("options").at("highlight"),
-                        "calendar colors");
-        }
-        auto after = Json::parse(text::Utf8(shell::DesktopTemplates(options).State()));
-        Require(after.at("widgetUndo") == true && after.at("widgets").size() == count, "persist acquired widgets");
-        shop.Apply("undo");
-        Require(Json::parse(Read(home / "clock.json")) == Json::parse(original) &&
-                    !fs::exists(home / "calendar.json") && !fs::exists(home / "spectrum.json"),
-                "widget undo");
-        Require(Read(home / "wallpapers/preferences.json") == "untouched" && Read(home / "island.json") == "untouched",
-                "widget isolation");
-        Write(home / "clock.json", original);
-    }
-    shell::DesktopTemplates shop(options);
-    const auto &base=catalog.at(0);
-    auto upload=shop.PreparePublication({{"source",base.at("id")},{"options",base.at("options")},{"name","Clock"},
-        {"author","Creator"},{"intro","Intro"},{"price",0}})();
-    Require(upload.type=="widget" && upload.file.empty() && upload.listing.at("kind")=="clock","supported widget metadata");
-    auto listed=upload.listing;
-    listed["id"]="d0ef5310-0b59-4ba5-9ed7-993e11df3371";listed["status"]="APPROVED";
-    shop.SetStoreWidgets(Json::array({listed}));
-    Json acquire{{"scope","desktop-templates"},{"version",1},{"action","widget-save"},{"id",listed.at("id")},
-                 {"options",listed.at("options")}};
-    Require(shop.Handle(text::Wide(acquire.dump()),nullptr).has_value(),"save reviewed widget");
-    auto restarted=Json::parse(text::Utf8(shell::DesktopTemplates(options).State()));
-    Require(restarted.at("widgets").size()==count+1,"renderer mapping survives restart");
-    std::cout << "Widget options, acquisition, apply and undo passed\n";
-}
-
-// Exercise the actual package handler from the browser test without starting
-// Windows services, showing file dialogs or accessing the installed profile.
 void EditorFixture(const fs::path &root, const fs::path &ui) {
     auto options = Options(root);
     options.organizerPreferencesPath = (root / "organizer.json").u8string();
@@ -890,139 +612,25 @@ void EditorFixture(const fs::path &root, const fs::path &ui) {
     calendar.Active()->y = 420;
     Require(calendar::CalendarPreferencesCodec{}.Encode(calendar, encoded), "write calendar");
     Write(root / "calendar.json", encoded);
-    PublishDesktop(options, ui);
+    SaveDesktop(options, ui);
     shell::DesktopTemplates shop(options);
-    const auto objects=root/"fixture-objects";
-    fs::create_directories(objects);
-    unsigned serial=0;
-    const std::set<std::string> actions{"list", "save", "acquire", "apply", "customize", "publish", "widget-save", "widget-apply", "delete", "undo"};
+    const std::set<std::string> actions{"list", "save", "apply", "customize", "delete", "undo"};
     std::string command;
     while (std::getline(std::cin, command)) {
         const auto cmd = Json::parse(command);
         Require(actions.count(cmd.at("action").get<std::string>()) != 0, "unexpected test command");
-        if(cmd.at("action")=="publish") {
-            Require(cmd.at("scope")=="store-publications","publish via the authenticated scope");
-            auto item=shop.PreparePublication(cmd)();
-            const auto id="608c04c7-f8ab-46c4-a309-"+std::to_string(100000000000ULL+(++serial));
-            auto record=item.listing;
-            record.erase("todos");
-            record["id"]=id;
-            record["publishedAt"]=1782000000000ULL+serial;
-            record["status"]="PENDING";
-            if(item.type=="template")fs::copy_file(item.file,objects/(id+".zip"));
-            Json reply{{"version",1},{"type","store-publications-state"},{"requestId",cmd.at("requestId")},
-                       {"action","publish"},{"status","ready"},{"publication",record}};
-            std::cout<<reply.dump()<<std::endl;
-            continue;
-        }
-        if(cmd.at("action")=="acquire") {
-            const auto id=cmd.at("id").get<std::string>();
-            shop.InstallPublication(id,objects/(id+".zip"));
-        }
         auto reply = shop.Handle(text::Wide(command), nullptr);
         Require(reply.has_value(), "template reply");
         if (!shop.pending.empty()) {
             const auto id = shop.pending;
             shop.pending.clear();
             const auto notice = shop.Apply(id);
-            reply = shop.State(notice, true, id == "undo" || id.rfind("widget:", 0) == 0 ? "" : id);
+            reply = shop.State(notice, true, id == "undo" ? "" : id);
         }
         std::cout << text::Utf8(*reply) << std::endl;
     }
 }
 
-shell::DesktopApplication *running = nullptr;
-bool done = false;
-ULONGLONG deadline;
-void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
-    if (running && (done || GetTickCount64() > deadline))
-        running->Exit();
-}
-void WebView(const fs::path &root, const fs::path &ui, bool widgets = false) {
-    auto options = Options(root);
-    if (!widgets)
-        PublishDesktop(options, ui);
-    options.readyScript = LR"JS((()=>{
-        let step=0, cover;
-        const timer=setInterval(()=>{
-            const query=selector=>document.querySelector(selector);
-            if(!query('[data-template-panel]')){query('[data-view="wallpaperLocal"]')?.click();return;}
-            if(query('[data-template-panel][aria-busy]'))return;
-            if(query('[data-template-action="undo"]')){
-                clearInterval(timer);
-                window.chrome.webview.postMessage({version:1,scope:"desktop-templates",action:"list"});
-            }else if(query('.template-detail [data-template-action="apply"]')){
-                const image=query('.template-detail .template-cover img');
-                if(!image || image.src!==cover || image.naturalWidth!==720 ||
-                   !query('.template-parameters details dl') || query('.template-detail :is(input,select,textarea,[data-param])'))return;
-                clearInterval(timer);
-                query('.template-detail [data-template-action="apply"]').click();
-            }else if(document.querySelectorAll('[data-template-action="details"]').length===2){
-                const card=query('.template-card[title^="Template A"]');
-                if(card?.querySelector('.template-cover img')?.src===cover)card.click();
-            }else if(step===1 && query('.template-save [data-clear-cover]:not([hidden])')){
-                cover=query('.template-cover-field img').src;
-                if(cover.length<=8192)return;
-                step=2;
-                query('.template-save button[type="submit"]').click();
-            }else if(!step && query('.template-card .template-cover img[src="assets/desktop-cover.svg"]')){
-                step=1;
-                query('[data-template-action="save"]').click();
-                query('.template-dialog input[name="title"]').value='Template A';
-                fetch('assets/store/dusk.jpg').then(response=>response.blob()).then(blob=>{
-                    const files=new DataTransfer();
-                    files.items.add(new File([blob],'cover.jpg',{type:'image/jpeg'}));
-                    const input=query('.template-save input[type=file]');
-                    input.files=files.files;
-                    input.dispatchEvent(new Event('change',{bubbles:true}));
-                });
-            }
-        },150);
-    })();)JS";
-    if (widgets)
-        options.readyScript = LR"JS((()=>{
-        const timer=setInterval(()=>{
-            const q=selector=>document.querySelector(selector);
-            if(!q('[data-template-panel]')){q('.module-tab[data-view=wallpaperLocal]')?.click();return;}
-            if(q('.module-tab[data-view=store]'))return;
-            clearInterval(timer);
-            const send=fields=>window.chrome.webview.postMessage({version:1,scope:"desktop-templates",...fields});
-            if(q('[data-template-action=undo]'))return send({action:'list'});
-            // An older client's widget commands must not reopen the hidden catalog.
-            fetch('assets/store/widgets.json').then(r=>r.json()).then(([{id,options}])=>{
-                send({action:'widget-save',id,options:{...options,size:255}});
-                send({action:'widget-apply',id});
-            });
-        },150);
-    })();)JS";
-    bool applied = false;
-    options.onMessage = [&](const std::wstring &message) {
-        if (message.find(L"\"desktop-templates\"") == message.npos)
-            return;
-        const auto m = Json::parse(text::Utf8(message));
-        std::cout << "templates: " << m.at("notice") << std::endl;
-        if (m.at("reopen") == true)
-            applied = widgets ? m.at("widgetUndo") == true && m.at("widgets").size() == 1 &&
-                                    m.at("widgets").at(0).at("options").at("size") == 255
-                              : m.at("undo") == true && m.at("items").size() == 2 &&
-                                    std::any_of(m.at("items").begin(), m.at("items").end(), [&](const Json &item) {
-                                        return item.at("id") == m.at("activeId") && item.at("name") == "Template A" &&
-                                               item.value("cover", std::string{}).size() > 8192;
-                                    }) &&
-                                    Json::parse(Read(root / "today.json")).at("x") == 84;
-        else if (applied && m.at("undo") == true)
-            done = true;
-    };
-    shell::DesktopApplication app(GetModuleHandleW(nullptr), std::move(options));
-    running = &app;
-    deadline = GetTickCount64() + 30000;
-    auto timer = SetTimer(nullptr, 0, 80, Tick);
-    Require(timer != 0, "timer");
-    int result = app.Run();
-    KillTimer(nullptr, timer);
-    running = nullptr;
-    Require(result == 0 && done, "WebView save, apply and reopen");
-}
 } // namespace
 int main(int argc, char **argv) {
     try {
@@ -1033,26 +641,18 @@ int main(int argc, char **argv) {
         fs::create_directories(root);
         if (argc == 2 && std::string(argv[1]) == "--editor-fixture")
             EditorFixture(root, fs::path(path).parent_path() / "ui");
-        else if (argc == 2 && std::string(argv[1]) == "--webview")
-            WebView(root, fs::path(path).parent_path() / "ui");
-        else if (argc == 2 && std::string(argv[1]) == "--widget-webview")
-            WebView(root, fs::path(path).parent_path() / "ui", true);
         else if (argc == 3 && std::string(argv[1]) == "--import") {
             auto options = Options(root);
             shell::DesktopTemplates library(options);
             auto id = library.Import(fs::absolute(fs::u8path(argv[2])));
             std::cout << library.Apply(id) << std::endl;
         } else {
-            CheckEtags(root);
             PluginLayouts(root / "plugin-layouts");
             RoundTrip(root);
             LocalCovers(root / "covers", fs::path(path).parent_path() / "ui");
             DesktopLibrary(root / "library");
             LegacyActivity(root / "legacy");
             SystemWallpaperTemplates(root, fs::path(path).parent_path() / "ui");
-            WallpaperPublications(root, fs::path(path).parent_path() / "ui");
-            Store(root, fs::path(path).parent_path() / "ui");
-            Widgets(root / "widget-test", fs::path(path).parent_path() / "ui");
         }
         return 0;
     } catch (const std::exception &error) {

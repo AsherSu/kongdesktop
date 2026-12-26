@@ -222,6 +222,7 @@ struct NativeWidgetWindow::State {
            radius!=maskRadius||(frame.rectangular&&!reveal)!=fullMask||
            (hit==WidgetHitMode::StaticAlpha&&frame.staticAlpha!=lastGpu.staticAlpha))hitDirty=true;
         mask=pane;maskRadius=radius;fullMask=frame.rectangular&&!reveal;
+        frame.opacity=prefs.opacity;
         lastGpu=frame;lastGpu.accepted={};
         gpu->Submit(std::move(frame),r.right,r.bottom,dpi);
         if(gpuReady)UpdateMaterial();
@@ -294,7 +295,7 @@ struct NativeWidgetWindow::State {
         if(edges&widget_snap::Bottom)canvas->Line(inset,h-1,w-inset,h-1,0x0a84ff,.9f,2);
         if(!canvas->Finish(bitmap))return false;
         if(display){if(gpu)DropGpu();return PaintSplit(w,h);}
-        const bool ok=surface.Present(window,bitmap);
+        const bool ok=surface.Present(window,bitmap,nullptr,static_cast<BYTE>(MulDiv(prefs.opacity,255,100)));
         if(ok){if(gpu)DropGpu();UpdateMaterial();}
         return ok;
     }
@@ -303,7 +304,7 @@ struct NativeWidgetWindow::State {
     // redrawn when the layout changes rather than with every frame.
     bool PaintSplit(float w,float h){
         RECT r{};GetWindowRect(window,&r);const POINT at{r.left,r.top};
-        if(!displaySurface.Present(display,bitmap,&at))return false;
+        if(!displaySurface.Present(display,bitmap,&at,static_cast<BYTE>(MulDiv(prefs.opacity,255,100))))return false;
         if(hitDirty){
             if(!canvas->Begin(w,h,dpi))return false;
             for(const auto& rect:ports.hitShape(w,h))canvas->Rounded(rect,0,0xffffff,1.f/255);

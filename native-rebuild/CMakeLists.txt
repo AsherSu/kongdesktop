@@ -17,6 +17,10 @@ include(cmake/NativeWarnings.cmake)
 include(cmake/WebView2Sdk.cmake)
 
 include(cmake/Backend.cmake)
+set(KONGDESKTOP_BUILD_NO 100 CACHE STRING "Monotonic desktop release build number")
+if(NOT KONGDESKTOP_BUILD_NO MATCHES "^[1-9][0-9]*$")
+  message(FATAL_ERROR "KONGDESKTOP_BUILD_NO must be a positive integer")
+endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${backend_config}")
 configure_file(core/service_endpoints.h.in generated/core/service_endpoints.h @ONLY)
 include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -48,7 +52,7 @@ set(kongdesktop_acceptance_probe_targets
   kongdesktop-webview-page-window-test kongdesktop-organizer-icon-fixture kongdesktop-ui-integrity-test
   kongdesktop-application-settings-protocol-test
   kongdesktop-application-settings-file-test kongdesktop-application-settings-session-test
-  kongdesktop-local-settings-file-store-test kongdesktop-desktop-settings-account-test
+  kongdesktop-local-settings-file-store-test kongdesktop-desktop-hub-window-test
   kongdesktop-control-center-native-test kongdesktop-application-tray-menu-test
   kongdesktop-desktop-dock-settings-test kongdesktop-dock-context-menu-test
   kongdesktop-dock-interaction-test kongdesktop-dock-application-layer-test

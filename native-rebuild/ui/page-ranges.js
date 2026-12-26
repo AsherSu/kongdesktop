@@ -35,8 +35,8 @@ export const pageRanges = {
     add: [1, 16],
     rollback: [1, 16],
     uninstall: [1, 16],
-    revoke: [1, 144],
-    grant: [1, 144],
+    revoke: [1, 160],
+    grant: [1, 160],
   },
   todayTodo: {
     scale: [50, 300],

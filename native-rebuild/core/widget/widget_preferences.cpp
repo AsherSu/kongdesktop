@@ -5,7 +5,7 @@
 namespace kongdesktop::widget {
 Preferences Defaults(Limits limits){Preferences p;p.width=limits.defaultWidth;p.height=limits.defaultHeight;return p;}
 bool Valid(const Preferences& p,Limits l){
-    return p.width>=l.minWidth&&p.width<=l.maxWidth&&p.height>=l.minHeight&&p.height<=l.maxHeight&&
+    return p.opacity>=30&&p.opacity<=100&&p.width>=l.minWidth&&p.width<=l.maxWidth&&p.height>=l.minHeight&&p.height<=l.maxHeight&&
         p.x>=-100000&&p.x<=100000&&p.y>=-100000&&p.y<=100000&&p.panelColor>=0&&p.panelColor<=0xffffff;
 }
 Preferences Clamped(Preferences p,Limits l){
@@ -45,6 +45,7 @@ bool Decode(const std::string& input,Preferences& out,Limits limits){
         else if(key=="y"){bit=64;if(!reader.Integer(p.y))return false;}
         else if(key=="width"){bit=128;if(!reader.Integer(p.width))return false;}
         else if(key=="height"){bit=256;if(!reader.Integer(p.height))return false;}
+        else if(key=="opacity"){bit=1024;if(!reader.Integer(p.opacity))return false;}
         else if(key=="panelColor"){bit=512;if(!reader.Integer(p.panelColor)||p.panelColor<0||p.panelColor>0xffffff)return false;}  // Optional.
         else return false;
         if(seen&bit)return false;
@@ -59,6 +60,7 @@ bool Encode(const Preferences& p,std::string& out,Limits limits){
         ",\"locked\":"+(p.locked?"true":"false")+",\"material\":\""+(p.transparent?"none":p.solid?"solid":p.acrylic?"acrylic":p.frosted?"frosted-glass":"liquid-glass")+
         "\",\"placed\":"+(p.placed?"true":"false")+",\"x\":"+std::to_string(p.x)+",\"y\":"+std::to_string(p.y)+
         ",\"width\":"+std::to_string(p.width)+",\"height\":"+std::to_string(p.height)+
+        (p.opacity!=100?",\"opacity\":"+std::to_string(p.opacity):std::string{})+
         (p.panelColor!=0x2c2c2e?",\"panelColor\":"+std::to_string(p.panelColor):std::string{})+"}";
     return true;
 }

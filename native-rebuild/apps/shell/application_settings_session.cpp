@@ -337,7 +337,7 @@ struct ApplicationSettingsSession::Impl {
             else {
                 auto result = !response.error.empty()
                     ? application_settings::ManifestResult{{"error", {}, 0}, response.error}
-                    : application_settings::EvaluateManifest(response.body);
+                    : application_settings::EvaluateRelease(response.body);
                 service->FinishCheck(result);
                 available = result.update.status == "available" && result.error.empty()
                     ? std::optional<application_settings::ManifestResult>(result) : std::nullopt;

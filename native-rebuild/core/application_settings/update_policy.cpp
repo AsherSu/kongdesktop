@@ -38,6 +38,24 @@ bool IsOfficialUpdateUrl(std::string_view url) noexcept {
     return url.find_first_of("?#") == url.npos &&
         url.substr(origin.size()).rfind("/downloads/", 0) == 0;
 }
+// Translate the Yudao envelope to the internal installer policy. Never accept a legacy
+// wire response or let an arbitrary object storage URL bypass the issuer check.
+ManifestResult EvaluateRelease(std::string_view body) noexcept {
+    try {
+        const auto response = detail::ParseObject(body);
+        const auto& data = response.at("data");
+        if (response.at("code") != 0 || !data.at("mandatory").is_boolean() || !data.at("available").is_boolean())
+            return {{"error", {}, 0}, "update-response"};
+        if (!data.at("available").get<bool>()) return {{"current", CurrentVersion, 0}, {}};
+        if (!data.at("buildNo").is_number_unsigned() || data.at("buildNo") <= service_endpoints::BuildNo)
+            return {{"error", {}, 0}, "update-version"};
+        const nlohmann::json manifest{
+            {"version", data.at("versionName")}, {"runtime", NativeRuntime}, {"channel", NativeChannel},
+            {"downloadUrl", data.at("downloadUrl")}, {"sha256", data.at("sha256")}, {"size", data.at("byteCount")}
+        };
+        return EvaluateManifest(manifest.dump());
+    } catch (...) { return {{"error", {}, 0}, "update-manifest"}; }
+}
 ManifestResult EvaluateManifest(std::string_view body, std::string_view current) noexcept {
     try {
         const auto json = detail::ParseObject(body);

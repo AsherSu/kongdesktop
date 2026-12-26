@@ -1,5 +1,5 @@
 import {mainViews,defaultView} from "./main-navigation.js";
-const PANEL_VIEWS = new Set([...mainViews, "widgets",
+const PANEL_VIEWS = new Set([...mainViews, "hub", "wallpaperLibrary", "widgets",
   "clock", "calendar", "performance", "almanac", "weather", "organizer", "icons", "taskbar",
   "minimize", "search", "wallpaperDetail"]);
 

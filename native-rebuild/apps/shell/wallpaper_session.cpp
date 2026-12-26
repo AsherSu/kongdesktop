@@ -1,5 +1,4 @@
 #include "apps/shell/wallpaper_session.h"
-#include "apps/shell/store_download.h"
 #include "apps/shell/wallpaper_resource_monitor.h"
 #include "platform/windows/text_util.h"
 #include "platform/windows/shell_surface.h"
@@ -1165,13 +1164,12 @@ struct WallpaperSession::Impl {
             });
         });
     }
-    void ImportFiles(std::vector<std::string> imported,std::uint64_t requestCancellation,
-                     std::shared_ptr<const StoreDownloadFile> publication={}) {
+    void ImportFiles(std::vector<std::string> imported,std::uint64_t requestCancellation) {
         if (imported.empty()) return;
         if (networkBusy) { error="WALLPAPER_BUSY"; Publish(); return; }
         if (network.joinable()) network.join();
         networkBusy=true; cancel=false; error.clear(); Publish();
-        network=std::thread([this,imported=std::move(imported),requestCancellation,publication=std::move(publication)] {
+        network=std::thread([this,imported=std::move(imported),requestCancellation] {
             kongdesktop::wallpaper::Library isolated(options.root);
             std::string failure;
             const auto remember=[&](const std::string& value){if(failure.empty())failure=value;};
@@ -1205,9 +1203,7 @@ struct WallpaperSession::Impl {
                         if(!seen.insert(source.native()).second)continue;
                         if(importedCount>=MaxImportFiles){remember("WALLPAPER_IMPORT_LIMIT");break;}
                         if(cancelled())break;
-                        const auto result=publication
-                            ? isolated.ImportLocal(source.u8string(),&cancel,publication->title,publication->coverWebp)
-                            : isolated.ImportLocal(source.u8string(),&cancel);
+                        const auto result=isolated.ImportLocal(source.u8string(),&cancel);
                         if(result.ok)++importedCount;
                         else {
                             remember(result.error);
@@ -1834,13 +1830,6 @@ void WallpaperSession::HandlePage(const ui::WallpaperPageCommand& command,HWND o
     const auto requestCancellation=impl_->operationCancellation.load();
     impl_->Enqueue([self=impl_.get(),command,path=std::move(path),requestCancellation]{
         self->Command(command,path,requestCancellation);
-    });
-}
-void WallpaperSession::ImportStoreWallpaper(std::shared_ptr<const StoreDownloadFile> file) {
-    if(impl_->stopping||!file)return;
-    const auto requestCancellation=impl_->operationCancellation.load();
-    impl_->Enqueue([self=impl_.get(),file=std::move(file),requestCancellation]{
-        self->ImportFiles({file->path.u8string()},requestCancellation,file);
     });
 }
 void WallpaperSession::HandleDroppedFiles(std::vector<std::wstring> paths) {

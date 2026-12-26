@@ -57,7 +57,6 @@ add_library(kongdesktop-core STATIC
   core/wallpaper/favorites.cpp
   core/ui/page_bridge.cpp
   core/ui/page_lifecycle_protocol.cpp
-  core/ui/store_catalog_protocol.cpp
   core/ui/webview_lifecycle.cpp
   core/ui/wallpaper_page_protocol.cpp
   core/ui/original_window_layout.cpp
@@ -83,3 +82,7 @@ target_compile_features(kongdesktop-core PUBLIC cxx_std_17)
 kongdesktop_enable_native_warnings(kongdesktop-core)
 
 add_subdirectory(core/taskbar)
+
+set_property(SOURCE core/ui/page_bridge.cpp APPEND PROPERTY OBJECT_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_bridge.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_ranges.inc")

@@ -222,6 +222,7 @@ textarea#agentPrompt{min-height:120px;background:var(--bar)}
 <script src="local-tools.js"></script>
 <script src="package-settings.js"></script>
 <script src="island.js"></script>
+<script src="builtin-settings.js"></script>
 <script src="component-detail.js"></script>
 <script src="permissions.js"></script>
 <script src="preference-locales.js"></script>
@@ -303,7 +304,8 @@ const meta={
  island:['灵动岛',1,'展开方式',['悬停展开','点击展开']],
  organizer:['图标收纳',1,'排列方式',['按名称','按类型','手动排序']],
  taskbar:['任务栏美化',1,'背景效果',['半透明','透明','磨砂']],
- icons:['图标隐藏',1,'触发方式',['双击桌面','手动控制']]
+ icons:['图标隐藏',1,'触发方式',['双击桌面','手动控制']],
+ ...builtinSettings.extra
 }
 let partDetail=false,stockScroll=0
 let pick='time',slot=0,section=0,localTab=2,stockFilter=0,cloudFilter=0
@@ -323,6 +325,7 @@ const canUninstall=id=>Object.hasOwn(goods,id)&&installed.includes(id)
 const stockIds=()=>Object.keys(meta).filter(id=>isSystemComponent(id)||installed.includes(id)).concat([...localPackages.keys()].filter(id=>!isThemePackage(id)))
 const countText=id=>local(id).n?'已开启':'已关闭'
 function sample(id,detail=false,t=current,index=detail?slot:0){
+ if(builtinSettings.extra[id])return builtinSettings.cover(id)
  if(localPackages.has(id))return '<span class="cover package-icon">'+icon('box')+'</span>'
  const item=t.local[id].items[index],val=meta[id][3][item.mode],a=detail?item.alpha:100
  let art
@@ -349,6 +352,9 @@ function stockMatches(id){
  const pkg=localPackages.get(id)
  const source=pkg?'本地组件':isSystemComponent(id)?'系统组件 系统内置':'功能组件'
  return matchesText(query,title(id),source,pkg?.id||id,pkg?.file,goods[id]?.[3],goods[id]?.[5])
+}
+function localInventory(toolbar,body){
+ return `<div class="stock-list">${toolbar}<section class="inventory">${body}</section></div>`
 }
 function inventory(items){
  return paged('stock',items,ids=>{
@@ -380,7 +386,7 @@ function componentList(){
  const scope=stockFilters[stockFilter].countFiltered?selected:matched
  const active=scope.filter(i=>local(i).n).length
  const filter=row(choices(stockFilters.map(f=>f.label),stockFilter,'stock','switch',[0,3,1,2])+`<small>已开启 ${active} / ${scope.length}</small>`,'toolbar')
- return `<div class="stock-list">${filter}<section class="inventory">${inventory(selected)}</section></div>`
+ return localInventory(filter,inventory(selected))
 }
 const importedWalls=new Map()
 function addWallpaper(){
@@ -440,7 +446,7 @@ function deleteLocal(kind,id,confirmed=false){
  closeDialog();render();toast('已从本地删除'+type)
 }
 function localPage(){
- if(partDetail)return componentDetail()
+ if(partDetail)return window.nativeLocal?.detail()??componentDetail()
  const tools=[btn('保存为模板','save','','save')+btn('探索桌面','plaza:1','primary','bag'),btn('添加壁纸','addWallpaper','','plus')+btn('探索壁纸','plaza:2','primary','bag'),btn('安装本地组件','file','','plus')+btn('探索组件','plaza:0','primary','bag'),btn('安装本地皮肤','file','','plus')+btn('探索皮肤','skins','primary','bag')]
  const header=row('<h1>本地</h1>'+act(tools[localTab]),localTab===0?'page-title template-actions':'page-title')
  const tabs=choices(localTabs,localTab,'local','tabs')
@@ -451,6 +457,7 @@ function localWallEntries(){
  return Object.entries(walls).filter(([id,n])=>localWalls.has(id)&&matchesText(query,n,wallType(id),gallery[id]?.author))
 }
 function localResults(){
+ if(window.nativeLocal)return nativeLocal.results()
  if(localTab===3)return localSkinPage()
  if(localTab===2)return componentList()
  if(localTab===1)return row('<h2>我的壁纸</h2><small>更换壁纸会保留组件和布局</small>','toolbar')+
@@ -462,6 +469,10 @@ function localResults(){
 }
 
 function openPart(id,external=false){
+ if(window.nativeLocal){
+   if(isSystemComponent(id))return nativeLocal.open(id,external)
+   return toast('社区示例仅供体验，未安装到本机')
+ }
  if(isSkin(id)||isThemePackage(id)){
    localTab=3
    skinFilter=skinTargets.indexOf(localPackages.get(id)?.target||host(id))+1
@@ -577,7 +588,7 @@ function change(a){
  case 'grant':return setWeatherAccess(!weather)
  case 'allow':weather=true;closeDialog();updateLocal('sky',n);return
  case 'check':toast('检查完成 · '+(local(pick).n?'运行正常':'当前未运行'));return
- case 'wall':closeDialog();current.art=id;render();toast('壁纸已更新，组件位置已保留');return
+ case 'wall':closeDialog();current.art=id;render();toast(window.nativeLocal?'已模拟切换壁纸，本机桌面未更改':'壁纸已更新，组件位置已保留');return
  case 'save':return modal('保存为本地模板',drawDesktop(current,'target')+`<label>模板名称<input id="title" autofocus maxlength="22" value="我的桌面 ${Object.keys(saved).length+1}"></label><small>在本机保留壁纸、组件、实例数量及参数，不上传账号。</small><div class="error" id="err" role="alert"></div>`,btn('取消','close')+btn('保存到本地','store','primary'))
  case 'store':{let val=$('#title').value.trim();if(!val)return $('#err').textContent='请填写模板名称。'
  saved['m'+Date.now()]={...recordVersions(structuredClone(current)),n:val};query='';listPages.set('saved',Math.floor((Object.keys(saved).length-1)/pageSize));closeDialog();render();toast('模板已保存到本地');return}
@@ -631,12 +642,13 @@ function drawDesktop(t,cls=''){
 
 // Keep page positions separate when a list opens a work, author or discussion.
 const listPages=new Map(),pageSize=6
-function paged(key,items,draw,size=pageSize,t=zh=>zh){
- const pages=Math.max(1,Math.ceil(items.length/size))
+function paged(key,items,draw,size=pageSize,t=zh=>zh,remoteTotal){
+ const total=remoteTotal??items.length
+ const pages=Math.max(1,Math.ceil(total/size))
  const index=Math.max(0,Math.min(listPages.get(key)||0,pages-1))
  listPages.set(key,index)
  const start=index*size
- const body=draw(items.slice(start,start+size),start)
+ const body=draw(remoteTotal==null?items.slice(start,start+size):items,start)
  const control=(target,label,glyph='')=>`<button data-act="turn:${key}:${target}" aria-label="${label}" ${target===index?'aria-current="page"':''} ${pages===1||target<0||target>=pages?'disabled':''}>${glyph?icon(glyph):target+1}</button>`
  let numbers=''
  for(let i=0;i<pages;i++){
@@ -644,10 +656,11 @@ function paged(key,items,draw,size=pageSize,t=zh=>zh){
    else if(i===1||i===index+2)numbers+='<span>…</span>'
  }
  return `<div class="paged" data-list="${key}" data-pages="${pages}"><div class="page-content">${body}</div><nav class="pager" aria-label="${t('分页','Pagination','分頁')}">
-   <small>${t('共 {n} 项','{n} items','共 {n} 項').replace('{n}',items.length)}</small>${control(index-1,t('上一页','Previous','上一頁'),'back')}${numbers}${control(index+1,t('下一页','Next','下一頁'),'go')}
+   <small>${t('共 {n} 项','{n} items','共 {n} 項').replace('{n}',total)}</small>${control(index-1,t('上一页','Previous','上一頁'),'back')}${numbers}${control(index+1,t('下一页','Next','下一頁'),'go')}
  </nav></div>`
 }
 function turnList(key,target){
+ if(hub.turn?.(key,target))return
  const old=listPages.get(key)||0
  if(target===old)return
  listPages.set(key,target)
@@ -783,7 +796,7 @@ function downloadPaper(id,set){
  }
  localWalls.add(id);countDownload('wall',id);busy=false
  if(set)return change('wall:'+id)
- closeDialog();render();toast('已下载到本地 · 桌面壁纸')
+ closeDialog();render();toast(window.nativeLocal?'已模拟获取壁纸，本地文件未更改':'已下载到本地 · 桌面壁纸')
  }
  advance()
 }
@@ -855,12 +868,13 @@ function enterView(node,direction=0){
 let previousView
 function render(){
  const prevAction=document.activeElement?.dataset?.act
- const next={page,localTab,partDetail,pick,section,stockFilter,cloudFilter,tab,agentView,...hub.viewState()}
+ const next={page,localTab,partDetail,pick,section,stockFilter,skinFilter,cloudFilter,tab,agentView,...hub.viewState()}
  const prev=previousView
  previousView=next
  $('.top').innerHTML=hub.sidebar()
  const content=page===0?localPage():page===2?agentPage():hub.content()
  main.innerHTML=content
+ window.nativeLocal?.mounted()
  hub.mountEditor()
  if(prev){
    if(prev.page!==page)document.querySelector('.top nav [aria-current]')?.classList.add('just-selected')
@@ -870,7 +884,7 @@ function render(){
    }
    if(prev.page!==page||prev.partDetail!==partDetail||prev.detail!==next.detail)enterView(main)
    else if(page===0&&prev.localTab!==localTab)enterView(main.querySelector('.stock-list,.grid,.works'),localTab-prev.localTab)
-   else if(page===0&&prev.stockFilter!==stockFilter)enterView(main.querySelector('.inventory'))
+   else if(page===0&&(prev.stockFilter!==stockFilter||prev.skinFilter!==skinFilter))enterView(main.querySelector('.inventory'))
    else if(page===0&&partDetail&&prev.section!==section)enterView(main.querySelector('.part-settings'),section-prev.section)
    else if(page===1&&(prev.scope!==next.scope||prev.category!==next.category))enterView(main.querySelector('.works,.blank'))
    else if(page===2&&prev.agentView!==agentView)enterView(main)
@@ -895,10 +909,12 @@ function historyRows(){
  return paged('codes',[...codeHistory].reverse(),items=>items.map(id=>row(`<span>${goods[id]?isSkin(id)?'皮肤':'组件':'模板'} · ${esc(name(id))}</span>`+btn(code(id),'recall:'+id,'mini'))).join('')||'<small>暂无历史记录</small>',4)
 }
 function redeem(){
+ if(hub.redeem)return hub.redeem()
  listPages.delete('codes')
  modal('输入安装码或模板码',`<label>粘贴分享码<input autofocus id="redeem" placeholder="例如 P-BUGS-32" maxlength="40" autocomplete="off" aria-describedby="err"></label><div class="error" id="err" role="alert"></div><small>自动识别类型，确认前不会下载或更改桌面。</small><div class="stack info"><b>历史记录</b><div id="code-history">${historyRows()}</div></div>`,btn('取消','close')+btn('查看内容','resolve','primary'))
 }
 function resolveCode(){
+ if(hub.resolveCode)return hub.resolveCode()
  const v=$('#redeem').value.trim().toUpperCase().replace(/[-\s]/g,'')
  const id=Object.keys({...goods,...templates}).find(id=>code(id).replaceAll('-','')===v)
  if(id){
@@ -1048,7 +1064,8 @@ function applyTemplate(id,onDevice=false,confirmed=false){
  current=t;current.local??=createState(t)
  if(!onDevice&&!savedTemplateId(id)){saved[id]=structuredClone(t);countDownload('template',id)}
  localTab=0;pick=stockIds()[0];section=slot=stockFilter=0
- busy=false;go(0);toast(`已应用「${t.n}」`+(plan.queue.length?`，已补齐 ${plan.queue.length} 项资源`:'，全部资源已复用'))
+ busy=false;go(0);if(window.nativeLocal)return toast('已模拟应用模板，本机桌面未更改')
+ toast(`已应用「${t.n}」`+(plan.queue.length?`，已补齐 ${plan.queue.length} 项资源`:'，全部资源已复用'))
  }
  step()
 }
@@ -1078,6 +1095,7 @@ function apply(id,just=false){
  else local(id).n=local(id).last
  }
  closeDialog()
+ if(window.nativeLocal){render();return toast('已模拟获取作品，本机桌面未更改')}
  if(just){if(page===4&&tab===0)render();else hub.navigate(4);toast('已下载到本机，未更改桌面');return}
 
  openPart(id,true);toast(isSkin(id)?(local(host(id)).n?target+' 皮肤已应用':'皮肤已保存，下次开启生效'):'已添加到桌面')
@@ -1107,6 +1125,7 @@ async function copy(id){
 function handle(a){
  let [k,id,extra]=a.split(':'),n=Number(id)
  if(busy&&k!=='cancel')return
+ if(window.nativeLocal?.handle(k,id,extra))return
  if(k==='turn')return turnList(id,Number(extra))
  if(k==='isle')return islandPage.action(id,extra)
  if(k==='hub')return hub.action(id,extra)
@@ -1136,6 +1155,7 @@ function handle(a){
  case 'allowTemplate':return applyTemplate(id,extra==='local',true)
  case 'keepTemplate':
  if(!savedTemplateId(id)){saved[id]=structuredClone(templates[id]);countDownload('template',id)}
+ if(window.nativeLocal){closeDialog();render();return toast('已模拟获取模板，本机桌面未更改')}
  if(page===4&&tab===0){closeDialog();render();toast('已下载到本机');return}
  localTab=0;go(0);toast('已添加到本地模板，桌面未更改');return
  case 'paper':return wallpaperDetail(id)

@@ -1,4 +1,4 @@
-import {interfaceScaleRange,validInterfaceScale as valid} from './settings-account-protocol.js';
+import {interfaceScaleRange,validInterfaceScale as valid} from './application-settings-protocol.js';
 
 // The slider itself moves when the whole window scales. Keep the drag track in
 // physical client pixels so resizing cannot feed back into the pointer value.

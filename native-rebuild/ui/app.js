@@ -1,13 +1,9 @@
 import {mountPluginCenter} from "./plugin-center.js";
 import {setPluginLogsVisible} from "./plugin-logs.js";
-import {defaultView,showDiscoverTab,showDesktopTemplates} from "./main-navigation.js";
+import {mountHub} from './hub/hub.js';
 import {mountShell} from "./design/shell.js";
 import {illustration} from "./editor/preview.js";
 import { createBridge } from "./bridge.js";
-import {createPublisher} from "./publisher.js";
-import {fallbackPublicationCover,showWallpaperListing,checkoutWallpaper} from "./publication.js";
-import {validPublication} from "./store-publications-protocol.js";
-import {createTemplateStore} from "./template-store.js";
 import {saveTemplateDialog,deleteTemplateDialog} from "./desktop-templates.js";
 import {showTemplateDetails,fallbackTemplateCover} from "./template-details.js";
 import { prepareInitialView } from "./startup.js";
@@ -28,9 +24,6 @@ import {
   home,
   catalog,
   syncMusicDesktopControls,
-  library,
-  refreshTemplateLibrary,
-  search,
   wallpaperDetail,
   syncWallpaperControls,
   updateWallpaperPreviewButton,
@@ -57,8 +50,6 @@ import {mountIslandTools} from './island-tools.js';
 import {mountGlassSettings} from './glass-settings.js';
 import {
   selectedWallpaper,
-  selectedWallpaperEngagement,
-  canLikeWallpaper,
   wallpaperHomeItems,
   wallpaperHeroImageUrl,
   wallpaperAssetCandidates,
@@ -70,7 +61,6 @@ import {
   createWallpaperPreviewController,
   wallpaperDownloadActive,
   wallpaperNotice,
-  wallpaperEngagementError,
 } from "./wallpapers.js";
 import { modules, widgets, localizedItem } from "./catalog.js";
 import { isWindowDragTarget } from "./window-interaction.js";
@@ -94,15 +84,9 @@ function sendTemplate(action,fields={}) {
     return false;
   }
   templatesPending=true;
-  if(action==='acquire-wallpaper')showNotice(t("正在下载商城壁纸…","Downloading wallpaper…"));
   content.querySelector("[data-template-panel]")?.setAttribute("aria-busy","true");
   return true;
 }
-const store=createTemplateStore(sendTemplate,()=>dispatch({type:"navigate",view:"wallpaperLocal"}),
-  ()=>dispatch({type:"navigate",view:"wallpaperOfficial"}),
-  (action,fields)=>bridge.storeCatalog(action,fields));
-const publisher=createPublisher(sendTemplate,()=>state.wallpaper,
-  (action,fields)=>bridge.storePublications(action,fields),()=>showApplicationSettings("user"));
 const diagnosticsRecorder = createDiagnosticsRecorder({enabled:DIAGNOSTICS_ENABLED});
 const announcedDiagnosticMismatches=new Set();
 const announcedDiagnosticFaults=new Set();
@@ -123,7 +107,7 @@ const diagnostics = {
   }),
   text: diagnosticReportText,
 };
-let state = initialState(),
+let state = {...initialState(),view:'hub'},
   musicDesktopState = {enabled:false,pending:false},
   unavailableTitle = "",
   tab = "settings",
@@ -137,15 +121,12 @@ const interactionMotion=mountInteractionMotion(app);
 const pageMotion=mountPageMotion(content);
 const notices = createNoticeController(notice);
 let wallpaperPreviewLease=null,wallpaperPreviewIntent=null,wallpaperPendingRemove=null;
-let wallpaperStatsId="";
-let wallpaperMarketEntry=0,wallpaperMarketRefreshEntry=0;
-let storeWallpaperRequestId=0;
 const wallpaperPreloader=createWallpaperPreloader({onSuccess:rememberWallpaperAssetSuccess,onFailure:rememberWallpaperAssetFailure});
 let rememberedHomeView=null;
 const wallpaperScroll=createWallpaperScrollMemory();
 const unmountWallpaperImages=mountWallpaperImages(content);
 const unmountWallpaperDrop=mountWallpaperDrop(document,{
-  isEnabled:()=>state.view==="wallpaperLibrary" && state.wallpaper.status!=="busy" &&
+  isEnabled:()=>state.view==="hub" && hub.wallpaper() && state.wallpaper.status!=="busy" &&
     ["idle","error"].includes(state.wallpaperStatus),
   onError:text=>showNotice(text==="一次最多导入 32 个壁纸文件"
     ? t("一次最多导入 32 个壁纸文件","You can import up to 32 wallpaper files at a time.") : text),
@@ -177,6 +158,7 @@ const musicDesktopController=createMusicDesktop({
   send:(action,fields)=>bridge.musicDesktop(action,fields),
   onChange:value=>{
     musicDesktopState=value;
+    hub.sync();
     syncMusicDesktopControls(content,value);
     syncMusicDesktopSettings(content,value);
     glass.sync();
@@ -239,7 +221,7 @@ const titlebar = mountTitlebar(
   document.querySelector("#titlebar"),
   bridge,
   notify,
-  { onSettings: showApplicationSettings, onCreator: () => dispatch({type:'navigate',view:'publish'}), onLogout: () => applicationSettings.logout() },
+  { onSettings: showApplicationSettings },
 );
 const syncShell=mountShell(document.querySelector('#titlebar'),view=>{
   notices.dismiss();
@@ -274,7 +256,6 @@ const applicationSettings = mountApplicationSettings(content, {
     modal.syncUpdate(update, busy, false);
     dailyUpdateReminder.observe(update, busy, updateReminders);
   },
-  onAccountBusyChange: (busy) => titlebar.setAccountBusy(busy),
   onBack: () => dispatch({ type: "back" }),
   onLanguage: (language) => {
     setLanguage(language);
@@ -285,7 +266,21 @@ const applicationSettings = mountApplicationSettings(content, {
     else if(initialized)syncShell(state.view);
   },
 });
+const hub=mountHub(content,{
+  snapshot:()=>({...state,music:musicDesktopState}),settings:showApplicationSettings,
+  templates:sendTemplate,notice:showNotice,uninstall:index=>bridge.send('widget','uninstall',index),dropZone:()=>syncDropZone(),
+  remove:id=>wallpaperAction({dataset:{wallpaperAction:'remove',wallpaperId:id}})
+});
+function openHub(section,params){
+  if(state.view!=='hub')dispatch({type:'navigate',view:'hub'});
+  hub.open(section,params);
+}
+content.addEventListener('click',e=>{
+  const section=e.target.closest('[data-hub-setting]')?.dataset.hubSetting;
+  if(section)openHub(section,{origin:'settings'});
+});
 function showApplicationSettings(section = "general") {
+  if(section==='user'){openHub('account');return;}
   applicationSettingsSection = ["general", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
   if (state.view === "applicationSettings") applicationSettings.show(applicationSettingsSection);
   else dispatch({ type: "navigate", view: "applicationSettings" });
@@ -301,14 +296,14 @@ function dispatch(event) {
   const previousState=state;
   const previousWallpaper=state.wallpaper;
   state = reduce(state, event);
+  if(state.view==='hub'&&event.type==='host'){
+    if(event.message.type==='performance-state')hub.refreshInventory();
+    hub.sync();
+  }
   if(state.view==="pluginCenter"&&event.type==="host"&&event.message.type==="performance-state"){
     mountPluginCenter(content,state,true);
     return;
   }
-  const enteringWallpaperMarket=previousState.view!=="wallpaperOfficial"&&state.view==="wallpaperOfficial";
-  if(enteringWallpaperMarket)wallpaperMarketEntry++;
-  if(enteringWallpaperMarket || (state.view==="search" && (previousState.view!=="search" || event.type==="navigate")))
-    requestStoreWallpapers();
   glass.sync();  // The glass controls follow the component's material.
   if((event.type==='host'&&event.message.type==='island-notifications-state')||
      (['request','unavailable'].includes(event.type)&&event.scope==='island-notifications')){
@@ -322,11 +317,6 @@ function dispatch(event) {
     syncIslandControls(content,state);
     if(['error','unavailable','recovered'].includes(state.dynamicIslandStatus) &&
       !content.querySelector('[data-settings-scope="dynamicIsland"]'))showNotice(islandStatus(state));
-    return;
-  }
-  if ((event.type==="host" && ["wallpaper-engagement-state","account-state"].includes(event.message.type)) ||
-    event.type==="wallpaper-like-request") {
-    syncWallpaperControls(content,state,wallpaperPreview.playing);
     return;
   }
   if(event.type==='host' && event.message.type==='music-desktop-state') {
@@ -361,10 +351,8 @@ function dispatch(event) {
     const quotaDenied=wallpaper=>[wallpaper.download?.error,wallpaper.error].includes("WALLPAPER_DOWNLOAD_QUOTA");
     if (event.type==="host" && event.message.type==="wallpaper-state" &&
         quotaDenied(state.wallpaper) && !quotaDenied(previousWallpaper)) {
-      notices.dismiss();modal.showQuota(state.wallpaperAccount.status==="signed-in");
+      notices.dismiss();modal.showQuota(hub.signedIn());
     }
-    syncWallpaperStats();
-    if(previousWallpaper.library!==state.wallpaper.library)publisher.wallpaperChanged();
     if (state.view==="dynamicIsland") syncIslandControls(content,state);
     if ((state.view==="search" || state.view==="home") &&
       (previousWallpaper.catalog!==state.wallpaper.catalog ||
@@ -374,7 +362,6 @@ function dispatch(event) {
     if (feedback && !["wallpaperLibrary","wallpaperOfficial","wallpaperDetail"].includes(state.view)) showNotice(feedback);
     updateVisibility();
     if (event.type==="host" && event.message.type==="wallpaper-state") continueWallpaperPreview();
-    ensureWallpaperCatalog();
   } else if (event.type === "carousel" && state.view === "home") {
     updateHomeCarousel(content, state);
     carouselTimer.dispose();
@@ -391,7 +378,6 @@ function dispatch(event) {
       content.querySelector(`.OpenButton[data-open="${id}"]`)?.focus({preventScroll:true});
     }
   }
-  ensureWallpaperMarketRefresh();
 }
 function syncNotesControls() {
   syncMusicDesktopControls(content, state.notes, "notes-toggle");
@@ -399,13 +385,12 @@ function syncNotesControls() {
 // The notes window is native; the card shows whether it or the desktop note is open.
 function receiveNotes(message) {
   state = {...state, notes:{enabled:message.enabled || message.windowOpen, pending:false}};
-  syncNotesControls();
+  syncNotesControls();hub.sync();
 }
 function render() {
   interactionMotion.capture();
   radialShortcut.cancel();
   dockSummonShortcut.cancel();
-  syncWallpaperStats();
   wallpaperScroll.capture(content);
   if (state.view !== "applicationSettings") applicationSettings.hide();
   stopWallpaperPreview();
@@ -416,7 +401,6 @@ function render() {
   titlebar.update(state.fullscreen);
   const homeRoot=content.querySelector('.HomeRoot:has(> .HomeHero)');
   if(homeRoot)rememberedHomeView={root:homeRoot,key:homeRoot.dataset.homeKey};
-  const {desktopTemplates}=state;
   switch (state.view) {
     case "applicationSettings":
       applicationSettings.show(applicationSettingsSection);
@@ -439,17 +423,8 @@ function render() {
         }
       }
       break;
-    case "publish":
-      publisher.mount(content,desktopTemplates,state.wallpaperAccount);
-      if(showDesktopTemplates && state.wallpaperAccount.status==="signed-in" && !desktopTemplates && !templatesPending){
-        templatesPending=bridge.desktopTemplates("list");
-      }
-      break;
-    case "store":
-      store.mount(content,desktopTemplates);
-      if(!desktopTemplates && !templatesPending) {
-        templatesPending=bridge.desktopTemplates("list");
-      }
+    case "hub":
+      hub.show();
       break;
     case "pluginCenter":
       mountPluginCenter(content,state);
@@ -467,24 +442,9 @@ function render() {
     case "musicDesktop":
       content.innerHTML = musicDesktopPage(musicDesktopState,tab);
       break;
-    case "wallpaperLocal":
-      content.innerHTML = library({...state,musicDesktop:musicDesktopState});
-      if(!desktopTemplates && !templatesPending)
-        templatesPending=bridge.desktopTemplates("list");
-      break;
-    case "wallpaperLibrary":
-    case "wallpaperOfficial": {
-      const official=state.view==="wallpaperOfficial";
-      const browse=state.wallpaperBrowse[official?'official':'local'];
-      content.innerHTML = `${toolbar(state.view,browse.query,browse.kind)}${official?store.wallpaperTabs():desktopDesignTabs(state.view)}${library(state,{hideToolbar:true})}`;
-      if(official)content.querySelector('[data-wallpaper-library]').id='store-wallpapers';
-      break;
-    }
-    case "search":
-      content.innerHTML = search({...state,musicDesktop:musicDesktopState},store.searchResults(state.query));
-      break;
     case "wallpaperDetail":
       content.innerHTML = wallpaperDetail(state);
+      content.querySelectorAll('.wallpaper-icon-action.download').forEach(button=>button.remove());
       updateWallpaperDetailLayout(content);
       break;
     default: {
@@ -502,10 +462,9 @@ function render() {
   unmountChoice.refresh();
   syncDropZone();
   updateVisibility();
-  ensureWallpaperCatalog();
 }
 function syncDropZone() {
-  const next=state.view==="wallpaperLibrary"?"local":"none";
+  const next=state.view==="hub"&&hub.wallpaper()?"local":"none";
   if (next === activeDropZone) return;
   const action=next==="local"?"dropzone-local":"dropzone-none";
   if (bridge.send("window",action)) activeDropZone=next;
@@ -647,38 +606,6 @@ function continueWallpaperPreview() {
   lease.started=true;
   playWallpaperPreviewAttempt(lease,media,source,candidate);
 }
-function ensureWallpaperCatalog() {
-  // Desktop Design reads its wallpaper cards from the native local library.
-  // A detail opened from that library stays local as well.
-  const needsOfficialCatalog=["home","search"].includes(state.view) ||
-    state.view==="wallpaperDetail" && state.wallpaperSelection?.source==="official";
-  if (!needsOfficialCatalog || state.wallpaperCatalogRequested ||
-    ["loading","saving","unavailable"].includes(state.wallpaperStatus) || state.wallpaper.catalogStatus==="loading") return;
-  state=reduce(state,{type:"wallpaper-catalog-requested"});
-  if (state.wallpaper.catalogStatus==="idle" || state.wallpaper.catalogStatus==="failed") requestWallpaper("refresh");
-  else if (state.wallpaper.catalogError==="WALLPAPER_CATALOG_CACHED") requestWallpaper("refreshVideos");
-}
-function requestStoreWallpapers() {
-  bridge.storeCatalog("load",{catalog:"wallpapers",requestId:++storeWallpaperRequestId});
-}
-function ensureWallpaperMarketRefresh() {
-  if(state.view!=="wallpaperOfficial"||wallpaperMarketRefreshEntry===wallpaperMarketEntry)return;
-  if(["saving","unavailable"].includes(state.wallpaperStatus))return;
-  // A refresh already in flight is fresh for this visit to the marketplace.
-  if(state.wallpaper.catalogStatus==="loading"){
-    wallpaperMarketRefreshEntry=wallpaperMarketEntry;
-    return;
-  }
-  if(requestWallpaper("refresh"))wallpaperMarketRefreshEntry=wallpaperMarketEntry;
-}
-function syncWallpaperStats() {
-  const id=state.view==="wallpaperDetail" && state.wallpaperSelection?.source==="official"
-    ? selectedWallpaper(state)?.officialId || "" : "";
-  if(id===wallpaperStatsId)return;
-  wallpaperStatsId=id;
-  state=reduce(state,{type:"wallpaper-engagement-reset"});
-  bridge.wallpaper(id ? "stats" : "endStats",id ? {id} : {});
-}
 function requestWallpaper(action,fields={}) {
   if (state.wallpaperStatus==="saving" && !["cancel","cancelDownload","stopAll"].includes(action) &&
     !(wallpaperDownloadActive(state) && ["download","apply","applyAll","stop"].includes(action))) return false;
@@ -724,15 +651,7 @@ function wallpaperAction(button) {
     wallpaperPendingRemove={id:button.dataset.wallpaperId,revision:state.wallpaper.revision,
       selection:{...state.wallpaperSelection}};
     if (!requestWallpaper("remove",{id:button.dataset.wallpaperId})) wallpaperPendingRemove=null;
-  } else if (action==="download" || action==="cancelDownload") requestWallpaper(action,{id:button.dataset.wallpaperId});
-  else if (action==="like") {
-    const item=selectedWallpaper(state);
-    if (!canLikeWallpaper(state,item) || button.dataset.wallpaperId!==item.officialId)return;
-    if (bridge.wallpaper("like",{id:item.officialId,value:!selectedWallpaperEngagement(state,item).liked}))
-      dispatch({type:"wallpaper-like-request",id:item.officialId});
-    else dispatch({type:"unavailable",scope:"wallpaper"});
-  }
-  else if (action==="apply" || action==="applyAll") {
+  }  else if (action==="apply" || action==="applyAll") {
     state=reduce(state,{type:"wallpaper-apply-target",target:action==="applyAll"?"all":"display"});
     if (action==="apply") state=reduce(state,{type:"wallpaper-display",display:button.dataset.wallpaperDisplay});
     setWallpaperPanel(null,{restoreFocus:true});
@@ -746,7 +665,7 @@ function wallpaperAction(button) {
   else if (action==="pauseFullscreen") requestWallpaper(action,{value:!state.wallpaper.pauseFullscreen});
   else if (action==="reloadLocal") requestWallpaper("reloadLocal");
   else if (["refresh","import","stopAll","cancel"].includes(action)) {
-    if(action==="refresh" && state.view==="wallpaperOfficial")requestStoreWallpapers();
+
     requestWallpaper(action);
   }
 }
@@ -761,7 +680,7 @@ function request(scope, key, ...values) {
   return false;
 }
 content.addEventListener('keydown',event=>{
-  const tabs=event.target.closest('.store-tabs,.desktop-design-tabs');
+  const tabs=event.target.closest('.desktop-design-tabs');
   if(!tabs||!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
   event.preventDefault();
   const buttons=[...tabs.querySelectorAll('[role=tab]')];
@@ -769,17 +688,13 @@ content.addEventListener('keydown',event=>{
   const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:
     (index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
   buttons[next].click();
-  content.querySelector(':is(.store-tabs,.desktop-design-tabs) [aria-selected=true]')?.focus();
+  content.querySelector(':is(.desktop-design-tabs) [aria-selected=true]')?.focus();
 });
 content.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled || button.getAttribute('aria-disabled')==='true') return;
   notices.dismiss();
-  if (button.dataset.storeAction) {
-    store.click(button);
-    if(state.view==="wallpaperOfficial"&&button.dataset.storeAction==='section')dispatch({type:'navigate',view:'store'});
-  }
-  else if (button.dataset.templateAction) {
+  if (button.dataset.templateAction) {
     const {templateAction:action,templateId:id}=button.dataset;
     if(templatesPending)return;
     if(action==="save")saveTemplateDialog(sendTemplate);
@@ -811,10 +726,6 @@ content.addEventListener("click", (event) => {
     wallpaperAction(button);
   } else if (button.dataset.wallpaperPage !== undefined) {
     dispatch({type:"wallpaper-page",page:Number(button.dataset.wallpaperPage)});
-  } else if (button.dataset.paidWallpaper) {
-    checkoutWallpaper(state.storeWallpapers?.find(p=>p.id===button.dataset.paidWallpaper));
-  } else if (button.dataset.wallpaperListing) {
-    showWallpaperListing(state.storeWallpapers?.find(p=>p.id===button.dataset.wallpaperListing),state.wallpaper,sendTemplate);
   } else if (button.dataset.wallpaperId && button.dataset.wallpaperSource) {
     state=reduce(state,{type:"wallpaper-select",source:button.dataset.wallpaperSource,id:button.dataset.wallpaperId});
     dispatch({type:"navigate",view:"wallpaperDetail"});
@@ -841,7 +752,7 @@ content.addEventListener("click", (event) => {
     if(id==="music")openMusicDesktopSettings();
     else if(id==="notes"){if(!bridge.notes("openWindow"))showNotice(t("便签暂不可用","Notes are unavailable"));}
     else if (["widgets", "clock", "calendar", "performance", "pomodoro", "countdown", "moments", "spectrum", "almanac", "todayTodo", "weather","organizer","icons","taskbar","minimize","radial","dock","dynamicIsland"].includes(id)) {
-      tab="settings";
+      tab=id==='dynamicIsland'?'home':id==='dock'?'dock':id==='todayTodo'?'todo':'settings';
       dispatch({ type: "navigate", view: id });
     }
     else {
@@ -899,7 +810,6 @@ content.addEventListener("click", (event) => {
     input.value = "";
     input.focus();
     button.hidden = true;
-    if(state.view==="store")store.search("");
     if (["wallpaperLibrary","wallpaperOfficial"].includes(state.view)) {
       dispatch({type:"wallpaper-filter",query:""});
       content.querySelector(".SearchInput")?.focus();
@@ -945,7 +855,6 @@ content.addEventListener("input", (event) => {
     return;
   }
   if(componentCommands.input(event.target))return;
-  if(state.view==="store" && event.target.matches(".SearchInput"))store.search(event.target.value);
   if (event.target.matches(".SearchInput"))
     event.target.closest("form").querySelector(".SearchClear").hidden =
       !event.target.value;
@@ -954,15 +863,9 @@ content.addEventListener("submit", (event) => {
   if (!event.target.matches(".ModuleSearch")) return;
   event.preventDefault();
   const query = event.target.querySelector("input").value.trim();
-  if(state.view==="store")dispatch({type:"navigate",view:"search",query});
-  else if (["wallpaperLibrary","wallpaperOfficial"].includes(state.view)) {
-    if(state.view==="wallpaperOfficial")requestStoreWallpapers();
-    dispatch({type:"wallpaper-filter",query});
-  }
-  else if (query) dispatch({ type: "navigate", view: "search", query });
+  openHub("explore",{q:query});
 });
 content.addEventListener("change", (event) => {
-  if(state.view==='store' && store.change(event.target))return;
   if(event.target.id==='dock-edge'){
     const edge=event.target.value;
     if(event.target.disabled||!['top','bottom','left','right'].includes(edge)){syncDockControls(content,state);return;}
@@ -986,8 +889,6 @@ content.addEventListener("change", (event) => {
     if (Number.isInteger(value)) dispatch({type:"wallpaper-page",page:Math.min(Number(event.target.max),Math.max(1,value))});
   }
 });
-// Store details open outside the main content in a dialog.
-document.addEventListener("error",fallbackPublicationCover,true);
 content.addEventListener("error",event=>{
   fallbackTemplateCover(event);
   if (event.target.matches?.(".wallpaper-preview-video")) {
@@ -1011,35 +912,12 @@ document.addEventListener("visibilitychange", updateVisibility);
 window.addEventListener("focus", dailyUpdateReminder.tryShow);
 const unsubscribe = bridge.subscribe((message) => {
   interactionMotion.capture();
-  if(message.type==='store-publications-state'){
-    publisher.receiveStore(message);
-    return;
-  }
-  if(message.type==='store-catalog-state') {
-    if(message.catalog==='wallpapers'){
-      if(message.requestId!==storeWallpaperRequestId)return;
-      if(message.status==='ready'&&message.products.every(p=>validPublication(p)&&p.status==='APPROVED'&&p.kind==='wallpaper')){
-        state={...state,storeWallpapers:message.products};
-        if(state.view==='wallpaperOfficial')syncWallpaperControls(content,state,wallpaperPreview.playing);
-        else if(state.view==='search')render();
-      }else if(state.view==='wallpaperOfficial'||state.view==='search')showNotice(t('暂时无法刷新投稿壁纸。','Could not refresh community wallpapers.'));
-      return;
-    }
-    store.receiveCatalog(message);
-    if(state.view==="search")render();
-    return;
-  }
   if(message.type==="desktop-templates") {
     state={...state,desktopTemplates:message};
     templatesPending=false;
-    publisher.receive(message);
-    store.receive(message);
-    if(state.view==="search")render();
-    if(state.view==="wallpaperOfficial")syncWallpaperControls(content,state,wallpaperPreview.playing);
+    hub.sync();
     document.querySelector('dialog.kd-studio[open]')?.acceptTemplateState?.(message);
-    const destination=message.widgetUndo&&showDiscoverTab?"store":"wallpaperLocal";
-    if(message.reopen&&state.view!==destination)dispatch({type:"navigate",view:destination});
-    else refreshTemplateLibrary(content,{...state,musicDesktop:musicDesktopState});
+    if(message.reopen)openHub("local",{kind:"TEMPLATE"});
     if(message.notice)showNotice(message.notice);
     return;
   }
@@ -1112,34 +990,18 @@ const unsubscribe = bridge.subscribe((message) => {
   if(message.type==='diagnostics-state'&&diagnosticsRecorder.native().events.length===0&&
       diagnosticsRecorder.native().mismatches.length===0)announcedDiagnosticFaults.clear();
   }
-  if (message.type==="wallpaper-engagement-notice") {
-    if (message.error === "WALLPAPER_DOWNLOAD_STATS_QUOTA") {
-      notices.dismiss();
-      modal.showQuota(state.wallpaperAccount.status === "signed-in");
-    } else showNotice(wallpaperEngagementError(message.error));
-    return;
-  }
   if (message.type === "app-update-notice") {
     if (message.manual !== true) return;
     notices.dismiss();
     modal.showUpdateResult(message);
     return;
   }
-  if (message.type==="account-state") {
-    dispatch({type:"host",message});
-    publisher.accountChanged(state.wallpaperAccount);
-    if(showDesktopTemplates&&state.view==="publish"&&state.wallpaperAccount.status==="signed-in"&&!state.desktopTemplates&&!templatesPending)
-      templatesPending=bridge.desktopTemplates("list");
-    modal.syncAccount(state.wallpaperAccount.status === "signed-in");
-  }
   if (message.type === "notes-state") {
     receiveNotes(message);
     return;
   }
   if (applicationSettings.handleMessage(message)) {
-    if (message.type === "account-state") {
-      titlebar.updateAccount(message);
-    }
+    return;
   } else if (message.type === "navigate") {
     if (message.page === "applicationSettings") {
       showApplicationSettings(message.section);
@@ -1149,13 +1011,18 @@ const unsubscribe = bridge.subscribe((message) => {
       if(message.section==="desktop")openMusicDesktopSettings();
       return;
     }
+    if(['wallpaperLocal','wallpaperLibrary','desktopBeauty','desktopDesign','widgets','pluginCenter','home','wallpaperOfficial'].includes(message.page)){
+      if(message.page==='wallpaperOfficial')openHub('explore');
+      else openHub('local',{kind:message.page.startsWith('wallpaper')?'WALLPAPER':'WIDGET'});
+      return;
+    }
     const isIsland=message.page==='dynamicIsland';
     const showIslandNotifications=isIsland&&message.section==='notifications';
     const showIslandStyle=isIsland&&message.section&&!showIslandNotifications;
     tab = isIsland ? (showIslandNotifications ? 'notifications' : 'home') : message.page==="todayTodo" ? "todo" : message.page==="dock" ? "dock" : "settings";
     if(showIslandStyle)state={...state,islandStyleWidget:message.section};
     if (state.view !== message.page) {
-      state = {...state, view:message.page, history:[defaultView,"desktopBeauty"]};
+      state = {...state, view:message.page, history:["hub"]};
     }
     render();
     if(showIslandNotifications)sendIslandNotificationCommand({version:1,scope:'island-notifications',action:'snapshot'});
@@ -1200,10 +1067,6 @@ window.addEventListener("beforeunload", () => {
   clockTimer.dispose();
   carouselTimer.dispose();
   stopWallpaperPreview();
-  if(wallpaperStatsId) {
-    wallpaperStatsId="";
-    bridge.wallpaper("endStats");
-  }
   applicationSettings.dispose();
   titlebar.dispose();
   unsubscribe();

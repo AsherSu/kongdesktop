@@ -4,7 +4,9 @@
 #include "apps/shell/plugins/plugin_runtime_log.h"
 #include "apps/shell/performance_session.h"
 #include "apps/shell/widget_instances.h"
-#include "core/account/security.h"
+#include <set>
+#include <stdexcept>
+#include <vector>
 #include "platform/windows/text_util.h"
 
 namespace kongdesktop::shell::plugins {
@@ -22,10 +24,12 @@ Json LogEntries(const std::string& id, uint64_t after) {
 
 Json Inventory(const PluginOptions& containers) {
     Json rows = Json::array();
-    const Json get = {{"action","get"}};
+    Json limits = Json::object();
+    const Json get = {{"action","get"},{"inventory",true}};
     // 目录索引 0 代表原生组件。总览不返回每个实例的私有设置值。
     for (size_t k = 1; const auto* p = containers.catalog.At(k); ++k) {
         if (p->Performance()) continue;
+        limits[p->id] = PluginInstanceRegistry::Capacity(p->slot);
         const auto options = Json::parse(p->Embedded() ?
             containers.embedded.Configure(containers.catalog, *p, get, containers.expandedCapacity) :
             containers.desktop.Configure(*p, get.dump()));
@@ -35,12 +39,12 @@ Json Inventory(const PluginOptions& containers) {
             rows.push_back(std::move(row));
         }
     }
-    return {{"type","plugin-inventory"},{"instances",rows}};
+    return {{"type","plugin-inventory"},{"limits",limits},{"instances",rows}};
 }
 
 Json PerformanceOptions(WidgetInstances<PerformanceSession>& sessions, const Package& p, const Json& q) {
     Json reply = {{"type","plugin-options"},{"name",p.name},{"id",p.id},{"packageVersion",p.version},
-        {"schema",Json::parse(p.schema)},{"instances",Json::array()},{"ok",q.at("action")=="get"}};
+        {"schema",p.schema.empty()?Json{{"groups",Json::array()}}:Json::parse(p.schema)},{"instances",Json::array()},{"ok",q.at("action")=="get"}};
     unsigned index = 0;
     sessions.ForEach([&](PerformanceSession& session) {
         ++index;
@@ -57,7 +61,17 @@ Json PerformanceOptions(WidgetInstances<PerformanceSession>& sessions, const Pac
 std::optional<std::string> PluginOptions::Handle(std::wstring_view message) const {
     constexpr auto failed = R"({"type":"plugin-options","ok":false})";
     try {
-        const auto q = account::StrictJson(text::Utf8(message), 8192);
+        const auto raw = text::Utf8(message);
+        if (raw.empty() || raw.size() > 8192 || raw.find('\0') != raw.npos) return {};
+        std::vector<std::set<std::string>> keys;
+        const auto q = Json::parse(raw, [&](int depth, Json::parse_event_t event, Json& value) {
+            if (depth > 24) throw std::invalid_argument("plugin command depth");
+            if (event == Json::parse_event_t::object_start) keys.emplace_back();
+            if (event == Json::parse_event_t::object_end) keys.pop_back();
+            if (event == Json::parse_event_t::key && !keys.back().insert(value.get<std::string>()).second)
+                throw std::invalid_argument("duplicate plugin command key");
+            return true;
+        });
         if (q.at("scope") != "plugin-options" || q.at("version") != 1) return {};
         const auto& action = q.at("action");
         if (action == "logs") {
@@ -71,7 +85,7 @@ std::optional<std::string> PluginOptions::Handle(std::wstring_view message) cons
         if (!p) return failed;
         std::string result;
         if (p->Embedded()) result = embedded.Configure(catalog, *p, q, expandedCapacity);
-        else if (p->extension && !p->schema.empty()) result = PerformanceOptions(performance, *p, q).dump();
+        else if (p->Performance()) result = PerformanceOptions(performance, *p, q).dump();
         else if (!p->extension) result = desktop.Configure(*p, q.dump());
         else return failed;
         if (action == "set" || action == "reset") {

@@ -191,17 +191,10 @@ export function wallpaperHomePreloadTargets(state){
   }).filter(target=>target.url);
 }
 
-// Keep submissions separate from official media and their download grants.
-export function publishedWallpapers(state) {
-  return (state.storeWallpapers||[])
-    .filter(p=>p.kind==="wallpaper"&&p.status==="APPROVED")
-    .map(p=>({id:p.id,title:p.name,kind:p.mediaKind,publication:p}));
-}
-
 export function wallpaperCollection(state) {
   const source=state.view === "wallpaperOfficial" ? "official" : "local";
   const filter=state.wallpaperBrowse[source];
-  const all=source === "official" ? publishedWallpapers(state).concat(state.wallpaper.catalog) : state.wallpaper.library;
+  const all=source === "official" ? state.wallpaper.catalog : state.wallpaper.library;
   const query=filter.query.trim().toLocaleLowerCase();
   const filtered=all.filter(item=>(filter.kind === "all" || item.kind === filter.kind) &&
     item.title.toLocaleLowerCase().includes(query));
@@ -229,17 +222,6 @@ export function selectedWallpaper(state) {
     officialId:officialItem?.id || "",
     width:item.width || officialItem?.width || 0,height:item.height || officialItem?.height || 0,
     missing:!!(item.missing || libraryItem?.missing)};
-}
-
-export function selectedWallpaperEngagement(state,item=selectedWallpaper(state)) {
-  const engagement=state.wallpaperEngagement;
-  return item?.officialId && engagement?.id===item.officialId ? engagement : null;
-}
-
-export function canLikeWallpaper(state,item=selectedWallpaper(state)) {
-  const engagement=selectedWallpaperEngagement(state,item);
-  return !!(engagement?.status==="ready" && !engagement.error && engagement.canLike && !engagement.busy &&
-    state.wallpaper.status!=="busy" && !["loading","saving","unavailable"].includes(state.wallpaperStatus));
 }
 
 export function selectedWallpaperDisplay(state) {
@@ -274,26 +256,6 @@ export function wallpaperNotice(state) {
   if (wallpaper.error) return wallpaperError(wallpaper.error);
   if (wallpaper.loadStatus === "recovered") return t("壁纸库已从备份恢复","Wallpaper library restored from backup.");
   return "";
-}
-
-export function wallpaperEngagementError(error) {
-  if (!error) return "";
-  const code=typeof error==="string" ? error.replace(/^WALLPAPER_/,"") : "";
-  switch (code) {
-    case "STATS_UNAVAILABLE":
-      return t("统计暂不可用，请稍后重试","Statistics are unavailable. Please try again later.");
-    case "LIKE_FAILED":
-      return t("喜欢操作失败，请稍后重试","Like operation failed. Please try again later.");
-    case "AUTH_REQUIRED":
-      return t("登录 Kongdesktop 后可喜欢壁纸","Sign in to Kongdesktop to like wallpapers");
-    case "DOWNLOAD_STATS_FAILED":
-      return t("壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed.");
-    case "DOWNLOAD_STATS_QUOTA":
-      return t("壁纸已下载，下载数量记录受服务端每日额度限制",
-        "Wallpaper downloaded, but recording the download count is limited by the server's daily quota.");
-    default:
-      return t("互动信息暂不可用，请稍后重试","Engagement information is unavailable. Please try again later.");
-  }
 }
 
 export function wallpaperError(error) {

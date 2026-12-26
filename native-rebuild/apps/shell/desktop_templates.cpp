@@ -367,40 +367,6 @@ void MapGeometry(Json &value, const Json &before, const Json &after) {
     for (auto &child : value)
         MapGeometry(child, before, after);
 }
-// Store cards use fixed DIP dimensions. Map a whole group into the available
-// work area so a smaller screen cannot squeeze the gap between its members.
-void MapStoreLayout(Json &doc, const Json &target) {
-    auto &components = doc.at("components");
-    auto &clock = components.at("clock").at("clock");
-    auto &calendar = components.at("calendar");
-    auto &face = clock.at("profiles").at(clock.at("style").get<std::string>());
-    auto &date = calendar.at("profiles").at(calendar.at("theme").get<std::string>());
-    auto &tasks = components.at("today");
-    const auto &source = doc.at("screens").at(0);
-    const double dpi = target.at("dpi").get<double>() / 96.;
-    const bool stacked =
-        tasks.at("x") == face.at("x") && tasks.at("y").get<double>() == face.at("y").get<double>() + 210;
-    auto place = [&](Json &widget, int height) {
-        auto position = [&](const char *axis, const char *span, int extent) {
-            const double room = std::max(0., target.at(span).get<double>() - extent * dpi);
-            const double proportion =
-                widget.at(axis).get<double>() / std::max(1., source.at(span).get<double>() - extent);
-            widget[axis] =
-                target.at(axis).get<int>() + static_cast<int>(std::round(room * std::clamp(proportion, 0., 1.)));
-        };
-        position("x", "w", 400);
-        position("y", "h", height);
-    };
-    place(face, stacked ? 400 : 190);
-    const int offset = static_cast<int>(std::round(210 * dpi));
-    date["x"] = face.at("x").get<int>() + offset;
-    date["y"] = face.at("y");
-    if (stacked) {
-        tasks["x"] = face.at("x");
-        tasks["y"] = face.at("y").get<int>() + offset;
-    } else
-        place(tasks, 190);
-}
 std::string Clean(const std::string &key, std::string data) {
     if (Ends(key, ".paused")) {
         Check(data.size() <= 128 && data.find_first_not_of("0123456789 \n\r\t") == std::string::npos);
@@ -651,6 +617,7 @@ void StagePlugins(const Json &doc, const fs::path &profile, const Json &screens,
 }
 
 void Validate(const Json &doc, const Slots &slots) {
+    Check(!doc.contains("widgetKey") && !doc.contains("layout"));
     ValidatePlugins(doc);
     for (const auto &screen : doc.at("screens")) {
         Check(screen.at("id").is_string() && screen.at("primary").is_boolean());
@@ -970,339 +937,10 @@ void SaveEditedPackage(const fs::path &source, const fs::path &target, const Jso
     Validate(doc,slots);
     doc["name"]=name;
     for(const auto &change:changes)EditComponent(doc.at("components"),change);
-    if(doc.value("layout","")=="store-v1" && !changes.empty())doc["customLayout"]=true;
     Sources sources;
     sources.assets=doc.at("assets");
     EditPapers(doc,papers,libraryPath,sources);
     WritePackage(target,doc,sources,slots,&original);
-}
-fs::path StoreFolder() {
-    wchar_t exe[32768]{};
-    auto length = GetModuleFileNameW(nullptr, exe, 32768);
-    Check(length && length < 32768);
-    return fs::path(exe).parent_path() / "ui/assets/store";
-}
-// Mock fulfillment uses the built-in catalog. The page only supplies a product ID.
-void Acquire(const std::string &id, const fs::path &target, const Slots &slots) {
-    const auto folder = StoreFolder();
-    auto catalog = Parse(Read(folder / "catalog.json"));
-    const auto item = std::find_if(catalog.begin(), catalog.end(), [&](const Json &p) { return p.at("id") == id; });
-    Check(item != catalog.end(), "找不到该商城模板");
-    const auto &product = *item;
-    const auto art = product.at("art").get<std::string>();
-    Check(!art.empty() && art.find_first_not_of("abcdefghijklmnopqrstuvwxyz") == std::string::npos);
-    Sources sources;
-    auto image = sources.Add(folder / (art + ".jpg"));
-    const auto wid = "store-" + art;
-    const auto material = product.at("material").get<std::string>();
-    const auto &clockPos = product.at("clock"), &date = product.at("calendar"), &today = product.at("today");
-    settings::SettingsSnapshot time;
-    time.clock.enabled = true;
-    time.clock.style = clockPos.at("style").get<std::string>();
-    Check(clock::ValidStyle(time.clock.style));
-    auto &face = time.clock.Active();
-    face.x = clockPos.at("x");
-    face.y = clockPos.at("y");
-    face.width = face.height = 190;
-    face.material = material == "liquid-glass" ? clock::kMaterialLiquid : clock::kMaterialFrosted;
-    calendar::Preferences cal;
-    cal.enabled = true;
-    cal.theme = calendar::ParseTheme(date.at("theme").get<std::string>()).value();
-    *cal.Active() = {date.at("x"), date.at("y"), 190, 190, true};
-    cal.ActiveAppearance().material = calendar::ParseMaterial(material).value();
-    std::string clockJson, calJson;
-    Check(settings::JsonSettingsCodec{}.Encode(time, clockJson) &&
-          calendar::CalendarPreferencesCodec{}.Encode(cal, calJson));
-    std::vector<dynamic_island::ExpandedWidget> widgets;
-    for (const auto &widget : product.at("island")) {
-        const auto &ids = dynamic_island::ExpandedWidgetIds;
-        auto it = std::find(ids.begin(), ids.end(), widget.get<std::string>());
-        Check(it != ids.end());
-        widgets.push_back(static_cast<dynamic_island::ExpandedWidget>(it - ids.begin()));
-    }
-    auto layout = dynamic_island::EncodeExpandedLayout(widgets);
-    Check(layout <= dynamic_island::ExpandedLayoutMaximum);
-    Json components;
-    components["clock"] = Parse(clockJson);
-    components["calendar"] = Parse(calJson);
-    components["today"] = {{"version", 1},   {"enabled", true},    {"locked", false},
-                           {"placed", true}, {"x", today.at("x")}, {"y", today.at("y")},
-                           {"width", 400},   {"height", 190},      {"material", material}};
-    components["island"] = {{"version", 1}, {"enabled", true}, {"locked", true}, {"placed", false},   {"x", 0},
-                            {"y", 0},       {"width", 260},    {"height", 48},   {"material", "none"}};
-    components["island.display"] = {
-        {"version", 1},       {"expandedLayout", layout}, {"hoverDelayMs", product.at("delay")},
-        {"screen", -1},       {"shape", "capsule"},       {"size", "standard"},
-        {"material", "none"}, {"hoverExpand", true},      {"autoHide", true}};
-    Json display = {{"display", "1"}, {"fit", "cover"}, {"paused", false}, {"volume", 0}, {"wallpaperId", wid}};
-    components["wallpaper"] = {{"version", 1}, {"pauseFullscreen", false}, {"displays", Json::array({display})}};
-    Json screen = {{"id", "1"}, {"primary", true}, {"x", 0}, {"y", 0}, {"w", 1920}, {"h", 1080}, {"dpi", 96}};
-    Json doc = {{"format", "Kongdesktop"},
-                {"version", 1},
-                {"name", product.at("name")},
-                {"author", product.at("author")},
-                {"layout", "store-v1"},
-                {"todos", false},
-                {"taskCount", 0},
-                {"components", components},
-                {"screens", Json::array({screen})}};
-    doc["wallpapers"][wid] = {{"title", product.at("name")}, {"kind", "image"}, {"width", 2560}, {"height", 1440},
-                              {"source", "local"},           {"path", image}};
-    WritePackage(target, doc, sources, slots);
-}
-// Only a catalog entry can choose the native component and style. The user's
-// selections are persisted separately so applying can keep current positions.
-Json WidgetProduct(const std::string &id, const Json &options, const fs::path &root = {}) {
-    std::string base = id;
-    if (!root.empty()) {
-        const auto mapping = root / "widgets" / (id + ".source");
-        const auto file = root / "published" / (id + ".json");
-        if (fs::is_regular_file(mapping)) {
-            base = Read(mapping,36);
-            Check(ValidId(base));
-        } else if (fs::is_regular_file(root / "widgets" / (id + ".json")) && fs::exists(file)) {
-            // Only resolve already acquired widgets from older versions. Never list local publications.
-            const auto listing = Parse(Read(file, 16384));
-            Check(listing.contains("kind") && listing.at("kind") != "wallpaper");
-            base = listing.at("source").get<std::string>();
-        }
-    }
-    const auto catalog = Parse(Read(StoreFolder() / "widgets.json"));
-    auto it = std::find_if(catalog.begin(), catalog.end(), [&](const Json &p) { return p.at("id") == base; });
-    Check(it != catalog.end(), "找不到该商城组件");
-    const auto &defaults = it->at("options");
-    Check(options.is_object() && options.size() == defaults.size());
-    for (const auto &[key, initial] : defaults.items()) {
-        const auto &value = options.at(key);
-        if (initial.is_boolean())
-            Check(value.is_boolean());
-        else if (initial.is_string())
-            Check(value.is_string());
-        else
-            Check(value.is_number_integer());
-    }
-    return *it;
-}
-std::string WidgetConfig(const Json &product, const Json &options, const std::string &current = {}) {
-    const auto kind = product.at("kind").get<std::string>(), style = product.at("style").get<std::string>();
-    auto number = [&](const char *key, int lo, int hi) {
-        auto &value = options.at(key);
-        Check(value.is_number_integer() && value >= lo && value <= hi, "组件选项超出范围");
-        return value.get<int>();
-    };
-    auto color = [&](const char *key) {
-        calendar::Rgba parsed;
-        const auto hex = options.at(key).get<std::string>();
-        Check(hex.size() == 7 && calendar::ParseRgba(hex, parsed), "组件颜色无效");
-        return parsed;
-    };
-    auto alpha = [&] { return (number("opacity", 10, 100) * 255 + 50) / 100; };
-    const bool locked = options.at("locked");
-    std::string result;
-    if (kind == "spectrum") {
-        spectrum::Preferences p;
-        Check(current.empty() || spectrum::DecodePreferences(current, p));
-        Check(style == "blocks" || style == "waves");
-        p.style = style == "blocks" ? spectrum::Style::Blocks : spectrum::Style::Waves;
-        p.window = spectrum::Scaled(p.window, number("scale", 50, 150));
-        p.window.enabled = true;
-        p.window.locked = locked;
-        p.Current().barWidth = number("barWidth", 2, 24);
-        p.Current().barGap = number("barGap", 0, 12);
-        if (style == "blocks") {
-            p.blocks.color = color("color").rgb;
-            p.blocks.alpha = alpha();
-        }
-        Check(spectrum::EncodePreferences(p, result));
-        return result;
-    }
-    const int size = number("size", 160, 320);
-    const auto material = options.at("material").get<std::string>();
-    Check(material == "none" || material == "liquid-glass" || material == "frosted-glass" || material == "acrylic");
-    if (kind == "clock") {
-        settings::SettingsSnapshot snapshot;
-        settings::JsonSettingsCodec codec;
-        Check(current.empty() || codec.Decode(current, snapshot));
-        auto &c = snapshot.clock;
-        const auto previous = c.Active();
-        Check(clock::ValidStyle(style) && clock::IsCard(clock::ParseStyle(style)));
-        c.style = style;
-        c.enabled = true;
-        auto &face = c.Active();
-        face.x = previous.x;
-        face.y = previous.y;
-        face.width = face.height = size;
-        face.legacySize = false;
-        face.scale = 100;
-        face.color = color("color").rgb;
-        face.customColor = true;
-        face.alpha = alpha();
-        face.material = material == "none"           ? clock::kMaterialNone
-                        : material == "acrylic"      ? clock::kMaterialAcrylic
-                        : material == "liquid-glass" ? clock::kMaterialLiquid
-                                                     : clock::kMaterialFrosted;
-        face.locked = locked;
-        Check(codec.Encode(snapshot, result));
-    } else {
-        Check(kind == "calendar");
-        calendar::Preferences p;
-        calendar::CalendarPreferencesCodec codec;
-        Check(current.empty() || codec.Decode(current, p));
-        const auto previous = *p.Active();
-        p.theme = calendar::ParseTheme(style).value();
-        Check(calendar::IsSquare(p.theme));
-        p.enabled = true;
-        p.locked = locked;
-        *p.Active() = {previous.x, previous.y, size, size, previous.hasPosition};
-        p.ActiveAppearance().material = calendar::ParseMaterial(material).value();
-        p.ActiveAppearance().textColor = color("color");
-        p.ActiveAppearance().highlightColor = color("highlight");
-        Check(codec.Encode(p, result));
-    }
-    return result;
-}
-// Build a separate public package. A personal snapshot may also contain private
-// files, launch targets, tasks, timers, notification settings and photos.
-Json PublicLayout(const Json &snapshot, const std::string &title, Sources &sources) {
-    Check(snapshot.at("todos")==false,"模板包含个人待办，请另存一份不含待办内容的模板");
-    Json doc{{"format","Kongdesktop"},{"version",1},{"layout","community-v1"},{"name",title},
-             {"todos",false},{"taskCount",0},{"screens",Json::array()},{"components",Json::object()},
-             {"wallpapers",Json::object()}};
-    std::map<std::string,std::string> displays;
-    for (const auto &screen : snapshot.at("screens")) {
-        auto number=std::to_string(displays.size()+1);
-        displays[screen.at("id").get<std::string>()]=number;
-        Json entry{{"id",number}};
-        for (auto field:{"x","y","w","h","dpi","primary"}) entry[field]=screen.at(field);
-        doc["screens"].push_back(std::move(entry));
-    }
-    static const std::set<std::string> shared{"clock","calendar","weather","spectrum","music","performance",
-        "almanac","today","moments","countdown","pomodoro","icons","taskbar","island","wallpaper"};
-    for (const auto &[key,value] : snapshot.at("components").items()) {
-        const auto kind = key.substr(0,key.find('.'));
-        if (!shared.count(kind)) continue;
-        if (key=="island.display") {
-            Json display={{"version",1}};
-            for(auto field:{"expandedLayout","hoverDelayMs","hoverExpand","autoHide","size","shape","material",
-                            "animationSpeed","bounce"}) {
-                if (!value.contains(field)) continue;
-                const auto &setting=value.at(field);
-                if(setting.is_boolean()||setting.is_number_integer())display[field]=setting;
-                else if(setting.is_string()){
-                    const auto &text=setting.get_ref<const std::string&>();
-                    if(text.size()<=100 && text.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,-_")==text.npos)
-                        display[field]=text;
-                }
-            }
-            doc["components"][key]=std::move(display);
-            continue;
-        }
-        if (key!=kind && !Ends(key,".paused") && key.find_first_not_of("0123456789",kind.size()+1)!=key.npos)
-            continue;
-        if (Ends(key,".paused")) {
-            doc["components"][key]=value;
-            continue;
-        }
-        auto config=Parse(Clean(key,value.dump()));
-        if (kind=="weather") config["city"]="auto";
-        if (key=="wallpaper") {
-            for (auto &row:config.at("displays")) {
-                auto &number=displays[row.at("display").get<std::string>()];
-                if (number.empty()) number=std::to_string(displays.size());
-                row["display"]=number;
-                const auto wid=row.at("wallpaperId").get<std::string>();
-                const auto &paper=snapshot.at("wallpapers").at(wid);
-                Json info{{"source",paper.at("source")},{"path",paper.at("path")},{"kind",paper.at("kind")},
-                          {"title",title},{"width",paper.value("width",0)},{"height",paper.value("height",0)}};
-                if (paper.at("path").is_string()) {
-                    const auto path=paper.at("path").get<std::string>();
-                    const auto &asset=snapshot.at("assets").at(path);
-                    sources.assets[path]={{"size",asset.at("size")},{"extension",asset.at("extension")},
-                                          {"sha256",asset.at("sha256")}};
-                }
-                doc["wallpapers"][wid]=std::move(info);
-            }
-        }
-        doc["components"][key]=std::move(config);
-    }
-    return doc;
-}
-account::StoreSubmission CreateListing(const Json &cmd, const fs::path &root, const Slots &slots,
-                                       const fs::path &wallpaperRoot) {
-    Check(root.is_absolute() && cmd.is_object());
-    static const std::set<std::string> allowed{"version","scope","action","requestId","name","author","intro",
-                                                "price","source","kind","options","cover"};
-    for(const auto &[key,value]:cmd.items()) Check(allowed.count(key)!=0);
-    account::StoreSubmission submission;
-    if (cmd.contains("cover"))
-        submission.cover = DecodeCover(cmd.at("cover").get_ref<const std::string &>());
-    const auto source = cmd.at("source").get<std::string>();
-    const auto name = cmd.at("name").get<std::string>();
-    const auto author = cmd.at("author").get<std::string>();
-    const auto intro = cmd.at("intro").get<std::string>();
-    const auto &price = cmd.at("price");
-    const bool paper = cmd.contains("kind");
-    Check((paper ? cmd.at("kind") == "wallpaper" && LocalWallpaperId(source) : ValidId(source)) &&
-          ValidName(name) && ValidName(author) && !intro.empty() && intro.size() <= 1200 &&
-          price.is_number_integer() && price >= 0 && price <= 9999, "请检查作品信息和价格");
-    Json item = {{"source",source},{"name",name},{"author",author},{"intro",intro},{"price",price}};
-    if (paper) {
-        // Resolve the library id here. Never accept a path, media URL or protection flag from the WebView.
-        Check(!cmd.contains("options") && wallpaperRoot.is_absolute(), "本地壁纸库不可用");
-        wallpaper::Library library(wallpaperRoot.u8string());
-        Check(library.Load().ok, "本地壁纸库不可用");
-        const auto entry = library.Find(source);
-        Check(entry && entry->imported && !entry->protectedMedia && entry->item.id == source,
-              "请选择自己导入的本地壁纸");
-        const auto path = fs::u8path(entry->localPath);
-        Check(fs::is_regular_file(path) && fs::file_size(path) == entry->item.sizeBytes && entry->item.sizeBytes > 0,
-              "壁纸文件已更改或丢失，请重新导入");
-        static const std::map<std::string,std::string> mime{
-            {".jpg","image/jpeg"},{".jpeg","image/jpeg"},{".png","image/png"},{".webp","image/webp"},
-            {".gif","image/gif"},{".bmp","image/bmp"},{".avif","image/avif"},{".mp4","video/mp4"},
-            {".webm","video/webm"},{".mov","video/quicktime"},{".avi","video/x-msvideo"},
-            {".mkv","video/x-matroska"},{".m4v","video/x-m4v"}};
-        auto ext=path.extension().u8string();
-        std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return static_cast<char>(tolower(c));});
-        submission.type="wallpaper";
-        submission.file=path;
-        submission.mediaType=mime.at(ext);
-        item["kind"] = "wallpaper";
-        item["mediaKind"] = entry->item.kind == wallpaper::MediaKind::Video ? "video" : "image";
-        item["width"] = entry->item.width;
-        item["height"] = entry->item.height;
-        item["bytes"] = entry->item.sizeBytes;
-    } else if (cmd.contains("options")) {
-        submission.type="widget";
-        const auto &options=cmd.at("options");
-        const auto base=WidgetProduct(source,options);
-        WidgetConfig(base,options);
-        Check(slots.count(base.at("kind").get<std::string>()) != 0);
-        for(auto key:{"kind","style","art"}) item[key]=base.at(key);
-        item["options"]=options;
-    } else {
-        PackageReader package(root / (source+".zip"));
-        Validate(package.doc,slots);
-        Sources sources;
-        auto doc=PublicLayout(package.doc,name,sources);
-        auto temp=std::make_shared<TempFile>();
-        temp->path=root / Unique();
-        WritePackage(temp->path,doc,sources,slots,&package);
-        submission.type="template";
-        submission.mediaType="application/zip";
-        submission.file=temp->path;
-        submission.temporary=temp;
-        item["todos"]=false;
-        item["screens"]=doc.at("screens").size();
-        item["wallpapers"]=doc.at("wallpapers").size();
-        item["assets"]=doc.at("assets").size();
-        item["components"]=Json::array();
-        for(const auto &[key,value]:doc.at("components").items()) {
-            if(key.find('.')==std::string::npos && key!="wallpaper" && key!="glass")item["components"].push_back(key);
-        }
-    }
-    submission.listing=std::move(item);
-    return submission;
 }
 // Only send display settings to the WebView. In particular, do not forward task
 // contents, organizer items, Dock targets or paths from an imported package.
@@ -1511,56 +1149,6 @@ DesktopTemplates::DesktopTemplates(const DesktopApplicationOptions &o, Wallpaper
     if (wallpaper_.is_absolute())
         slots_["wallpaper"] = wallpaper_ / "preferences.json";
 }
-std::function<account::StoreSubmission()> DesktopTemplates::PreparePublication(Json command) const {
-    return [root=root_,slots=slots_,wallpaper=wallpaper_,cmd=std::move(command)] {
-        return CreateListing(cmd,root,slots,wallpaper);
-    };
-}
-void DesktopTemplates::InstallPublication(const std::string &id,const fs::path &download,
-                                         const std::string &coverWebp) const {
-    Check(ValidId(id) && fs::file_size(download)<=(1ULL<<30));
-    const auto target=Package(id);
-    const bool restoreCover=fs::exists(target), hasCover=wallpaper::ValidPublicationCover(coverWebp);
-    if (restoreCover && !hasCover)return;
-    PackageReader package(download);
-    const auto &doc=package.doc;
-    Check(doc.value("layout","")=="community-v1" && doc.at("todos")==false && !doc.contains("widgetKey"));
-    Validate(doc,slots_);
-    Sources sources;
-    auto shared=PublicLayout(doc,doc.at("name"),sources);
-    shared["assets"]=sources.assets;
-    Check(shared==doc,"该模板包含不允许的私人配置");
-    // The public ZIP is strictly validated before adding local-only metadata.
-    if (hasCover)
-        shared["cover"]="data:image/webp;base64,"+music::auth::Base64(coverWebp);
-    std::uint64_t total=0;
-    for (const auto &asset:doc.at("assets")) {
-        auto size=asset.at("size").get<std::uint64_t>();
-        Check(size && size<=(1ULL<<30)-total);
-        total+=size;
-    }
-    // Rebuild and verify in the destination directory, never unpack untrusted paths.
-    TempFile temp{root_ / Unique()};
-    WritePackage(temp.path,shared,sources,slots_,&package);
-    if (restoreCover) {
-        // Only upgrade a previous installation of this exact public layout.
-        // Do not overwrite an edited template or an existing local cover.
-        if (PackageReader(target).doc==doc)
-            Check(ReplaceFileW(target.c_str(),temp.path.c_str(),nullptr,0,nullptr,nullptr)!=0,"模板封面保存失败");
-    } else {
-        Check(MoveFileExW(temp.path.c_str(),target.c_str(),MOVEFILE_WRITE_THROUGH)!=0,"模板保存失败");
-    }
-}
-void DesktopTemplates::SetStoreWidgets(const Json &products) {
-    storeWidgets_.clear();
-    for (const auto &p:products) {
-        if (!p.is_object() || !p.contains("source") || !p.at("source").is_string() ||
-            !p.contains("id") || !p.at("id").is_string() || !p.contains("status") || p.at("status")!="APPROVED")
-            continue;
-        const auto id=p.at("id").get<std::string>(), source=p.at("source").get<std::string>();
-        if (ValidId(id) && ValidId(source)) storeWidgets_[id]=source;
-    }
-}
 fs::path DesktopTemplates::Package(const std::string &id) const {
     Check(!root_.empty(), "模板目录不可用");
     Check(ValidId(id) || id == "undo");
@@ -1628,7 +1216,7 @@ std::string DesktopTemplates::Capture(std::string name, bool todos, std::string 
                 {"screens", Screens(displays)},
                 {"wallpapers", Json::object()},
                 {"taskCount", 0}};
-    // Local-only metadata, independent of wallpapers and excluded by PublicLayout.
+    // Local-only metadata, independent of wallpapers.
     if (!cover.empty())
         doc["cover"] = std::move(cover);
     for (const auto &[key, path] : slots_) {
@@ -1712,65 +1300,24 @@ std::string DesktopTemplates::Import(const fs::path &source) {
 }
 void DesktopTemplates::Export(const std::string &id, const fs::path &target) const { Copy(Package(id), target); }
 std::string DesktopTemplates::Apply(const std::string &id) {
-    const bool widget = id.rfind("widget:", 0) == 0;
     Json doc;
     auto assets = root_ / "media";
     TempFile snapshot{};
-    std::string widgetKey;
-    if (widget) {
-        const auto sku = id.substr(7);
-        Check(ValidId(sku) && !root_.empty());
-        const auto options = Parse(Read(root_ / "widgets" / (sku + ".json"), 4096));
-        const auto product = WidgetProduct(sku, options, root_);
-        widgetKey = product.at("kind").get<std::string>();
-        auto source = slots_.at(widgetKey);
-        if (!fs::exists(source))
-            source = fs::path(source).concat(".bak");
-        std::string current;
-        doc = {{"format", "Kongdesktop"},  {"version", 1},
-               {"name", "上一次组件设置"}, {"todos", false},
-               {"taskCount", 0},           {"components", Json::object()},
-               {"screens", Json::array()}, {"wallpapers", Json::object()},
-               {"widgetKey", widgetKey}};
-        if (fs::exists(source)) {
-            current = Clean(widgetKey, Read(source));
-            doc["components"][widgetKey] = Parse(current);
-        }
-        // Only this one component belongs in the undo, even if other settings change later.
-        snapshot.path = root_ / Unique();
-        WritePackage(snapshot.path, doc, Sources{}, slots_);
-        doc["components"][widgetKey] = Parse(WidgetConfig(product, options, current));
-        Validate(doc, slots_);
-    } else {
+    {
         PackageReader package(Package(id));
         Validate(package.doc, slots_);
         CheckRequiredPlugins(package.doc, root_.parent_path());
         package.Assets(assets);
         doc = std::move(package.doc);
-        if (id == "undo" && doc.contains("widgetKey")) {
-            widgetKey = doc.at("widgetKey").get<std::string>();
-            Check(widgetKey == "clock" || widgetKey == "calendar" || widgetKey == "spectrum");
-        }
     }
     auto resource = [&](const Json &ref) { return assets / AssetName(doc.at("assets").at(ref.get<std::string>())); };
     auto screens = Screens();
     const bool includeTodos = doc.at("todos");
-    const bool community = doc.value("layout", "") == "community-v1";
-    const bool partial = community || doc.value("layout", "") == "store-v1";
-    if (community) MapGeometry(doc.at("components"), doc.at("screens"), screens);
-    else if (partial && !screens.empty()) {
-        auto primary =
-            std::find_if(screens.begin(), screens.end(), [](const Json &s) { return s.at("primary") == true; });
-        if (primary != screens.end())
-            screens = Json::array({*primary});
-        if (doc.value("customLayout",false))MapGeometry(doc.at("components"),doc.at("screens"),screens);
-        else MapStoreLayout(doc, screens.front());
-    }
     Changes changes, original;
     StagePlugins(doc, root_.parent_path(), screens, changes);
     EnsureActivity();
     // Keep the previous undo available until the entire switch succeeds.
-    if (!widget && id != "undo")
+    if (id != "undo")
         snapshot.path = Package(Capture("上一次桌面", includeTodos, {}, false, doc.contains("plugins")));
     // Import only wallpaper assets used by this layout. Keep the user's library,
     // and reuse matching content when another template already imported it.
@@ -1779,10 +1326,6 @@ std::string DesktopTemplates::Apply(const std::string &id) {
     try {
         for (const auto &[key, path] : slots_) {
             if (key == "todo" && !includeTodos)
-                continue;
-            if (!widgetKey.empty() && key != widgetKey)
-                continue;
-            if (partial && !doc.at("components").contains(key))
                 continue;
             changes[path] = std::nullopt;
             auto backup = fs::path(path).concat(".bak");
@@ -1836,30 +1379,17 @@ std::string DesktopTemplates::Apply(const std::string &id) {
                         }
                         rows.push_back(std::move(display));
                     }
-                    if (partial && fs::exists(path)) {
-                        auto current = Parse(Clean(key, Read(path)));
-                        config["pauseFullscreen"] = current.at("pauseFullscreen");
-                        for (const auto &row : current.at("displays"))
-                            if (!mapped.count(row.at("display").get<std::string>()))
-                                rows.push_back(row);
-                    }
                     config["displays"] = std::move(rows);
-                } else if (partial && key == "island.display" && fs::exists(path)) {
-                    auto current = Parse(Clean(key, Read(path)));
-                    current.update(config);
-                    config = std::move(current);
-                } else if (!partial && key != "todo" && key != "glass" && !Ends(key, ".media"))
+                } else if (key != "todo" && key != "glass" && !Ends(key, ".media"))
                     MapGeometry(config, doc.at("screens"), screens);
                 value = Clean(key, config.dump());
             }
             changes[path] = std::move(value);
         }
         // Persist the badge in the same rollback boundary as the live settings.
-        // A widget adjustment retains the desktop identity. Undo restores its
-        // previous identity even after the manager process has restarted.
         auto activity = Activity(root_);
         const auto previousId = activity.at("id").get<std::string>();
-        activity["id"] = id == "undo" ? activity.at("undoId") : Json(widget ? previousId : id);
+        activity["id"] = id == "undo" ? activity.at("undoId") : Json(id);
         activity["undoId"] = id == "undo" ? "" : previousId;
         changes[root_ / "activity.json"] = activity.dump();
         for (const auto &[path, value] : changes) {
@@ -1909,8 +1439,6 @@ std::string DesktopTemplates::Apply(const std::string &id) {
             library.Remove(imported);
         throw;
     }
-    if (!widgetKey.empty())
-        return widget ? "已应用组件设置" : "已恢复上一次组件设置";
     return id == "undo" ? "已恢复上一次桌面" : "已应用桌面模板";
 }
 std::wstring DesktopTemplates::State(std::string notice, bool reopen, std::string createdId) const {
@@ -1945,31 +1473,7 @@ std::wstring DesktopTemplates::State(std::string notice, bool reopen, std::strin
                 continue;
             }
         }
-    Json widgets = Json::array();
-    if (!root_.empty()) {
-        for (auto it = fs::directory_iterator(root_ / "widgets", ec); it != fs::directory_iterator();
-             it.increment(ec)) {
-            const auto file = it->path();
-            const auto sku = file.stem().u8string();
-            if (file.extension() != ".json" || !ValidId(sku))
-                continue;
-            try {
-                auto options = Parse(Read(file, 4096));
-                WidgetConfig(WidgetProduct(sku, options, root_), options);
-                widgets.push_back({{"id", sku}, {"options", options}});
-            } catch (const std::exception &) {
-                continue;
-            }
-        }
-    }
-    bool widgetUndo = false;
     const bool undo = !root_.empty() && fs::exists(root_ / "undo.zip", ec);
-    if (undo) {
-        try {
-            widgetUndo = PackageReader(Package("undo")).doc.contains("widgetKey");
-        } catch (const std::exception &) { /* Keep the library available if the backup is unreadable. */
-        }
-    }
     return text::Wide(Json{
         {"version", 1},
         {"type", "desktop-templates"},
@@ -1977,11 +1481,9 @@ std::wstring DesktopTemplates::State(std::string notice, bool reopen, std::strin
         {"activeId", std::any_of(items.begin(), items.end(), [&](const Json &item) {
             return item.at("id") == activeId;
         }) ? activeId : ""},
-        {"widgets", widgets},
         {"createdId", createdId},
         {"notice", notice},
         {"reopen", reopen},
-        {"widgetUndo", widgetUndo},
         {"undo", undo}}.dump(-1, ' ', false, Json::error_handler_t::replace));
 }
 std::optional<std::wstring> DesktopTemplates::Handle(std::wstring_view raw, HWND owner) {
@@ -2004,9 +1506,7 @@ std::optional<std::wstring> DesktopTemplates::Handle(std::wstring_view raw, HWND
                                     cmd.value("systemWallpaper",true));
             return State("模板已保存",false,created);
         }
-        if (action == "publish" || action == "unpublish") return State("请使用登录后的发布页面");
-        if (action == "import" || action == "import-apply" || action == "export")
-            return State("暂不支持模板导入和导出");
+        if (action != "delete" && action != "customize" && action != "apply" && action != "undo") return {};
         auto id = action == "undo" ? std::string("undo") : cmd.at("id").get<std::string>();
         Check(action == "undo" || ValidId(id));
         if (action == "delete") {
@@ -2036,33 +1536,6 @@ std::optional<std::wstring> DesktopTemplates::Handle(std::wstring_view raw, HWND
             if (!cmd.at("apply").get<bool>())return State("已另存为新模板",false,copy);
             id=copy;
             action="apply";
-        }
-        if (action == "widget-save" || action == "widget-apply") {
-            Check(!root_.empty());
-            const auto file = root_ / "widgets" / (id + ".json");
-            const bool saving = action == "widget-save";
-            Check(cmd.size() == (saving ? 5u : 4u));
-            auto options = saving ? cmd.at("options") : Parse(Read(file, 4096));
-            const auto source = storeWidgets_.find(id);
-            const bool communityWidget = saving && source != storeWidgets_.end();
-            const auto product = communityWidget ? WidgetProduct(source->second,options) : WidgetProduct(id,options,root_);
-            Check(slots_.count(product.at("kind").get<std::string>()) != 0, "此组件在当前版本不可用");
-            WidgetConfig(product, options);
-            if (saving) {
-                if (communityWidget) Write(root_ / "widgets" / (id + ".source"),source->second);
-                Write(file, options.dump());
-                return State("组件设置已保存");
-            }
-            pending = "widget:" + id;
-            return std::wstring{};
-        }
-        if (action == "acquire") {
-            Check(cmd.size() == 4);
-            auto target = Package(id);
-            if (fs::exists(target))
-                return State("该模板已在本地模板库中");
-            Acquire(id, target, slots_);
-            return State("已添加到「我的桌面」中的本地桌面模板");
         }
         if (action == "apply" || action == "undo") {
             PackageReader package(Package(id));

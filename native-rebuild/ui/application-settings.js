@@ -1,7 +1,8 @@
 import {titlebarBackIcon} from './dom.js';
 import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
-import {mountAccount,KONGDESKTOP_LOGO,REFRESH_ICON} from './account.js';
-import {validApplicationSettingsState,interfaceScaleRange} from './settings-account-protocol.js';
+import {icon as hubIcon} from './hub/icons.js';
+import {KONGDESKTOP_LOGO,REFRESH_ICON} from './icons.js';
+import {validApplicationSettingsState,interfaceScaleRange} from './application-settings-protocol.js';
 import {DIAGNOSTICS_ENABLED} from './diagnostics.js';
 import {settingsRange} from './settings-range.js';
 import {mountInterfaceScaleControl} from './interface-scale-control.js';
@@ -9,7 +10,7 @@ import {localizeChinese} from './localization.js';
 
 export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
-const sections=['general','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
+const sections=['general','performance',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
 const defaultPerformanceSettings={fullscreenBehavior:'pause',focusBehavior:'ignore',batteryBehavior:'ignore',
   powerSaverBehavior:'ignore',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
   displayPausePolicy:'per-display',algorithm:'grid'};
@@ -163,19 +164,18 @@ const sectionIcon={
  * hide() 保留分栏滚动及草稿；handleMessage(message) 对有效设置/账号快照返回 true（陈旧消息仅消费）；
  * requestSnapshot() 手动重试；dispose() 释放子控制器与事件，之后调用不再操作 DOM。
  * logout() 委托同一个账号子控制器，供标题栏复用请求与忙碌保护，不改变页面。
- * onAccountBusyChange(boolean) 透传账号子控制器的忙碌变化，由组合层同步其他账号入口。
  * onBack() 只负责回到原页面；onLanguage(language) 随有效显示语言变化调用，包括失败回退；
  * onUpdateChange(update,busy) 同步更新状态及请求锁，由组合层管理内部弹窗。
  * 主线程应加载 application-settings.css，并将 onLanguage 连接 titlebar.setLanguage。
  * DOM：button[data-settings-section]、[data-settings-panel] 使用 general/performance/user/diagnostics/support/about。
  */
-export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
+export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onUpdateChange=()=>{},
   diagnostics=null,getDiagnosticsContext=()=>({})}={}) {
   const doc=host.ownerDocument,root=doc.createElement('div');
   root.className='application-settings';root.dataset.applicationSettings='';
   root.innerHTML=`<button type="button" class="settings-side-nav__back settings-side-nav__back--titlebar" data-settings-back>${titlebarBackIcon}</button><aside class="application-settings__nav settings-side-nav"><div class="application-settings__title-row">
     <h1 class="settings-side-nav__title" data-settings-text="settings"></h1></div>
-    <nav class="settings-side-nav__links">${sections.map(section=>`<button type="button" data-settings-section="${section}">${sectionIcon[section]}<span class="settings-side-nav__label" data-settings-text="${section}"></span></button>`).join('')}</nav></aside>
+    <nav class="settings-side-nav__links">${sections.map(section=>`<button type="button" data-settings-section="${section}">${sectionIcon[section]}<span class="settings-side-nav__label" data-settings-text="${section}"></span></button>`).join('')}<button type="button" data-hub-setting="permissions">${hubIcon("check")}<span class="settings-side-nav__label">权限管理</span></button><button type="button" data-hub-setting="backup">${hubIcon("undo")}<span class="settings-side-nav__label">备份与恢复</span></button></nav></aside>
     <section class="application-settings__content"><h2 data-settings-heading></h2>
     <div class="application-settings__body"><div class="application-settings__panel" data-settings-panel="general">
     <div class="application-settings__fields"><label class="application-settings__field"><span class="application-settings__label" data-settings-text="language"></span>
@@ -210,7 +210,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <label class="application-settings__field"><span class="application-settings__label" data-settings-text="displayPausePolicy"></span><select data-performance-setting="displayPausePolicy"><option value="per-display" data-settings-text="perDisplay"></option><option value="all" data-settings-text="allDisplays"></option></select></label>
     <label class="application-settings__field"><span class="application-settings__label" data-settings-text="pauseAlgorithm"></span><select data-performance-setting="algorithm"><option value="foreground" data-settings-text="algorithmForeground"></option><option value="all" data-settings-text="algorithmAll"></option><option value="grid" data-settings-text="algorithmGrid"></option></select></label>
     </div></div>
-    <div class="application-settings__panel" data-settings-panel="user" hidden><div data-account-host></div></div>
+
     <div class="application-settings__panel application-settings__diagnostics" data-settings-panel="support" hidden>
     <div class="application-settings__diagnostics-intro"><div class="application-settings__label" data-settings-text="support"></div>
     <p class="application-settings__description" data-settings-text="supportDescription"></p>
@@ -250,7 +250,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <p class="application-settings__message" data-settings-message role="status" aria-live="polite"></p></section>`;
   host.replaceChildren(root);
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
-  const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
+
   let state={revision:-1,language:'zh-CN',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
   let confirmed={language:'zh-CN',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:interfaceScaleRange.defaultValue};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
@@ -330,7 +330,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     message.textContent=localNotice || (error?t[errorKey]:state.revision<0?t.loading:pending?.action==='checkUpdate'?t.checking:'');
     message.hidden=!message.textContent;message.classList.toggle('error',!!error && !localNotice);
     message.setAttribute('role',error?'alert':'status');
-    account.setLanguage(language);
+
     if(displayLanguage!==language) {displayLanguage=language;onLanguage(language);}
     onUpdateChange({...u},updateBusy,effective('updateReminders'));
     if (diagnostics) {
@@ -433,7 +433,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   }
   function handleMessage(message) {
     if(disposed) return false;
-    if(message?.type==='account-state')return account.handleMessage(message);
+
     if(message?.type==='diagnostic-report-state') {
       const t=text[effective('language')];
       const action=message.action||'create';
@@ -587,10 +587,10 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   const onScroll=event=>{if(event.target.hasAttribute?.('data-settings-panel'))scroll.set(event.target.dataset.settingsPanel,event.target.scrollTop);};
   function hide() {if(disposed)return;interfaceScale.cancel();captureScroll();root.hidden=true;}
   function requestSnapshot() {
-    const settingsSent=request('snapshot'),accountSent=account.requestSnapshot();
+    const settingsSent=request('snapshot');
     let diagnosticsSent=true;
     if(DIAGNOSTICS_ENABLED)try { diagnosticsSent=bridge?.diagnostics?.('snapshot') !== false; } catch { diagnosticsSent=false; }
-    return settingsSent && accountSent && diagnosticsSent;
+    return settingsSent && diagnosticsSent;
   }
   root.addEventListener('click',onClick);root.addEventListener('change',onChange);root.addEventListener('input',onInput);root.addEventListener('scroll',onScroll,true);
   render();
@@ -598,7 +598,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     render,handleMessage,hide,requestSnapshot,
     downloadUpdate:()=>request('downloadUpdate'),
     installUpdate:()=>request('installUpdate'),
-    logout:()=>account.logout(),
+
     show(nextSection='general') {
       if(disposed)return null;
       render(nextSection);root.hidden=false;
@@ -610,7 +610,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       if(disposed)return;
       interfaceScale.dispose();
       disposed=true;root.removeEventListener('click',onClick);root.removeEventListener('change',onChange);
-      root.removeEventListener('scroll',onScroll,true);root.removeEventListener('input',onInput);account.dispose();pending=null;scroll.clear();root.remove();
+      root.removeEventListener('scroll',onScroll,true);root.removeEventListener('input',onInput);pending=null;scroll.clear();root.remove();
     },
   };
 }

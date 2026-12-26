@@ -5,23 +5,8 @@ import fs from 'node:fs';
 const installer=fs.readFileSync(new URL('../../packaging/KongdesktopSetup.iss',import.meta.url),'utf8');
 const cmake=fs.readFileSync(new URL('../../tests/unit/CMakeLists.txt',import.meta.url),'utf8');
 
-test('管理员安装的登录协议对普通使用者可见',()=>{
-  assert.match(installer,/^PrivilegesRequired=admin$/m);
-  const registrations=installer.split(/\r?\n/).filter(line=>line.startsWith('Root:')&&line.includes('Software\\Classes\\lume'));
-  assert.equal(registrations.length,4);
-  for(const registration of registrations) {
-    assert.match(registration,/^Root: HKLM;/);
-    assert.doesNotMatch(registration,/uninsdeletekey/i);
-  }
-  assert.match(installer,/^ChangesAssociations=yes$/m);
-});
-
-test('卸载仅清理仍属于当前安装目录的登录协议',()=>{
-  assert.match(installer,/RegQueryStringValue\(RootKey,\s*'Software\\Classes\\lume\\shell\\open\\command',\s*'',\s*ProtocolCommand\)/);
-  assert.match(installer,/if CompareText\(ProtocolCommand,\s*ExpectedProtocolCommand\) = 0 then\s+RegDeleteKeyIncludingSubkeys\(RootKey,\s*'Software\\Classes\\lume'\)/);
-  assert.ok(installer.includes(`ExpectedProtocolCommand := '"' + ExpandConstant('{app}\\KongdesktopShell.exe') + '" --login-callback "%1"';`));
-  assert.match(installer,/RemoveOwnedLoginProtocol\(HKLM\)/);
-  assert.match(installer,/RemoveOwnedLoginProtocol\(HKCU\)/);
+test('安装器不再注册旧账号回调',()=>{
+  assert.doesNotMatch(installer,/--login-callback|Kongdesktop Login Protocol/i);
 });
 
 test('壁纸会话测试显式构建所需的播放器夹具',()=>{
@@ -50,16 +35,13 @@ test('关闭工作进程创建时即加入退出保护，避免创建与挂接�
   assert.ok(worker.indexOf('PROC_THREAD_ATTRIBUTE_JOB_LIST')<worker.indexOf('CreateProcessW'));
 });
 
-test('验收包固定执行设置账号探针，壁纸模式不跳过新功能',()=>{
+test('验收包包含新版客户端和设置探针',()=>{
   const packageScript=fs.readFileSync(new URL('../../tests/scripts/package-original-pages.ps1',import.meta.url),'utf8');
   const mainCmake=fs.readFileSync(new URL('../../CMakeLists.txt',import.meta.url),'utf8');
-  for(const target of ['kongdesktop-account-security-test','kongdesktop-account-session-test','kongdesktop-account-rotation-test',
-    'kongdesktop-account-background-test','kongdesktop-application-settings-service-test',
-    'kongdesktop-application-settings-file-test','kongdesktop-desktop-settings-account-test','kongdesktop-webview-application-commands-test','kongdesktop-shell-activation-test']) {
-    assert.ok(packageScript.includes(`'${target}'`),`打包门禁缺少 ${target}`);
-    assert.ok(mainCmake.includes(target),`CMake 载荷探针清单缺少 ${target}`);
+  for(const target of ['kongdesktop-application-settings-protocol-test','kongdesktop-application-settings-file-test',
+    'kongdesktop-application-settings-session-test','kongdesktop-desktop-hub-window-test']) {
+    assert.ok(packageScript.includes("'"+target+"'"));
+    assert.ok(mainCmake.includes(target));
   }
-  assert.match(packageScript,/\$acceptanceRuns = @\(\$settingsAccountProbes \|/);
-  assert.match(packageScript,/clean-path-settings-account-isolated-and-lifecycle=pass/);
   assert.doesNotMatch(packageScript,/local-only-no-cloud/);
 });

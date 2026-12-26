@@ -1,13 +1,14 @@
 // Local component pages. Dock settings live with the instance for templates and backups.
 function componentDetail(){
   const id=pick,item=local(id),pkg=localPackages.get(id),isDock=id==='dock'
+  const builtin=isSystemComponent(id)&&builtinSettings.fields[id]
   const isIsland=id==='island'
   const tabs=isIsland?['首页','待办','通知','工具','设置','详情']:pkg?.settings?['组件参数','组件信息','运行诊断']:isDock?['外观与布局','动画与启动台','显示与唤出','运行诊断']:[pkg?'组件信息':'组件参数','运行诊断']
   const diagnostic=section===tabs.length-1
   const source=pkg?'本地安装 · v'+pkg.version:goods[id]?'功能组件 · v'+deviceVersion(id):'系统内置'
   const remove=(pkg||canUninstall(id))?btn('卸载','uninstall:'+id,'remove-action','trash'):''
   const reset=isIsland&&[0,4].includes(section)?btn('恢复默认','isle:reset','plain','undo'):
-    (pkg?.settings&&section===0||isDock&&!diagnostic)?btn('重置参数','reset','plain','undo'):''
+    (pkg?.settings&&section===0||(builtin||isDock)&&!diagnostic)?btn('重置参数','reset','plain','undo'):''
   const status=item.n?(cap(id)>1?item.n+' 个实例运行中':'已开启'):'已关闭'
   let body
   if(diagnostic){
@@ -19,7 +20,7 @@ function componentDetail(){
   else if(pkg?.settings&&section===0)body=packageSettings.page(pkg)
   else if(pkg){
     body=`<div class="props component-options">${packageInfo(pkg)}<small>仅安装到本机，不会同步到账号。</small></div>`
-  }else body=isDock?dockSettings():widgetParameters()
+  }else body=isDock?dockSettings():builtin?builtinSettings.page(id):widgetParameters()
   return `<section class="inspect component-detail${isIsland?' island-page':''}" aria-label="组件详情">
     ${row(btn('返回组件列表','return','plain','back')+act(reset+remove),'part-back')}
     <div class="part-summary">
@@ -40,6 +41,7 @@ const dockRanges={
   animationDuration:[50,2000,'ms'],launchpadScale:[60,140,'%'],launchpadIconScale:[50,120,'%']
 }
 function dockOptions(item=local('dock').items[0]){
+  if(window.nativeLocal)return nativeLocal.dock()
   return {
     iconScale:[80,100,120][item.mode]||100,iconSpacing:10,edge:'bottom',positionMode:'center',positionOffset:0,bottomOffset:0,
     reflection:false,reflectionRatio:50,reflectionTransparency:50,material:'none',cornerRadius:22,
@@ -77,14 +79,14 @@ function dockSettings(){
       group('图标倒影',toggle('reflection','图标倒影')+slider('reflectionRatio','倒影比例',!d.reflection)+
         slider('reflectionTransparency','透明度比例',!d.reflection))+
       group('材质',segmented('material','材质设置',{'liquid-glass':'液态玻璃','frosted-glass':'磨砂玻璃',acrylic:'亚克力材质',none:'无材质'}))+
-      group('外形',slider('cornerRadius','圆角')+slider('alpha','不透明度'))
+      group('外形',slider('cornerRadius','圆角')+(window.nativeLocal?'':slider('alpha','不透明度')))
   }
   if(section===1)return group('动画',toggle('animation','启用神灯动画')+
       (d.animation?slider('animationDuration','动画时长')+toggle('animateRestore','还原与最大化动画')+
         toggle('animateLaunch','应用打开动画')+toggle('animateClose','窗口关闭动画'):''))+
     group('启动台',toggle('launchpadEnabled','启用启动台')+
       slider('launchpadScale','启动台大小',!d.launchpadEnabled)+slider('launchpadIconScale','启动台图标大小',!d.launchpadEnabled))
-  return group('显示',segmented('screen','显示策略',{primary:'屏幕 1',all:'全部屏幕'})+
+  return group('显示',segmented('screen','显示策略',d.screenOptions||{primary:'屏幕 1',all:'全部屏幕'})+
       toggle('showStartMenu','开始菜单')+toggle('showRunning','运行区')+
       (d.showRunning?segmented('runningPreview','显示方式',{icon:'图标',preview:'预览'}):'')+
       toggle('systemTray','控制中心')+toggle('showNotificationArea','系统托盘'))+
@@ -95,6 +97,7 @@ function dockSettings(){
       </div>`):''))
 }
 function setDockValue(key,value){
+  if(window.nativeLocal)return nativeLocal.set(key,value,'dock')
   const item=local('dock').items[0]
   if(key==='alpha')item.alpha=value
   else (item.dock??={})[key]=value
@@ -111,7 +114,7 @@ function syncDockInput(input,commit){
   let value=input.valueAsNumber
   if(!commit&&(!Number.isInteger(value)||value<min||value>max))return
   value=Number.isFinite(value)?Math.min(max,Math.max(min,Math.round(value))):dockOptions()[key]
-  setDockValue(key,value)
+  if(!window.nativeLocal||commit)setDockValue(key,value)
   for(const field of input.parentElement.querySelectorAll('input')){
     if(field!==input||commit)field.value=value
     if(field.type==='range')field.style.setProperty('--progress',100*(value-min)/(max-min)+'%')
@@ -164,7 +167,9 @@ document.addEventListener('keydown',e=>{
     b.textContent='请使用组合键或功能键'
     return
   }
-  setDockValue('shortcut',[...modifiers,key].join(' + '))
+  const value=window.nativeLocal?nativeLocal.dockSummonShortcutFromEvent(e):[...modifiers,key].join(' + ')
+  if(value===null){b.textContent='请换一组快捷键';return}
+  setDockValue('shortcut',value)
   stopRecording(b)
   refreshDockSettings('#dock-record')
 },true)

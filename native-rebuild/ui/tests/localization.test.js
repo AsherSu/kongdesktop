@@ -327,8 +327,7 @@ test("translated apply labels still require confirmed playback and preserve disa
     assert.ok(html.includes(expected), expected);
     assert.match(html, /data-wallpaper-panel="targets"[^>]* disabled>/);
   }
-  state.wallpaperEngagement = { ...state.wallpaperEngagement, id: "custom-1", status: "ready", liked: true };
-  assert.match(pages.wallpaperDetail(state), /aria-label="Unlike"/);
+  assert.doesNotMatch(pages.wallpaperDetail(state), /data-wallpaper-action="like"/);
 });
 
 test("empty, unavailable and static wallpaper surfaces translate only their owned copy", () => {

@@ -17,7 +17,6 @@ export const wallpaperFor=(d,s)=>d.wallpapers.find(p=>p.display===s?.id)||(!s&&d
 export function previewImage(p,wallpaper){
   if(!p)return '';
   if(p.thumbnail&&/^[\w+/]+=*$/.test(p.thumbnail))return `data:image/jpeg;base64,${p.thumbnail}`;
-  if(p.art&&/^[a-z]+$/.test(p.art))return `assets/store/${p.art}.jpg`;
   const entry=wallpaper.library.find(w=>w.id===p.id)||wallpaper.catalog.find(w=>w.id===p.id||w.libraryId===p.id);
   return wallpaperAssetPreferredUrl(wallpaperThumbnailUrl(entry));
 }

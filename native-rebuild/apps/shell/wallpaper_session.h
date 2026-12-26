@@ -11,7 +11,6 @@
 #include <vector>
 
 namespace kongdesktop::shell {
-struct StoreDownloadFile;
 namespace detail {
 // Top-to-bottom visible window candidates after filtering hidden/cloaked and
 // non-application windows. Kept separate so desktop visibility is testable
@@ -92,7 +91,6 @@ public:
     // Batch-local path deduplication, at most 32 successful imports, first error retained.
     // Verification permits explicit file imports, but does not enable system playback.
     void HandleDroppedFiles(std::vector<std::wstring> paths);
-    void ImportStoreWallpaper(std::shared_ptr<const StoreDownloadFile> file);
     std::wstring State()const;
     bool IsOfficialId(std::string_view id)const;
     std::wstring MediaDirectory()const;

@@ -135,6 +135,58 @@ struct DesktopWidgets::Instance {
         window.Paint();
         return true;
     }
+    // Resolve presets from the actual work area so dragging also updates the detail page.
+    std::vector<std::pair<std::string,POINT>> Positions() const {
+        RECT bounds{};
+        MONITORINFO info{sizeof(info)};
+        if(window.Handle()){
+            if(!GetWindowRect(window.Handle(),&bounds)||
+               !GetMonitorInfoW(MonitorFromWindow(window.Handle(),MONITOR_DEFAULTTONEAREST),&info))return {};
+        }else{
+            const auto screen=MonitorFromPoint(POINT{prefs.x,prefs.y},MONITOR_DEFAULTTONEAREST);
+            if(!GetMonitorInfoW(screen,&info))return {};
+            const auto dpi=GetDpiForSystem();
+            bounds={0,0,MulDiv(prefs.width,dpi,96),MulDiv(prefs.height,dpi,96)};
+        }
+        const auto& w=info.rcWork;
+        const LONG x=std::max(w.left,w.right-(bounds.right-bounds.left));
+        const LONG y=std::max(w.top,w.bottom-(bounds.bottom-bounds.top));
+        return {{"topLeft",{w.left,w.top}},{"topRight",{x,w.top}},{"bottomLeft",{w.left,y}},
+                {"bottomRight",{x,y}},{"center",{(w.left+x)/2,(w.top+y)/2}}};
+    }
+    Json Layout() const {
+        std::string position="custom";
+        const auto bounds=window.Handle()?window.Bounds():prefs;
+        for(const auto& [name,point]:Positions())
+            if(bounds.x==point.x&&bounds.y==point.y){position=name;break;}
+        return {{"position",position},{"opacity",prefs.opacity},{"locked",prefs.locked}};
+    }
+    bool SetLayout(const Json& q){
+        auto next=prefs;
+        const auto& key=q.at("key");
+        const auto& value=q.at("value");
+        if(key=="reset"&&value==true){
+            next.locked=false;
+            next.opacity=100;
+            const auto positions=Positions();
+            if(positions.empty())return false;
+            next.placed=true;next.x=positions.front().second.x;next.y=positions.front().second.y;
+        }else if(key=="position"){
+            const auto positions=Positions();
+            auto it=std::find_if(positions.begin(),positions.end(),[&](const auto& p){return p.first==value;});
+            if(it==positions.end())return false;
+            next.placed=true;next.x=it->second.x;next.y=it->second.y;
+        }else if(key=="opacity"&&value.is_number_integer()&&value>=30&&value<=100){
+            next.opacity=value.get<int>();
+        }else if(key=="locked"&&value.is_boolean())next.locked=value.get<bool>();
+        else return false;
+        applying=true;
+        const bool saved=window.Configure(next)&&store.Save(path,next);
+        if(saved)prefs=next;
+        else window.Configure(prefs);
+        applying=false;
+        return saved;
+    }
     void Action(WidgetAction action,const widget::Preferences& bounds){
         if(applying)return;
         if(action==WidgetAction::Settings){settings();return;}
@@ -280,10 +332,20 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
                     reply["ok"]=true;
                 }
             }
+        }else if(!it->enabled&&(action=="layout"||action=="set"||action=="reset")){
+            if(action=="layout")reply["ok"]=Make(package,*it)->SetLayout(q);
+            else{
+                PluginSettings saved;
+                saved.LoadPaused(package,registry_.Base(*it));
+                reply["ok"]=saved.Change(q);
+            }
         }else if(running!=instances_.end()&&it->enabled){
             auto& item=**running;
-            reply["ok"]=item.parameters.Change(q);
-            item.host.Settings(item.parameters.Values());
+            if(action=="layout")reply["ok"]=item.SetLayout(q);
+            else{
+                reply["ok"]=item.parameters.Change(q);
+                item.host.Settings(item.parameters.Values());
+            }
         }
         if(visibilityChanged)visibilityChanged();
         break;
@@ -292,10 +354,15 @@ std::string DesktopWidgets::Configure(const Package& package,const std::string& 
         if(r.plugin!=package.id||!r.slot.empty())continue;
         const auto i=live(r);
         const bool active=i!=instances_.end()&&(*i)->window.Handle();
-        auto row=DescribeInstance(r,active?&(*i)->parameters:nullptr,active&&(*i)->host.Failed());
+        const bool paused=!r.enabled&&!q.value("inventory",false);
+        PluginSettings saved;
+        if(paused)saved.LoadPaused(package,registry_.Base(r));
+        auto row=DescribeInstance(r,active?&(*i)->parameters:paused?&saved:nullptr,active&&(*i)->host.Failed());
+        if(paused)row["layout"]=Make(package,r)->Layout();
         row["visible"]=active&&(*i)->window.ContentVisible();
         row["subscriptions"]=active&&(*i)->window.ContentVisible()?(*i)->host.Subscriptions():0u;
         if(active){
+            if(!q.value("inventory",false))row["layout"]=(*i)->Layout();
             const auto& window=(*i)->window;
             const auto& gpu=window.RenderStats();const auto js=(*i)->host.Stats();
             const auto& path=window.RenderPath();

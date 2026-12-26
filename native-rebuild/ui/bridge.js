@@ -2,17 +2,15 @@ import {musicAudioQualities} from './music-runtime-state.js';
 import {pageRanges, validPageInteger} from './page-ranges.js';
 import {isBackendAsset} from "./service-endpoints.js";
 import {validTemplateCommand,validTemplateState} from "./desktop-templates.js";
-import {validStoreCommand,validStoreState} from "./store-publications-protocol.js";
 import {islandStyleWidgets} from './island-styles.js';
 import {isGeoWeatherCity} from './weather-location.js';
 import {validIslandToolsCommand,validIslandToolsState} from './island-tools-protocol.js';
 import {validGlassSettingsCommand,validGlassSettingsState} from './glass-settings-protocol.js';
 import {validTodoBoardCommand,validTodoBoardState} from "./todo-board.js";
 import {
-  validAccountCommand, validAccountState,
   validApplicationSettingsCommand, validApplicationSettingsState,
   validUpdateNotice,
-} from "./settings-account-protocol.js";
+} from "./application-settings-protocol.js";
 import {validMusicPreferencesCommand,validMusicPreferencesMessage} from './music-preferences.js';
 import {validMusicBackgroundCommand,validMusicBackgroundMessage,validMusicBackgroundCatalogMessage} from './music-background.js';
 import {validMusicProviderAccountCommand,validMusicProviderAccountMessage} from './music-provider-account.js';
@@ -131,39 +129,15 @@ function validWallpaperDownload(download) {
     integerIn(download.received,0,Number.MAX_SAFE_INTEGER) &&
     integerIn(download.total,0,Number.MAX_SAFE_INTEGER) && typeof download.error === "string";
 }
-function validWallpaperEngagement(m) {
-  const count=value=>value===null || integerIn(value,0,Number.MAX_SAFE_INTEGER);
-  return exactKeys(m,["version","type","revision","id","status","likes","downloads","liked","canLike","busy","error"]) &&
-    integerIn(m.revision,0,Number.MAX_SAFE_INTEGER) && (m.id==="" || wallpaperId(m.id)) &&
-    ["idle","loading","ready","failed"].includes(m.status) && count(m.likes) && count(m.downloads) &&
-    ["liked","canLike","busy"].every(key=>typeof m[key]==="boolean") &&
-    typeof m.error==="string" && /^[A-Za-z0-9_-]{0,64}$/.test(m.error);
-}
 function validWallpaperCommand(action, fields) {
-  if (["snapshot","reloadLocal","refresh","refreshVideos","import","stopAll","cancel","endPreview","endStats"].includes(action)) return exactKeys(fields,[]);
-  if (["download","cancelDownload","remove","preview","applyAll","stats"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
-  if (action === "like") return exactKeys(fields,["id","value"]) && wallpaperId(fields.id) && typeof fields.value==="boolean";
+  if (["snapshot","reloadLocal","refresh","refreshVideos","import","stopAll","cancel","endPreview"].includes(action)) return exactKeys(fields,[]);
+  if (["download","cancelDownload","remove","preview","applyAll"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
   if (action === "apply") return exactKeys(fields,["id","display"]) && wallpaperId(fields.id) && wallpaperDisplay(fields.display);
   if (["pause","resume","stop"].includes(action)) return exactKeys(fields,["display"]) && wallpaperDisplay(fields.display);
   if (action === "fit") return exactKeys(fields,["display","value"]) && wallpaperDisplay(fields.display) && ["cover","contain"].includes(fields.value);
   if (action === "volume") return exactKeys(fields,["display","value"]) && wallpaperDisplay(fields.display) && integerIn(fields.value,0,100);
   if (action === "pauseFullscreen") return exactKeys(fields,["value"]) && typeof fields.value === "boolean";
   return false;
-}
-function validStoreCatalogCommand(action, fields) {
-  return ["load","cancel"].includes(action) &&
-    exactKeys(fields,["catalog","requestId"]) &&
-    ["templates","widgets","wallpapers"].includes(fields.catalog) &&
-    integerIn(fields.requestId,1,Number.MAX_SAFE_INTEGER);
-}
-function validStoreCatalogState(m) {
-  const common=["version","type","catalog","requestId","status"];
-  if (!["templates","widgets","wallpapers"].includes(m.catalog) ||
-      !integerIn(m.requestId,1,Number.MAX_SAFE_INTEGER)) return false;
-  if (m.status==="ready")
-    return exactKeys(m,[...common,"products"]) && Array.isArray(m.products) && m.products.length<=2000;
-  return m.status==="error" && exactKeys(m,[...common,"error"]) &&
-    ["unavailable","invalid-response","too-large"].includes(m.error);
 }
 const color = value => typeof value === "string" && /^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/.test(value);
 const widgetKeys=["version","type","enabled","running","locked","material","materialStatus","loadStatus","error","width","height","result","saved"];
@@ -405,15 +379,12 @@ export function validHostMessage(m) {
   if(m?.type==='glass-settings-state')return validGlassSettingsState(m);
   if(m?.type==='island-notifications-state')return validIslandNotificationState(m);
   if (!m || m.version !== 1) return false;
-  if (m.type === "store-catalog-state") return validStoreCatalogState(m);
-  if (m.type === "store-publications-state") return validStoreState(m);
   if (m.type === "desktop-templates") return validTemplateState(m);
   if (m.type === "todo-board-state") return validTodoBoardState(m);
   if (m.type === 'radial-state') return validRadialState(m);
   if (m.type === 'dock-state') return validDockState(m);
   if (m.type === 'dynamicIsland-state') return validIslandState(m);
   if (m.type === 'dynamicIsland-preview') return validIslandPreview(m);
-  if (m.type === "account-state") return validAccountState(m);
   if (m.type === "app-settings-state") return validApplicationSettingsState(m);
   if (m.type === "app-update-notice") return validUpdateNotice(m);
   if (m.type === "music-state") return validMusicSnapshot(m);
@@ -441,9 +412,6 @@ export function validHostMessage(m) {
     (!Object.hasOwn(m,"file") || (typeof m.file === "string" && m.file.length <= 260)) &&
     (!Object.hasOwn(m,"error") || (typeof m.error === "string" && m.error.length <= 240));
   if (m.type === "wallpaper-state") return validWallpaperState(m);
-  if (m.type === "wallpaper-engagement-state") return validWallpaperEngagement(m);
-  if (m.type === "wallpaper-engagement-notice") return exactKeys(m,["version","type","id","error"]) &&
-    wallpaperId(m.id) && ["WALLPAPER_DOWNLOAD_STATS_FAILED","WALLPAPER_DOWNLOAD_STATS_QUOTA"].includes(m.error);
   if (m.type === "wallpaper-progress") return exactKeys(m,["version","type","download"]) && validWallpaperDownload(m.download);
   if (m.type === "visibility") return exactKeys(m,["version","type","visible"],["generation"]) &&
     typeof m.visible === "boolean" &&
@@ -618,17 +586,13 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
     }
   };
   return {
+    stepInstance(id,increase) {
+      return postScoped("widget-instances",increase?"increase":"decrease",{id},()=>
+        typeof increase==="boolean"&&["clock","calendar","performance","weather","almanac","moments",
+          "pomodoro","spectrum","countdown","todayTodo","organizer"].includes(id));
+    },
     desktopTemplates(action,fields={}) {
       return postScoped("desktop-templates",action,fields,validTemplateCommand);
-    },
-    storeCatalog(action,fields={}) {
-      return postScoped("store-catalog",action,fields,validStoreCatalogCommand);
-    },
-    storePublications(action,fields={}) {
-      return postScoped("store-publications",action,fields,validStoreCommand);
-    },
-    account(action, fields = {}) {
-      return postScoped("account", action, fields, validAccountCommand);
     },
     applicationSettings(action, fields = {}) {
       return postScoped("app-settings", action, fields, validApplicationSettingsCommand);
@@ -853,12 +817,6 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
       const listener = (event) => {
         const m=event.data;
         if (validHostMessage(m)) return callback(m);
-        // A malformed publication must release the matching UI operation without
-        // passing any of the rejected fields through to the page.
-        if(m?.version===1&&m.type==='store-publications-state') {
-          const failure={version:1,type:m.type,action:m.action,requestId:m.requestId,status:'error',error:'invalid-response'};
-          if(validStoreState(failure))callback(failure);
-        }
       };
       webview?.addEventListener?.("message", listener);
       return () => webview?.removeEventListener?.("message", listener);

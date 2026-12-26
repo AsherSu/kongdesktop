@@ -8,15 +8,13 @@ const labels={
   home:['首页','Home'],
   wallpaperLocal:['本地','Local'],
   desktopDesign:['本地','Local'],
-  store:['发现','Discover'],
   pluginCenter:['插件中心','Plugins'],
-  publish:['创作者中心','Creator center']
 };
 const parent={
   desktopDesign:'wallpaperLocal',
   desktopBeauty:'wallpaperLocal',
   wallpaperLibrary:'wallpaperLocal',
-  wallpaperOfficial:'store'
+  wallpaperOfficial:'wallpaperLocal'
 };
 export function sectionName(view){
   return t(...labels[parent[view]||view]);

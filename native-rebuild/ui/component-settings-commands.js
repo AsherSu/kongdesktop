@@ -78,7 +78,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
       }
       const widget=/^widget-(add|rollback|uninstall)-([1-9]|1[0-6])$/.exec(action);
       if(widget){send('widget',widget[1],Number(widget[2]));return true;}
-      const access=/^widget-(grant|revoke)-([1-9]|[1-9][0-9]|1[0-3][0-9]|14[0-4])$/.exec(action);
+      const access=/^widget-(grant|revoke)-([1-9]|[1-9][0-9]|1[0-5][0-9]|160)$/.exec(action);
       if(access){send('widget',access[1],Number(access[2]));return true;}
       if(action==='moments-add'){send('moments','add');return true;}
       if(action==='moments-clear'){request('moments','clear');return true;}

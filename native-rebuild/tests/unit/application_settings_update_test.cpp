@@ -10,6 +10,17 @@ void Check(bool ok, const char* reason) {
 }
 }
 int main() {
+    Check(EvaluateRelease(R"({"code":0,"data":{"available":false,"mandatory":false}})").update.status == "current",
+          "new service reports current installation");
+    Check(EvaluateRelease(R"({"version":"1.0.0"})").update.status == "error", "reject previous wire format");
+    Check(EvaluateRelease(R"({"code":500,"data":{"available":false,"mandatory":false}})").update.status == "error",
+          "reject Yudao errors");
+    const auto envelope = std::string(R"({"code":0,"data":{"available":true,"mandatory":false,"buildNo":)") +
+        std::to_string(kongdesktop::service_endpoints::BuildNo + 1) +
+        R"(,"versionName":"99.0.0","downloadUrl":")" + backendOrigin +
+        R"(/downloads/latest.exe","sha256":")" + std::string(64,'b') + R"(","byteCount":1024}})";
+    Check(EvaluateRelease(envelope).update.status == "available", "verified release metadata translated");
+
     Check(std::string(CurrentVersion) == "1.0.0", "new workspace identifies the 1.0.0 release");
     Check(CompareVersions(CurrentVersion,"0.9.9.9")==1,"1.0.0 supersedes four-segment 0.9.9.9");
     Check(CompareVersions("1.0.3.2", "1.0.2.1") == 1, "release is newer than the accepted baseline");

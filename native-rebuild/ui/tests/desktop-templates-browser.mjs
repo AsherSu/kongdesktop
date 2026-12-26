@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {defaultTemplateCover} from "../cover-image.js";
 import {validHostMessage} from "../bridge.js";
 
-const asset=file=>readFile(new URL("../assets/store/"+file,import.meta.url));
+const asset=file=>readFile(new URL("../assets/island-preview/forest.jpg",import.meta.url));
 const items=await Promise.all(JSON.parse(await readFile(new URL("./desktop-catalog.fixture.json",import.meta.url))).slice(0,3).map(async product=>{
   const {id,name,art,material}=product;
   const tile=(kind,width)=>({kind,index:0,enabled:true,locked:false,width,height:190,material,...product[kind]});

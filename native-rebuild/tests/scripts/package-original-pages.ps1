@@ -197,7 +197,7 @@ $focusedReleaseProbes = @(
   [pscustomobject]@{name='kongdesktop-application-settings-file-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-application-settings-session-test'; mode='data-directory-only'},
   [pscustomobject]@{name='kongdesktop-local-settings-file-store-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-desktop-settings-account-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-desktop-hub-window-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-control-center-native-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-application-tray-menu-test'; mode=''},
   [pscustomobject]@{name='kongdesktop-desktop-dock-settings-test'; mode=''},

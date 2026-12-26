@@ -229,6 +229,8 @@ int main() {
         calendars->HandleNative({kongdesktop::calendar::ActionType::Create});
         Pump();
         Expect(Has(calendars.State(), L"\"instances\":2}"), "新建日历 from the calendar's own menu adds a second calendar");
+        Expect(Has(calendars.Step(false,PageCommand::CalendarDisable),L"\"instances\":1}"),"minus pauses just one calendar");
+        Expect(Has(calendars.Step(true,PageCommand::CalendarDisable),L"\"instances\":2}"),"plus resumes a calendar");
         // 打开设置 on the second calendar: the page turns to it and is told.
         notified.clear();
         calendars.Show(calendarPath + ".instance-1.json");

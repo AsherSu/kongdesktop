@@ -21,7 +21,9 @@ test('only requested fields are exposed, with explicit revoke and grant commands
   assert.ok(commands.action('widget-revoke-2'));
   assert.ok(commands.action('widget-grant-18'));
   assert.deepEqual(sent,['v1|widget|revoke|2','v1|widget|grant|18']);
-  assert.equal(bridge.send('widget','grant',145),false);
+  assert.ok(commands.action('widget-grant-145'));
+  assert.equal(bridge.send('widget','grant',160),true);
+  assert.equal(bridge.send('widget','grant',161),false);
 });
 test('V2 widgets keep catalog indices but do not replace the performance renderer',()=>{
   const standalone={...plugin,standalone:true};

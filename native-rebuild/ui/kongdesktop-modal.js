@@ -1,4 +1,4 @@
-import {KONGDESKTOP_LOGO} from "./account.js";
+import {KONGDESKTOP_LOGO} from "./icons.js";
 import {localizeChinese} from './localization.js';
 
 const copy = {

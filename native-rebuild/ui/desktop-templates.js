@@ -1,4 +1,3 @@
-import {validOptions} from "./store-widgets.js";
 import {validDetails} from "./template-details.js";
 import {defaultTemplateCover,readCover,validCover} from "./cover-image.js";
 import {validEdits} from "./editor/parameters.js";
@@ -16,26 +15,24 @@ export function validTemplateCommand(action, fields) {
     (!Object.hasOwn(fields,"systemWallpaper")||typeof fields.systemWallpaper==="boolean") &&
     (!Object.hasOwn(fields,"cover")||validCover(fields.cover)) && typeof fields.name==="string" &&
     fields.name.trim().length>0 && fields.name.length<=60 && typeof fields.todos==="boolean";
-  if(action==="widget-save")return keys.length===2 && validId(fields.id) && validOptions(fields.options);
-  if(["delete","widget-apply","apply","acquire","acquire-wallpaper"].includes(action))return keys.length===1 && validId(fields.id);
+  if(["delete","apply"].includes(action))return keys.length===1 && validId(fields.id);
   return keys.length===0 && ["list","undo"].includes(action);
 }
 export function validTemplateState(m) {
-  return (m.activeId===undefined||m.activeId===""||validId(m.activeId))&&
+  return Object.keys(m).every(key=>["version","type","items","activeId","createdId","notice","reopen","undo"].includes(key)) &&
+    (m.activeId===undefined||m.activeId===""||validId(m.activeId))&&
     (m.createdId===undefined||m.createdId===""||validId(m.createdId))&&
-    (m.widgetUndo===undefined || typeof m.widgetUndo==="boolean") && typeof m.notice==="string" && typeof m.reopen==="boolean" && typeof m.undo==="boolean" &&
-    (m.published===undefined || (Array.isArray(m.published) && m.published.length===0)) &&
-    (m.widgets===undefined || (Array.isArray(m.widgets) && m.widgets.every(w=>w && validId(w.id) && validOptions(w.options)))) &&
+    typeof m.notice==="string" && typeof m.reopen==="boolean" && typeof m.undo==="boolean" &&
     Array.isArray(m.items) && m.items.every(item=>item && validId(item.id) && typeof item.name==="string" &&
       typeof item.todos==="boolean" && Number.isSafeInteger(item.count) && item.count>=0 &&
       (item.cover===undefined || validCover(item.cover)) &&
       (item.details===undefined || validDetails(item.details)));
 }
-export function templatePanel({items=[],undo=false,widgetUndo=false}={}) {
+export function templatePanel({items=[],undo=false}={}) {
   const button=(action,label)=>`<button type="button" data-template-action="${action}">${label}</button>`;
   return `<div class="desktop-templates" data-template-panel>
     <div class="template-bar">
-      ${undo?button("undo",widgetUndo?t("撤销组件应用","Undo widget"):t("撤销上次应用","Undo last apply")):""}
+      ${undo?button("undo",t("撤销上次应用","Undo last apply")):""}
       ${button("save",t("＋ 保存当前桌面","＋ Save desktop"))}
     </div>
   </div>`;
@@ -90,7 +87,7 @@ function coverField() {
 }
 
 // Keep the draft outside the library so a host refresh cannot reset the form.
-export function saveTemplateDialog(send,{publishing=false}={}) {
+export function saveTemplateDialog(send) {
   const dialog=document.createElement("dialog");
   dialog.className="template-dialog template-save";
   dialog.setAttribute("aria-labelledby","template-title");
@@ -99,17 +96,16 @@ export function saveTemplateDialog(send,{publishing=false}={}) {
     <p>${t("保存壁纸、组件和插件的位置与配置，以及 Dock 和灵动岛布局。应用前会检查所需插件。","Save wallpapers, widget and plugin positions and settings, and Dock and Island layouts. Required plugins are checked before applying.")}</p>
     <label>${t("模板名称","Template name")}<input name="title" type="text" required maxlength="60" autocomplete="off" autofocus placeholder="${t("例如，工作桌面","e.g. Work")}"></label>
     <label><input name="systemWallpaper" type="checkbox" checked>${t("自动获取 Windows 壁纸","Include Windows wallpaper automatically")}</label>
-    <p>${t("未使用 Kongdesktop 壁纸的屏幕会保存当前系统壁纸图片。发布模板时，图片会一同公开。","For screens without a Kongdesktop wallpaper, the current Windows background image is saved and shared when you publish the template.")}</p>
-    ${publishing?`<p>${t("此模板不包含个人待办。保存后会自动选中，可继续编辑发布信息。","Tasks are excluded. The saved template will be selected for publishing.")}</p>`:
-      `${coverField()}
+    <p>${t("未使用 Kongdesktop 壁纸的屏幕会保存当前系统壁纸图片。","For screens without a Kongdesktop wallpaper, the current Windows background image is saved locally.")}</p>
+    ${coverField()}
       <label><input name="todos" type="checkbox">${t("包含本地待办内容","Include local tasks")}</label>
-      <p>${t("勾选后，模板会包含任务和提醒，应用时会替换本地待办。","If selected, the template includes tasks and reminders. Applying it replaces local tasks.")}</p>`}
+      <p>${t("勾选后，模板会包含任务和提醒，应用时会替换本地待办。","If selected, the template includes tasks and reminders. Applying it replaces local tasks.")}</p>
     <div class="template-bar"><button type="button">${t("取消","Cancel")}</button><button type="submit">${t("保存","Save")}</button></div>
   </form>`;
   const form=dialog.querySelector("form");
   const submit=form.querySelector("[type=submit]");
   let cover="";
-  if(!publishing){
+  {
     const field=form.querySelector(".template-cover-field");
     const input=form.elements.cover, image=field.querySelector("img"), status=field.querySelector("[role=status]");
     const choose=field.querySelector("[data-choose-cover]"), clear=field.querySelector("[data-clear-cover]");
@@ -146,7 +142,7 @@ export function saveTemplateDialog(send,{publishing=false}={}) {
     if(submit.disabled||!dialog.open)return;
     const name=form.elements.title.value.trim();
     if(!name){form.elements.title.value="";form.reportValidity();return;}
-    if(send("save",{name,todos:!publishing&&form.elements.todos.checked,...(cover?{cover}:{}),
+    if(send("save",{name,todos:form.elements.todos.checked,...(cover?{cover}:{}),
       ...(form.elements.systemWallpaper.checked?{}:{systemWallpaper:false})}))dialog.close();
   };
   dialog.onclose=()=>dialog.remove();

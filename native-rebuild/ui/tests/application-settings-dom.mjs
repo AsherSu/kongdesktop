@@ -7,7 +7,6 @@ const dom=new JSDOM('<header></header><main></main>',{url:'https://kongdesktop.l
 const {document,Event}=dom.window,host=document.querySelector('main'),commands=[],languages=[];
 let sent=true,backs=0;
 const bridge={applicationSettings:(action,fields={})=>{commands.push([action,fields]);return sent;},
-  account:(action,fields={})=>{commands.push(['account',action,fields]);return sent;},
   diagnosticReport:(action,note='')=>{commands.push(['diagnostic-report',action,note]);return sent;},send:()=>true};
 const titlebar=mountTitlebar(document.querySelector('header'),bridge,()=>{});
 const controller=mountApplicationSettings(host,{bridge,onBack:()=>backs++,onLanguage:language=>{
@@ -90,22 +89,12 @@ try {
   assert.equal(find('[data-settings-heading]').textContent,'通用');
   assert.equal(find('[data-settings-text="language"]').textContent,'語言');
   controller.handleMessage(snapshot(14,{language:'zh-CN',uiTheme:'light-blue'}));
-  controller.handleMessage({version:1,type:'account-state',revision:1,status:'signed-in',busy:false,error:'',
-    profile:{id:'1',displayName:'原昵称',avatarUrl:'',vip:false,vipExpiresAt:''}});
-  controller.show('user');
-  const input=find('[data-account-name-input]'),panel=find('[data-settings-panel="user"]');
-  input.value='未保存草稿';input.dispatchEvent(new Event('input',{bubbles:true}));
-  panel.scrollTop=117;panel.dispatchEvent(new Event('scroll'));
+  assert.equal(host.querySelector('[data-settings-panel="user"]'),null);
   find('[data-settings-back]').click();
   assert.equal(backs,1);
   host.replaceChildren(document.createElement('div'));
-  controller.show('user');
+  controller.show('general');
   assert.equal(host.firstElementChild,root,'主线程替换页面后复用原节点');
-  assert.equal(find('[data-account-name-input]'),input);
-  assert.equal(input.value,'未保存草稿');
-  assert.equal(panel.scrollTop,117);
-  controller.render();
-  assert.equal(input.value,'未保存草稿');
   controller.show('about');
   assert.match(find('.application-settings__copyright').textContent,/Copyright 2026 Kongdesktop/);
   const serverProject=find('a[data-support-action="open-server"]');

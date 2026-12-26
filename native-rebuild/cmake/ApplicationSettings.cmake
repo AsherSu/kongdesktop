@@ -38,3 +38,6 @@ if(BUILD_TESTING)
     set_tests_properties(${_target} PROPERTIES TIMEOUT 20 LABELS "application-settings;isolated")
   endforeach()
 endif()
+
+set_property(SOURCE core/application_settings/update_policy.cpp platform/windows/application_settings/update_transport.cpp
+  APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/core/service_endpoints.h")

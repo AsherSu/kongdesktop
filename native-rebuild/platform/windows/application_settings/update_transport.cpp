@@ -122,7 +122,7 @@ public:
                 return {{}, "update-network"};
             if (cancellation.cancelled) return {{}, "update-cancelled"};
             request.Begin();
-            if (!request.Await(WinHttpSendRequest(request.Get(), L"Accept: application/json\r\nAccept-Encoding: identity\r\nCache-Control: no-cache\r\n",
+            if (!request.Await(WinHttpSendRequest(request.Get(), L"tenant-id: 1\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nCache-Control: no-cache\r\n",
                 static_cast<DWORD>(-1L), WINHTTP_NO_REQUEST_DATA, 0, 0, reinterpret_cast<DWORD_PTR>(&request)),
                 WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE, cancellation, deadline))
                 return {{}, request.Error(cancellation, deadline)};

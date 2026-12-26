@@ -156,12 +156,6 @@ Source: "{#SourceDir}\ui-integrity.stamp"; DestDir: "{app}"; Flags: ignoreversio
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式："
 
-[Registry]
-Root: HKLM; Subkey: "Software\Classes\kong"; ValueType: string; ValueName: ""; ValueData: "URL:Kongdesktop Login Protocol"
-Root: HKLM; Subkey: "Software\Classes\kong"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKLM; Subkey: "Software\Classes\kong\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\KongdesktopShell.exe,0"
-Root: HKLM; Subkey: "Software\Classes\kong\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\KongdesktopShell.exe"" --login-callback ""%1"""
-
 [UninstallDelete]
 ; Hook DLLs moved aside during an update while another process still had them loaded.
 Type: files; Name: "{app}\KongdesktopMinimizeHook*.dll.*.old"
@@ -239,21 +233,6 @@ begin
   InstallPreparedForLaunch := True;
 end;
 
-procedure RemoveOwnedLoginProtocol(RootKey: Integer; Scheme: String);
-var
-  ProtocolCommand: String;
-  ExpectedProtocolCommand: String;
-  SchemeRoot: String;
-begin
-  ExpectedProtocolCommand := '"' + ExpandConstant('{app}\KongdesktopShell.exe') + '" --login-callback "%1"';
-  SchemeRoot := 'Software\Classes\' + Scheme;
-  if RegQueryStringValue(RootKey, SchemeRoot + '\shell\open\command', '', ProtocolCommand) then
-  begin
-    if CompareText(ProtocolCommand, ExpectedProtocolCommand) = 0 then
-      RegDeleteKeyIncludingSubkeys(RootKey, SchemeRoot);
-  end;
-end;
-
 function WebView2RuntimeVersion(RootKey: Integer; const Key: String): String;
 begin
   if not RegQueryStringValue(RootKey, Key, 'pv', Result) then
@@ -322,10 +301,6 @@ begin
       else if ResultCode <> 0 then
         Log('Optional notification identity cleanup did not complete; preserved unmatched registrations.');
     end;
-    RemoveOwnedLoginProtocol(HKLM, 'kong');
-    RemoveOwnedLoginProtocol(HKCU, 'kong');
-    RemoveOwnedLoginProtocol(HKLM, 'lume');
-    RemoveOwnedLoginProtocol(HKCU, 'lume');
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Kongdesktop', RunCommand) then
     begin
       if CompareText(RunCommand, '"' + ExpandConstant('{app}\KongdesktopShell.exe') + '" --tray-only') = 0 then

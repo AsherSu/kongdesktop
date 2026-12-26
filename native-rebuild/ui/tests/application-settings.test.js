@@ -25,7 +25,7 @@ test('独立设置模块验证固定快照，不接受旧更新协议或凭据',
   const shared=readFileSync(new URL('../settings-frame.css',import.meta.url),'utf8');
   assert.match(shared,/\.settings--sidebar, \.application-settings\s*\{/);
   assert.doesNotMatch(css,/grid-template-columns:\s*(?:220|190)px/,'application settings reuse the shared responsive sidebar');
-  assert.match(css,/width:\s*88px/);
+  assert.doesNotMatch(css,/\.application-account\b/);
   assert.equal(isApplicationSettingsSnapshot({...message,uiTheme:'light-blue'}),true,'旧云白快照的其他设置仍可读取');
   assert.match(await readFileSync(new URL('../application-settings.js',import.meta.url),'utf8'),/data-setting="autostart"/);
   assert.doesNotMatch(await readFileSync(new URL('../application-settings.js',import.meta.url),'utf8'),/data-support-note/);

@@ -40,6 +40,7 @@ public:
     std::optional<std::wstring> HandlePage(ui::PageCommand);
     std::optional<std::wstring> RenameFromPage(const ui::OrganizerRenamePageCommand&);
     std::wstring State()const;
+    std::wstring Step(bool increase);
     void Shutdown();
     bool Running()const;
     HWND Handle()const;

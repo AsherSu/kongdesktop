@@ -1,5 +1,5 @@
 // Covers are self-contained thumbnails. The original file and its path never
-// cross the WebView bridge. Only the publisher can submit a cover to the store.
+// cross the WebView bridge.
 export const defaultTemplateCover="assets/desktop-cover.svg";
 const webp="data:image/webp;base64,";
 export const validCover=value=>typeof value==="string"&&value.length<=webp.length+1024*1024&&

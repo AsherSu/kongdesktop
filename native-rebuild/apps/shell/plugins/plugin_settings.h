@@ -12,6 +12,7 @@ class PluginSettings {
     uint64_t revision_=0;
 public:
     void Load(const Package&,const std::string& base);
+    void LoadPaused(const Package&,const std::string& base);
     bool Enabled()const{return !schema_.is_null();}
     Json Describe(unsigned slot)const;
     bool CopySaved(const PluginSettings& source);

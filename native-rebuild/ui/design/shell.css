@@ -31,15 +31,10 @@
   height:100%;align-items:center;padding-right:9px;gap:3px;
 }
 #app .kd-brand {position:absolute;inset:0 auto 0 20px;gap:9px;pointer-events:none;color:var(--kd-ink);font:600 20px Georgia,serif;letter-spacing:-.65px}
-#app :is(.kd-brand,.application-settings__logo) .kongdesktop-mark,
-#app [data-account-avatar-fallback] {
+#app :is(.kd-brand,.application-settings__logo) .kongdesktop-mark {
   color:#fffef8;background:#213f32;box-shadow:inset 0 0 0 1px #c8ddbe30;
 }
 #app .kd-brand .kongdesktop-mark {width:29px;height:29px;border-radius:8px;padding:4px}
-#app [data-account-avatar-fallback] {padding:15px}
-#app #titlebar [data-kongdesktop-avatar-fallback] {color:var(--kd-sub)}
-#app #titlebar .kongdesktop-titlebar__avatar-frame {width:26px;height:26px;flex-basis:26px}
-#app #titlebar :is([data-kongdesktop-account-avatar],[data-kongdesktop-avatar-fallback],.kongdesktop-titlebar__avatar) {width:24px;height:24px}
 #app .kd-navigation {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);gap:4px;-webkit-app-region:no-drag}
 #app .kd-navigation .module-tab {
   display:block;position:static;flex:none;transform:none;min-width:0;width:auto;height:33px;
@@ -53,11 +48,6 @@
 #app #titlebar .kongdesktop-titlebar__button:hover {background:var(--kd-hover)}
 #app #titlebar [data-window=close]:hover {background:#bc493f;color:white}
 #app #titlebar .kongdesktop-titlebar__window,#app #titlebar .kongdesktop-titlebar__launcher {width:34px;height:32px;border-radius:7px}
-#app #titlebar .kongdesktop-titlebar__login {width:34px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center}
-#app #titlebar [data-kongdesktop-account-label] {display:none}
-#app #titlebar .kongdesktop-titlebar__account-menu {background:var(--kd-paper);border:1px solid var(--kd-line);color:var(--kd-ink)}
-#app #titlebar .kongdesktop-titlebar__account-command,#app #titlebar .kongdesktop-titlebar__account-name {color:var(--kd-text)}
-#app #titlebar .kongdesktop-titlebar__account-command:hover {background:var(--kd-hover)}
 #app #titlebar .kongdesktop-titlebar__minimize {margin-left:14px;position:relative}
 #app #titlebar .kongdesktop-titlebar__minimize::before {content:"";position:absolute;left:-6px;height:16px;border-left:1px solid var(--kd-line)}
 
@@ -90,8 +80,7 @@
   padding:7px 13px;min-height:34px;background:var(--kd-paper);box-shadow:0 1px 2px var(--kd-shadow);
 }
 #app .kd-home .template-bar button:hover,.kd-button:hover {background:var(--kd-hover)}
-#app .kd-home .template-bar button[data-template-action=save],.kd-primary,
-:root .store-dialog .store-primary,#app .publish-content [type=submit] {
+#app .kd-home .template-bar button[data-template-action=save],.kd-primary {
   background:var(--kd-accent);color:var(--kd-on);border-color:var(--kd-accent);border-radius:7px;
 }
 .kd-primary:hover,#app .kd-home .template-bar button[data-template-action=save]:hover {filter:brightness(1.08)}
@@ -142,43 +131,27 @@
 .template-delete-dialog .template-delete-confirm {background:var(--kd-rust);color:var(--kd-on);border-color:var(--kd-rust)}
 
 /* Design catalogue and the two library views. */
-:root[data-ui-theme] :is(.template-store,.store-dialog,.desktop-design-tabs,.template-dialog,.store-entry) {
+:root[data-ui-theme] :is(.desktop-design-tabs,.template-dialog) {
   --card:var(--kd-paper);--ink:var(--kd-ink);--sub:var(--kd-sub);--tint:var(--kd-label);
   --line:var(--kd-edge);--action:var(--kd-accent);--get:var(--kd-label);color:var(--kd-ink);
 }
-#app :is(.store-content,#content:has(> .desktop-design-tabs)) {
+#app #content:has(> .desktop-design-tabs) {
   --category-top:var(--kd-heading);--category-gap:18px;padding-inline:var(--kd-x);
 }
-#app .store-content {padding-bottom:24px}
-#app .store-content header {min-height:36px}
-#app .desktop-design-tabs,#app .store-tabs {
+#app .desktop-design-tabs {
   display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:2px;
   width:max-content;max-width:100%;background:var(--kd-rail);border:1px solid var(--kd-edge);border-radius:9px;
   padding:3px;margin-left:0;height:auto;min-height:36px;
 }
-#app :is(.desktop-design-tabs,.store-tabs) button {
+#app .desktop-design-tabs button {
   height:28px;padding:0 14px;font-size:13px;white-space:nowrap;line-height:1.3;
   border-radius:6px;color:var(--kd-sub);font-weight:500;background:none;border:none;box-shadow:none;
 }
-#app :is(.desktop-design-tabs,.store-tabs) button:is([aria-selected=true],[aria-pressed=true]) {
+#app .desktop-design-tabs button:is([aria-selected=true],[aria-pressed=true]) {
   color:var(--kd-ink);background:var(--kd-paper);box-shadow:0 1px 3px #17271319;font-weight:600;
 }
-#app :is(.desktop-design-tabs,.store-tabs) button::after {display:none}
-#app :is(.desktop-design-tabs,.store-tabs) button:hover {color:var(--kd-ink)}
-#app .discovery-controls,#app .ranking-controls {grid-column:1/-1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 14px;padding:3px;width:max-content;max-width:100%;background:var(--kd-rail);border:1px solid var(--kd-edge);border-radius:9px}
-#app .discovery-controls button,#app .ranking-controls button {min-height:28px;padding:0 11px;border:0;border-radius:6px;background:transparent;color:var(--kd-sub);font-size:12px;font-weight:500}
-#app .discovery-controls button:hover,#app .ranking-controls button:hover {background:var(--kd-hover);color:var(--kd-text)}
-#app .discovery-controls button[aria-pressed=true],#app .ranking-controls button[aria-pressed=true] {background:var(--kd-selected);color:var(--kd-label);font-weight:600}
-#app .interaction-local-note {margin-left:6px;color:var(--kd-sub);font-size:11px}
-#app .ranking-controls {margin-top:-4px;background:transparent;border-color:transparent;padding-inline:0}
-#app .ranking-controls select {height:28px;margin-left:4px;padding:0 9px;border:1px solid var(--kd-edge);border-radius:6px;background:var(--kd-paper);color:var(--kd-text);font-size:12px}
-#app .ranking-local-note {margin-left:4px;color:var(--kd-sub);font-size:11px}
-#app .store-entry-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px 8px;color:var(--kd-sub);font-size:11px}
-#app .store-entry-actions {display:flex;gap:4px}
-#app .store-entry-actions button {border:0;border-radius:5px;padding:3px 6px;background:transparent;color:var(--kd-sub);font-size:11px}
-#app .store-entry-actions button:hover,#app .store-entry-actions button[aria-pressed=true] {background:var(--kd-selected);color:var(--kd-label)}
-#app .store-price {font-size:13px;color:var(--kd-label);font-weight:600}
-#app .store-rank {position:absolute;z-index:2;left:10px;top:10px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--kd-accent);color:var(--kd-on);font-size:12px;font-weight:700;box-shadow:0 2px 6px var(--kd-shadow)}
+#app .desktop-design-tabs button::after {display:none}
+#app .desktop-design-tabs button:hover {color:var(--kd-ink)}
 #app .desktop-design-tabs+.ExperienceRoot {height:100%;min-height:0;max-width:unset}
 #app .desktop-design-tabs+.ExperienceRoot .MarketShell {position:relative;inset:auto;height:100%;padding:0;margin:0}
 #app .desktop-design-tabs+.ExperienceRoot :is(.DesktopBeautyLayout,.WallpaperLibraryLayout) {padding:0 0 9px;height:100%;min-height:0}
@@ -225,20 +198,7 @@
 #app .wallpaper-page-button:is(.active,.current,[aria-current=page],[aria-current=true]) {background:var(--kd-accent);border-color:var(--kd-accent);color:var(--kd-on)}
 #app .wallpaper-page-button:enabled:not([aria-current]):hover {background:var(--kd-selected);color:var(--kd-label)}
 #app :is(.wallpaper-page-ellipsis,.wallpaper-page-jump,.wallpaper-total) {color:var(--kd-sub)}
-#app .store-filters button {padding:6px 10px;font-size:13px;font-weight:500;border-radius:7px}
-#app .store-filters [aria-pressed=true] {color:var(--kd-label);background:var(--kd-selected);box-shadow:none}
-#app .store-grid,#store-wallpapers .wallpaper-grid {gap:21px 18px}
-#store-wallpapers .wallpaper-grid {width:100%;padding:0 0 30px}
-#app .store-entry > .wallpaper-card {border:0;box-shadow:none;transform:none}
-#app .store-entry .store-caption small {color:var(--sub);line-height:1.5}
-#app .store-card {background:none;border-radius:10px;box-shadow:none}
-#app .store-card .store-preview {border-radius:11px}
-#app .store-card:hover strong {color:var(--kd-label)}
-#app .store-caption {padding:11px 2px 2px}
-#app .store-caption strong {font-size:14px}
-#app .store-caption small {font-size:12px}
-#app .store-caption b,#app .store-get {font-weight:500;font-size:13px;border-radius:6px;padding:4px 8px}
-:root .template-dialog,:root .store-dialog {background:var(--kd-paper);border:1px solid var(--kd-edge);border-radius:14px;color:var(--kd-ink)}
+:root .template-dialog {background:var(--kd-paper);border:1px solid var(--kd-edge);border-radius:14px;color:var(--kd-ink)}
 :root .template-dialog input:not([type=checkbox]) {background:var(--kd-bg);border-color:var(--kd-line);color:var(--kd-ink)}
 :root .template-dialog:is(.template-save,.template-detail) {
   --ui-muted:var(--kd-sub);--ui-line:var(--kd-edge);--ui-control:var(--kd-selected);--ui-hover:var(--kd-hover);--ui-accent:var(--kd-label);
@@ -275,12 +235,6 @@
 @media (max-width:640px) {
   .template-dialog.template-detail .template-detail-body {grid-template-columns:minmax(0,1fr);gap:12px}
 }
-:root .store-dialog footer {background:var(--kd-bar)}
-:root .store-dialog button {border-radius:7px}
-:root .store-dialog .store-overview p {font-size:13px;color:var(--kd-sub)}
-:root .store-dialog h2 {font-size:21px}
-:root .store-dialog h3 {font-size:16px}
-:root .store-dialog .widget-editor input {accent-color:var(--kd-accent)}
 
 /* Application and component settings share typography, controls and navigation. */
 #app :is(.settings--sidebar,.application-settings) {
@@ -342,13 +296,13 @@
 }
 #app .application-settings__diagnostics-actions button:hover:enabled {background:var(--kd-hover)}
 #app .application-settings__diagnostics-actions [data-diagnostic-action=clear] {color:var(--kd-rust)}
-#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button:first-child,.application-account button.primary) {
+#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button:first-child) {
   border-color:var(--kd-accent);color:var(--kd-on);background:var(--kd-accent);
 }
-#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button:first-child,.application-account button.primary):hover:enabled:not([aria-disabled=true]) {
+#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button:first-child):hover:enabled:not([aria-disabled=true]) {
   background:color-mix(in srgb,var(--kd-accent) 90%,var(--kd-ink));
 }
-#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button,.application-account button.primary):is(:disabled,[aria-disabled=true]) {
+#app :is(.application-settings__update-actions button,.application-settings__diagnostics-actions button):is(:disabled,[aria-disabled=true]) {
   color:var(--kd-label);background:var(--kd-selected);border-color:var(--kd-edge);opacity:1;cursor:default;
 }
 #app .kd-appearance h3 {margin:0 0 10px;font-size:13px;font-weight:500;color:var(--kd-sub)}
@@ -368,7 +322,7 @@
   #app .kd-brand span:not(.kongdesktop-mark) {display:none}
   #app .kd-navigation {left:42%}
   #app .kd-navigation .module-tab {font-size:12px;padding-inline:9px}
-  #app .desktop-design-tabs button,#app .store-tabs button {padding-inline:10px}
+  #app .desktop-design-tabs button {padding-inline:10px}
 }
 @media(max-width:760px) {
   :root[data-ui-theme] {--kd-x:17px;--kd-heading:calc(var(--kd-bar-h) + 72px)}
@@ -377,6 +331,5 @@
   #app #titlebar .kongdesktop-titlebar__window,#app #titlebar .kongdesktop-titlebar__launcher {width:28px}
   #app .kd-home .template-bar {gap:5px}
   #app .kd-home .template-bar button {padding:6px 8px;font-size:12px}
-  #app .store-filters button {padding-inline:7px;font-size:12px}
   #app .ModuleToolbar h1 {font-size:22px}
 }

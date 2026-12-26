@@ -212,7 +212,8 @@ int main(int argc,char** argv){
         const auto dir=std::filesystem::temp_directory_path()/("KongWidgetTest-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
         const auto path=dir.u8string();
         PluginInstaller installer(path);
-        if(argc==3&&std::string(argv[1])=="--container-fixtures"){
+        const bool desktopFixtures=argc==3&&std::string(argv[1])=="--desktop-fixtures";
+        if(desktopFixtures||(argc==3&&std::string(argv[1])=="--container-fixtures")){
             using Json=nlohmann::json;
             const auto root=std::filesystem::u8path(argv[2]);
             for(const auto* name:{"dock-cpu","dock-media","dock-network","island-weather","island-network","island-reply","dock-lagoon","island-night","apple-weather"}){
@@ -271,6 +272,16 @@ int main(int argc,char** argv){
             }
             Json update={{"action","set"},{"instanceId",settingsList.at("instances").at(0).at("instanceId")},{"instance",1},{"packageVersion",weather->version},{"revision",settingsList.at("instances").at(0).at("revision")},{"key","unit"},{"value","f"}};
             auto apply=[&]{return Json::parse(desktop.Configure(*weather,update.dump()));};
+            const auto field=update;
+            update["action"]="layout";update["key"]="position";update["value"]="center";
+            Check(apply().at("instances").at(0).at("layout").at("position")=="center","move the first instance");
+            update["key"]="locked";update["value"]=true;
+            Check(apply().at("ok")==true,"lock the first instance");
+            update["key"]="opacity";update["value"]=71;
+            Check(apply().at("ok")==true,"set first instance opacity");
+            update["value"]=29;
+            Check(apply().at("ok")==false,"reject invalid opacity");
+            update=field;
             update["action"]="preview";
             Check(apply().at("ok")==true&&read().at("instances").at(0).at("values").at("unit")=="auto","preview never saves");
             update["action"]="cancel";
@@ -281,6 +292,8 @@ int main(int argc,char** argv){
             desktop.Restore(installed);
             const auto restored=read().at("instances");
             Check(restored.at(0).at("values").at("unit")=="f"&&restored.at(1).at("values").at("unit")=="auto","independent persisted settings");
+            Check(restored.at(0).at("layout").at("opacity")==71&&restored.at(0).at("layout").at("locked")==true&&
+                  restored.at(1).at("layout").at("opacity")==100,"instance-specific layout survives restart");
             update["revision"]=restored.at(0).at("revision");
             update["value"]="invalid";
             Check(apply().at("ok")==false,"reject unknown choice");
@@ -296,8 +309,19 @@ int main(int argc,char** argv){
             Check(apply().at("ok")==true&&desktop.Count()==2,"disable desktop");
             desktop.Shutdown();desktop.Restore(installed);
             Check(desktop.Count()==2&&read().at("instances").at(0).at("enabled")==false,"retain stopped record");
+            update["revision"]=read().at("instances").at(0).at("revision");
+            update["action"]="set";update["key"]="unit";update["value"]="c";
+            Check(apply().at("ok")==true&&desktop.Count()==2,"edit paused instance without launching it");
+            Check(apply().at("ok")==false,"reject stale paused revision");
+            update["action"]="layout";update["key"]="opacity";update["value"]=84;
+            Check(apply().at("ok")==true&&desktop.Count()==2,"edit paused instance layout");
             update["action"]="enable";
             Check(apply().at("ok")==true&&desktop.Count()==3,"enable desktop");
+            const auto resumed=read().at("instances").at(0);
+            Check(resumed.at("values").at("unit")=="c"&&resumed.at("layout").at("opacity")==84,"resume with saved preferences");
+            update["action"]="layout";update["key"]="reset";update["value"]=true;
+            Check(apply().at("instances").at(0).at("layout").at("opacity")==100,"reset instance layout");
+            update.erase("key");update.erase("value");
             update["revision"]=read().at("instances").at(0).at("revision");
             update["action"]="reset";
             Check(apply().at("instances").at(0).at("values").at("unit")=="auto","reset instance");
@@ -330,6 +354,11 @@ int main(int argc,char** argv){
                 Check(Wait(renderer),"settings update triggers redraw");
                 draw();
                 Check(has(L"°F")&&has(L"new title")&&!has(L"湿度"),"settings change actual scene");
+            }
+            if(desktopFixtures){
+                std::filesystem::remove_all(dir);
+                std::cout<<"desktop fixtures passed\n";
+                return 0;
             }
             EmbeddedWidgets runtime(path,[]{});
             for(std::size_t index=1;auto* p=installed.At(index);++index)
@@ -444,8 +473,8 @@ int main(int argc,char** argv){
         using ui::PageCommand;
         Check(ui::ParsePageCommand(L"v1|widget|add|1")==PageCommand::WidgetAddFirst&&
               ui::ParsePageCommand(L"v1|widget|revoke|1")==PageCommand::WidgetRevokeFirst&&
-              ui::ParsePageCommand(L"v1|widget|grant|144")==PageCommand::WidgetGrantLast&&
-              ui::ParsePageCommand(L"v1|widget|grant|145")==PageCommand::Invalid&&
+              ui::ParsePageCommand(L"v1|widget|grant|160")==PageCommand::WidgetGrantLast&&
+              ui::ParsePageCommand(L"v1|widget|grant|161")==PageCommand::Invalid&&
               ui::ParsePageCommand(L"v1|widget|uninstall|16")==PageCommand::WidgetUninstallLast&&
               ui::ParsePageCommand(L"v1|widget|add|17")==PageCommand::Invalid,"desktop commands");
         auto v2=doc;

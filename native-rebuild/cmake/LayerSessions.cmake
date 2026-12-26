@@ -145,7 +145,6 @@ include(cmake/ApplicationSettings.cmake)
 
 include(cmake/UpdateNotification.cmake)
 
-include(cmake/Account.cmake)
 
 include(cmake/Radial.cmake)
 
@@ -170,7 +169,7 @@ if(MSVC)
   set_property(SOURCE apps/shell/desktop_application.cpp APPEND PROPERTY COMPILE_OPTIONS /bigobj)
 endif()
 add_library(kongdesktop-desktop-application STATIC apps/shell/desktop_application.cpp
-  apps/shell/plugins/plugin_options.cpp apps/shell/store_catalog_client.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
+  apps/shell/plugins/plugin_options.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
   platform/windows/shell_activation.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
 add_library(kongdesktop-desktop-service-lifecycle STATIC apps/shell/desktop_service_lifecycle.cpp)
@@ -217,16 +216,16 @@ target_compile_definitions(kongdesktop-wallpaper-session PRIVATE UNICODE _UNICOD
 target_link_libraries(kongdesktop-wallpaper-session PUBLIC kongdesktop-platform-windows kongdesktop-wallpaper-diagnostics PRIVATE ole32 shell32 wtsapi32 dwmapi winhttp bcrypt crypt32)
 kongdesktop_enable_native_warnings(kongdesktop-wallpaper-session)
 target_include_directories(kongdesktop-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_sources(kongdesktop-desktop-application PRIVATE apps/shell/desktop_templates.cpp apps/shell/template_zip.cpp
-  apps/shell/store_download.cpp)
+target_sources(kongdesktop-desktop-application PRIVATE apps/shell/desktop_templates.cpp apps/shell/template_zip.cpp)
 # DesktopApplication embeds DesktopTemplates by value. Keep both object layouts
 # in sync even if Ninja misses localized MSVC /showIncludes output.
-set_property(SOURCE apps/shell/desktop_application.cpp apps/shell/desktop_templates.cpp apps/shell/store_download.cpp
+set_property(SOURCE apps/shell/desktop_application.cpp apps/shell/desktop_templates.cpp
   APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/desktop_templates.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/store_download.h" "${CMAKE_CURRENT_SOURCE_DIR}/core/account/ports.h")
+    "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/desktop_application.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_bridge.h")
 target_link_libraries(kongdesktop-desktop-application PRIVATE comdlg32 shcore winhttp)
 target_compile_definitions(kongdesktop-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-desktop-application PUBLIC kongdesktop-calendar-session kongdesktop-today-todo-session kongdesktop-performance-session kongdesktop-pomodoro-session kongdesktop-countdown-session kongdesktop-moments-session kongdesktop-spectrum-session kongdesktop-almanac-session kongdesktop-weather-session kongdesktop-organizer-session kongdesktop-desktop-icons-session kongdesktop-taskbar-session kongdesktop-minimize-animation-session kongdesktop-wallpaper-session kongdesktop-native-clock kongdesktop-page-window kongdesktop-native-reminder kongdesktop-application-settings-session kongdesktop-account-session kongdesktop-update-notification-session kongdesktop-music-host-client kongdesktop-music-local kongdesktop-music-preferences kongdesktop-music-accounts kongdesktop-music-score-source PRIVATE shell32 ole32 bcrypt)
+target_link_libraries(kongdesktop-desktop-application PUBLIC kongdesktop-calendar-session kongdesktop-today-todo-session kongdesktop-performance-session kongdesktop-pomodoro-session kongdesktop-countdown-session kongdesktop-moments-session kongdesktop-spectrum-session kongdesktop-almanac-session kongdesktop-weather-session kongdesktop-organizer-session kongdesktop-desktop-icons-session kongdesktop-taskbar-session kongdesktop-minimize-animation-session kongdesktop-wallpaper-session kongdesktop-native-clock kongdesktop-page-window kongdesktop-native-reminder kongdesktop-application-settings-session kongdesktop-update-notification-session kongdesktop-music-host-client kongdesktop-music-local kongdesktop-music-preferences kongdesktop-music-accounts kongdesktop-music-score-source PRIVATE shell32 ole32 bcrypt)
 kongdesktop_enable_native_warnings(kongdesktop-desktop-application)
 target_link_libraries(kongdesktop-desktop-application PUBLIC kongdesktop-music-online)
 target_link_libraries(kongdesktop-desktop-application PUBLIC kongdesktop-radial-session kongdesktop-dock-session)

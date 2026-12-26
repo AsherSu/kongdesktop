@@ -14,24 +14,10 @@ const stageStyle=(c,s,i)=>{
 };
 const fallbackName=item=>`${item.name.slice(0,52)} · ${t('副本','Copy')}`;
 
-// Store and publication previews use the primary display. Local cards use the saved cover.
-export function templatePreview(details,wallpaper={library:[],catalog:[]}){
-  const screen=firstScreen(details)||defaultScreen;
-  const paper=wallpaperFor(details,firstScreen(details));
-  const url=previewImage(paper,wallpaper);
-  const marks=details.components.map((c,i)=>{
-    if(!isActive(c)||details.screens.length&&ownerScreen(c,details)!==screen)return '';
-    return `<span class="kd-thumb-piece" style="${stageStyle(c,screen,i)}">${artwork(c)}</span>`;
-  }).join('');
-  return `<span class="template-layout kd-thumbnail store-preview" aria-hidden="true">
-    ${url?`<img loading="lazy" draggable="false" alt="" src="${h(url)}" style="object-fit:${paper.fit}">`:''}${marks}</span>`;
-}
-
-// The same editor is mounted in a catalog dialog and for an owned package.
 // Drafts only contain the public, display-only snapshot from the native host.
-export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}={}){
+export function openTemplateEditor(item,wallpaper,send){
   const dialog=document.createElement('dialog');
-  dialog.className='kd-studio template-detail'+(store?' store-dialog':'');
+  dialog.className='kd-studio template-detail';
   dialog.setAttribute('aria-labelledby','kd-editor-title');
   const original=item.details;
   const draft=structuredClone(original);
@@ -49,8 +35,8 @@ export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}=
   const dirty=()=>!clean&&Boolean(papers.size||changes().length);
   dialog.innerHTML=`<header class="kd-studio-head">
     ${button(arrow,`data-close aria-label="${t('返回','Back')}"`)}
-    <div class="kd-editor-name"><h2 id="kd-editor-title">${h(item.name)}</h2><small>${store?h(item.author)+' · ':''}${t('模板调节','Template editor')}</small></div>
-    <div class="kd-edit-actions" ${owned?'':'hidden'}>
+    <div class="kd-editor-name"><h2 id="kd-editor-title">${h(item.name)}</h2><small>${t('模板调节','Template editor')}</small></div>
+    <div class="kd-edit-actions">
       ${button(t('另存副本','Save a copy'),'data-save-copy')}
       ${button(t('应用模板','Apply template'),'data-template-action="apply"','kd-primary')}
     </div></header>
@@ -67,7 +53,7 @@ export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}=
     </div><aside class="kd-inspector"></aside></section>
     <form class="kd-save-form" hidden><label>${t('模板名称','Template name')}<input name="name" maxlength="60" required></label>
       ${button(t('取消','Cancel'),'data-cancel-save')}<button type="submit" class="kd-primary"></button></form>
-    ${store?'<footer></footer>':''}`;
+    `;
 
   function status(text){
     $('[data-status]').textContent=text;
@@ -194,7 +180,7 @@ export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}=
   $('form').onsubmit=e=>{
     e.preventDefault();
     const name=e.target.elements.namedItem('name').value.trim();
-    if(!name||busy||!owned)return;
+    if(!name||busy)return;
     if(send('customize',{id:item.id,name,changes:changes(),papers:[...papers.values()],apply:e.target.dataset.apply==='true'})){
       setBusy(true);
     }else status(t('无法提交，请检查设置后重试','Check settings and retry'));
@@ -227,7 +213,6 @@ export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}=
       refresh();
     }
     if('cancelSave'in a)$('form').hidden=true;
-    if(!owned)return;
     if('saveCopy'in a)saveForm(false);
     if(a.templateAction==='apply'&&dirty())saveForm(true);
     else if(a.templateAction&&send(a.templateAction,{id:item.id}))dialog.close();
@@ -272,9 +257,6 @@ export function openTemplateEditor(item,wallpaper,send,{store=false,owned=true}=
   });
   dialog.acceptTemplateState=message=>{
     if(!dialog.open)return;
-    if(message.items.some(entry=>entry.id===item.id)){
-      owned=true;$('.kd-edit-actions').hidden=false;
-    }
     if(!busy)return;
     setBusy(false);
     if(message.createdId||message.reopen){clean=true;dialog.close();}

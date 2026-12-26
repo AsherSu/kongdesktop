@@ -1,14 +1,9 @@
-import {mainViews,localViews,defaultView,showDesktopTemplates} from "./main-navigation.js";
+import {mainViews,localViews,defaultView} from "./main-navigation.js";
 import {initialIslandState,reduceIslandState,unavailableIslandState} from './island-state.js';
 import {dockAnimationDurationDefault,dockReflectionDefaults,dockSummonModeDefault,dockSummonShortcutDefault} from './dock.js';
 import {initialSystemFeatureState,reduceSystemFeatureState,unavailableSystemFeatureState} from './system-feature-state.js';
 export {taskbarDisplayedPreferences} from './system-feature-state.js';
 
-const emptyWallpaperEngagement = (revision = -1) => ({
-  revision,id:"",status:"idle",likes:null,downloads:null,liked:false,canLike:false,busy:false,error:"",
-});
-const leavingWallpaperEngagement = (state,view) => state.view==="wallpaperDetail" && view!=="wallpaperDetail"
-  ? emptyWallpaperEngagement(state.wallpaperEngagement.revision) : state.wallpaperEngagement;
 
 export const initialState = () => ({
   view: defaultView,
@@ -73,8 +68,6 @@ export const initialState = () => ({
     catalogStatus:"idle",catalogError:"",catalog:[],library:[],likedIds:[],displays:[],
     download:{id:"",status:"idle",received:0,total:0,error:""},downloadQueue:[],pauseFullscreen:false},
   wallpaperStatus:"loading",wallpaperRequestRevision:null,wallpaperCatalogRequested:false,
-  wallpaperEngagement:emptyWallpaperEngagement(),
-  wallpaperAccount:{revision:-1,status:"signed-out",id:""},
   wallpaperBrowse:{local:{kind:"all",query:"",page:1},official:{kind:"all",query:"",page:1}},
   wallpaperSelection:null,wallpaperDisplay:"",wallpaperSearchPage:1,wallpaperPanel:null,wallpaperApplyTarget:"display",
   status: "loading",
@@ -87,6 +80,7 @@ export function organizerDisplayedEnabled(state) {
     ? state.organizerPending : state.organizer.enabled;
 }
 const views = [
+  "hub",
   ...mainViews,
   "wallpaperLibrary",
   "wallpaperOfficial",
@@ -123,15 +117,7 @@ export function reduce(state, event) {
       return {...state,wallpaperCatalogRequested:true};
     case "wallpaper-select":
       return ["local","official"].includes(event.source) && typeof event.id === "string"
-        ? {...state,wallpaperSelection:{source:event.source,id:event.id},wallpaperPanel:null,
-          wallpaperEngagement:state.wallpaperSelection?.source===event.source && state.wallpaperSelection?.id===event.id
-            ? state.wallpaperEngagement : emptyWallpaperEngagement(state.wallpaperEngagement.revision)} : state;
-    case "wallpaper-engagement-reset":
-      return {...state,wallpaperEngagement:emptyWallpaperEngagement(state.wallpaperEngagement.revision)};
-    case "wallpaper-like-request":
-      return state.wallpaperEngagement.id===event.id && state.wallpaperEngagement.status==="ready" &&
-        state.wallpaperEngagement.canLike && !state.wallpaperEngagement.busy
-        ? {...state,wallpaperEngagement:{...state.wallpaperEngagement,busy:true}} : state;
+        ? {...state,wallpaperSelection:{source:event.source,id:event.id},wallpaperPanel:null} : state;
     case "wallpaper-panel":
       return [null,"settings","targets"].includes(event.panel) ? {...state,wallpaperPanel:event.panel} : state;
     case "wallpaper-apply-target":
@@ -154,14 +140,12 @@ export function reduce(state, event) {
     }
     case "navigate":
       if(event.view==="wallpaperLocal")event={...event,view:localViews[0]};
-      if(event.view==="store"&&!showDesktopTemplates)event={...event,view:"wallpaperOfficial"};
       if(event.view==="desktopDesign")event={...event,view:"wallpaperLibrary"};
       if(event.view===state.view && (mainViews.includes(state.view)||state.view==="musicDesktop"||localViews.includes(state.view)))return state;
       return views.includes(event.view)
         ? {
             ...state,
             view: event.view,
-            wallpaperEngagement:leavingWallpaperEngagement(state,event.view),
             history: [...state.history, state.view],
             query: event.query ?? state.query,
             wallpaperSearchPage:event.query !== undefined ? 1 : state.wallpaperSearchPage,
@@ -173,7 +157,6 @@ export function reduce(state, event) {
         return {
         ...state,
         view,
-        wallpaperEngagement:leavingWallpaperEngagement(state,view),
         history: state.history.slice(0, -1),
       };
       }
@@ -207,8 +190,7 @@ export function reduce(state, event) {
     case "unavailable":
       if(event.scope==="radial")return {...state,radialStatus:"unavailable"};
       if(event.scope==="dock")return {...state,dockStatus:"unavailable"};
-      if(event.scope==="wallpaper")return {...state,wallpaperStatus:"unavailable",wallpaperRequestRevision:null,
-        wallpaperEngagement:emptyWallpaperEngagement(state.wallpaperEngagement.revision)};
+      if(event.scope==="wallpaper")return {...state,wallpaperStatus:"unavailable",wallpaperRequestRevision:null};
       if (event.scope === "weather") return {...state,weatherStatus:"unavailable"};
       if (event.scope === "organizer") return {...state,organizerStatus:"unavailable",organizerPending:null};
       if (event.scope === "almanac") return {...state,almanacStatus:"unavailable"};
@@ -218,7 +200,7 @@ export function reduce(state, event) {
       if (event.scope === "spectrum") return {...state,spectrumStatus:"unavailable"};
       if (event.scope === "calendar") return { ...state, calendarStatus:"unavailable" };
       if (event.scope === "all") return { ...state, status:"unavailable",...unavailableIslandState(),...unavailableSystemFeatureState(),radialStatus:"unavailable",dockStatus:"unavailable",calendarStatus:"unavailable",performanceStatus:"unavailable",pomodoroStatus:"unavailable",countdownStatus:"unavailable",momentsStatus:"unavailable",resourceSnapshot:null,spectrumStatus:"unavailable",almanacStatus:"unavailable",todayTodoStatus:"unavailable",weatherStatus:"unavailable",organizerStatus:"unavailable",wallpaperStatus:"unavailable",wallpaperRequestRevision:null,
-        organizerPending:null,wallpaperEngagement:emptyWallpaperEngagement(state.wallpaperEngagement.revision) };
+        organizerPending:null };
       return { ...state, status: "unavailable" };
     case "host": {
       const m = event.message;
@@ -240,19 +222,6 @@ export function reduce(state, event) {
         return {...state,radial:{enabled,running,visible,material,shortcutCode},
           radialError:m.error,radialLoadStatus:m.loadStatus,radialMaterialStatus:m.materialStatus,
           radialStatus:pending?"saving":failed?"error":m.saved?"saved":m.loadStatus==="recovered"?"recovered":"idle"};
-      }
-      if(m.type==="wallpaper-engagement-state") {
-        if(m.revision<=state.wallpaperEngagement.revision)return state;
-        const {version,type,...wallpaperEngagement}=m;
-        return {...state,wallpaperEngagement};
-      }
-      if(m.type==="account-state") {
-        if(m.revision<state.wallpaperAccount.revision)return state;
-        const id=m.status==="signed-in" ? m.profile.id : "";
-        const changed=id!==state.wallpaperAccount.id || m.status!==state.wallpaperAccount.status;
-        return {...state,wallpaperAccount:{revision:m.revision,status:m.status,id},
-          wallpaperEngagement:changed ? {...state.wallpaperEngagement,liked:false,canLike:false,busy:false}
-            : state.wallpaperEngagement};
       }
       if(m.type==="wallpaper-progress") {
         const current=state.wallpaper.download;

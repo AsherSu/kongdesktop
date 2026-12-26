@@ -337,6 +337,23 @@ struct TodayTodoSession::Impl {
     bool CanCreate()const{
         for(const auto& child:root->children)if(!child||!child->prefs.enabled)return true;return false;
     }
+    std::wstring Step(bool increase){
+        if(stopped||applying)return State();
+        Impl* target=nullptr;
+        if(increase){
+            if(!prefs.enabled)target=this;
+            else for(auto& child:children)if(child&&!child->prefs.enabled){target=child.get();break;}
+            if(!target){NewList(Selected());return State();}
+        }else{
+            for(auto& child:children)if(child&&child->prefs.enabled)target=child.get();
+            if(!target&&prefs.enabled)target=this;
+        }
+        if(!target)return State();
+        auto next=target->prefs;
+        next.enabled=increase;
+        const bool saved=target->Apply(next);
+        return State(true,saved);
+    }
     void NewList(Impl& source){
         if(root!=this){root->NewList(source);return;}
         if(stopped||path.empty()||!source.window.Handle())return;
@@ -422,6 +439,7 @@ uint32_t TodayTodoSession::SelectedGlassScope()const{return impl_->Selected().Sc
 std::optional<std::wstring> TodayTodoSession::HandleMaterialSelection(ui::PageCommand command,HWND source){return impl_->HandleMaterialSelection(command,source);}
 std::optional<std::wstring> TodayTodoSession::HandlePage(ui::PageCommand command){return impl_->HandlePage(command);}
 std::wstring TodayTodoSession::EditColor(HWND owner){return impl_->EditColor(owner);}
+std::wstring TodayTodoSession::Step(bool increase){return impl_->Step(increase);}
 std::wstring TodayTodoSession::State()const{return impl_->State();}
 void TodayTodoSession::Shutdown(){impl_->Shutdown();}
 bool TodayTodoSession::Running()const{return impl_->Running();}

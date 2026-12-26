@@ -26,6 +26,7 @@ struct WidgetGpuFrame {
     std::optional<WidgetGpuLayer> scene={};
     std::optional<WidgetGpuLayer> captureStart={};
     std::vector<std::array<float,4>> regions={};
+    int opacity=100;
     unsigned Rate(unsigned hz)const{
         if(scene)return scene->fps<hz?scene->fps:hz;
         return particles&&!particles->paused?hz:0;

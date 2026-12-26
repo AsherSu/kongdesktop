@@ -1922,6 +1922,31 @@ struct OrganizerSession::Impl {
         if(ok&&!failure.empty()){error=failure;return false;}
         return ok;
     }
+    std::wstring Step(bool increase){
+        if(stopped||applying)return State();
+        const auto* root=organizer::Find(state,organizer::DefaultCollectionId);
+        if(!root)return State();
+        std::string id;
+        if(!root->enabled){
+            if(!increase)return State();
+            id=root->id;
+        }else if(increase){
+            for(const auto& c:state.collections)
+                if(!c.enabled&&c.parent.empty()){id=c.id;break;}
+            if(id.empty()){
+                auto it=entries.find(Shown()->id);
+                if(it!=entries.end())Create(*it->second);
+                return State();
+            }
+        }else{
+            // Hide a separate window. Never delete a collection or its files.
+            for(const auto& c:state.collections)
+                if(c.enabled&&c.parent.empty()&&c.id!=root->id)id=c.id;
+            if(id.empty())id=root->id;
+        }
+        const bool saved=Apply([&](auto& s){organizer::Find(s,id)->enabled=increase;});
+        return State(true,saved);
+    }
     void Create(Entry& source){
         const auto id=CreateUuid();if(id.empty()){error="runtime";Publish(true);return;}
         const auto bounds=source.window.Bounds();const auto* collection=source.Collection();
@@ -2196,6 +2221,7 @@ std::optional<std::wstring> OrganizerSession::HandlePage(ui::PageCommand c){retu
 std::optional<std::wstring> OrganizerSession::RenameFromPage(const ui::OrganizerRenamePageCommand& command){
     return impl_->RenameFromPage(command);
 }
+std::wstring OrganizerSession::Step(bool increase){return impl_->Step(increase);}
 std::wstring OrganizerSession::State()const{return impl_->State();}
 void OrganizerSession::Shutdown(){impl_->Shutdown();}
 bool OrganizerSession::Running()const{return impl_->Running();}

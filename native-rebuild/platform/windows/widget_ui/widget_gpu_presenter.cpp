@@ -98,6 +98,8 @@ struct Surface {
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionDevice> compositor;
     ComPtr<IDCompositionVisual> visual;
+    ComPtr<IDCompositionEffectGroup> opacityEffect;
+    int opacity=100;
     ComPtr<ID2D1DeviceContext> dc;
     WidgetCanvas canvas;
     WidgetParticleRenderer particles;
@@ -133,6 +135,15 @@ struct Surface {
         const auto ready=WaitForSingleObject(latency,0);
         if(ready==WAIT_TIMEOUT)return false;
         if(ready!=WAIT_OBJECT_0)throw E_FAIL;
+        if(opacity!=job.frame.opacity){
+            if(!opacityEffect){
+                Check(compositor->CreateEffectGroup(&opacityEffect));
+                Check(visual->SetEffect(opacityEffect.Get()));
+            }
+            Check(opacityEffect->SetOpacity(job.frame.opacity/100.f));
+            Check(compositor->Commit());
+            opacity=job.frame.opacity;
+        }
         auto query=job.frame.scene?timer.Begin(d):nullptr;
         ID2D1Bitmap* image=nullptr;
         if(const auto& p=job.frame.particles){

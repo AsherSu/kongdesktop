@@ -58,24 +58,10 @@ test("in-app update notices permit only classified public metadata", () => {
     assert.equal(validHostMessage({...notice,...fields}),false);
 });
 
-test("account bridge permits only bounded profile commands, never tokens or URLs", () => {
-  const sent = [];
-  const bridge = createBridge({ postMessage: (message) => sent.push(message) });
-  assert.equal(typeof bridge.account, "function");
-  for (const action of ["snapshot", "retryRestore", "login", "cancelLogin", "logout", "refresh", "chooseAvatar"])
-    assert.equal(bridge.account(action), true);
-  assert.equal(bridge.account("updateName", { value: "Kongdesktop user" }), true);
-  assert.equal(bridge.account("updateName", { value: "\u6c88\u57ce\ud83c\udf1f" }), true);
-  for (const value of ["", "a", "a".repeat(33), "a\nb", "a\u0000b", "a\ud800"])
-    assert.equal(bridge.account("updateName", { value }), false);
-  for (const fields of [{ value: "ab", token: "secret" }, { path: "C:\\avatar.png" },
-    { redirectUri: "https://example.com" }, { accessToken: "secret" }])
-    assert.equal(bridge.account("login", fields), false);
-  assert.equal(bridge.account("retryRestore", { account: "other" }), false);
-  assert.equal(bridge.account("open", { url: "https://example.com" }), false);
-  assert.deepEqual(sent[0], { version: 1, scope: "account", action: "snapshot" });
-  assert.deepEqual(sent[1], { version: 1, scope: "account", action: "retryRestore" });
-  assert.equal(sent.length, 9);
+test("desktop accounts use only the hub API",()=>{
+  const bridge=createBridge({postMessage(){throw Error('unexpected account message')}});
+  assert.equal(bridge.account,undefined);
+  assert.equal(validHostMessage(account()),false);
 });
 
 test("application settings bridge validates exact types and rejects arbitrary update locations", () => {
@@ -124,22 +110,10 @@ test("diagnostics bridge accepts bounded native snapshots and only snapshot or c
   assert.equal(validHostMessage({...state,health:{dock:{...state.health.dock,extra:"not allowed"}}}),false);
 });
 
-test("public account snapshots reject secrets, invalid avatar schemes, and malformed states", () => {
-  assert.equal(validHostMessage(account()), true);
-  const profile = { id: "test-user", displayName: "Test user", avatarUrl: "", vip: false, vipExpiresAt: "" };
-  assert.equal(validHostMessage(account({ status: "signed-in", profile })), true);
-  assert.equal(validHostMessage(account({ status: "signed-in", profile: {
-    ...profile, avatarUrl: "data:image/png;base64,aGVsbG8=",
-  } })), true);
-  for (const avatarUrl of ["javascript:alert(1)", "file:///C:/file.png",
-    "https://untrusted.example/avatar.png", "data:image/svg+xml;base64,PHN2Zz4="])
-    assert.equal(validHostMessage(account({ status: "signed-in", profile: { ...profile, avatarUrl } })), false);
-  for (const fields of [{ accessToken: "secret" }, { refreshToken: "secret" },
-    { state: "transaction" }, { revision: -1 }, { status: "unknown" }, { busy: 1 }])
-    assert.equal(validHostMessage(account(fields)), false);
-  assert.equal(validHostMessage(account({ status: "signed-in", profile: null })), false);
-  assert.equal(validHostMessage(account({ profile })), false);
-  assert.equal(validHostMessage(account({ status: "signed-in", profile: { ...profile, token: "secret" } })), false);
+test("host messages cannot supply a community identity",()=>{
+  const profile={id:'test-user',displayName:'Test user',avatarUrl:'',vip:false,vipExpiresAt:''};
+  assert.equal(validHostMessage(account({status:'signed-in',profile})),false);
+  assert.equal(validHostMessage(account({accessToken:'secret'})),false);
 });
 
 test("application snapshots require complete confirmed fields and finite progress", () => {
@@ -171,7 +145,7 @@ test("settings navigation returns to the prior page without resetting wallpaper 
 
 test("disconnected and throwing hosts fail new commands without claiming persistence", () => {
   for (const bridge of [createBridge(null), createBridge({ postMessage() { throw new Error("closed"); } })]) {
-    assert.equal(bridge.account("login"), false);
+    assert.equal(bridge.account, undefined);
     assert.equal(bridge.applicationSettings("language", { value: "en" }), false);
   }
 });

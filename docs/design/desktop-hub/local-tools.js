@@ -139,6 +139,7 @@ const desktopBackup=(()=>{
     }
     backup=structuredClone(current)
     current=data.current
+    current.local={...createState(current),...current.local}
     current.art=art(current.art)
     // Restoring a layout does not grant permission to read weather data.
     if(!weather&&current.local.sky.n){
@@ -187,6 +188,10 @@ function applyLocalSkin(target,id){
   render()
   toast(local(target).n?cat(target)+(id==='base'?' 已恢复默认皮肤':' 皮肤已应用'):'皮肤已保存，下次开启生效')
 }
+function skinInventory(items,draw){
+  const tabs=choices(['全部皮肤','Dock','灵动岛'],skinFilter,'skinFilter')
+  return localInventory(row(tabs,'toolbar'),paged('skins',items,draw))
+}
 function localSkinPage(){
   const targets=skinFilter?[skinTargets[skinFilter-1]]:skinTargets
   const items=targets.flatMap(target=>{
@@ -199,8 +204,7 @@ function localSkinPage(){
       return {id,target,label,source}
     })
   }).filter(({label,source,target,id})=>matchesText(query,label,source,cat(target),id,goods[id]?.[5]))
-  const tabs=choices(['全部皮肤','Dock','灵动岛'],skinFilter,'skinFilter')
-  return row(tabs,'toolbar')+paged('skins',items,list=>list.length?
+  return skinInventory(items,list=>list.length?
     `<div class="works skin-grid">${list.map(({id,target,label,source})=>{
       const chosen=currentSkin(target)===id
       const desc=esc(cat(target)+' · '+label)

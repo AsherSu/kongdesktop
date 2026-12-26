@@ -113,7 +113,7 @@ export function showOptions(view,model,selected,send){
   const meta=element('div');
   const slot=model.slot?(slots[model.slot]??model.slot):t('桌面组件','Desktop widget');
   meta.append(element('h2',title),element('small',[slot,model.packageVersion&&'v'+model.packageVersion].filter(Boolean).join('  ·  ')));
-  const dismiss=()=>{view.oncancel?.();view.close();};
+  const dismiss=()=>{if(view.tagName==='DIALOG')view.oncancel?.();view.close();};
   const close=button('',dismiss,'close');
   close.setAttribute('aria-label',t('关闭','Close'));
   close.title=t('关闭','Close');
@@ -196,6 +196,17 @@ function renderOptions(view,body,footer,model,selected,send){
       send(request);
     }
   };
+  renderInstanceTools({model,instance,panel,top,submit,cancel,add,warning,
+    restore:()=>showOptions(view,model,instance.instance,send)});
+  if(model.managed&&(!instance.enabled||!instance.values||!model.schema.groups.length))return;
+  renderPluginFields(body,model,instance,submit,cancel);
+  if(model.schema.groups.length){
+    footer.append(button(t('恢复默认参数','Restore defaults'),()=>submit('reset'),'reset'),
+      element('small',t('更改自动保存','Changes save automatically')));
+  }
+}
+
+export function renderInstanceTools({model,instance,panel,top,submit,cancel,add,warning,restore}){
   if(model.managed){
     const tools=element('div');
     tools.className='instance-tools';
@@ -224,20 +235,22 @@ function renderOptions(view,body,footer,model,selected,send){
         const save=()=>submit('rename',{name:name.value.trim()});
         name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save();}};
         tools.replaceChildren(name,button(t('保存','Save'),save,'save'),
-          button(t('取消','Cancel'),()=>showOptions(view,model,instance.instance,send)));
+          button(t('取消','Cancel'),restore));
         name.select();
       },'rename'));
       tools.append(button(t('删除','Delete'),()=>{
         cancel();
         tools.replaceChildren(element('p',t('删除此实例及其参数和运行记录？插件包与其他实例将保留。','Delete this instance, its settings and state? Other instances and the package will remain.')),
-          button(t('取消','Cancel'),()=>showOptions(view,model,instance.instance,send)),
+          button(t('取消','Cancel'),restore),
           button(t('确认删除','Confirm deletion'),()=>submit('remove',{confirmed:true}),'confirm-remove'));
       },'remove'));
       panel.append(tools);
     }
     if(instance.failed)warning(t('实例运行异常，可重试或停用。','The instance failed. Retry or disable it.'));
-    if(!enabled||!instance.values||!model.schema.groups.length)return;
   }
+}
+
+export function renderPluginFields(body,model,instance,submit,cancel){
   for(const [index,group] of model.schema.groups.entries()){
     const box=element('fieldset');
     const legend=element('legend');
@@ -295,10 +308,6 @@ function renderOptions(view,body,footer,model,selected,send){
       box.append(row);
     }
     body.append(box);
-  }
-  if(model.schema.groups.length){
-    footer.append(button(t('恢复默认参数','Restore defaults'),()=>submit('reset'),'reset'),
-      element('small',t('更改自动保存','Changes save automatically')));
   }
 }
 

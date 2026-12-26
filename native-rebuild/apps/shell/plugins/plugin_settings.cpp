@@ -85,6 +85,16 @@ void PluginSettings::Load(const Package& p,const std::string& base){
     }
     revision_=GetTickCount64();
 }
+void PluginSettings::LoadPaused(const Package& package,const std::string& base){
+    // Paused instances have no long-lived host. Use an on-disk revision that
+    // survives reloading a settings object, in a separate JS-safe number range.
+    Load(package,base);
+    if(!Enabled())return;
+    std::error_code error;
+    const auto stamp=std::filesystem::last_write_time(std::filesystem::u8path(file_),error);
+    constexpr uint64_t paused=1ULL<<52;
+    revision_=paused|(error?0:static_cast<uint64_t>(stamp.time_since_epoch().count())&(paused-1));
+}
 Json PluginSettings::Describe(unsigned slot)const{
     return {{"instance",slot},{"revision",revision_},{"values",values_}};
 }

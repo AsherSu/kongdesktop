@@ -229,8 +229,8 @@ enum class PageCommand {
     WidgetRollbackFirst, WidgetRollbackLast = WidgetRollbackFirst + 15,
     WidgetUninstallFirst, WidgetUninstallLast = WidgetUninstallFirst + 15,
     // 16 catalog slots per field, ordered by the stable field ID.
-    WidgetRevokeFirst, WidgetRevokeLast = WidgetRevokeFirst + 143,
-    WidgetGrantFirst, WidgetGrantLast = WidgetGrantFirst + 143,
+    WidgetRevokeFirst, WidgetRevokeLast = WidgetRevokeFirst + 159,
+    WidgetGrantFirst, WidgetGrantLast = WidgetGrantFirst + 159,
 };
 
 // Only the exact, versioned page protocol is accepted; no normalization.

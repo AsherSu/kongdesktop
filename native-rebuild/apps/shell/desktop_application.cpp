@@ -1,9 +1,8 @@
 #include "apps/shell/plugins/plugin_options.h"
 #include "apps/shell/widget_pages.h"
 #include "apps/shell/desktop_application.h"
+#include "apps/shell/hub_links.h"
 #include "apps/shell/desktop_templates.h"
-#include "apps/shell/store_catalog_client.h"
-#include "apps/shell/store_download.h"
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
 #include "platform/windows/text_util.h"
@@ -56,7 +55,6 @@
 #include "core/ui/clock_page_state.h"
 #include "core/ui/system_feature_page_commands.h"
 #include "core/ui/music_library_protocol.h"
-#include "core/ui/store_catalog_protocol.h"
 #include "vendor/nlohmann/json.hpp"
 #include "platform/windows/clock_runtime.h"
 #include "platform/windows/local_settings_file_store.h"
@@ -106,21 +104,14 @@ MinimizeAnimationScope AnimationScope(const DesktopApplicationOptions& options) 
     return scope;
 }
 WallpaperSessionOptions WallpaperOptions(const DesktopApplicationOptions& options,
-    const application_settings::Preferences::PerformanceSettings& performanceSettings,
-    std::function<void(std::string,std::string)> downloaded,
-    std::function<void(std::string,std::string,std::function<void(std::string)>)> authorize) {
+    const application_settings::Preferences::PerformanceSettings& performanceSettings) {
     auto wallpaper=options.wallpaperOptions;
     wallpaper.verification=options.verification;
     wallpaper.performanceSettings=performanceSettings;
-    if(!wallpaper.downloadCompleted)wallpaper.downloadCompleted=std::move(downloaded);
-    if(!options.verification)wallpaper.authorizeDownload=std::move(authorize);
     return wallpaper;
 }
 ApplicationSettingsOptions SettingsOptions(const DesktopApplicationOptions& options) {
     auto settings=options.applicationSettings;settings.verification=options.verification;return settings;
-}
-AccountSessionOptions AccountOptions(const DesktopApplicationOptions& options) {
-    auto account=options.accountOptions;account.verification=options.verification;return account;
 }
 MusicSessionOptions MusicOptions(const DesktopApplicationOptions& options,
                                  std::function<void()> wake) {
@@ -547,15 +538,8 @@ struct DesktopApplication::State {
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
             }),
-        wallpaper(instance,WallpaperOptions(this->options,applicationSettings.PerformanceSettings(),
-            [this](std::string id,std::string source){if(!exiting)account.RecordWallpaperDownload(std::move(id),std::move(source));},
-            [this](std::string id,std::string source,std::function<void(std::string)> completed){
-                if(exiting){completed("WALLPAPER_CANCELLED");return;}
-                account.AuthorizeWallpaperDownload(std::move(id),std::move(source),std::move(completed));}),
-            Poster()),
+        wallpaper(instance,WallpaperOptions(this->options,applicationSettings.PerformanceSettings()),Poster()),
         musicBackground(MusicBackgroundOptions(this->options,[this]{Wake();}),files),
-        account(instance,AccountOptions(this->options),
-            Poster()),
         music(PlaybackOptions()),
         musicAccounts(MusicAccountOptions(this->options,[this]{Wake();})),
         musicOnline(OnlineOptions()),
@@ -580,7 +564,6 @@ struct DesktopApplication::State {
                 // With the dynamic island on, reminders appear in it instead of the popup.
                 [this](const ReminderNotice& notice){return !exiting&&dynamicIsland.ShowNotice(notice.taskId,notice.title,notice.time);},
                 [this](const ReminderNotice& notice){if(!exiting)dynamicIsland.RecordTodoReminder(notice.title,notice.time,notice.taskId);}}) {
-        storeCatalog.SetWake([this]{Wake();});
         applicationSettings.SetUpdateObserver([this](bool manual,const application_settings::ManifestResult& result){
             if(exiting)return;
             updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");
@@ -596,14 +579,13 @@ struct DesktopApplication::State {
         window.ConfigureWallpaper(
             [this](const ui::WallpaperPageCommand& command){
                 if(exiting)return;
-                if(command.action==ui::WallpaperAction::Stats||command.action==ui::WallpaperAction::Like||
-                    command.action==ui::WallpaperAction::EndStats) {
-                    if(command.action!=ui::WallpaperAction::EndStats&&!wallpaper.IsOfficialId(command.id)) {
-                        account.HandleWallpaper({ui::WallpaperAction::EndStats});return;
-                    }
-                    account.HandleWallpaper(command);
+                // Only local media operations belong to the host. Community traffic uses the hub API.
+                using Action=ui::WallpaperAction;
+                switch(command.action) {
+                case Action::Stats: case Action::Like: case Action::EndStats:
+                case Action::Refresh: case Action::RefreshVideos: case Action::Download: return;
+                default: wallpaper.HandlePage(command,window.Handle());
                 }
-                else wallpaper.HandlePage(command,window.Handle());
             },
             wallpaper.MediaDirectory(),
             [this](std::vector<std::wstring> paths){wallpaper.HandleDroppedFiles(std::move(paths));});
@@ -615,52 +597,38 @@ struct DesktopApplication::State {
         });
         if(BuiltInMusicEnabled())window.ConfigureMusicFonts(musicFonts.AssetDirectory().wstring(),
             [this](std::wstring_view filename){return musicFonts.AssetSize(filename);});
+#ifdef KONGDESKTOP_HUB_MOCK
+        window.UseBrowserZoom();
+#endif
         window.SetInterfaceScale(applicationSettings.Preferences().interfaceScale);
         window.ConfigureThreadWake(kongdesktop::window_ids::ShellWakeMessage,[this]{DrainPendingWork();});
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
+            if(kongdesktop::hub::HandleLink(window,message))return;
+            if(message.size()<256&&message.find(L"\"widget-instances\"")!=message.npos){
+                auto q=nlohmann::json::parse(Utf8(message),nullptr,false);
+                if(!q.is_object()||q.size()!=4||q["scope"]!="widget-instances"||q["version"]!=1||
+                   (q["action"]!="increase"&&q["action"]!="decrease"))return;
+                const auto& id=q["id"];
+                const bool increase=q["action"]=="increase";
+                if(id=="clock")Post(clock.Step(increase,ui::PageCommand::ClockDisable));
+                else if(id=="calendar")Post(calendar.Step(increase,ui::PageCommand::CalendarDisable));
+                else if(id=="performance")Post(performance.Step(increase,ui::PageCommand::PerformanceDisable));
+                else if(id=="pomodoro")Post(pomodoro.Step(increase,ui::PageCommand::PomodoroDisable));
+                else if(id=="countdown")Post(countdown.Step(increase,ui::PageCommand::CountdownDisable));
+                else if(id=="moments")Post(moments.Step(increase,ui::PageCommand::MomentsDisable));
+                else if(id=="spectrum")Post(spectrum.Step(increase,ui::PageCommand::SpectrumDisable));
+                else if(id=="almanac")Post(almanac.Step(increase,ui::PageCommand::AlmanacDisable));
+                else if(id=="weather")Post(weather.Step(increase,ui::PageCommand::WeatherDisable));
+                else if(id=="todayTodo")Post(todayTodo.Step(increase));
+                else if(id=="organizer")Post(organizer.Step(increase));
+                return;
+            }
             if(message.find(L"\"plugin-options\"")!=message.npos){
                 if(managingPlugins||this->options.verification)return;
                 const plugins::PluginOptions requests{*widgetCatalog,desktopWidgets,embedded,performance,
                     dynamicIsland.AvailablePluginCards()};
                 if (const auto reply = requests.Handle(message)) window.Post(Wide(*reply));
-                return;
-            }
-            if(message.find(L"\"store-publications\"")!=message.npos) {
-                try {
-                    const auto command=account::StrictJson(account::Utf8(message),1024*1024+8192);
-                    if(command.value("scope","")=="store-publications") {
-                        if(command.at("version")!=1 || !command.at("requestId").is_number_unsigned() ||
-                           command.at("requestId")<1 || command.at("requestId")>9007199254740991ULL)return;
-                        const auto id=command.at("requestId").get<std::uint64_t>();
-                        if(command.at("action")=="mine" && command.size()==5 && command.at("page").is_number_unsigned() &&
-                           command.at("page")>=1 && command.at("page")<=1000000)
-                            account.HandleStore(id,command.at("page").get<unsigned>());
-                        else if(command.at("action")=="publish")
-                            account.HandleStore(id,0,templates.PreparePublication(command));
-                        return;
-                    }
-                } catch(...) {return;}
-            }
-            if(message.size()<=8192 && message.find(L"\"desktop-templates\"")!=message.npos &&
-               (message.find(L"\"acquire\"")!=message.npos || message.find(L"\"acquire-wallpaper\"")!=message.npos)) {
-                try {
-                    const auto command=account::StrictJson(account::Utf8(message),8192);
-                    const auto action=command.value("action","");
-                    if(command.size()==4 && command.at("version")==1 && command.at("scope")=="desktop-templates" &&
-                       (action=="acquire" || action=="acquire-wallpaper")){
-                        const bool paper=action=="acquire-wallpaper";
-                        const auto id=command.at("id").get<std::string>();
-                        if(storeDownload.Request(id,paper,templates,[this]{Wake();}))return;
-                        if(paper){Post(templates.State("未找到这张商城壁纸，请刷新后重试"));return;}
-                    }
-                }catch(...){Post(templates.State("下载暂不可用，请稍后重试"));return;}
-            }
-            if(const auto command=ui::ParseStoreCatalogCommand(message)) {
-                if(command->action==ui::StoreCatalogAction::Load) {
-                    if(!storeCatalog.Request(command->catalog,command->requestId))
-                        PostStoreCatalog({command->catalog,command->requestId,{},"unavailable"});
-                } else storeCatalog.Cancel(command->catalog,command->requestId);
                 return;
             }
             if(message.find(L"\"desktop-templates\"")!=message.npos && message.find(L"\"save\"")!=message.npos &&
@@ -699,7 +667,7 @@ struct DesktopApplication::State {
                 } else if(const auto reply=applicationSettings.HandlePage(*command,window.Handle()))Post(*reply);
             } else if(const auto rename=ui::ParseOrganizerRenamePageJson(message)) {
                 if(const auto reply=organizer.RenameFromPage(*rename)){Post(*reply);Wake();}
-            } else if(const auto accountCommand=ui::ParseAccountPageJson(message))account.HandlePage(*accountCommand,window.Handle());
+            }
             else if(const auto notificationReply=dynamicIsland.HandleNotifications(message)){
                 Post(*notificationReply);updateNotifications.Wake();
             }
@@ -1075,7 +1043,6 @@ struct DesktopApplication::State {
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
         lifecycle.Add({"notes",60,[this]{if(options.notesVisible)notes.Restore();},stop(notes),[this]{return notes.Active();}});
         lifecycle.Add({"application-settings",142,start(applicationSettings),stop(applicationSettings),[this]{return applicationSettings.HasWork();}});
-        lifecycle.Add({"account",143,start(account),stop(account),[this]{return account.HasWork();}});
         lifecycle.Add({"diagnostic-jobs",10,{},stop(diagnosticJobs),{}});
         lifecycle.Add({"material-permission",20,{},[this]{materialPermission.Cancel();return true;},{}});
         if(BuiltInMusicEnabled()) {
@@ -1092,7 +1059,7 @@ struct DesktopApplication::State {
         lifecycle.Add({"settings-join",160,{},[this]{applicationSettings.JoinShutdown();return true;},{}});
         lifecycle.Add({"reminders",180,{},stop(reminders),[this]{return reminders.HasWork();}});
     }
-    ~State(){storeDownload.Stop();storeCatalog.Stop();todos->SetChanged({});lifecycle.Shutdown();}
+    ~State(){todos->SetChanged({});lifecycle.Shutdown();}
     ReminderAppearance Appearance()const{
         const auto& p=calendar->Snapshot();ReminderAppearance out;
         const auto color=[](calendar::Rgba value){return RGB((value.rgb>>16)&255,(value.rgb>>8)&255,value.rgb&255);};
@@ -1107,45 +1074,6 @@ struct DesktopApplication::State {
             :L"{\"version\":1,\"type\":\"reminder-status\",\"available\":false}");
     }
     void Wake(){if(thread)PostThreadMessageW(thread,kongdesktop::window_ids::ShellWakeMessage,0,0);}
-    void PostStoreCatalog(StoreCatalogResult result) {
-        using Json = nlohmann::json;
-        const auto catalog=result.catalog==ui::StoreCatalogKind::Templates?"templates":
-            result.catalog==ui::StoreCatalogKind::Widgets?"widgets":"wallpapers";
-        Json state{{"version",1},{"type","store-catalog-state"},
-            {"catalog",catalog},
-            {"requestId",result.requestId},{"status","ready"}};
-        if(result.error.empty()) {
-            Json products;
-            try {
-                products=Json::parse(result.body,[](int depth,Json::parse_event_t,Json&) {
-                    if(depth>24)throw std::invalid_argument("catalog depth");
-                    return true;
-                });
-            } catch(...) {
-                products=Json::value_t::discarded;
-            }
-            if(products.is_discarded()||!products.is_array()||products.size()>2000) {
-                result.error="invalid-response";
-            } else {
-                if(result.catalog==ui::StoreCatalogKind::Widgets)templates.SetStoreWidgets(products);
-                else storeDownload.Catalog(result.catalog==ui::StoreCatalogKind::Wallpapers,products);
-                state["products"]=std::move(products);
-            }
-        }
-        if(!result.error.empty()) {
-            state["status"]="error";
-            state["error"]=result.error;
-            state.erase("products");
-        }
-        auto encoded=state.dump(-1,' ',false,Json::error_handler_t::replace);
-        if(encoded.size()>2*1024*1024) {
-            state={{"version",1},{"type","store-catalog-state"},
-                {"catalog",catalog},
-                {"requestId",result.requestId},{"status","error"},{"error","too-large"}};
-            encoded=state.dump(-1,' ',false,Json::error_handler_t::replace);
-        }
-        Post(Wide(encoded));
-    }
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
     void Post(const std::wstring& message){
         TraceState(message);
@@ -1431,12 +1359,6 @@ struct DesktopApplication::State {
         if (!exiting) window.SetGameCovered(managerCovered);
         DrainMaterialCapturePermission();
         DrainReport();
-        for(auto& result:storeCatalog.Drain())PostStoreCatalog(std::move(result));
-        if(auto download=storeDownload.Drain()) {
-            if(download->wallpaper && download->file)
-                wallpaper.ImportStoreWallpaper(std::move(download->file));
-            Post(templates.State(std::move(download->notice)));
-        }
         if(!BuiltInMusicEnabled()) {
             if(!appliedGameIdle)FeedMusicWidgets({});
             return;
@@ -1475,8 +1397,6 @@ struct DesktopApplication::State {
         const auto wallpaperState=wallpaper.State();
         if(!wallpaperState.empty())Post(wallpaperState);
         Post(applicationSettings.State());
-        Post(account.State());
-        Post(account.WallpaperState());
         Post(musicDesktop.State());
         if(options.notesVisible)Post(notes.State());
         if(BuiltInMusicEnabled()) {
@@ -1519,6 +1439,9 @@ struct DesktopApplication::State {
             return;
         }
         if(command==ui::PageCommand::Ready){
+#ifdef KONGDESKTOP_HUB_MOCK
+            window.Post(LR"({"version":1,"type":"hub-native"})");
+#endif
             ready=true;dynamicIsland.SetToolsVisible(visible&&!exiting);PostCurrentState();
             if(!templateNotice.empty())Post(templates.State(std::exchange(templateNotice,{}),true));
             if(!exiting)Navigate();
@@ -1655,16 +1578,11 @@ struct DesktopApplication::State {
         // they were shown (late desktop at boot, wallpaper WorkerW, Explorer restart).
         ApplicationTray tray;
         const bool trayAvailable=tray.Create(instance,[this](TrayAction action){Tray(action);},
-            [this](const std::wstring& callback){if(!exiting){account.HandleCallback(callback);Open(ManagerPage::Account);}},
             diagnostics::FeatureEnabled?std::function<void()>([this]{ObserveNativeEffects();}):std::function<void()>{});
         diagnosticTray=trayAvailable?&tray:nullptr;
         // The tray window lives on this UI thread: it answers the hang probe.
         if(trayAvailable&&!options.verification)kongdesktop::platform::windows::diag::StartHangWatch(tray.Window());
         if(trayAvailable&&!options.verification)StartDiagnosticJob(DiagnosticJob::StartupCheck,{});
-        if(!options.initialLoginCallback.empty()) {
-            account.HandleCallback(options.initialLoginCallback);
-            options.initialLoginCallback.clear();Open(ManagerPage::Account);
-        }
         int result=0;
         bool showManager=!options.startHidden||opening;
         do {
@@ -1681,7 +1599,6 @@ struct DesktopApplication::State {
                 visible=false;ready=false;dynamicIsland.SetToolsVisible(false);dynamicIsland.ReleasePreview();radial.CancelCapture();calendar.ForEach([](CalendarSession& session){session.CancelEditor();});dock.Refresh();
                 ui::WallpaperPageCommand releasePreview;releasePreview.action=ui::WallpaperAction::EndPreview;
                 wallpaper.HandlePage(releasePreview);
-                account.HandleWallpaper({ui::WallpaperAction::EndStats});
             }
             // WebView Run consumes its own WM_QUIT and releases all COM ownership.
             // Retain this same native composition until its final widget closes.
@@ -1704,8 +1621,6 @@ struct DesktopApplication::State {
         pluginData.Stop();
         embedded.Shutdown();
         if(!lifecycle.Shutdown())result=1;
-        storeDownload.Stop();
-        storeCatalog.Stop();
         diagnosticTray=nullptr;thread=0;CoUninitialize();return result;
     }
     HINSTANCE instance;
@@ -1758,7 +1673,6 @@ struct DesktopApplication::State {
     ApplicationSettingsSession applicationSettings;
     WallpaperSession wallpaper;
     MusicBackgroundSession musicBackground;
-    AccountSession account;
     MusicSession music;
     MusicProviderAccountSession musicAccounts;
     MusicOnlineSession musicOnline;
@@ -1788,8 +1702,6 @@ struct DesktopApplication::State {
     std::deque<ui::MusicPageCommand> musicCommands;
     LocalReminderRuntime reminders;
     WebViewPageWindow window;
-    StoreCatalogClient storeCatalog;
-    StoreDownload storeDownload;
     std::optional<ManagerPage> navigation;
     ApplicationTray* diagnosticTray=nullptr;
     ULONGLONG lastDiagnosticNotice=0;
@@ -1817,7 +1729,6 @@ int DesktopApplication::Run(){
         const auto instance=state_->instance;
         auto options=state_->options;
         options.startHidden=false;
-        options.initialLoginCallback.clear();
         auto templates=std::move(state_->templates);
         // Drop every old session (including the shared to-do repository) before
         // replacing files. Keep the process mutex across the whole transition.
@@ -1850,12 +1761,6 @@ int RunDesktopApplication(HINSTANCE instance){
     if(!singleton)return 1;
     if(GetLastError()==ERROR_ALREADY_EXISTS){
         HWND existing=FindWindowW(kongdesktop::window_ids::TrayClass,nullptr);
-        if(launch.kind==kongdesktop::platform::windows::ShellLaunchKind::LoginCallback) {
-            const auto deadline=GetTickCount64()+2000;
-            while(!existing&&GetTickCount64()<deadline){Sleep(40);existing=FindWindowW(kongdesktop::window_ids::TrayClass,nullptr);}
-            const bool forwarded=kongdesktop::platform::windows::ForwardLoginActivation(existing,launch.callback);
-            CloseHandle(singleton);return forwarded?0:2;
-        }
         if(existing&&launch.kind!=kongdesktop::platform::windows::ShellLaunchKind::TrayOnly)PostMessageW(existing,kongdesktop::window_ids::TrayOpenMessage,0,0);
         CloseHandle(singleton);return 0;
     }
@@ -1878,6 +1783,7 @@ int RunDesktopApplication(HINSTANCE instance){
         } catch(...) {}
     }).detach();
     options.startHidden=launch.kind==kongdesktop::platform::windows::ShellLaunchKind::TrayOnly;
+#ifndef KONGDESKTOP_HUB_MOCK
     // Temporary product visibility only; saved radial and notes files remain
     // untouched so both features can be restored for the next iteration.
     options.radialVisible=false;
@@ -1885,7 +1791,7 @@ int RunDesktopApplication(HINSTANCE instance){
     // The macOS minimize animation is likewise set aside for now: no entry, not
     // started, its preferences kept.
     options.minimizeVisible=false;
-    options.initialLoginCallback=launch.callback;
+#endif
     options.applicationSettings.preferencesPath=kongdesktop::platform::windows::GetApplicationSettingsPath();
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.
@@ -1901,7 +1807,6 @@ int RunDesktopApplication(HINSTANCE instance){
         options.glassSettingsPath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"glass-settings.json").u8string();
     if(!options.applicationSettings.preferencesPath.empty())
         options.updateNotification.statePath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"update-notification.json").u8string();
-    options.accountOptions.storageDirectory=kongdesktop::platform::windows::GetAccountRootPath();
     options.clockPreferencesPath=kongdesktop::platform::windows::GetUiPreferencesPath();
     options.calendarPreferencesPath=kongdesktop::platform::windows::GetCalendarPreferencesPath();
     options.performancePreferencesPath=kongdesktop::platform::windows::GetPerformancePreferencesPath();

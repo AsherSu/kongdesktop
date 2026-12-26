@@ -9,6 +9,7 @@ struct Preferences {
     int panelColor=0x2c2c2e;  // RGB of the solid panel.
     int x=0,y=0,width=400,height=190;
     bool acrylic=false;
+    int opacity=100; // Percent. Older profiles retain full opacity.
 };
 // fitToScreen: the first-run default size shrinks on small displays
 // (window::FitScale); sizes the user has set are kept.

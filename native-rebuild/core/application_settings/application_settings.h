@@ -138,6 +138,7 @@ struct DecodedPreferences {
 DecodedPreferences DecodePreferences(std::string_view bytes) noexcept;
 std::string EncodePreferences(const Preferences& preferences);
 std::optional<int> CompareVersions(std::string_view left, std::string_view right) noexcept;
+ManifestResult EvaluateRelease(std::string_view body) noexcept;
 ManifestResult EvaluateManifest(std::string_view body, std::string_view current = CurrentVersion) noexcept;
 bool IsOfficialUpdateUrl(std::string_view value) noexcept;
 std::optional<std::wstring> StartupCommand(std::wstring_view executable) noexcept;

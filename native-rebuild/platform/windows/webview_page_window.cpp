@@ -11,6 +11,7 @@
 #include "platform/windows/ui_integrity.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include <WebView2.h>
+#include <dwmapi.h>
 #include <shlobj.h>
 #include <shellscalingapi.h>
 #include "platform/windows/rounded_window_surface.h"
@@ -48,6 +49,7 @@ constexpr UINT kWallpaperDropMessage = WM_APP + 25;
 constexpr UINT kApplicationCommandMessage = WM_APP + 26;
 constexpr UINT kLifecycleCleanupMessage = WM_APP + 27;
 constexpr UINT kMusicDropMessage = WM_APP + 28;
+constexpr UINT kResizeMessage = WM_APP + 29;
 constexpr UINT_PTR kStartupTimeout = 1;
 constexpr UINT_PTR kCleanupTimeout = 2;
 constexpr UINT_PTR kIntegrityPoll = 3;
@@ -198,6 +200,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     HWND hwnd = nullptr;
     HMODULE loader = nullptr;
     bool closing = false, ready = false, fullscreen = false, verification = false, ending = false;
+    bool browserZoom = false;
     int result = 0;
     RECT windowed{};
     RECT windowedWorkArea{};
@@ -231,7 +234,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     ComPtr<ICoreWebView2_3> lifecycleView;
     ComPtr<ICoreWebView2_19> memoryView;
     ui::WebViewLifecycle lifecycle;
-    bool suspendInFlight = false, gameCovered = false;
+    bool suspendInFlight = false, gameCovered = false, wasMinimized = false;
     void UpdateVisibility(bool minimized) {
         if (closing) return;
         const bool show=!gameCovered && !minimized;
@@ -303,9 +306,11 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if (!closing && view && !json.empty()) view->PostWebMessageAsJson(json.c_str());
     }
     void NotifyWindow() {
+        if(systemFrame)Post(LR"({"version":1,"type":"hub-system-frame"})");
         Post(fullscreen ? L"{\"version\":1,\"type\":\"window\",\"fullscreen\":true}" : L"{\"version\":1,\"type\":\"window\",\"fullscreen\":false}");
     }
     double Zoom() const {
+        if (browserZoom) return 1.0;
         if (!fullscreen && referenceWidth > 0 && referenceHeight > 0)
             return ui::CalculateManagerZoom(MulDiv(referenceWidth,96,referenceDpi),
                 MulDiv(referenceHeight,96,referenceDpi),interfaceScale);
@@ -349,15 +354,46 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         Layout();
         return applied;
     }
+    // Clip the entire native surface, including the WebView child and DWM
+    // fallback background. A transparent CSS corner alone can expose white.
+    // A binary HRGN clips away the antialiased pixels of a CSS outline.
+    // On Windows 11 let the compositor own the entire edge, including the shadow.
+    bool systemFrame=false;
+    int lastFrame=-1;
+    int clipWidth=0,clipHeight=0,clipRadius=0;
+    void ConfigureHubFrame(int width,int height,float radius) {
+        const int rounded=fullscreen?0:1;
+        if(lastFrame!=rounded){
+            const auto preference=fullscreen?DWMWCP_DONOTROUND:DWMWCP_ROUND;
+            systemFrame=SUCCEEDED(DwmSetWindowAttribute(hwnd,DWMWA_WINDOW_CORNER_PREFERENCE,
+                                                         &preference,sizeof(preference)));
+            lastFrame=rounded;
+        }
+        if(systemFrame)return;
+        ConfigureRoundedWindow(hwnd,radius,true);
+        ClipHub(width,height,static_cast<int>(std::lround(radius)));
+    }
+    void ClipHub(int width,int height,int radius) {
+        if (!browserZoom || width<=0 || height<=0 ||
+            (width==clipWidth && height==clipHeight && radius==clipRadius)) return;
+        HRGN region=radius?CreateRoundRectRgn(0,0,width+1,height+1,2*radius,2*radius):nullptr;
+        if (radius && !region) return;
+        // SetWindowRgn can synchronously re-enter WM_SIZE.
+        clipWidth=width;clipHeight=height;clipRadius=radius;
+        if (!SetWindowRgn(hwnd,region,TRUE)) {
+            if (region) DeleteObject(region);
+            clipWidth=0;
+        }
+    }
     void Layout() {
         if (!hwnd || closing || IsIconic(hwnd)) return;
         RECT client{}; GetClientRect(hwnd, &client);
         const double dpi = static_cast<double>(verificationRasterDpi?verificationRasterDpi:GetDpiForWindow(hwnd))/96.0;
         const double zoom = Zoom();
         if (controller) controller->SetBoundsAndZoomFactor(client,zoom);
-        // CSS owns the manager shell's 14px radius. Preserve its coverage alpha all
-        // the way to DWM instead of clipping it again with a binary HRGN.
-        ConfigureRoundedWindow(hwnd,fullscreen?0.f:static_cast<float>(14.0*zoom*dpi),true);
+        const float radius=fullscreen?0.f:static_cast<float>(14.0*zoom*dpi);
+        if(browserZoom)ConfigureHubFrame(client.right,client.bottom,radius);
+        else ConfigureRoundedWindow(hwnd,radius,true);
     }
     void StartSuspend(std::uint32_t generation) {
         if (closing || suspendInFlight) return;
@@ -617,6 +653,20 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 LPWSTR source = nullptr, data = nullptr;
                 const bool trusted = SUCCEEDED(args->get_Source(&source)) && IsPageUrl(source);
                 if (trusted && SUCCEEDED(args->get_WebMessageAsJson(&data)) && data) {
+                    // Chromium receives the pointer over the client area. Let Windows
+                    // run its sizing loop after this WebView callback returns.
+                    constexpr std::wstring_view prefix=L"\"v1|resize|";
+                    const std::wstring_view raw(data);
+                    if(self->browserZoom && raw.size()==prefix.size()+2 && raw.substr(0,prefix.size())==prefix &&
+                       raw.back()==L'"' && !self->fullscreen && (GetAsyncKeyState(VK_LBUTTON)&0x8000)) {
+                        const int edge=raw[prefix.size()]-L'0';
+                        if(edge>=WMSZ_LEFT && edge<=WMSZ_BOTTOMRIGHT) {
+                            PostMessageW(self->hwnd,kResizeMessage,edge,0);
+                            CoTaskMemFree(data);
+                            CoTaskMemFree(source);
+                            return S_OK;
+                        }
+                    }
                     const auto command=ui::ParsePageJson(data);
                     // WebView2 forbids modal loops inside an event callback.
                     // Finish the COM event before dispatching any native command.
@@ -642,13 +692,12 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                                 if(!PostMessageW(self->hwnd,kWallpaperCommandMessage,0,0))self->wallpaperCommands.pop_back();
                             }
                         }
-                        // Local saves and store submissions can carry a resized WebP.
+                        // Local saves can carry a resized WebP.
                         constexpr size_t maxWithCover = 1024 * 1024 + 8192;
                         const auto length=wcsnlen(data,maxWithCover+1);
                         const auto header=std::wstring_view(data,length).substr(0,128);
                         const bool withCover = length<=maxWithCover &&
-                            (header.find(L"\"store-publications\"")!=header.npos ||
-                             (header.find(L"\"desktop-templates\"")!=header.npos && header.find(L"\"save\"")!=header.npos));
+                             (header.find(L"\"desktop-templates\"")!=header.npos && header.find(L"\"save\"")!=header.npos);
                         if(!handled&&self->applicationHandler&&self->applicationCommands.size()<16&&(length<=8192||withCover)) {
                             self->applicationCommands.emplace_back(data,length);
                             if(!PostMessageW(self->hwnd,kApplicationCommandMessage,0,0))self->applicationCommands.pop_back();
@@ -759,9 +808,25 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
     }
     if (!state) return DefWindowProcW(hwnd, message, wparam, lparam);
     switch (message) {
+    case WM_NCCALCSIZE:
+        if (state->browserZoom) return 0;
+        break;
+    case WM_GETMINMAXINFO:
+        if(state->browserZoom) {
+            const int dpi=static_cast<int>(GetDpiForWindow(hwnd));
+            auto* sizing=reinterpret_cast<MINMAXINFO*>(lparam);
+            sizing->ptMinTrackSize={MulDiv(600,dpi,96),MulDiv(440,dpi,96)};
+            return 0;
+        }
+        break;
     case WM_SIZE:
         if (state->resizingInterface) { state->Layout(); return 0; }
-        state->UpdateVisibility(wparam==SIZE_MINIMIZED);
+        // A sizing drag can produce dozens of WM_SIZE messages. Only a
+        // minimize/restore transition should reload the hub's local catalog.
+        if (!state->browserZoom || state->wasMinimized != (wparam == SIZE_MINIMIZED)) {
+            state->wasMinimized = wparam == SIZE_MINIMIZED;
+            state->UpdateVisibility(state->wasMinimized);
+        }
         state->Layout(); return 0;
     case WM_DPICHANGED: {
         auto* rect = reinterpret_cast<RECT*>(lparam);
@@ -820,6 +885,15 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
     case kLifecycleCleanupMessage:
         state->ApplyLifecycleActions(state->lifecycle.OnCleanupAcknowledged(
             static_cast<std::uint32_t>(wparam)));
+        return 0;
+    case kResizeMessage:
+        if (state->browserZoom && !state->fullscreen && wparam>=WMSZ_LEFT &&
+            wparam<=WMSZ_BOTTOMRIGHT && (GetAsyncKeyState(VK_LBUTTON)&0x8000)) {
+            POINT cursor{};
+            GetCursorPos(&cursor);
+            ReleaseCapture();
+            SendMessageW(hwnd,WM_NCLBUTTONDOWN,HTLEFT+wparam-WMSZ_LEFT,MAKELPARAM(cursor.x,cursor.y));
+        }
         return 0;
     case kDragMessage:
         if (!state->fullscreen && (GetAsyncKeyState(VK_LBUTTON)&0x8000)) {
@@ -912,6 +986,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
         bounds.width=width;bounds.height=height;
     }
     state_->interfaceScale=interfaceScale_;
+    state_->browserZoom=browserZoom_;
     state_->referenceWidth=static_cast<int>(std::lround(bounds.width*scale));
     state_->referenceHeight=static_cast<int>(std::lround(bounds.height*scale));
     state_->referenceDpi=static_cast<int>(openDpi);
@@ -922,7 +997,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
         scaled.y=area.top+(area.bottom-area.top-scaled.height)/2;
         scaled=FitScaledWindow(scaled,area);
     }
-    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, L"Kongdesktop", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
+    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, L"Kongdesktop", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX | (browserZoom_ ? WS_THICKFRAME : 0),
         scaled.x,scaled.y,
         scaled.width,scaled.height,nullptr,nullptr,instance,state_.get());
     if (!hwnd) { state_.reset(); CoUninitialize(); return 1; }

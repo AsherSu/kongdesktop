@@ -147,11 +147,38 @@ public:
         }
     }
 
+    // Unlike Close, the list counter keeps the slot and its preferences.
+    std::wstring Step(bool increase, ui::PageCommand disable) {
+        if (increase) {
+            std::size_t index = 0;
+            while (index < Limit && (Active(index) || (index && !reduced_[index] && !paused_[index]))) ++index;
+            if (index == Limit) Create();
+            else {
+                if (!items_[index]) { items_[index] = Created(index); items_[index]->Restore(); }
+                Page(*items_[index], enable_, nullptr, 0);
+                if (Active(index)) {
+                    reduced_[index] = paused_[index] = false;
+                    SavePaused();
+                }
+            }
+        } else {
+            for (std::size_t i = Limit; i > 0; --i) {
+                const auto index = i - 1;
+                if (!Active(index)) continue;
+                Page(*items_[index], disable, nullptr, 0);
+                if (index && !Active(index)) { reduced_[index] = true; SavePaused(); }
+                break;
+            }
+        }
+        Announce();
+        return State();
+    }
+
     // 新建 in any widget's menu: the first free slot starts from the defaults.
     void Create() {
         for (std::size_t index = 1; index < Limit; ++index) {
             // A paused widget keeps its slot: it comes back with the kind.
-            if (Active(index) || paused_[index]) continue;
+            if (Active(index) || paused_[index] || reduced_[index]) continue;
             // Never the widget whose menu is open: that one is on the desktop.
             items_[index].reset();
             Forget(index);
@@ -230,21 +257,27 @@ private:
     std::filesystem::path PausedFile() const { return std::filesystem::u8path(path_ + ".paused"); }
     void LoadPaused() {
         paused_.fill(false);
+        reduced_.fill(false);
         if (path_.empty()) return;
         std::ifstream in(PausedFile());
         // Slot numbers, one after another; a slot whose file is gone is not kept.
         std::error_code error;
-        for (std::size_t index = 0; in >> index;)
-            if (index >= 1 && index < Limit && std::filesystem::exists(std::filesystem::u8path(Path(index)), error)) paused_[index] = true;
+        for (std::size_t token = 0; in >> token;) {
+            // The second range is kept for +, excluded from the master switch.
+            const auto index = token % Limit;
+            if (index && token < 2 * Limit && std::filesystem::exists(std::filesystem::u8path(Path(index)), error))
+                (token < Limit ? paused_ : reduced_)[index] = true;
+        }
     }
     void SavePaused() const {
         if (path_.empty()) return;
         std::error_code error;
         bool any = false;
-        for (std::size_t index = 1; index < Limit; ++index) any = any || paused_[index];
+        for (std::size_t index = 1; index < Limit; ++index) any = any || paused_[index] || reduced_[index];
         if (!any) { std::filesystem::remove(PausedFile(), error); return; }
         std::ofstream out(PausedFile(), std::ios::trunc);
-        for (std::size_t index = 1; index < Limit; ++index) if (paused_[index]) out << index << '\n';
+        for (std::size_t index = 1; index < Limit; ++index) if (paused_[index] || reduced_[index])
+            out << (reduced_[index] ? Limit + index : index) << '\n';
     }
     std::unique_ptr<Session> Created(std::size_t index) {
         auto session = make_(Path(index), [this, index](const std::wstring& state, bool attention) { Notified(index, state, attention); });
@@ -297,7 +330,7 @@ private:
     std::function<void()> changed_;
     std::size_t announced_ = 0;
     std::array<std::unique_ptr<Session>, Limit> items_;
-    std::array<bool, Limit> paused_{};
+    std::array<bool, Limit> paused_{}, reduced_{};
     std::size_t selected_ = 0;
     bool loaded_ = false;
 };

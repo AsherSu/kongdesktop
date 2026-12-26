@@ -11,7 +11,7 @@ const viewports=[
 ];
 const catalog=JSON.parse(await readFile(new URL('./desktop-catalog.fixture.json',import.meta.url)));
 const images=new Map(await Promise.all(catalog.map(async({art})=>[
-  `https://kongdesktop-wallpaper.local/${art}.jpg`,await readFile(new URL(`../assets/store/${art}.jpg`,import.meta.url)),
+  `https://kongdesktop-wallpaper.local/${art}.jpg`,await readFile(new URL(`../assets/island-preview/forest.jpg`,import.meta.url)),
 ])));
 const papers=catalog.map(({art,name})=>{
   const url=`https://kongdesktop-wallpaper.local/${art}.jpg`;

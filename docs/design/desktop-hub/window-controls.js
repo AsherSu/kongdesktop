@@ -37,6 +37,8 @@ function createWindowControls(){
   function update(value){
     const focused=bar.contains(document.activeElement)
     maximized=value
+    document.documentElement.removeAttribute('data-sizing')
+    document.documentElement.toggleAttribute("data-maximized",value)
     draw()
     if(focused)bar.querySelector('[data-window=maximize]').focus({preventScroll:true})
   }
@@ -71,6 +73,42 @@ function createWindowControls(){
     if(data?.version===1&&data.type==='window'&&typeof data.fullscreen==='boolean')update(data.fullscreen)
   })
   else document.addEventListener('fullscreenchange',()=>update(!!document.fullscreenElement))
+  if(bridge){
+    const cursors=['','w','e','n','nw','ne','s','sw','se']
+    function edge(e){
+      if(maximized||e.pointerType==='touch')return 0
+      const x=e.clientX,y=e.clientY,w=innerWidth,h=innerHeight
+      const col=x<6?1:x>=w-6?2:0
+      const corner=x<14?1:x>=w-14?2:0
+      if(y<6||(corner&&y<11))return 3+corner
+      if(y>=h-6||(corner&&y>=h-11))return 6+corner
+      return col
+    }
+    document.addEventListener('pointermove',e=>{
+      const dir=edge(e),root=document.documentElement
+      if(!dir&&!root.hasAttribute('data-sizing'))return
+      if(dir)root.style.setProperty('--sizing',cursors[dir]+'-resize')
+      else root.style.removeProperty('--sizing')
+      root.toggleAttribute('data-sizing',!!dir)
+    },true)
+    let sizing=false
+    document.addEventListener('click',e=>{
+      if(sizing&&e.isTrusted&&e.detail){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        sizing=false
+      }
+    },true)
+    document.addEventListener('pointerdown',e=>{
+      sizing=false
+      const dir=edge(e)
+      if(!dir||e.button!==0||!e.isTrusted)return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      sizing=true
+      bridge.postMessage('v1|resize|'+dir)
+    },true)
+  }
   mount(document.body)
   return {mount,suspended:()=>preview.open}
 }

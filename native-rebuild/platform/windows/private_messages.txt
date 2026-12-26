@@ -40,7 +40,6 @@
 0x392        local     apps/shell/update_notification_session.cpp
 0x392        local     platform/windows/reminder/local_reminder_runtime.cpp
 0x393        local     platform/windows/reminder/local_reminder_runtime.cpp
-0x3a1        local     apps/shell/account_session.cpp
 0x3a1        local     platform/windows/update_notification/update_presenter.cpp
 0x471        local     platform/windows/clock/native_clock_window.cpp
 0x581        local     platform/windows/calendar/native_calendar_window.cpp

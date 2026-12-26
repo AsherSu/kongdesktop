@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kongdesktop · 原型与客户端对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202725;background:#f6f7f8;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header,main{padding:24px 3vw 0}b,small{color:#47675d}h1{margin:4px 0;font-size:24px}p{margin:4px 0;color:#53605f}
+nav,.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{margin:18px 0}button,select,input{font:inherit;background:white;color:inherit;border:1px solid #d9dedd;border-radius:8px;padding:6px 12px;max-width:100%}button,select{cursor:pointer}button:hover{background:#e9eeec}
+#list{flex:1;min-width:200px}.tools{justify-content:space-between}#status{font-weight:600}.diff{color:#aa3b20}
+main{padding-top:0;padding-bottom:32px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:16px;margin:14px 0}
+figure{margin:0}figcaption{margin:0 0 6px;font-weight:600}img{display:block;width:100%;border-radius:12px;box-shadow:0 1px 5px #142b2317}
+details{border-top:1px solid #dfe4e2;padding:12px 0}summary{cursor:pointer}code{white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin:8px 0}a{color:#176752}#mask img{max-width:1296px;margin:10px auto}
+</style>
+<header>
+<b>Kongdesktop　/　WebView2</b>
+<h1>原型与客户端对比</h1>
+<p id="overview"></p>
+<p>用左右方向键切换，点击图片查看原图。两端统一为 1296 × 864，固定时间和示例数据，在转场结束后截图。视频先验证自动播放，再定位同一帧。</p>
+<nav><input id="filter" type="search" placeholder="搜索页面或场景" aria-label="筛选场景"><label><input type="checkbox" id="difference"> 仅看差异</label><select id="list" aria-label="选择截图"></select></nav>
+</header>
+<main>
+<div class="tools"><div><button id="prev">← 上一组</button> <button id="next">下一组 →</button></div><div id="status"></div></div>
+<section id="pair"></section>
+<details id="mask"><summary>像素差异图</summary><a target="_blank"><img alt="像素差异"></a></details>
+<details><summary>本场景的操作顺序</summary><code id="steps"></code></details>
+<details><summary>窗口、文件与链接检查</summary><ul id="native"></ul></details>
+<details open><summary>比对口径</summary>
+<p>每步核对可见控件、可用状态、选项、输入值、弹窗和正文。分享链接保留作品标识，入口路径按各自目录处理。剪贴板写入在测试中隔离，未访问外站。以原型实际可达流程为准，重复列表项和任意输入组合未穷举。</p>
+<p>使用 pixelmatch 比较截图，色差阈值 0.1，忽略抗锯齿。零差异表示在此口径下未检出差异。分享框中的本地文件路径随安装位置变化。</p>
+<a href="results.json">完整操作与截图数据</a></details>
+</main>
+<script>
+const {rows,groups,checks}=/*DATA*/;
+const get=id=>document.getElementById(id);
+const list=get('list');
+get('overview').textContent=groups.length+' 个场景　·　'+groups.reduce((n,g)=>n+g.actions.length,0)+' 步操作　·　'+rows.length+' 组截图　·　'+rows.filter(r=>!r.pixels).length+' 组未检出像素差异';
+for(const check of checks){const li=document.createElement('li');li.textContent=check;get('native').append(li)}
+function draw(){
+ const row=rows.find(r=>r.name===list.value);
+ get('pair').replaceChildren();
+ get('status').className=row?.pixels?'diff':'';
+ get('status').textContent=row?row.controls+' 个控件　·　差异 '+row.pixels+' px（'+row.ratio+'%）':'无匹配项';
+ get('mask').hidden=!row;
+ get('steps').textContent=row?groups.find(g=>g.title===row.group).actions.join(' → '):'';
+ if(!row)return;
+ for(const [id,label] of [['design','交互原型'],['client','客户端']]){
+   const figure=document.createElement('figure'),cap=document.createElement('figcaption'),a=document.createElement('a'),img=new Image();
+   cap.textContent=label;img.alt=label+' · '+row.label;a.target='_blank';a.href=img.src=row.name+'-'+id+'.png';
+   a.append(img);figure.append(cap,a);get('pair').append(figure);
+ }
+ get('mask').querySelector('a').href=get('mask').querySelector('img').src=row.name+'-diff.png';
+}
+function filter(){
+ const q=get('filter').value.toLowerCase();
+ list.replaceChildren();
+ for(const row of rows){
+   const title=row.name+'　'+row.group+' / '+row.label;
+   if(title.toLowerCase().includes(q)&&(!get('difference').checked||row.pixels))list.add(new Option(title,row.name));
+ }
+ draw();
+}
+function step(i){if(list.length){list.selectedIndex=(list.selectedIndex+i+list.length)%list.length;draw()}}
+get('filter').oninput=get('difference').onchange=filter;
+list.onchange=draw;get('prev').onclick=()=>step(-1);get('next').onclick=()=>step(1);
+document.onkeydown=e=>{if(!e.target.matches('input,select')&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)};
+filter();
+</script></html>
