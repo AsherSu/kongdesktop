@@ -1,0 +1,110 @@
+.component-detail.island-page{width:100%;min-width:0;max-width:1120px;container-type:inline-size}
+.island-page .part-settings h2,.island-page .part-settings h3{font-size:15px}
+.isle-home,.isle-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,36%);gap:30px;align-items:start}
+.isle-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.isle-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0 24px;border-bottom:1px solid var(--edge);margin-bottom:22px}
+.isle-widget{border:1px solid var(--edge);border-radius:16px;background:var(--bar);height:56px;justify-content:flex-start;padding:0 12px;gap:9px}
+.isle-widget i{margin-left:auto;border:1px solid var(--line);border-radius:50%;width:16px;height:16px;display:grid;place-items:center}
+.isle-widget i svg{width:12px;height:12px;stroke-width:2.3}
+.isle-widget[aria-pressed=true] i{color:white;background:var(--accent);border-color:var(--accent)}
+.isle-widget[aria-pressed=true],.isle-cards button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.isle-styles{display:grid;grid-template-columns:46px minmax(0,1fr);gap:20px;margin-top:16px}
+.isle-categories{display:flex;flex-direction:column;gap:8px}
+.isle-categories button{height:44px;padding:0;border:1px solid transparent;border-radius:12px;background:var(--bar)}
+.isle-categories button:hover,.isle-widget:hover{background:var(--hover)}
+.isle-categories [aria-pressed=true]{background:var(--selected);border-color:var(--label)}
+.isle-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(178px,100%),1fr));gap:14px;margin-top:12px}
+.isle-cards button{padding:9px;display:grid;grid-template-columns:100%;gap:8px;border-radius:14px;background:var(--bar);border:1px solid var(--edge)}
+.isle-cards button:only-child{max-width:280px;grid-column:1/-1}
+.isle-cards img,.days-art{width:100%;aspect-ratio:1.24;background:#000;object-fit:contain;border-radius:9px}
+.isle-cards button>span:last-child{display:flex;justify-content:space-between;align-items:center;padding:0 3px;font-size:13px}
+.isle-cards svg{color:var(--label)}
+.days-art{color:white;display:grid;place-content:center;gap:8px}
+.days-art b{font-size:26px}
+.days-art.violet{background:#6951d3}
+.isle-group header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.isle-group header h2{margin:0}
+.isle-group header button{min-height:24px;color:var(--sub);font-size:13px}
+.isle-group>.dock-line,.isle-group>div{min-width:0}
+.isle-group .dock-line small{display:block;margin-top:4px}
+.isle-group .dock-line>span{min-width:0}
+.isle-group .dock-line .power{flex:none}
+.isle-controls .isle-group>div,.isle-columns .isle-group>div{padding-inline:15px}
+.isle-controls .dock-line{align-items:stretch;flex-direction:column;gap:8px;padding-block:12px;font-size:13px}
+.isle-controls .switch{display:flex;justify-content:normal}
+.isle-controls .switch button{flex:1 0 auto;font-size:12px;padding-inline:5px}
+.isle-controls .dock-range{width:100%}
+.isle-controls output{min-width:36px;color:var(--sub);font-variant-numeric:tabular-nums}
+.isle-columns .notice-label{display:flex;align-items:center;flex:1;gap:12px;background:none;color:var(--text);border:0;justify-content:start;padding:0;white-space:normal;text-align:left;flex-wrap:wrap}
+.notice-label img{width:30px;height:30px;object-fit:contain}
+button.notice-label:hover{color:var(--label)}
+.notice-label small{margin-left:auto}
+.notice-label svg{width:13px;height:13px;color:var(--sub)}
+.isle-tools{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.isle-tools>.isle-group+.isle-group{margin-top:0}
+.isle-tools .limit{display:flex;flex-direction:row;gap:8px;align-items:center}
+.isle-active{display:flex;align-items:center;gap:4px}
+.isle-active img{width:20px;height:20px}
+.isle-active img:last-child{margin-right:5px}
+.clip-preview{width:36px;height:32px;object-fit:cover;border-radius:5px}
+.clip-row .clip-label{flex:1}
+#clip-limit{width:86px}
+#isle-files{display:none}
+.clip-pad{padding:18px 8px;text-align:center;font-size:13px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);cursor:text}
+.clip-pad:focus{outline:2px solid var(--accent)}
+.clip-row{padding:6px 0;gap:6px}
+.clip-row .actions{flex:none;gap:2px}
+.clip-row button{padding:0 5px}
+.clip-row a,.clip-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--text)}
+.isle-tools .paged{min-height:214px}
+.isle-tools .paged>.pager{position:static!important;background:none!important;margin:0;padding:12px 0}
+.tasks-top{gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.tasks-top .search{width:clamp(160px,20vw,240px)}
+.tasks-top+.switch{display:inline-flex}
+.task-board{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(235px,1.24fr);gap:12px}
+.task-col,.isle-calendar{border-radius:14px;padding:14px;background:var(--bar);border:1px solid var(--edge);min-width:0}
+.task-col h3{display:flex;align-items:center;gap:8px;margin:4px 0 16px}
+.task-col h3:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.task-col:nth-child(2) h3:before{background:#9879df}
+.task-col:nth-child(3) h3:before{background:#32b381}
+.task-col>.mini{width:100%;border:1px dashed var(--line);background:transparent;color:var(--sub)}
+.task-col>small{display:block;text-align:center;margin-block:20px}
+.task-col article{margin-top:10px;display:flex;align-items:start;gap:9px;padding:12px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;cursor:grab}
+.task-col article input{margin-top:4px;min-height:0;width:15px;height:15px;flex:none}
+.task-col article button,.cal-task.plain{display:block;white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0;padding:0}
+.task-col article small{display:block;margin-top:4px}
+.task-col input:checked+button{text-decoration:line-through;color:var(--sub)}
+.isle-calendar .spread button{min-height:28px;width:28px;padding:0}
+.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 0;margin:12px 0 18px;text-align:center}
+.cal-days button{border:0;background:none;font-size:12px;padding:0;min-height:28px;position:relative}
+.cal-days .adjacent{color:var(--sub);opacity:.6}
+.cal-days button:hover{background:var(--hover)}
+.cal-days .occupied:after{content:'';position:absolute;bottom:1px;width:4px;height:4px;background:currentColor;border-radius:50%}
+.cal-days button[aria-pressed=true]{background:var(--accent);color:white}
+.cal-task.plain{width:100%;font-size:13px}
+@container (max-width:890px){
+ .isle-widgets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .isle-home{gap:20px}
+ .task-board{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .task-col{min-height:160px}
+ .isle-calendar{grid-column:1/-1}
+}
+@container (max-width:720px){
+ .isle-home,.isle-columns{grid-template-columns:minmax(0,1fr)}
+ .isle-styles{display:block}
+ .isle-categories{flex-direction:row;margin-bottom:12px}
+ .isle-categories button{flex:1}
+ .isle-controls .switch button{padding-inline:4px}
+}
+@container (max-width:530px){
+ .task-board{grid-template-columns:1fr}
+ .tasks-top .actions{width:100%;flex-wrap:wrap}
+ .tasks-top .search{flex:1}
+ .isle-widget{padding-inline:8px;gap:6px;font-size:13px}
+ .isle-columns .notice-label{gap:6px}
+ .isle-home .isle-widgets{gap:9px}
+}
+
+#isle-board .paged{min-height:calc(100dvh - 345px)}
+#isle-board .task-board{min-height:360px}
+#isle-board .pager{padding-block:12px}

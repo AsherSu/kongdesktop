@@ -1,9 +1,0 @@
-{
-  "id": "dev.local.obsidian-flow-island",
-  "name": "曜石流光灵动岛",
-  "version": "1.0.0",
-  "kind": "theme",
-  "slot": "island.theme@1",
-  "entry": "theme.json",
-  "permissions": []
-}
