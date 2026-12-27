@@ -51,22 +51,49 @@ function createPreferences(){
       <span class="theme-frame">${key==='auto'?mock('light')+mock('dark'):mock(key)}${icon('check')}</span>
       <span>${labels[i]}</span></label>`).join('')}</div></fieldset>`
   }
-  let snapshot=null,saving=false,confirming=false
+  const webview=window.chrome?.webview
+  let lastBackup=0,saving=false,confirming=false
+  function settings(){
+    const {topic,description,diagnostics,data,walls,...values}=state
+    return values
+  }
+  function applySettings(values){
+    if(!values||typeof values!=='object')return
+    for(const [key,current] of Object.entries(settings())){
+      const value=values[key]
+      if(typeof current==='boolean'&&typeof value==='boolean')state[key]=value
+      if(key==='theme'&&['auto','light','dark'].includes(value))state.theme=value
+      if(typeof current==='number'&&Number.isInteger(value)){
+        const max=key==='language'?preferenceLocales.length-1:key==='algorithm'?2:key==='scale'?100:1
+        if(value>=(key==='scale'?50:0)&&value<=max)state[key]=value
+      }
+    }
+    applyTheme();hubLocale.set(state.language)
+    document.documentElement.style.zoom=state.scale+'%'
+  }
+  function rememberSettings(){
+    try{localStorage.setItem('Kongdesktop.Hub.Preferences',JSON.stringify(settings()))}catch{}
+  }
+  if(webview){
+    try{
+      lastBackup=Number(localStorage.getItem('Kongdesktop.Hub.LastBackup'))||0
+      applySettings(JSON.parse(localStorage.getItem('Kongdesktop.Hub.Preferences')))
+    }catch{}
+  }
   function backupSection(){
-    const stamp=snapshot?new Date(snapshot.time).toLocaleString(locale()):''
-    const label=snapshot?t('上次备份','Last backup','上次備份')+' · '+stamp:t('暂无备份','No backup yet','暫無備份')
+    const label=lastBackup?t('上次备份','Last backup','上次備份')+' · '+new Date(lastBackup).toLocaleString(locale()):t('暂无备份','No backup yet','暫無備份')
     const restore=button(icon('undo')+t('一键恢复','Restore','一鍵還原'),'restore')
     return `<section class="backup-section">
       <div class="spread"><h2>${t('备份与恢复','Backup and restore','備份與還原')}</h2>
-      <small role="status">${label}${snapshot?.temporary?t('（仅本次会话）',' (this session only)','（僅本次工作階段）'):''}</small></div>
-      <p>${t('在本机保留最近一份备份，包含桌面布局、模板、壁纸、组件配置和应用设置。','Keep one local backup of your desktop layout, templates, wallpapers, widget configuration and app settings.','在本機保留最近一份備份，包含桌面配置、範本、桌布、元件設定和應用程式設定。')}</p>
+      <small role="status">${label}</small></div>
+      <p>${t('将设置、桌面布局、模板、壁纸、组件及本地数据导出为 ZIP。备份或恢复后会重新加载桌面。','Export settings, layouts, templates, wallpapers, widgets and local data to ZIP. The desktop reloads after backup or restore.','將設定、桌面配置、範本、桌布、元件及本機資料匯出為 ZIP。備份或還原後會重新載入桌面。')}</p>
       <div class="actions">
         ${button(icon('save')+t('一键备份','Back up','一鍵備份'),'backup','primary')}
-        ${snapshot?restore:restore.replace('<button ','<button disabled ')}
+        ${restore}
         ${backup?button(t('撤销上次桌面更改','Undo desktop change','復原上次桌面變更'),'undo','plain'):''}
       </div>
-      ${confirming&&snapshot?`<div class="backup-confirm"><b>${t('恢复此备份？','Restore this backup?','還原此備份？')}</b>
-        <p>${t('将使用备份中的桌面和设置，保留后来添加的本地资源。','Use the saved desktop and settings. Newer local resources will be kept.','將使用備份中的桌面和設定，保留後來新增的本機資源。')}</p>
+      ${confirming?`<div class="backup-confirm"><b>${t('从 ZIP 恢复？','Restore from ZIP?','從 ZIP 還原？')}</b>
+        <p>${t('请选择可信的 ZIP。恢复将替换本地数据，包括组件及其权限，备份后的更改将丢失。','Choose a trusted ZIP only. This replaces local data, including widgets and their permissions. Newer changes will be lost.','請選擇可信的 ZIP。還原將取代本機資料，包括元件及其權限，備份後的變更將遺失。')}</p>
         ${act(button(t('取消','Cancel'),'cancelRestore')+button(t('确认恢复','Confirm restore','確認還原'),'confirmRestore','primary'))}</div>`:''}
     </section>`
   }
@@ -76,29 +103,35 @@ function createPreferences(){
     section.outerHTML=backupSection()
     if(saving)query('.backup-section').querySelectorAll('button').forEach(b=>b.disabled=true)
   }
-  async function saveBackup(){
-    if(saving)return
-    saving=true;confirming=false;refreshBackup()
-    try{
-      const {topic,description,diagnostics,...settings}=state
-      snapshot=await desktopBackup.write(settings)
-      message(snapshot.temporary?
-        t('本地存储不可用，备份仅保留到本次页面关闭或刷新。','Storage unavailable. Backup lasts until reload.','本機儲存空間無法使用，備份僅保留到重新整理前。'):
-        t('备份已保存到本机。','Backup saved locally.','備份已儲存至本機。'))
-    }catch{message(t('备份失败，请重试。','Backup failed. Try again.','備份失敗，請重試。'))}
-    finally{saving=false;refreshBackup()}
+  function requestBackup(action){
+    if(saving||action==='restore'&&!confirming)return
+    if(!webview||!window.nativeLocal)return message(t('请在桌面客户端中备份或恢复。','Open the desktop client to back up or restore.','請在桌面用戶端中備份或還原。'))
+    saving=action;confirming=false;refreshBackup()
+    try{webview.postMessage({version:1,scope:'desktop-backup',action,settings:settings()})}
+    catch{backupResult({status:'failed'})}
   }
-  function restoreBackup(){
-    if(!snapshot||!confirming||saving)return
-    try{
-      Object.assign(state,desktopBackup.restore(snapshot))
-      confirming=false
-      applyTheme();draw();scale(state.scale)
-      hubLocale.set(state.language)
-      render()
-      message(t('已恢复桌面和应用设置。','Desktop and settings restored.','已還原桌面與應用程式設定。'))
-    }catch{message(t('无法恢复此备份。','Cannot restore this backup.','無法還原此備份。'))}
+  function backupResult(result){
+    const restore=result.restore??(saving==='restore')
+    saving=false
+    if(result.status==='cancel'){refreshBackup();return}
+    if(result.settings){
+      applySettings(result.settings)
+      rememberSettings()
+    }
+    if(result.status==='done'&&!restore){
+      lastBackup=Date.now()
+      try{localStorage.setItem('Kongdesktop.Hub.LastBackup',String(lastBackup))}catch{}
+    }
+    if(!host.open)openPreferences()
+    else draw()
+    if(result.status==='done')message(restore?
+      t('已恢复桌面和应用设置。','Desktop and settings restored.','已還原桌面與應用程式設定。'):
+      t('备份已保存到本机。','Backup saved locally.','備份已儲存至本機。'))
+    else message(restore?t('无法恢复此备份。','Cannot restore this backup.','無法還原此備份。'):t('备份失败，请重试。','Backup failed. Try again.','備份失敗，請重試。'))
   }
+  webview?.addEventListener('message',({data})=>{
+    if(data?.version===1&&data.type==='desktop-backup-state')backupResult(data)
+  })
   function general(){
     const scale=t('界面缩放','Interface scale','介面縮放')
     return appearance()+
@@ -204,7 +237,6 @@ function createPreferences(){
       </aside><div class="pref-pane"><div class="pref-inner">
       <h1 id="pref-heading">${pages[tab][1]}</h1>
       ${[general,performance,permissions,feedback,about][tab]()}
-      ${['shield','chat'].includes(pages[tab][0])?'':`<p class="pref-foot">${t('手动备份保存在当前浏览器中。这里的设置不会修改 Windows。','Manual backups are stored in this browser. These settings do not change Windows.','手動備份儲存在目前的瀏覽器中。這裡的設定不會修改 Windows。')}</p>`}
       </div></div><div role="status" class="pref-status"></div>`
     windowControls.mount(host,host.lang)
     if(pages[tab][0]==='chat')runChecks()
@@ -233,6 +265,7 @@ function createPreferences(){
       state[el.dataset.pref]=+el.value
       if(el.dataset.pref==='language'){draw();hubLocale.set(state.language);query('[data-pref=language]').focus()}
     }
+    if(webview)rememberSettings()
   })
   function folder(button,key){
     const parent=button.parentElement,field=parent.querySelector('input')
@@ -266,9 +299,9 @@ function createPreferences(){
       enterView(query('.pref-inner'))
       return
     }
-    if(flag){state[flag]=!state[flag];b.setAttribute('aria-checked',state[flag]);return}
+    if(flag){state[flag]=!state[flag];b.setAttribute('aria-checked',state[flag]);if(webview)rememberSettings();return}
     if(key==='back')return host.close()
-    if(key==='backup')return saveBackup()
+    if(key==='backup')return requestBackup('export')
     if(key==='restore'||key==='cancelRestore'){
       confirming=key==='restore'
       refreshBackup()
@@ -276,7 +309,7 @@ function createPreferences(){
       query(confirming?'[data-pref-action=cancelRestore]':'[data-pref-action=restore]').focus({preventScroll:true})
       return
     }
-    if(key==='confirmRestore')return restoreBackup()
+    if(key==='confirmRestore')return requestBackup('restore')
     if(key==='undo'){host.close();return handle('restore')}
     if(!key)return
     if(key.includes('-'))return folder(b,key.split('-')[1])
@@ -316,12 +349,9 @@ function createPreferences(){
       setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
   })
-  return ()=>{
+  function openPreferences(){
     if(host.open)return
     tab=0;confirming=false;draw();host.showModal();enterView(query('.pref-inner'))
-    const previous=snapshot
-    desktopBackup.read().then(saved=>{
-      if(!saving&&previous===snapshot){snapshot=saved;refreshBackup()}
-    })
   }
+  return openPreferences
 }

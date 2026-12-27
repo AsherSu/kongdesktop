@@ -25,11 +25,9 @@
 #include "platform/windows/text_util.h"
 #include "platform/windows/todo/windows_local_time.h"
 #include "vendor/nlohmann/json.hpp"
-#include <bcrypt.h>
 #include <objbase.h>
 #include <shellscalingapi.h>
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -132,43 +130,8 @@ void Copy(const fs::path &src, const fs::path &dst) {
     fs::copy_file(src, temp.path);
     Publish(temp.path, dst);
 }
-std::string Digest(const template_zip::Source &source) {
-    struct Hash {
-        BCRYPT_HASH_HANDLE value{};
-        ~Hash() {
-            if (value)
-                BCryptDestroyHash(value);
-        }
-    } hash;
-    Check(BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &hash.value, nullptr, 0, nullptr, 0, 0) >= 0);
-    source([&](const char *data, size_t n) {
-        Check(n <= MAXDWORD && BCryptHashData(hash.value, reinterpret_cast<PUCHAR>(const_cast<char *>(data)),
-                                              static_cast<ULONG>(n), 0) >= 0);
-    });
-    unsigned char digest[32];
-    Check(BCryptFinishHash(hash.value, digest, sizeof(digest), 0) >= 0);
-    std::string hex;
-    for (auto b : digest) {
-        hex += "0123456789abcdef"[b >> 4];
-        hex += "0123456789abcdef"[b & 15];
-    }
-    return hex;
-}
-std::string StreamFile(const fs::path &path, uint64_t size, const template_zip::Sink &sink = {}) {
-    std::ifstream input(path, std::ios::binary);
-    return Digest([&](const template_zip::Sink &hash) {
-        std::array<char, 65536> buffer;
-        while (size) {
-            auto n = static_cast<size_t>(std::min<uint64_t>(size, buffer.size()));
-            Check(bool(input.read(buffer.data(), n)), "模板资源读取失败");
-            hash(buffer.data(), n);
-            if (sink)
-                sink(buffer.data(), n);
-            size -= n;
-        }
-        Check(input.peek() == std::char_traits<char>::eof());
-    });
-}
+using template_zip::Digest;
+using template_zip::StreamFile;
 std::string FileHash(const fs::path &path) { return StreamFile(path, fs::file_size(path)); }
 bool MediaExtension(const std::string &ext) {
     static const std::set<std::string> types{".jpg", ".jpeg", ".png", ".bmp",  ".gif", ".webp",

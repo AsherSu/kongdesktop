@@ -3,6 +3,7 @@
 #include "apps/shell/desktop_application.h"
 #include "apps/shell/hub_links.h"
 #include "apps/shell/desktop_templates.h"
+#include "apps/shell/desktop_backup.h"
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
 #include "platform/windows/text_util.h"
@@ -605,6 +606,31 @@ struct DesktopApplication::State {
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
             if(kongdesktop::hub::HandleLink(window,message))return;
+#ifdef KONGDESKTOP_HUB_MOCK
+            if(message.size()<=8192 && message.find(L"\"desktop-backup\"")!=message.npos){
+                const auto request=nlohmann::json::parse(Utf8(message),nullptr,false);
+                if(!request.is_object() || request.size()!=4 || !request.contains("scope") || request["scope"]!="desktop-backup" ||
+                   !request.contains("version") || request["version"]!=1 || !request.contains("action") ||
+                   (request["action"]!="export" && request["action"]!="restore") ||
+                   !request.contains("settings") || !request["settings"].is_object())return;
+                if(pickingBackup || this->options.verification || !window.Handle())return;
+                pickingBackup=true;
+                DesktopBackup job;
+                job.restore=request["action"]=="restore";
+                job.settings=request["settings"].dump();
+                try {
+                    if(job.Pick(window.Handle()) && !exiting){
+                        if(!glassSettings.Flush())throw std::runtime_error("Failed to flush desktop settings");
+                        pendingBackup=std::move(job);
+                        Exit();
+                    } else window.Post(LR"({"version":1,"type":"desktop-backup-state","status":"cancel"})");
+                } catch(const std::exception&){
+                    window.Post(LR"({"version":1,"type":"desktop-backup-state","status":"failed"})");
+                }
+                pickingBackup=false;
+                return;
+            }
+#endif
             if(message.size()<256&&message.find(L"\"widget-instances\"")!=message.npos){
                 auto q=nlohmann::json::parse(Utf8(message),nullptr,false);
                 if(!q.is_object()||q.size()!=4||q["scope"]!="widget-instances"||q["version"]!=1||
@@ -1446,6 +1472,7 @@ struct DesktopApplication::State {
         if(command==ui::PageCommand::Ready){
 #ifdef KONGDESKTOP_HUB_MOCK
             window.Post(LR"({"version":1,"type":"hub-native"})");
+            if(!backupNotice.empty())window.Post(std::exchange(backupNotice,{}));
 #endif
             ready=true;dynamicIsland.SetToolsVisible(visible&&!exiting);PostCurrentState();
             if(!templateNotice.empty())Post(templates.State(std::exchange(templateNotice,{}),true));
@@ -1631,6 +1658,9 @@ struct DesktopApplication::State {
     HINSTANCE instance;
     DesktopApplicationOptions options;
     DesktopTemplates templates{options};
+    bool pickingBackup=false;
+    std::optional<DesktopBackup> pendingBackup;
+    std::wstring backupNotice;
     std::string templateNotice;
     // Before every session: their windows attach with these settings.
     GlassSettingsSession glassSettings{options.glassSettingsPath};
@@ -1731,14 +1761,30 @@ DesktopApplication::~DesktopApplication()=default;
 int DesktopApplication::Run(){
     for(;;) {
         const int result=state_->Run();
-        if(state_->templates.pending.empty())return result;
+        if(state_->templates.pending.empty() && !state_->pendingBackup)return result;
         const auto instance=state_->instance;
         auto options=state_->options;
         options.startHidden=false;
         auto templates=std::move(state_->templates);
+        auto backup=std::move(state_->pendingBackup);
         // Drop every old session (including the shared to-do repository) before
         // replacing files. Keep the process mutex across the whole transition.
         state_.reset();
+        if(backup){
+            bool ok=false;
+            if(result==0){
+                try {
+                    backup->Run(std::filesystem::u8path(options.applicationSettings.dataDirectory),
+                                std::filesystem::u8path(options.wallpaperOptions.root));
+                    ok=true;
+                } catch(const std::exception&){platform::windows::diag::Log("app","desktop backup operation failed");}
+            }
+            const nlohmann::json response{{"type","desktop-backup-state"},{"version",1},{"restore",backup->restore},
+                {"status",ok?"done":"failed"},{"settings",nlohmann::json::parse(backup->settings)}};
+            state_=std::make_unique<State>(instance,std::move(options));
+            state_->backupNotice=Wide(response.dump());
+            continue;
+        }
         std::string notice;
         if(result!=0)notice="桌面未能正常关闭，已取消应用模板";
         else {

@@ -1367,6 +1367,12 @@ kongdesktop_enable_native_warnings(kongdesktop-today-todo-session-test)
 add_test(NAME kongdesktop-today-todo-session-test COMMAND kongdesktop-today-todo-session-test)
 set_tests_properties(kongdesktop-today-todo-session-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 
+add_executable(kongdesktop-backup-test desktop_backup_test.cpp)
+target_compile_definitions(kongdesktop-backup-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(kongdesktop-backup-test PRIVATE kongdesktop-desktop-application)
+kongdesktop_enable_native_warnings(kongdesktop-backup-test)
+add_test(NAME kongdesktop-backup-test COMMAND kongdesktop-backup-test)
+
 add_executable(kongdesktop-templates-test desktop_templates_test.cpp)
 set_property(SOURCE desktop_templates_test.cpp APPEND PROPERTY OBJECT_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/../../apps/shell/desktop_templates.h")

@@ -20,7 +20,7 @@ export function mountLogin(form,api,accepted){
     const {active,finish}=begin();
     const field=phone?'mobile':'email',label=phone?'手机号':'邮箱';
     form.innerHTML=`<div class="login-heading"><label for="login-${field}">${label}</label>
-      <button type="button" id="login-switch" class="plain">${phone?'邮箱':'手机号'}登录</button></div>
+      <button type="button" id="login-switch" class="plain" hidden>${phone?'邮箱':'手机号'}登录</button></div>
       <input id="login-${field}" name="${field}" ${phone?'type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" pattern="1[0-9]{10}"':'type="email" autocomplete="email" maxlength="254"'} placeholder="请输入${label}" required>
       <label for="login-code">${phone?'短信':'邮箱'}验证码</label>
       <div class="login-code"><input id="login-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required>

@@ -58,7 +58,8 @@ int main() {
         await click('pick:island');await click('section:3');get('.clip-pad');await click('return');
         await click('local:0');await click('load:home');get('[data-act="use:home"]');await click('close');
         await click('redeem');get('#login-email');get('#login-code');get('#login-alipay');
-        get('#login-switch').click();get('#login-mobile');await click('close');
+        if(document.querySelector('#login-switch:not([hidden]),#login-mobile'))throw Error('phone login exposed');
+        await click('close');
         await click('page:1');get('.guest-page');await click('hub:login');get('#send-code');
         if(document.querySelector('[data-act^="hub:signin:"]'))throw Error('fixture login exposed');
         await click('close');await click('page:4');get('.guest-page');
