@@ -865,7 +865,7 @@ dialog:has(.message-body) .df>.remove-action{margin-right:auto}
 .media-picker svg{width:22px;height:22px}
 .media-picker:has(img,video){border:0;position:relative}
 .media-picker:has(video)::after{
-  content:'更换视频';position:absolute;bottom:6px;right:6px;font-size:11px;color:white;
+  content:var(--replace-video-label,'更换视频');position:absolute;bottom:6px;right:6px;font-size:11px;color:white;
   background:#141518b8;padding:3px 7px;border-radius:5px;pointer-events:none
 }
 .media-picker :is(img,video){width:100%;height:100%;object-fit:cover;pointer-events:none}

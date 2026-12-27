@@ -1,4 +1,5 @@
 #include "core/weather/weather_location.h"
+#include "core/product_version.h"
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
 #include <charconv>
@@ -109,7 +110,7 @@ std::string Upper(std::string text) {
 Json Request(const HttpTransport& transport, std::string url, const Cancellation& cancel, bool direct = false) {
     Check(cancel);
     HttpRequest request{std::move(url),
-        {{"Accept", "application/json"}, {"User-Agent", "Kongdesktop/1.0.0 (desktop weather)"}},
+        {{"Accept", "application/json"}, {"User-Agent", "Kongdesktop/" KONGDESKTOP_VERSION " (desktop weather)"}},
         direct ? 4000u : 6000u, LocationMaxBytes};
     request.direct = direct;
     auto reply = transport(request, cancel);

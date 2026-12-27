@@ -73,6 +73,7 @@ async function run(){
    await act('hub:settings');
    await p.locator('[data-page-index="2"]').click();
    assert.equal(await p.locator('#access-results .pager small').innerText(),'共 19 项');
+   await testSelfCheck(p);
    await p.locator('[data-pref-action="back"]').click();
    await testExtensions(dir);
    assert.deepEqual(errors,[]);
@@ -80,6 +81,41 @@ async function run(){
    console.error((await p.innerText('body')).slice(0,480));
    throw e;
  }finally{await instance.close();}
+}
+async function testSelfCheck(p){
+ await p.evaluate(()=>{
+   window.checkReplies=[];
+   chrome.webview.addEventListener('message',({data})=>{
+     if(data?.type==='diagnostic-report-state'&&data.action==='self-check'&&data.status==='done')checkReplies.push(data.checks);
+   });
+   Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}});
+ });
+ await p.click('#preferences [data-page-index="3"]');
+ const rows=p.locator('.check-row');
+ await rows.first().waitFor({timeout:15000});
+ assert.equal(await p.textContent('.self-check h2'),'启动自检');
+ const checks=await p.evaluate(()=>checkReplies[0]);
+ assert.deepEqual(checks.map(c=>c.id),['runtime','wallpaper','helpers','gpu-decode','taskbar']);
+ assert.equal(await rows.count(),checks.length);
+ await p.click('[data-pref-action=copy]');
+ const report=await p.evaluate(()=>window.copied);
+ for(const [i,check] of checks.entries()){
+   const row=rows.nth(i);
+   assert.equal(await row.getAttribute('data-check-status'),check.status);
+   for(const text of [check.title,check.detail,check.fix].filter(Boolean)){
+     assert.ok((await row.textContent()).includes(text));
+     assert.ok(report.includes(text));
+   }
+ }
+ await p.screenshot({path:path.join(out,'self-check.png')});
+ await p.click('[data-pref-action=recheck]');
+ await p.waitForFunction(()=>checkReplies.length===2,null,{timeout:15000});
+ await p.evaluate(()=>{window.realCheck=nativeLocal.selfCheck;nativeLocal.selfCheck=async()=>null;});
+ await p.click('[data-pref-action=recheck]');
+ assert.equal(await rows.count(),0);
+ assert.match(await p.textContent('.check-results'),/未能获取/);
+ await p.evaluate(()=>{nativeLocal.selfCheck=realCheck;});
+ console.log('Native self-check results, report, refresh and failure passed');
 }
 // Verification mode blocks external packages. Check the WebView contract in
 // the UI-only fixture without installing or running third-party plugin code.

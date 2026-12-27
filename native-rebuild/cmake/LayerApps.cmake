@@ -3,7 +3,7 @@
 # layer any of its sources belong to.
 
 set_property(SOURCE platform/windows/kongdesktop_app.rc APPEND PROPERTY
-  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/kongdesktop.ico")
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/kongdesktop.ico;${CMAKE_CURRENT_BINARY_DIR}/generated/core/product_version.h")
 add_executable(KongdesktopLauncher WIN32 apps/launcher/main.cpp platform/windows/kongdesktop_app.rc)
 
 option(KONGDESKTOP_HUB_MOCK "Use Desktop Hub v2 with native desktop sessions" ON)
@@ -116,7 +116,7 @@ add_custom_target(kongdesktop-ui-assets ALL
   # Ninja must know who generates this included header, so a UI-only edit
   # rebuilds the compiled manifest in the same invocation after staging.
   BYPRODUCTS "${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h"
-  COMMAND ${CMAKE_COMMAND} -DKONGDESKTOP_BUILD_NO=${KONGDESKTOP_BUILD_NO} "-DKONGDESKTOP_HUB_API_ORIGIN=${KONGDESKTOP_HUB_API_ORIGIN}" -DKONGDESKTOP_HUB_MOCK=${KONGDESKTOP_HUB_MOCK} -DKONGDESKTOP_PLAYER_ASSETS=${KONGDESKTOP_PLAYER_ASSETS} -DUI_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/ui -DUI_DESTINATION=${CMAKE_BINARY_DIR}/ui -DUI_INTEGRITY_HEADER=${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h -DQINIU_PUBLIC_ORIGIN=${QINIU_PUBLIC_ORIGIN} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageUi.cmake
+  COMMAND ${CMAKE_COMMAND} -DKONGDESKTOP_VERSION=${PROJECT_VERSION} -DKONGDESKTOP_BUILD_NO=${KONGDESKTOP_BUILD_NO} "-DKONGDESKTOP_HUB_API_ORIGIN=${KONGDESKTOP_HUB_API_ORIGIN}" -DKONGDESKTOP_HUB_MOCK=${KONGDESKTOP_HUB_MOCK} -DKONGDESKTOP_PLAYER_ASSETS=${KONGDESKTOP_PLAYER_ASSETS} -DUI_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/ui -DUI_DESTINATION=${CMAKE_BINARY_DIR}/ui -DUI_INTEGRITY_HEADER=${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h -DQINIU_PUBLIC_ORIGIN=${QINIU_PUBLIC_ORIGIN} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageUi.cmake
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/build/native/x64/WebView2Loader.dll" "${CMAKE_BINARY_DIR}/WebView2Loader.dll"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/LICENSE.txt" "${CMAKE_BINARY_DIR}/WebView2-LICENSE.txt"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/NOTICE.txt" "${CMAKE_BINARY_DIR}/WebView2-NOTICE.txt")

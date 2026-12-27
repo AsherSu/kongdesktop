@@ -1,6 +1,7 @@
 #pragma once
 #include "core/application_settings/interface_scale.h"
 #include "core/service_endpoints.h"
+#include "core/product_version.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -13,7 +14,7 @@
 #include <vector>
 
 namespace kongdesktop::application_settings {
-inline constexpr char CurrentVersion[] = "1.0.0";
+inline constexpr char CurrentVersion[] = KONGDESKTOP_VERSION;
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr const char* ManifestUrl = service_endpoints::Updates;

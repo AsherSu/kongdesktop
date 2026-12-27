@@ -1,47 +1,11 @@
 function createHubAccount(api,accepted,updated,portrait){
-  function login(){
+  async function login(){
+    const {mountLogin}=await import('../login.js')
     if(dlg.open&&$('#login-form'))return
-    modal('登录 Kongdesktop',`<form id="login-form" class="stack">
-      <label>手机号<input id="login-mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" pattern="1[0-9]{10}" placeholder="输入手机号" required autofocus></label>
-      <label for="login-code">短信验证码</label>
-      <div class="code-input"><input id="login-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required>
-      <button type="button" id="send-code">获取验证码</button></div>
-      <small id="login-hint">首次验证通过后将自动创建账号</small><div class="error" role="alert"></div>
-      <button type="submit" class="primary">登录</button></form>`)
+    modal('登录 Kongdesktop','<form id="login-form"></form>')
     dlg.classList.add('login-dialog')
-    const form=$('#login-form'),phone=$('#login-mobile'),code=$('#login-code'),send=$('#send-code'),submit=form.querySelector('[type=submit]')
-    const error=form.querySelector('.error'),hint=$('#login-hint')
-    let challenge,until=0
-    const countdown=()=>{
-      if(!form.isConnected||!dlg.open)return
-      const left=Math.ceil((until-Date.now())/1000)
-      send.disabled=left>0;send.textContent=left>0?left+' 秒后重发':'获取验证码'
-      if(left>0)setTimeout(countdown,1000)
-    }
-    phone.oninput=()=>{challenge=null;code.value='';error.textContent=''}
-    send.onclick=async()=>{
-      if(!phone.reportValidity())return
-      error.textContent='';send.disabled=phone.disabled=true
-      try{
-        challenge=await api.challenge(phone.value)
-        until=Date.now()+challenge.resendAfter*1000
-        hint.textContent='验证码已发送，'+Math.ceil(challenge.expiresIn/60)+' 分钟内有效'
-        code.focus()
-      }catch(e){error.textContent=e.message}
-      finally{phone.disabled=false;countdown()}
-    }
-    form.onsubmit=async e=>{
-      e.preventDefault()
-      if(submit.disabled)return
-      if(!challenge){error.textContent='请先获取验证码';return}
-      error.textContent='';submit.disabled=true
-      try{
-        const me=await api.login(phone.value,challenge.challengeId,code.value)
-        if(form.isConnected&&dlg.open)accepted(me)
-        else await api.logout()
-      }catch(e){error.textContent=e.message}
-      finally{submit.disabled=false}
-    }
+    const dispose=mountLogin($('#login-form'),api,accepted)
+    dlg.addEventListener('close',dispose,{once:true})
   }
   async function edit(me){
     const hubRegions=await import('../regions.js')

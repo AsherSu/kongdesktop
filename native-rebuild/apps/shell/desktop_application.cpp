@@ -1145,8 +1145,11 @@ struct DesktopApplication::State {
     void CreateReport(const std::string& note){StartDiagnosticJob(DiagnosticJob::Report,note);}
     void StartDiagnosticJob(DiagnosticJob kind,const std::string& note) {
         const bool page=kind!=DiagnosticJob::StartupCheck;
-        if(diagnosticJobs.Running()){if(page)PostReportState({{"status","working"},{"action",JobAction(kind)}});return;}
         if(page)PostReportState({{"status","working"},{"action",JobAction(kind)}});
+        if(diagnosticJobs.Running()) {
+            if(kind==DiagnosticJob::Check)pendingSelfCheck=true;
+            return;
+        }
         if(diagnosticJobs.Start(kind,DiagnosticInput(note),thread)==DiagnosticJobSession::StartResult::ThreadFailed&&page)
             PostReportState({{"status","failed"},{"action",JobAction(kind)},{"error","DIAGNOSTIC_REPORT_THREAD"}});
     }
@@ -1190,6 +1193,9 @@ struct DesktopApplication::State {
     void DrainReport() {
         const auto result=diagnosticJobs.Drain();
         if(!result)return;
+        const bool requested=std::exchange(pendingSelfCheck,false);
+        if(requested&&(result->kind==DiagnosticJob::Report||result->kind==DiagnosticJob::Copy))
+            StartDiagnosticJob(DiagnosticJob::Check,{});
         switch(result->kind) {
         case DiagnosticJob::Report:
             if(!result->report.ok){PostReportState({{"status","failed"},{"action","create"},{"error",result->report.error}});return;}
@@ -1202,12 +1208,11 @@ struct DesktopApplication::State {
             else PostReportState({{"status","failed"},{"action","copy"},{"error","DIAGNOSTIC_COPY_FAILED"}});
             return;
         case DiagnosticJob::Check:
-            LogChecks(result->checks);
-            PostReportState({{"status","done"},{"action","self-check"},{"checks",SelfChecksJson(result->checks)}});
-            return;
         case DiagnosticJob::StartupCheck:
             LogChecks(result->checks);
-            NotifyChecks(result->checks);
+            if(result->kind==DiagnosticJob::StartupCheck)NotifyChecks(result->checks);
+            if(result->kind==DiagnosticJob::Check||requested)
+                PostReportState({{"status","done"},{"action","self-check"},{"checks",SelfChecksJson(result->checks)}});
             return;
         }
     }
@@ -1717,6 +1722,7 @@ struct DesktopApplication::State {
     bool islandWeatherConsumer=false,calendarWeatherConsumer=false,widgetWeatherConsumer=false;
     std::map<std::string,std::string> tracedStates;
     DiagnosticJobSession diagnosticJobs;
+    bool pendingSelfCheck=false;
     WidgetPages widgetPages;
     DesktopServiceLifecycle lifecycle;
 };

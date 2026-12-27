@@ -1,3 +1,4 @@
+export const APP_VERSION = globalThis.document?.querySelector('meta[name=app-version]')?.content || 'dev';
 const STORAGE_KEY = "kongdesktop-diagnostics-v1";
 export const DIAGNOSTICS_ENABLED = false;
 const NOTE_KEY = "kongdesktop-diagnostic-note-v1";
@@ -460,7 +461,7 @@ export function createDiagnosticsRecorder({
 }
 
 export function buildDiagnosticReport({
-  version = "1.0.0",
+  version = APP_VERSION,
   language = "zh-CN",
   view = "",
   events = [],

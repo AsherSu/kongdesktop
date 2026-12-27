@@ -12,8 +12,8 @@ function createHubApi(expired){
   const put=async(path,data)=>(await client).put(path,data)
   const del=async(path,params)=>(await client).del(path,params)
   const upload=async(file,purpose)=>(await client).upload(file,purpose)
-  async function login(mobile,challengeId,code){
-    const me=await (await client).login({mobile,challengeId,code})
+  async function login(data,signal){
+    const me=await (await client).login(data,signal)
     account=me.userId
     return me
   }
@@ -21,7 +21,8 @@ function createHubApi(expired){
     account=null
     await (await client).logout()
   }
-  const challenge=mobile=>post('/auth/challenges',{mobile})
+  const alipayChallenge=async()=> (await client).alipayChallenge()
+  const alipayStatus=async data=> (await client).alipayStatus(data)
   const release=()=>get('/releases/latest',{channel:'STABLE',arch:'X64',buildNo:Number(config.dataset.build)})
   // A cached, verified artifact is available for export. Native installation
   // remains a separate, user-initiated operation in the local library.
@@ -86,5 +87,5 @@ function createHubApi(expired){
     if(user!==account)throw Error('登录状态已改变')
     if(saveAs)exportArtifact(work,file)
   }
-  return {get,post,put,del,challenge,login,logout,release,upload,download,localVersions,checkVersions,savedTemplates,removeTemplate}
+  return {get,post,put,del,alipayChallenge,alipayStatus,login,logout,release,upload,download,localVersions,checkVersions,savedTemplates,removeTemplate}
 }

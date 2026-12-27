@@ -1,5 +1,6 @@
 #include "platform/windows/dynamic_island/remote_message_receiver.h"
 #include "core/service_endpoints.h"
+#include "core/product_version.h"
 #include <windows.h>
 #include <winhttp.h>
 #include "vendor/nlohmann/json.hpp"
@@ -25,7 +26,7 @@ struct InternetHandle {
 };
 
 std::optional<std::string> FetchFeed() {
-    InternetHandle session(WinHttpOpen(L"Kongdesktop/1.0.0 (Island messages)",
+    InternetHandle session(WinHttpOpen(L"Kongdesktop/" KONGDESKTOP_VERSION_W L" (Island messages)",
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value) return {};
     WinHttpSetTimeouts(session.value, 3000, 3000, 5000, 5000);

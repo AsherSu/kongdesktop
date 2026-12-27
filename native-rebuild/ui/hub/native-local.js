@@ -28,6 +28,21 @@ export function attach(webview){
 
 function connect(webview){
   const bridge=createBridge(webview);
+  function selfCheck(){
+    return new Promise(resolve=>{
+      function finish(checks){
+        clearTimeout(timer);
+        unsubscribe();
+        resolve(checks);
+      }
+      const unsubscribe=bridge.subscribe(m=>{
+        if(m.type==='diagnostic-report-state'&&m.action==='self-check'&&m.status!=='working')
+          finish(m.status==='done'?m.checks:null);
+      });
+      const timer=setTimeout(()=>finish(null),30000);
+      if(!bridge.diagnosticReport('self-check'))finish(null);
+    });
+  }
   const {fields,group,line,controls,select,range,toggle,action,material}=builtinSettings;
   const system=Object.keys(meta).filter(isSystemComponent);
   const state=new Map();
@@ -68,6 +83,10 @@ function connect(webview){
     const p=installed(id);
     return p?renderer(p)?state.get('performance').plugins.selected===p.index:list(id).some(i=>i.enabled):!!state.get(id)?.enabled;
   }
+  function instanceCount(id){
+    if(installed(id))return list(id).filter(i=>i.enabled).length;
+    return enabled(id)?state.get(id).instances||1:0;
+  }
   function available(){return [...system,...packages().filter(p=>!theme(p)).map(p=>p.id)];}
   function components(){
     const matched=available().filter(id=>matchesText(query,name(id),id,installed(id)?'本地组件 功能组件':'系统内置 系统组件'));
@@ -76,7 +95,7 @@ function connect(webview){
       if(!ids.length)return '<div class="empty">当前筛选没有匹配的组件</div>';
       return '<div class="stock head"><span>组件名称</span><span>实例数 / 上限</span><span>开关</span><span></span></div>'+ids.map(id=>{
         const label=esc(name(id)),on=enabled(id),p=installed(id),v=state.get(id);
-        const count=p?list(id).filter(i=>i.enabled).length:on?v.instances||1:0;
+        const count=instanceCount(id);
         const status=!p&&!v?'读取中':on?'已开启':'已关闭';
         const max=capacity(id,p);
         const step=(delta,text,sign,blocked)=>`<button aria-label="${label}${text}一个实例" data-act="step:${id}:${delta}" ${blocked||pending.has(id)||(!p&&!v)?'disabled':''}>${sign}</button>`;
@@ -382,6 +401,8 @@ function connect(webview){
   bridge.wallpaper('snapshot');
   inventory();
   return {results,detail,mounted,handle,set,open,dock,dockSummonShortcutFromEvent,enabled,art,name,permission,
+    selfCheck,openLogs:()=>bridge.diagnosticReport('open-logs'),
+    componentCounts:()=>available().filter(id=>state.has(id)||installed(id)).map(id=>[name(id),instanceCount(id)]),
     ids:()=>[...system,...packages().map(p=>p.id)],
     keys:id=>keys.filter((key,i)=>installed(id)?.[grants[i]]),
     granted:(id,key)=>!(installed(id)?.denied&(1<<keys.indexOf(key)))};

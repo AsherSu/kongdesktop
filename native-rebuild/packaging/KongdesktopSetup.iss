@@ -4,8 +4,11 @@
 #ifndef OutputDir
 #error OutputDir must be supplied by package-original-pages.ps1
 #endif
+#ifndef ProductVersion
+#error ProductVersion must be supplied by the packaging script
+#endif
 #ifndef OutputBaseFilename
-#define OutputBaseFilename "KongdesktopSetup-1.0.0"
+#define OutputBaseFilename "KongdesktopSetup-" + ProductVersion
 #endif
 #ifndef IconFile
 #error IconFile must be supplied by package-original-pages.ps1
@@ -38,7 +41,7 @@ SignToolRetryCount=1
 #endif
 AppId={{8B29B016-65A4-4F35-8F0A-F6D7B9C10101}
 AppName=Kongdesktop
-AppVersion=1.0.0
+AppVersion={#ProductVersion}
 AppPublisher=Kongdesktop
 AppPublisherURL=https://github.com/AsherSu/Kongdesktop
 AppSupportURL=https://github.com/AsherSu/Kongdesktop/issues
@@ -74,11 +77,11 @@ CloseApplications=no
 RestartApplications=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
-VersionInfoVersion=1.0.0
+VersionInfoVersion={#ProductVersion}
 VersionInfoCompany=Kongdesktop
 VersionInfoDescription=Kongdesktop Setup
 VersionInfoProductName=Kongdesktop
-VersionInfoProductVersion=1.0.0
+VersionInfoProductVersion={#ProductVersion}
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "{#SourcePath}\installer-languages\ChineseSimplified.isl"

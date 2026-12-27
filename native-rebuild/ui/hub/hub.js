@@ -1,5 +1,6 @@
 import {KONGDESKTOP_LOGO} from '../icons.js';
 import {createApi} from './api.js';
+import {mountLogin} from './login.js';
 import {button,heading,avatar,h,handle,icon,empty,ask} from './view.js';
 import {showOptions} from '../plugin-settings.js';
 import {localPage,permissions,plugins} from './local.js';
@@ -119,7 +120,9 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
       paint(local());
     }
   }
+  let disposeLogin;
   async function reload(){
+    disposeLogin?.();disposeLogin=null;
     clearTimeout(debounce);
     page.removeAttribute("aria-busy");
     leavePlugin?.();
@@ -132,7 +135,9 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
       paint(local());return;
     }
     if(!me){
-      previous='';paint(community.login(route));return;
+      previous='';paint(community.login(route));
+      disposeLogin=mountLogin(page.querySelector('#login-form'),api,user=>{me=user;reload();});
+      return;
     }
     page.setAttribute('aria-busy','true');
     if(!page.contains(document.activeElement)||!document.activeElement.matches('[data-hub-search]'))paint(empty('正在加载…'));

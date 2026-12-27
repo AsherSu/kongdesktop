@@ -74,7 +74,7 @@ const {chromium}=require("playwright"),path=require('path'),assert=require('node
  await page.locator('.template-delete-dialog [type=submit]').click();
  await page.locator('[data-template-action="details"]').waitFor({state:'detached'});
  assert.equal(log.length,0);
- await click('nav:explore');await fill('mobile','13800000000');await click('sms');await page.locator('[data-hub=sms][data-cooldown]').waitFor();assert(await page.locator('[data-hub=sms]').isDisabled());await fill('code','123456');await click('login');
+ await click('nav:explore');await fill('email','demo@example.com');await page.click('#send-code');await page.waitForSelector('#send-code:disabled');await fill('code','123456');await page.click('#login-form [type=submit]');
  await page.locator('[data-hub=\"work:w\"]').waitFor();await click('work:w');await shot('work');await click('acquire');await page.locator('[data-hub=download]').waitFor();assert(work.acquired);
  await fill('body','好用');await click('review');await page.getByText('好用',{exact:true}).waitFor();
  await click('nav:account');await click('tab:messages');await click('message:m');await page.getByText(message.body).waitFor();await page.locator('aside em').waitFor({state:'detached'});
@@ -84,7 +84,7 @@ const {chromium}=require("playwright"),path=require('path'),assert=require('node
  const cover=await page.screenshot();
  await page.locator('[name=cover]').setInputFiles({name:'cover.png',mimeType:'image/png',buffer:cover});await page.locator('[name=rights]').check();
  await click('publish');await page.getByText('小组件',{exact:true}).waitFor();
- assert(log.includes('POST /studio/versions/d/submissions'));await click('menu');await click('logout');await page.locator('[data-hub=login]').waitFor();
+ assert(log.includes('POST /studio/versions/d/submissions'));await click('menu');await click('logout');await page.locator('#login-email').waitFor();
  assert.equal(await page.locator('[data-hub="nav:studio"]').count(),0);
  }catch(e){await shot('fail');console.error((await page.locator('body').innerText()).slice(-480));throw e}
  finally{console.log(log,errors)}

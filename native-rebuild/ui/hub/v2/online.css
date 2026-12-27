@@ -1,10 +1,6 @@
-#login-form{gap:14px;padding-top:4px}
-#login-form input,#verify-contact input{width:100%;min-width:0}
-#login-form .code-input,#verify-contact .code-input{display:flex;gap:10px;align-items:center}
-#login-form .code-input button,#verify-contact .code-input button{flex:none}
-#login-form .error:empty{display:none}
-#login-form .primary{min-height:40px}
-#login-form label[for=login-code]{margin-bottom:-8px}
+#verify-contact input{width:100%;min-width:0}
+#verify-contact .code-input{display:flex;gap:10px;align-items:center}
+#verify-contact .code-input button{flex:none}
 .hub-initial{display:inline-grid;place-items:center;color:var(--ink);background:var(--seg);font-weight:600}
 #profile-editor[hidden],#verify-contact[hidden],#kind-options[hidden],dialog .df[hidden]{display:none}
 #verify-contact .stack{gap:16px}

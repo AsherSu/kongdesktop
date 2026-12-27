@@ -69,8 +69,6 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'KongdesktopSetup-1.0.0.exe'
-$output = Join-Path $OutputDirectory $outputName
 # KONGDESKTOP_ISCC / KONGDESKTOP_INNOUNP select other installs of Inno Setup 6 and innounp.
 $iscc = if ($env:KONGDESKTOP_ISCC) { $env:KONGDESKTOP_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
 $innounp = if ($env:KONGDESKTOP_INNOUNP) { $env:KONGDESKTOP_INNOUNP } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\JurgenRathlev.innounp_Microsoft.Winget.Source_8wekyb3d8bbwe\innounp.exe' }
@@ -240,6 +238,10 @@ $probeHashes = @{}
 foreach ($entry in (Get-Content -LiteralPath (Join-Path $packageRoot 'acceptance-probe-hashes.json') -Raw | ConvertFrom-Json)) {
     $probeHashes[$entry.target] = $entry.sha256
 }
+$version = (Select-String -Path "$releaseRoot/CMakeCache.txt" -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(\d+\.\d+\.\d+)$').Matches.Groups[1].Value
+if (!$version) { throw 'Missing CMake product version' }
+$outputName = "KongdesktopSetup-$version.exe"
+$output = Join-Path $OutputDirectory $outputName
 New-Item -ItemType Directory -Force -Path $stage, $outputRoot, $extractRoot, (Split-Path $output -Parent) | Out-Null
 $products = @('Set-CodexIslandHooks.ps1', 'KongdesktopCodexBridge.exe', 'KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopIconHost.exe', 'KongPluginHost.exe', 'KongGpuCompiler.exe', 'KongdesktopGlass.dll', 'KongdesktopGlass.NOTICE',
   'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
@@ -428,7 +430,8 @@ $uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
 'Kongdesktop UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
 & $stageLicenses -Stage $stage
-Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\packaging\AcceptanceNotes-seven-features.txt') -Destination (Join-Path $stage 'AcceptanceNotes.txt')
+$notes = Get-Content -LiteralPath (Join-Path $repoRoot 'native-rebuild\packaging\AcceptanceNotes-seven-features.txt') -Raw -Encoding UTF8
+$notes.Replace('@PROJECT_VERSION@', $version) | Set-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Encoding UTF8 -NoNewline
 Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("`r`nSource: " + $sourceDescription) -Encoding utf8
 Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("notification-identity=" + $notificationIdentityMode) -Encoding utf8
 Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '内置音乐播放器已停用。桌面音乐组件继续控制 Windows 系统媒体会话。安装包移除 Folia/Node 运行环境。' -Encoding utf8
@@ -454,7 +457,7 @@ $icon = Join-Path $repoRoot 'native-rebuild\packaging\kongdesktop.ico'
 $shutdownHelper = Join-Path $releaseRoot 'KongdesktopSetupShutdown.exe'
 Complete-PackagePhase 'stage-and-source-hashes'
 $notificationIdentityHashArgument = if ($notificationIdentityPackageHash) { $notificationIdentityPackageHash } else { '' }
-$isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBaseFilename=$([IO.Path]::GetFileNameWithoutExtension($outputName))",
+$isccArguments = @("/DProductVersion=$version", "/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBaseFilename=$([IO.Path]::GetFileNameWithoutExtension($outputName))",
     "/DIconFile=$icon", "/DShutdownHelperFile=$shutdownHelper", "/DWebView2RuntimeInstallerFile=$webViewRuntimeInstaller",
     "/DUiIntegrityChecksFile=$uiIntegrityChecksFile", "/DNotificationIdentityPackageSha256=$notificationIdentityHashArgument")
 # A build to try out is compressed in parallel blocks: a little larger, much
@@ -806,13 +809,13 @@ Complete-PackagePhase 'acceptance-probes'
 $previousHash = $null
 if (Test-Path -LiteralPath $output -PathType Leaf) {
     $previousHash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
-    $previous = Join-Path $packageRoot 'previous-KongdesktopSetup-1.0.0.exe'
+    $previous = Join-Path $packageRoot "previous-$outputName"
     Copy-Item -LiteralPath $output -Destination $previous
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Previous installer backup verification failed' }
 }
 foreach ($suffix in @('.sha256.txt', '.验收说明.txt')) {
     if (Test-Path -LiteralPath ($output + $suffix) -PathType Leaf) {
-        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-KongdesktopSetup-1.0.0.exe' + $suffix))
+        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ("previous-$outputName" + $suffix))
     }
 }
 # Prepare and verify on the destination volume, then replace the installer in

@@ -57,7 +57,8 @@ int main() {
         await click('pick:dock');await click('section:2');get('[data-dock-toggle]');await click('return');
         await click('pick:island');await click('section:3');get('.clip-pad');await click('return');
         await click('local:0');await click('load:home');get('[data-act="use:home"]');await click('close');
-        await click('redeem');get('#login-mobile');get('#login-code');await click('close');
+        await click('redeem');get('#login-email');get('#login-code');get('#login-alipay');
+        get('#login-switch').click();get('#login-mobile');await click('close');
         await click('page:1');get('.guest-page');await click('hub:login');get('#send-code');
         if(document.querySelector('[data-act^="hub:signin:"]'))throw Error('fixture login exposed');
         await click('close');await click('page:4');get('.guest-page');
@@ -90,7 +91,7 @@ int main() {
         await click('[data-hub="kind:SKIN"]');
         find('[data-open="dock"]');
         await click('[data-hub="nav:explore"]');
-        find('[name="mobile"]');
+        find('#login-email');find('#login-alipay');
         await click('[data-hub="nav:settings"]');
         await click('[data-hub-setting="permissions"]');
         find('[data-hub="back"]');

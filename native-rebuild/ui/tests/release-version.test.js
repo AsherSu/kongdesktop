@@ -1,53 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
 
-const version = '1.0.0';
-const numericVersion = '1,0,0,0';
 const read = relative => fs.readFileSync(new URL(`../../${relative}`, import.meta.url), 'utf8');
 
-test('build and update policy identify the 1.0.0 release', () => {
-  assert.equal(read('CMakeLists.txt').match(/project\(Kongdesktop VERSION ([\d.]+)/)?.[1], version);
-  assert.equal(read('core/application_settings/application_settings.h').match(/CurrentVersion\[\] = "([\d.]+)"/)?.[1], version);
+test('release tags update only the configured version and increasing build number', t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kong-version-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  fs.mkdirSync(path.join(root,'tools/release'),{recursive:true});
+  const script='tools/release/bump-version.mjs';
+  fs.writeFileSync(path.join(root,script),read(script));
+  const config=path.join(root,'CMakeLists.txt');
+  const source=read('CMakeLists.txt');
+  assert.match(source,/^project\(Kongdesktop VERSION \d+\.\d+\.\d+ /m);
+  assert.match(source,/^set\(KONGDESKTOP_RELEASE_BUILD [1-9]\d*\)/m);
+  fs.writeFileSync(config,'project(Kongdesktop VERSION 1.0.0 LANGUAGES CXX)\nset(KONGDESKTOP_RELEASE_BUILD 100)\n');
+  const run=(...args)=>spawnSync(process.execPath,[script,...args],{cwd:root}).status;
+  assert.equal(run('1.0.3'),0);
+  assert.match(fs.readFileSync(config,'utf8'),/VERSION 1\.0\.3 .*\nset\(KONGDESKTOP_RELEASE_BUILD 103\)/);
+  assert.notEqual(run('1.0.2'),0);
+  assert.notEqual(run('1.1.0','103'),0);
+  assert.equal(run('1.1.0','205'),0);
+  assert.match(fs.readFileSync(config,'utf8'),/RELEASE_BUILD 205\)/);
 });
 
-test('Windows numeric and display resource versions match the new release', () => {
-  const resource = read('platform/windows/kongdesktop_app.rc');
-  assert.equal(resource.match(/FILEVERSION\s+([\d,]+)/)?.[1], numericVersion);
-  assert.equal(resource.match(/PRODUCTVERSION\s+([\d,]+)/)?.[1], numericVersion);
-  for (const field of ['FileVersion', 'ProductVersion']) {
-    assert.equal(resource.match(new RegExp(`VALUE "${field}", "([\\d.]+)"`))?.[1], version);
+test('native resources, desktop UI and installers consume the configured release',()=>{
+  const resource=read('platform/windows/kongdesktop_app.rc');
+  for(const key of ['FILEVERSION','PRODUCTVERSION'])assert.ok(resource.includes(key+' KONGDESKTOP_VERSION_RESOURCE'));
+  for(const key of ['FileVersion','ProductVersion'])assert.ok(resource.includes(`VALUE "${key}", KONGDESKTOP_VERSION`));
+  assert.match(read('core/application_settings/application_settings.h'),/CurrentVersion\[\] = KONGDESKTOP_VERSION/);
+  for(const file of ['platform/windows/native_home_window.cpp','platform/windows/application_settings/update_transport.cpp',
+    'platform/windows/weather/weather_http.cpp','platform/windows/dynamic_island/remote_message_receiver.cpp',
+    'platform/windows/wallpaper/download.cpp','core/weather/weather_provider.cpp','core/weather/weather_location.cpp']){
+    assert.match(read(file),/KONGDESKTOP_VERSION/,file);
   }
-});
-
-test('installer and package outputs cannot overwrite the accepted old installer', () => {
-  const installer = read('packaging/KongdesktopSetup.iss');
-  assert.equal(installer.match(/^AppVersion=([\d.]+)/m)?.[1], version);
-  assert.equal(installer.match(/^VersionInfoVersion=([\d.]+)/m)?.[1], version);
-  assert.equal(installer.match(/^VersionInfoProductVersion=([\d.]+)/m)?.[1], version);
-  assert.ok(installer.includes(`"KongdesktopSetup-${version}"`));
-  const script = read('tests/scripts/package-original-pages.ps1');
-  assert.ok(script.includes(`$outputName = 'KongdesktopSetup-${version}.exe'`));
-  assert.ok(script.includes(`previous-KongdesktopSetup-${version}.exe`));
-  assert.doesNotMatch(script, /KongdesktopSetup-1\.0\.2\.1/);
-});
-
-test('settings, preview and HTTP client identities use the new release', () => {
-  for (const relative of [
-    'ui/application-settings.js',
-    'platform/windows/native_home_window.cpp',
-    'platform/windows/application_settings/update_transport.cpp',
-    'platform/windows/weather/weather_http.cpp',
-    'platform/windows/wallpaper/download.cpp',
-    'core/weather/weather_provider.cpp',
-    'core/weather/weather_location.cpp'
-  ]) {
-    const source = read(relative);
-    assert.ok(source.includes(version), relative);
-    assert.doesNotMatch(source, /1\.0\.2\.1/, relative);
+  for(const file of ['ui/app.js','ui/application-settings.js','ui/diagnostics.js'])assert.match(read(file),/APP_VERSION/);
+  assert.match(read('../docs/design/desktop-hub/preferences.js'),/meta\[name=app-version\]/);
+  const installer=read('packaging/KongdesktopSetup.iss');
+  for(const key of ['AppVersion','VersionInfoVersion','VersionInfoProductVersion'])assert.ok(installer.includes(key+'={#ProductVersion}'));
+  for(const file of ['tools/package-release.ps1','tests/scripts/package-original-pages.ps1']){
+    assert.ok(read(file).includes('/DProductVersion=$version'));
+    assert.ok(read(file).includes('KongdesktopSetup-$version'));
   }
-  const acceptanceTitle = read('packaging/AcceptanceNotes-seven-features.txt').split(/\r?\n/, 1)[0];
-  assert.ok(acceptanceTitle.startsWith(`Kongdesktop ${version} - `));
+  assert.ok(read('tests/scripts/package-original-pages.ps1').includes('previous-$outputName'));
 });
 
 test('protected playback audit stays inside the new workspace', () => {

@@ -1,9 +1,10 @@
 #include "kongdesktop_resource.h"
+#include "core/product_version.h"
 IDI_KONGDESKTOP_APP ICON "../../packaging/kongdesktop.ico"
 
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION KONGDESKTOP_VERSION_RESOURCE
+ PRODUCTVERSION KONGDESKTOP_VERSION_RESOURCE
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -16,9 +17,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Kongdesktop"
    VALUE "FileDescription", "Kongdesktop"
-   VALUE "FileVersion", "1.0.0"
+   VALUE "FileVersion", KONGDESKTOP_VERSION
    VALUE "ProductName", "Kongdesktop"
-   VALUE "ProductVersion", "1.0.0"
+   VALUE "ProductVersion", KONGDESKTOP_VERSION
   END
  END
  BLOCK "VarFileInfo"

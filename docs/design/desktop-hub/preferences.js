@@ -1,5 +1,5 @@
 // Settings run in a separate view so the underlying desktop and unsaved inputs stay intact.
-const appInfo={version:'1.0.0',author:'AsherSu',authorURL:'https://github.com/AsherSu'}
+const appInfo={version:document.querySelector('meta[name=app-version]')?.content||'预览版',author:'AsherSu',authorURL:'https://github.com/AsherSu'}
 function createPreferences(){
   Object.assign(paths,{
     folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2H7L3 20V6Zm0 14h16l3-9',
@@ -94,6 +94,7 @@ function createPreferences(){
       Object.assign(state,desktopBackup.restore(snapshot))
       confirming=false
       applyTheme();draw();scale(state.scale)
+      hubLocale.set(state.language)
       render()
       message(t('已恢复桌面和应用设置。','Desktop and settings restored.','已還原桌面與應用程式設定。'))
     }catch{message(t('无法恢复此备份。','Cannot restore this backup.','無法還原此備份。'))}
@@ -123,20 +124,31 @@ function createPreferences(){
   const topics=()=>[t('组件','Widgets','元件'),t('壁纸','Wallpaper','桌布'),t('性能','Performance','效能'),t('社区','Community','社群'),t('其他','Other')]
   const {version}=appInfo
   const logPath=()=>state.data.replace(/[\\/]+$/,'')+'\\Diagnostics'
-  const selfChecks=()=>[
-    [t('运行库','Runtime libraries','執行階段程式庫'),t('运行库文件齐全，版本匹配。','Runtime files and versions match.','執行階段檔案齊全，版本相符。')],
-    [t('动态壁纸播放器','Live wallpaper player','動態桌布播放器'),t('缺少 mpv.exe 和 d3dcompiler_43.dll，请修复安装后重试。','Missing mpv.exe and d3dcompiler_43.dll. Repair the installation and retry.','缺少 mpv.exe 和 d3dcompiler_43.dll，請修復安裝後重試。'),true],
-    [t('辅助程序','Helper programs','輔助程式'),t('图标辅助程序齐全。','Icon helpers are available.','圖示輔助程式齊全。')],
-    [t('壁纸显卡解码','Video decoding','桌布顯示卡解碼'),t('支持 H.264 和 HEVC 硬件解码。','H.264 and HEVC hardware decoding supported.','支援 H.264 和 HEVC 硬體解碼。')],
-    [t('透明任务栏','Taskbar transparency','透明工作列'),t('任务栏背景透明效果可用。','Taskbar transparency is available.','工作列背景透明效果可用。')]
-  ]
-  const checkStatus=bad=>bad?t('异常','Issue','異常'):t('正常','OK')
-  const checkTitle=()=>t('启动自检（演示）','Startup checks (demo)','啟動自檢（示範）')
+  let checks=[]
+  const checkStatus=status=>status==='ok'?t('正常','OK'):status==='problem'?t('异常','Issue','異常'):t('未知','Unknown')
+  const checkTitle=()=>t('启动自检','Startup checks','啟動自檢')
+  const suggestion=fix=>t('建议：','Suggestion: ','建議：')+fix
+  async function runChecks(){
+    const list=query('.check-results')
+    const controls=host.querySelectorAll('[data-pref-action=export],[data-pref-action=copy],[data-pref-action=recheck]')
+    checks=[]
+    list.textContent=t('正在检查…','Checking…','正在檢查…')
+    controls.forEach(b=>b.disabled=true)
+    const result=await window.nativeLocal?.selfCheck()
+    if(!list.isConnected)return
+    controls.forEach(b=>b.disabled=false)
+    if(!result?.length){
+      list.textContent=t('未能获取自检结果，请在客户端重试。','Checks unavailable. Retry in the desktop app.','無法取得自檢結果，請在用戶端重試。')
+      return
+    }
+    checks=result
+    list.innerHTML=checks.map(({status,title,detail,fix})=>`<div class="check-row" data-check-status="${status}"><span>${checkStatus(status)}</span><b>${esc(title)}</b><p>${esc(detail)}${fix?`<br>${esc(suggestion(fix))}`:''}</p></div>`).join('')
+  }
   function feedback(){
     return `<section class="support-intro">
       <h2>${t('问题反馈','Report a problem','問題回饋')}</h2>
       <p>${t('遇到组件不显示、材质失效、任务栏异常、壁纸卡顿或程序崩溃时，可以生成诊断报告，帮助定位问题。','Generate a report to troubleshoot missing widgets, visual effects, taskbar issues, slow wallpapers or crashes.','遇到元件不顯示、材質失效、工作列異常、桌布卡頓或程式當機時，可以產生診斷報告，協助找出問題。')}</p>
-      <div class="support-note">${t('报告仅保存在本机，由你决定是否分享。离线原型可附带界面设置、组件状态和示例自检结果，不读取系统日志、账号凭据或位置信息。','Reports stay on this device until you share them. This prototype can include display settings, widget status and sample checks. It never reads system logs, credentials or location.','報告僅儲存在本機，由你決定是否分享。離線原型可附加介面設定、元件狀態和範例自檢結果，不讀取系統記錄、帳號憑證或位置資訊。')}</div>
+      <div class="support-note">${t('报告仅保存在本机，由你决定是否分享。诊断信息包括界面设置、组件实例数和本次自检结果，可能包含本机文件路径。','Reports stay on this device until you share them. Diagnostics include display settings, component counts and current checks, which may contain local file paths.','報告僅儲存在本機，由你決定是否分享。診斷資訊包括介面設定、元件實例數和本次自檢結果，可能包含本機檔案路徑。')}</div>
     </section>
     <div class="actions support-tools">
       ${button(icon('down')+t('生成诊断报告','Generate report','產生診斷報告'),'export','primary')}
@@ -150,18 +162,27 @@ function createPreferences(){
     <details class="support-more"><summary>${t('补充问题描述与报告选项','Description and report options','補充問題描述與報告選項')}</summary>
       ${select(t('问题类型','Category','問題類型'),'topic',topics())}
       <label class="pref-description">${t('问题描述','Description','問題描述')}<textarea rows="4" maxlength="2000" id="pref-feedback" placeholder="${t('请描述操作步骤、预期效果和实际情况','Describe the steps, expected result and actual behavior.','請描述操作步驟、預期效果與實際情況')}">${esc(state.description)}</textarea></label>
-      ${toggle(t('附带原型诊断信息','Include prototype diagnostics','附加原型診斷資訊'),'diagnostics')}
+      ${toggle(t('附带诊断信息','Include diagnostics','附加診斷資訊'),'diagnostics')}
     </details>
-    <section class="self-check"><h2>${checkTitle()}</h2>
-      ${selfChecks().map(([label,detail,bad])=>`<div class="check-row${bad?' check-warning':''}"><span>${checkStatus(bad)}</span><b>${label}</b><p>${detail}</p></div>`).join('')}
+    <section class="self-check">
+      <div class="check-heading"><h2>${checkTitle()}</h2>${button(t('重新检查','Check again','重新檢查'),'recheck','plain')}</div>
+      <div class="check-results" role="status"></div>
     </section>
     <p class="support-help">${t('解决方式请查看','For solutions, see','解決方式請查看')} <a href="https://www.lumedesktop.com/bugs.html" target="_blank" rel="noopener">${t('官方 Bug 解决文档','Official troubleshooting guide','官方 Bug 解決文件')}</a></p>`
   }
   function reportText(){
-    const report=['Kongdesktop '+version+' · '+t('离线原型','Offline prototype','離線原型'),new Date().toLocaleString(host.lang)]
+    const report=['Kongdesktop '+version,new Date().toLocaleString(host.lang)]
     if(state.description.trim())report.push(topics()[state.topic],state.description.trim())
-    if(state.diagnostics)report.push('UI: '+state.theme+' · '+state.scale+'%',...stockIds().map(id=>preferenceWidgetName(id,t)+' × '+local(id).n),
-      checkTitle(),...selfChecks().map(([label,detail,bad])=>'['+checkStatus(bad)+'] '+label+' · '+detail))
+    if(state.diagnostics){
+      report.push('UI: '+state.theme+' · '+state.scale+'%')
+      for(const [name,count] of window.nativeLocal?.componentCounts()??[])report.push(name+' × '+count)
+      report.push(checkTitle())
+      if(!checks.length)report.push(query('.check-results').textContent)
+      for(const {status,title,detail,fix} of checks){
+        report.push(`[${checkStatus(status)}] ${title} · ${detail}`)
+        if(fix)report.push(suggestion(fix))
+      }
+    }
     return report.join('\n')
   }
   function about(){
@@ -183,11 +204,12 @@ function createPreferences(){
       </aside><div class="pref-pane"><div class="pref-inner">
       <h1 id="pref-heading">${pages[tab][1]}</h1>
       ${[general,performance,permissions,feedback,about][tab]()}
-      ${pages[tab][0]==='shield'?'':`<p class="pref-foot">${t('手动备份保存在当前浏览器中。这里的设置不会修改 Windows。','Manual backups are stored in this browser. These settings do not change Windows.','手動備份儲存在目前的瀏覽器中。這裡的設定不會修改 Windows。')}</p>`}
+      ${['shield','chat'].includes(pages[tab][0])?'':`<p class="pref-foot">${t('手动备份保存在当前浏览器中。这里的设置不会修改 Windows。','Manual backups are stored in this browser. These settings do not change Windows.','手動備份儲存在目前的瀏覽器中。這裡的設定不會修改 Windows。')}</p>`}
       </div></div><div role="status" class="pref-status"></div>`
     windowControls.mount(host,host.lang)
+    if(pages[tab][0]==='chat')runChecks()
   }
-  host.addEventListener('close',()=>{if(!host.open)windowControls.mount(document.body)})
+  host.addEventListener('close',()=>{if(!host.open)windowControls.mount(document.body,locale())})
   let timer
   function message(text){
     const el=query('.pref-status')
@@ -209,7 +231,7 @@ function createPreferences(){
     if(el.id==='pref-number'||el.id==='pref-range')scale(+el.value)
     if(el.dataset.pref){
       state[el.dataset.pref]=+el.value
-      if(el.dataset.pref==='language'){draw();query('[data-pref=language]').focus()}
+      if(el.dataset.pref==='language'){draw();hubLocale.set(state.language);query('[data-pref=language]').focus()}
     }
   })
   function folder(button,key){
@@ -271,7 +293,9 @@ function createPreferences(){
       return
     }
     const status=query('.support-status')
+    if(key==='recheck')return runChecks()
     if(key==='logs'){
+      if(window.nativeLocal?.openLogs())return
       query('.support-path').hidden=false
       query('.support-path input').select()
       return

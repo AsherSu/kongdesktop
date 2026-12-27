@@ -1,0 +1,19 @@
+#login-form{display:flex;flex-direction:column;gap:10px;text-align:left;font-size:14px}
+#login-form [hidden],#login-form .error:empty{display:none}
+#login-form input{width:100%;min-width:0;height:40px;margin:0}
+#login-form label{font-weight:500}
+#login-form .login-heading,#login-form .login-code{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#login-form .login-heading{margin-bottom:-4px}
+#login-form #login-switch{border:none;background:none;color:var(--label,var(--kd-label));font-size:13px;min-height:28px;padding:0 2px}
+#login-form #send-code{flex:none;height:40px}
+#login-form .error{color:var(--danger);font-size:13px;overflow-wrap:anywhere}
+#login-form .primary,#login-form #login-alipay{min-height:41px;justify-content:center}
+#login-form .primary{margin-top:4px}
+#login-form .login-divider{display:flex;align-items:center;gap:12px;margin:6px 0 2px;color:var(--sub,var(--kd-sub));font-size:12px}
+#login-form .login-divider::before,#login-form .login-divider::after{content:'';flex:1;height:1px;background:var(--edge,var(--kd-edge))}
+#login-form #login-alipay{display:flex;align-items:center;gap:8px}
+#login-alipay span{border-radius:5px;color:#fff;background:#1677ff;line-height:21px;width:21px;text-align:center;font-weight:600}
+#login-alipay b{font-size:11px;font-weight:500;padding:2px 6px;border-radius:5px;background:var(--selected,var(--kd-selected));color:var(--label,var(--kd-label))}
+#login-form .login-qr{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:300px;gap:16px;text-align:center}
+#login-form .login-qr img{background:white;padding:8px;border-radius:10px;image-rendering:pixelated}
+#login-form .login-qr span{font-size:13px;color:var(--sub,var(--kd-sub));overflow-wrap:anywhere}

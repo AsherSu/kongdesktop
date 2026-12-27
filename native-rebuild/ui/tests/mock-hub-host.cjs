@@ -19,7 +19,8 @@ async function run(){
    const titlebar=key=>click('[data-window="'+key+'"]');
    await p.reload();
    await act('page:1');await act('hub:login');
-   await p.waitForSelector('#login-form #login-mobile');
+   await p.waitForSelector('#login-form #login-email');
+   await p.getByRole('button',{name:/支付宝.*推荐/}).waitFor();
    assert.equal(await p.locator('[data-act^="hub:signin:"]').count(),0);
    pass('未登录时展示验证码登录表单');
    await act('close');

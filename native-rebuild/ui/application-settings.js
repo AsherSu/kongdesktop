@@ -3,7 +3,7 @@ import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
 import {icon as hubIcon} from './hub/icons.js';
 import {KONGDESKTOP_LOGO,REFRESH_ICON} from './icons.js';
 import {validApplicationSettingsState,interfaceScaleRange} from './application-settings-protocol.js';
-import {DIAGNOSTICS_ENABLED} from './diagnostics.js';
+import {APP_VERSION,DIAGNOSTICS_ENABLED} from './diagnostics.js';
 import {settingsRange} from './settings-range.js';
 import {mountInterfaceScaleControl} from './interface-scale-control.js';
 import {localizeChinese} from './localization.js';
@@ -243,7 +243,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     </div>
     <div class="application-settings__panel application-settings__about" data-settings-panel="about" hidden>
     <div class="application-settings__brand"><div class="application-settings__logo">${KONGDESKTOP_LOGO}</div><div class="application-settings__brand-name">Kongdesktop</div>
-    <div class="application-settings__version"><span data-settings-text="version"></span> 1.0.0</div>
+    <div class="application-settings__version"><span data-settings-text="version"></span> ${APP_VERSION}</div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
     <div class="application-settings__copyright">Copyright 2026 Kongdesktop · <button type="button" class="application-settings__legal" data-settings-legal data-settings-text="agreement"></button> · <a class="application-settings__legal" href="https://github.com/AsherSu/Kongdesktop/tree/main/kong-server" target="_blank" rel="noopener" data-support-action="open-server">kong-server</a></div><div class="application-settings__legal-text" data-settings-legal-text hidden></div></div></div>

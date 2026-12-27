@@ -57,20 +57,15 @@ function detail(work,route,me){
 }
 
 export function createCommunity({api,notice,go,back,reload,leave,getMe,setMe,getRoute}){
-  let challenge,contact={},files=[],urls=[];
+  let contact={},files=[],urls=[];
   // Only versions whose bytes this WebView verified are eligible for update checks.
   // A download is not evidence that a package has been installed.
   const downloaded=new Map();
   const clearImages=()=>{urls.forEach(url=>URL.revokeObjectURL(url));urls=[];files=[];};
-  const clear=()=>{downloaded.clear();challenge=null;contact={};clearImages();releasePreviews();};
+  const clear=()=>{downloaded.clear();contact={};clearImages();releasePreviews();};
   const login=route=>heading(route.section==='explore'?'探索':'个人中心')+
-    `<div class="hb-center"><form class="hb-form hb-login"><span class="hb-symbol">${icon(route.section==='explore'?'compass':'user')}</span>
-      <h2>登录 Kongdesktop</h2><p>${route.section==='explore'?'发现桌面模板、壁纸、组件和皮肤':'查看已获取的作品、收藏和消息'}</p>
-      <input name="mobile" type="tel" autocomplete="tel" placeholder="手机号" maxlength="11" pattern="1[0-9]{10}" required>
-      <div class="hb-actions"><input name="code" placeholder="验证码" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-      ${btn('sms','获取验证码')}</div>
-      <button type="submit" data-hub="login" data-submit class="hb-primary">登录</button>
-      <small>首次验证成功将自动创建账号</small></form></div>`;
+    `<div class="hb-center"><div class="hb-form hb-login"><span class="hb-symbol">${icon(route.section==='explore'?'compass':'user')}</span>
+      <h2>登录 Kongdesktop</h2><form id="login-form"></form></div></div>`;
   async function render(r){
     const me=getMe(), {section,q,kind,subtype,page}=r;
     releasePreviews();clearImages();
@@ -139,21 +134,6 @@ export function createCommunity({api,notice,go,back,reload,leave,getMe,setMe,get
     const body=form?Object.fromEntries(new FormData(form)):{};
     const id=esc(value);
     switch(name){
-    case 'sms':{
-      if(!form.elements.mobile.reportValidity())return;
-      const mobile=body.mobile;
-      const result=await api.post('/auth/challenges',{mobile});
-      challenge={mobile,challengeId:result.challengeId};notice('验证码已发送');
-      let time=Number(result.resendAfter);
-      if(!Number.isFinite(time)||time<=0)return;
-      target.dataset.cooldown='';target.textContent=time+' 秒后重发';
-      const timer=setInterval(()=>{if(!target.isConnected||--time<=0){clearInterval(timer);delete target.dataset.cooldown;target.disabled=false;target.textContent='重新发送';}
-        else{target.disabled=true;target.textContent=time+' 秒后重发';}},1000);return;
-    }
-    case 'login':
-      if(!form.reportValidity())return;
-      if(!challenge||challenge.mobile!==body.mobile)throw Error('请先获取当前手机号的验证码');
-      setMe(await api.login({...challenge,code:body.code}));challenge=null;break;
     case 'logout':if(route.section==='editor'&&!await ask('放弃修改并退出登录？'))return;try{await api.logout();}finally{leave();}return;
     case 'edit':if(route.section==='editor'&&!await ask('放弃未保存的修改？'))return;go('profile',{origin:'account'},route.section!=='editor');return;
     case 'saveProfile':setMe(await saveProfile(api,form,me));back();return;

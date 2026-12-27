@@ -35,8 +35,8 @@ $iscc = @(
 if (!$iscc) { throw 'Install Inno Setup 6 or set KONGDESKTOP_ISCC.' }
 
 $version = (Select-String -Path "$build/CMakeCache.txt" -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(\d+\.\d+\.\d+)$').Matches.Groups[1].Value
-if (!$version -or !(Select-String -Path "$packaging/KongdesktopSetup.iss" -Pattern "^AppVersion=$([regex]::Escape($version))$" -Quiet)) {
-    throw 'Check the CMake and Inno Setup versions before packaging.'
+if (!$version -or (Get-Item "$build/KongdesktopShell.exe").VersionInfo.ProductVersion -ne $version) {
+    throw 'Rebuild the desktop client to match the CMake version before packaging.'
 }
 $name = "Kongdesktop-$version-win-x64"
 $stage = Join-Path $work $name
@@ -121,7 +121,7 @@ $lines = foreach ($relative in $entries) {
 $lines | Set-Content $checks -Encoding utf8BOM
 'Kongdesktop UI integrity boundary' | Set-Content "$stage/ui-integrity.stamp" -Encoding ascii
 
-& $iscc /Qp "/DSourceDir=$stage" "/DOutputDir=$out" "/DOutputBaseFilename=KongdesktopSetup-$version" `
+& $iscc /Qp "/DProductVersion=$version" "/DSourceDir=$stage" "/DOutputDir=$out" "/DOutputBaseFilename=KongdesktopSetup-$version" `
     "/DIconFile=$packaging\kongdesktop.ico" "/DShutdownHelperFile=$build\KongdesktopSetupShutdown.exe" `
     "/DWebView2RuntimeInstallerFile=$bootstrapper" "/DUiIntegrityChecksFile=$checks" "$packaging\KongdesktopSetup.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }

@@ -10,6 +10,8 @@
 | 打开 **Actions → Windows Release → Run workflow**，选择分支并留空 `tag` | 默认仅打包，在本次运行的 **Artifacts** 中下载 `Kongdesktop-win-x64`。勾选 `upload_r2` 可同时上传测试包 |
 | 手动运行并填写 `tag` | 将产物版本同步为 Tag 中的版本，在所选提交上创建 Tag 并发布。格式必须是 `v<major>.<minor>.<patch>`，已有 Tag 必须指向同一提交，已有同名附件不会被覆盖 |
 
+客户端版本与构建号统一配置在 [CMakeLists.txt](native-rebuild/CMakeLists.txt) 开头的 `project(... VERSION ...)` 和 `KONGDESKTOP_RELEASE_BUILD`。在仓库根目录执行 `node native-rebuild/tools/release/bump-version.mjs 1.0.1 101` 即可同时更新两项；示例从 1.0.0 / 100 升级。省略最后一个参数时，按主、次、修订版本差值分别乘 1000000、1000、1 递增构建号，次版本和修订版本需小于 1000。发版时后端 `versionName` 与 `buildNo` 要与构建产物一致且都高于上一版。不要在正式构建目录保留更高的 `-DKONGDESKTOP_BUILD_NO` 临时覆盖值。组件包版本和 SDK 协议号独立管理。
+
 构建产物包括 `KongdesktopSetup-*.exe`、`Kongdesktop-*-win-x64.zip`、`KongdesktopWidgetSDK-*.zip` 和 `SHA256SUMS.txt`。
 Tag 用于标记提交。Tag 采用 `v1.0.2` 格式时，CI 会在编译前同步源码版本，安装程序、客户端、便携版和 SDK 文件名都会使用 `1.0.2`。Tag 版本必须高于当前源码版本，除非源码已经是同一版本。只有发布任务申请 `contents: write`，使用仓库的 `GITHUB_TOKEN`，无需配置个人令牌。
 

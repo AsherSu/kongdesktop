@@ -71,12 +71,13 @@ test('default shell stages the native desktop with the v2 community and removes 
   await writeFile(path.join(source,vendor),await readFile(path.join(repo,'native-rebuild/ui',vendor)));
   await writeFile(path.join(source,'index.html'),'<title>API</title>');
   await mkdir(path.join(source,'hub/v2'),{recursive:true});
+  for(const file of ['login.css','login.js'])await writeFile(path.join(source,'hub',file),await readFile(path.join(repo,'native-rebuild/ui/hub',file)));
   for(const file of ['community.js','api.js','account.js','studio.js','online.css']){
     await writeFile(path.join(source,'hub/v2',file),await readFile(path.join(repo,'native-rebuild/ui/hub/v2',file)));
   }
   function stage(mode){
     const result=spawnSync(process.env.CMAKE||'cmake',[
-      `-DKONGDESKTOP_HUB_MOCK=${mode}`,`-DUI_SOURCE=${source}`,`-DUI_DESTINATION=${destination}`,
+      `-DKONGDESKTOP_HUB_MOCK=${mode}`,'-DKONGDESKTOP_VERSION=3.2.1','-DKONGDESKTOP_BUILD_NO=345',`-DUI_SOURCE=${source}`,`-DUI_DESTINATION=${destination}`,
       `-DUI_INTEGRITY_HEADER=${header}`,'-P',stageScript
     ],{encoding:'utf8',windowsHide:true});
     assert.equal(result.status,0,result.error?.message||result.stderr||result.stdout);
@@ -98,7 +99,9 @@ test('default shell stages the native desktop with the v2 community and removes 
   assert.match(await text('mock-hub/host.js'),/v1\|ready/);
   assert.match(await text('mock-hub/island.js'),/const assets='assets\/'/);
   stage('OFF');
-  assert.equal(await text('index.html'),'<title>API</title>');
+  assert.ok(entry.includes("data-build='345'"));
+  assert.ok(entry.includes("name='app-version' content='3.2.1'"));
+  assert.equal(await text('index.html'),"<meta name='app-version' content='3.2.1'><title>API</title>");
   assert.doesNotMatch(await readFile(header,'utf8'),/mock-hub/);
   await assert.rejects(access(path.join(destination,'mock-hub/bootstrap.js')),{code:'ENOENT'});
 });

@@ -17,6 +17,7 @@ async function run(){
  const wait=s=>p.waitForSelector(s);
  const login=async(phone,handle)=>{
    await act('page:1');await act('hub:login');
+   await wait('#login-email');await p.click('#login-switch');
    await p.fill('#login-mobile',phone);await p.click('#send-code');
    await p.waitForFunction(()=>document.querySelector('#login-hint').textContent.includes('已发送')||document.querySelector('#login-form .error').textContent);
    assert.equal(await p.textContent('#login-form .error'),'');

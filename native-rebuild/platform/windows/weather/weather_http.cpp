@@ -1,4 +1,5 @@
 #include "platform/windows/weather/weather_http.h"
+#include "core/product_version.h"
 #include <windows.h>
 #include <winhttp.h>
 #include <algorithm>
@@ -172,7 +173,7 @@ weather::HttpResponse WeatherHttp::Get(const weather::HttpRequest& request, cons
             headers += Wide(h.first) + L": " + Wide(h.second) + L"\r\n";
         }
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(request.timeoutMs);
-        Handle session(WinHttpOpen(L"Kongdesktop/1.0.0 (Windows desktop weather)",
+        Handle session(WinHttpOpen(L"Kongdesktop/" KONGDESKTOP_VERSION_W L" (Windows desktop weather)",
             url->local || request.direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
         if (!session.value) return {};

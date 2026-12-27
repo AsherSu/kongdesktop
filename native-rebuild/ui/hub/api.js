@@ -59,10 +59,20 @@ export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, exp
     get:(path,query)=>call(path,{query}),post,
     put:(path,body)=>call(path,{method:'PUT',body}),
     del:(path,query)=>call(path,{method:'DELETE',query}),
-    async login(data){
+    alipayChallenge:()=>post('/auth/alipay/challenges',{deviceId}),
+    alipayStatus:({challengeId,pollToken})=>post('/auth/alipay/status',{challengeId,pollToken,deviceId}),
+    async login(data,signal){
+      signal?.throwIfAborted();
       invalidate();
-      session=await post('/auth/sessions',{...data,deviceId});
-      try{return await call('/me');}catch(error){invalidate();throw error;}
+      const epoch=generation;
+      try{
+        const tokens=await post('/auth/sessions',{...data,deviceId});
+        signal?.throwIfAborted();
+        session=tokens;
+        const me=await call('/me');
+        signal?.throwIfAborted();
+        return me;
+      }catch(error){if(epoch===generation)invalidate();throw error;}
     },
     async logout(){
       try{await call('/auth/session',{method:'DELETE'});}finally{invalidate();}
