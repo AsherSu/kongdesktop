@@ -24,7 +24,7 @@ const {chromium}=require("playwright"),path=require('path'),assert=require('node
  'GET /studio/counts':()=>({all:1,draft:1,pending:0,rejected:0,published:0,offline:0}),
  'GET /studio/works':()=>list(saved?[saved]:[]),
  'POST /studio/works':body=>saved={...body,versionId:'d',workId:'s',revision:1,versionNo:1,state:'DRAFT'},
- 'POST /assets':b=>{hash=b.sha256;purpose=b.purpose;return {assetId:purpose,uploadUrl:'https://backend.kongdesktop.ashersu.cn/object',formFields:{}}},
+ 'POST /assets':b=>{hash=b.sha256;purpose=b.purpose;return {assetId:purpose,uploadUrl:'https://api.kongdesktop.cn/object',formFields:{}}},
  'POST /assets/COVER/verification':()=>({state:'VERIFIED',purpose,sha256:hash}),
  'POST /assets/ARTIFACT/verification':()=>({state:'VERIFIED',purpose,sha256:hash}),
  'POST /studio/versions/d/submissions':b=>{assert.equal(b.rightsConfirmed,true);return saved},

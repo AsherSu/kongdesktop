@@ -13,6 +13,10 @@ on:
         description: '上传到 Cloudflare R2（无 Tag 时上传测试包，勾选后必须配置 R2）'
         type: boolean
         default: false
+      release_notes:
+        description: 'GitHub Release 描述（手动发布时填写）'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -72,7 +76,7 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           chcp 65001
-          cmake --preset windows-release -DCMAKE_CXX_COMPILER=cl -DKONGDESKTOP_NOTIFICATION_IDENTITY=ON || exit /b 1
+          cmake --preset windows-release -DCMAKE_CXX_COMPILER=cl -DKONGDESKTOP_NOTIFICATION_IDENTITY=ON -DKONGDESKTOP_HUB_MOCK=OFF || exit /b 1
           cmake --build --preset windows-release --parallel 4 --target KongdesktopShell KongdesktopLauncher KongdesktopIconHost KongdesktopSetupShutdown kongdesktop-widget-sdk kongdesktop-ui-integrity-test kongdesktop-taskbar-payload-test
 
       - name: Test UI integrity and taskbar runtime
@@ -120,6 +124,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         shell: bash
         run: |
           set -euo pipefail
@@ -136,12 +141,25 @@ jobs:
             echo 'Tag is missing or points to a different commit.' >&2
             exit 1
           fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            echo '手动发布必须填写 release_notes。' >&2
+            exit 1
+          fi
+          notes_file=$(mktemp)
+          trap 'rm -f "$notes_file"' EXIT
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+          else
+            printf '%s\n' 'Windows x64 未签名构建。安装包和便携版均内置 mpv 动态壁纸播放器及依赖。便携版需要 WebView2 Runtime。' > "$notes_file"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
+            if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+              gh release edit "$TAG" --notes-file "$notes_file"
+            fi
             gh release upload "$TAG" ./*.exe ./*.zip SHA256SUMS.txt
           else
             gh release create "$TAG" ./*.exe ./*.zip SHA256SUMS.txt --verify-tag \
-              --title "Kongdesktop $TAG" --generate-notes \
-              --notes 'Windows x64 未签名构建。安装包和便携版均内置 mpv 动态壁纸播放器及依赖。便携版需要 WebView2 Runtime。'
+              --title "Kongdesktop $TAG" --notes-file "$notes_file"
           fi
 
   upload-r2:

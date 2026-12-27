@@ -48,7 +48,7 @@ node native-rebuild/ui/tests/hub-api.cjs
 
 | 配置 | 当前取值及用途 |
 | --- | --- |
-| 服务地址 | `native-rebuild/ui/service-endpoints.js` 中的 `BACKEND_ORIGIN`，默认 `https://backend.kongdesktop.ashersu.cn`。修改后重新运行 CMake |
+| 服务地址 | `native-rebuild/ui/service-endpoints.js` 中的 `BACKEND_ORIGIN`，默认 `https://api.kongdesktop.cn`。修改后重新运行 CMake |
 | 社区请求 | `/app-api/kong`，租户头 `tenant-id: 1`。登录使用手机号验证码，授权信息仅保存在当前管理窗口内存中 |
 | 作品文件 | 可用 CMake 参数 `QINIU_PUBLIC_ORIGIN` 添加一个 HTTPS 存储源。上传表单和下载票据由服务端下发，存储请求不携带账号令牌 |
 | 客户端更新 | WinHTTP 请求 `/app-api/kong/releases/latest`，默认渠道 STABLE、架构 X64、构建号 100。正式构建时递增 `KONGDESKTOP_BUILD_NO`。安装包必须是服务同源的 `/downloads/*.exe`，不带查询参数 |
