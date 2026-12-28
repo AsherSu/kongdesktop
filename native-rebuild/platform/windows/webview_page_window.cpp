@@ -695,13 +695,16 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                                 if(!PostMessageW(self->hwnd,kWallpaperCommandMessage,0,0))self->wallpaperCommands.pop_back();
                             }
                         }
-                        // Local saves can carry a resized WebP.
+                        // Local saves can carry a resized WebP. Hub installs carry a full .kong payload.
                         constexpr size_t maxWithCover = 1024 * 1024 + 8192;
-                        const auto length=wcsnlen(data,maxWithCover+1);
+                        constexpr size_t maxInstall = 40 * 1024 * 1024;
+                        const auto length=wcsnlen(data,maxInstall+1);
                         const auto header=std::wstring_view(data,length).substr(0,128);
                         const bool withCover = length<=maxWithCover &&
                              (header.find(L"\"desktop-templates\"")!=header.npos && header.find(L"\"save\"")!=header.npos);
-                        if(!handled&&self->applicationHandler&&self->applicationCommands.size()<16&&(length<=8192||withCover)) {
+                        const bool hubInstall = length<=maxInstall &&
+                             header.find(L"\"hub-local-assets\"")!=header.npos && header.find(L"\"action\":\"install\"")!=header.npos;
+                        if(!handled&&self->applicationHandler&&self->applicationCommands.size()<16&&(length<=8192||withCover||hubInstall)) {
                             self->applicationCommands.emplace_back(data,length);
                             if(!PostMessageW(self->hwnd,kApplicationCommandMessage,0,0))self->applicationCommands.pop_back();
                         }

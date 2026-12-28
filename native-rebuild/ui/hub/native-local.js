@@ -47,7 +47,7 @@ function connect(webview){
   const system=Object.keys(meta).filter(isSystemComponent);
   const state=new Map();
   let instances=[],limits={},panel,glass={},notifications,toolsState,frame;
-  const packages=()=> (state.get('performance')?.plugins?.items||[]).map((p,i)=>({...p,index:i+1})).filter(p=>p.id!=='kong.performance');
+  const packages=()=> (state.get('performance')?.plugins?.items||[]).map((p,i)=>({...p,index:i+1})).filter(p=>!p.id.startsWith('kong.'));
   const installed=id=>packages().find(p=>p.id===id);
   const list=id=>instances.filter(i=>i.pluginId===id);
   const send=payload=>webview.postMessage({version:1,scope:'plugin-options',...payload});

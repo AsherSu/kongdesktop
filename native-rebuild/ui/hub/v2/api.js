@@ -125,6 +125,24 @@ function createHubApi(expired){
     }
     if(user!==account)throw Error('登录状态已改变')
     if(saveAs)exportArtifact(work,file)
+    return file
   }
-  return {get,widgetCategories,post,put,del,alipayChallenge,alipayStatus,login,logout,restore,release,upload,download,localAssets,localAsset,localVersions,checkVersions,savedTemplates,removeTemplate}
+  const installLocalAsset=async(kind,id,blob)=>{
+    if(!host)throw Error('当前页面无法安装本地组件')
+    const bytes=new Uint8Array(await blob.arrayBuffer())
+    let binary=''
+    const chunk=0x8000
+    for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk))
+    const data=btoa(binary)
+    const response=await localRequest('install',{kind,id,data})
+    return response.id
+  }
+  const installLocalWallpaper=async(blob,type,name)=>{
+    if(!host)throw Error('当前页面无法安装本地壁纸')
+    if(typeof host.postMessageWithAdditionalObjects!=='function'||typeof File!=='function')throw Error('当前页面无法安装本地壁纸')
+    const ext=({png:'.png',jpeg:'.jpg',webp:'.webp',mp4:'.mp4',webm:'.webm'})[(type||'').split('/')[1]]||''
+    const file=new File([blob],(name||'wallpaper')+ext,{type})
+    host.postMessageWithAdditionalObjects('v1|wallpaper|dropFiles',[file])
+  }
+  return {get,widgetCategories,post,put,del,alipayChallenge,alipayStatus,login,logout,restore,release,upload,download,installLocalAsset,installLocalWallpaper,localAssets,localAsset,localVersions,checkVersions,savedTemplates,removeTemplate}
 }

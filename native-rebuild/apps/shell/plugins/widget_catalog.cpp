@@ -6,7 +6,7 @@
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/text_util.h"
 #include "vendor/nlohmann/json.hpp"
-#include "bundled_performance.h"
+#include "bundled_widget_fixture.h"
 #include <algorithm>
 #include <filesystem>
 #include <regex>
@@ -157,7 +157,7 @@ static std::optional<Package> ParsePackage(const std::string& bytes,std::string*
         }
         Package p{m.at("id").get<std::string>(),m.at("name").get<std::string>(),m.at("version").get<std::string>(),doc.dump()};
         if(bundled){
-            if(p.id!="kong.performance"||slot!="performance.content@1"||!doc.contains("integrity"))return {};
+            if(p.id!="kong.widget-fixture"||!doc.contains("integrity"))return {};
         }else if(p.id.rfind("kong.",0)==0)return {};
         if(requiresFeatures){
             const auto& list=m.at("requires");
@@ -280,9 +280,11 @@ std::optional<Package> WidgetCatalog::Parse(const std::string& bytes,std::string
     return ParsePackage(bytes,unsupported,false);
 }
 WidgetCatalog::WidgetCatalog(const std::string& profile){
-    static const auto bundled=ParsePackage(reinterpret_cast<const char*>(BundledPerformance),nullptr,true);
-    if(bundled)packages_.push_back(*bundled);
-    if(profile.empty())return;
+    if(profile.empty()){
+        static const auto bundled=ParsePackage(reinterpret_cast<const char*>(BundledWidgetFixture),nullptr,true);
+        if(bundled)packages_.push_back(*bundled);
+        return;
+    }
     std::error_code ec;
     const auto dir=fs::u8path(profile)/L"Plugins";
     if(GetFileAttributesW(dir.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)return;

@@ -120,8 +120,8 @@ int main(int argc,char** argv){
     {
         WidgetCatalog catalog;
         const auto* demo=catalog.At(1);
-        Check(demo&&demo->id=="kong.performance"&&demo->cpu&&demo->memory&&demo->gpu&&!catalog.At(0)&&!catalog.At(17),"catalog");
-        Check(demo->Performance()&&!demo->Embedded()&&!WidgetCatalog::Parse(demo->bytes),"reserved built-in performance slot");
+        Check(demo&&demo->id=="kong.widget-fixture"&&!catalog.At(0)&&!catalog.At(17),"catalog");
+        Check(!demo->Performance()&&demo->Embedded(),"bundled fixture is a non-performance embedded package");
         auto doc=nlohmann::json::parse(demo->bytes);
         Check(doc.at("manifest").at("apiVersion")==2&&doc.contains("integrity"),"bundled TSX package");
         std::string unsupported;
@@ -443,7 +443,7 @@ int main(int argc,char** argv){
             return 0;
         }
         Check(!installer.Commit(Operation::Install,*demo),"reserved id");
-        Check(installer.Commit(Operation::Install,*fixture)&&WidgetCatalog(path).Index(fixture->id)==2,"local install and discovery");
+        Check(installer.Commit(Operation::Install,*fixture)&&WidgetCatalog(path).Index(fixture->id)==1,"local install and discovery");
         {
             const auto file=(dir/"Plugins"/"state.1.json.state").u8string();
             const auto old=nlohmann::json::parse(R"({"version":1,"data":{"visits":3}})");
@@ -462,9 +462,9 @@ int main(int argc,char** argv){
         Check(!installer.Commit(Operation::Install,*fixture),"same version rejected");
         doc["manifest"]["version"]="1.2.0";
         auto upgraded=WidgetCatalog::Parse(doc.dump());
-        Check(upgraded&&installer.Commit(Operation::Install,*upgraded)&&WidgetCatalog(path).At(2)->version=="1.2.0","upgrade");
-        Check(installer.Commit(Operation::Rollback,*fixture)&&WidgetCatalog(path).At(2)->version=="1.0.0","rollback");
-        Check(installer.Commit(Operation::Uninstall,*fixture)&&!WidgetCatalog(path).At(2),"uninstall");
+        Check(upgraded&&installer.Commit(Operation::Install,*upgraded)&&WidgetCatalog(path).At(1)->version=="1.2.0","upgrade");
+        Check(installer.Commit(Operation::Rollback,*fixture)&&WidgetCatalog(path).At(1)->version=="1.0.0","rollback");
+        Check(installer.Commit(Operation::Uninstall,*fixture)&&!WidgetCatalog(path).At(1),"uninstall");
         std::filesystem::remove(dir/"Plugins");std::filesystem::remove(dir);
         Check(fixture&&host.Start(window,*fixture),"filtered subscriptions");
         host.Update({1.,2.,3.});paint();
@@ -729,7 +729,7 @@ int main(int argc,char** argv){
         broken["script"]="const widget={render(){throw Error('Broken update')}}";
         const auto candidate=WidgetCatalog::Parse(broken.dump());
         Check(candidate&&!installer.Commit(Operation::Install,*candidate)&&
-              WidgetCatalog(path).At(2)->version==standalone->version,"broken update leaves old package installed");
+              WidgetCatalog(path).At(1)->version==standalone->version,"broken update leaves old package installed");
         {
             auto reactive=broken;
             reactive["script"]=R"(const widget={render({theme,storage,event}){
@@ -788,9 +788,9 @@ int main(int argc,char** argv){
         Check(!host.TakeUpdate()&&!host.Failed(),"blocked samples do not reach render");
         host.Stop();
         {std::ofstream invalid(dir/"Plugins"/(standalone->id+".access.json"));invalid<<"{";}
-        Check(WidgetCatalog(path).At(2)->Allowed()==0,"corrupt permission settings fail closed");
+        Check(WidgetCatalog(path).At(1)->Allowed()==0,"corrupt permission settings fail closed");
         Check(installer.SetAccess(*current,1,true),"restore only one field");
-        Check(WidgetCatalog(path).At(2)->Allowed()==1,"repair never silently grants other fields");
+        Check(WidgetCatalog(path).At(1)->Allowed()==1,"repair never silently grants other fields");
         for(unsigned field=2;field<=3;++field)if(current->Requested()&(1u<<(field-1)))
             Check(installer.SetAccess(*current,field,true),"restore other requested field");
         Check(!installer.SetAccess(*current,0,true)&&!installer.SetAccess(*current,31,true),"invalid permission ids");
@@ -807,7 +807,7 @@ int main(int argc,char** argv){
         for(int i=0;i<4&&!notified;++i)pump();
         Check(notified,"real data caused a delayed failure");
         const auto recovery=windows.DrainFailures(live);
-        Check(recovery.size()==1&&recovery[0].restored&&live.At(2)->bytes==standalone->bytes,
+        Check(recovery.size()==1&&recovery[0].restored&&live.At(1)->bytes==standalone->bytes,
               "automatically restore exact previous release");
         Check(windows.Count()==2&&windows.DrainFailures(live).empty(),"restore both, no rollback loop");
         broken["manifest"]["permissions"]=nlohmann::json::array();

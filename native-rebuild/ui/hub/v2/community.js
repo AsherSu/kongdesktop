@@ -119,6 +119,28 @@ function createCommunity() {
   const sdk=createHubSdk({api,action,group,portrait,navigate,openWork:id=>{sdkReturnProfile=sdk.profile();navigate(1);push(id)},report:(type,id)=>report(type,id),login:()=>account.login(),me:()=>session})
   const draftReviews=new Map()
   let downloads=new Map(),updates=new Map()
+  let installedMap=new Map()
+  function loadInstalledMap(){
+    try{return new Map(JSON.parse(localStorage.getItem('kong.hub.installed.'+(session?.userId||'guest'))||'[]'))}catch{return new Map()}
+  }
+  function saveInstalledMap(){
+    try{localStorage.setItem('kong.hub.installed.'+(session?.userId||'guest'),JSON.stringify([...installedMap]))}catch{}
+  }
+  function showInstallProgress(text){
+    let overlay=document.querySelector('#hub-install-progress')
+    if(!overlay){
+      overlay=document.createElement('div')
+      overlay.id='hub-install-progress'
+      overlay.setAttribute('style','position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(10,12,16,.55)')
+      overlay.innerHTML=`<section style="min-width:280px;padding:18px 22px;border:1px solid rgba(255,255,255,.18);border-radius:18px;background:rgba(22,26,32,.96);color:#f5f7fa;text-align:center">
+        <p data-progress-text style="margin:0 0 12px;font-size:13px"></p><progress max="1" style="width:100%"></progress></section>`
+      document.body.append(overlay)
+    }
+    overlay.querySelector('[data-progress-text]').textContent=text
+  }
+  function hideInstallProgress(){
+    document.querySelector('#hub-install-progress')?.remove()
+  }
   let savedLayouts=[]
   async function readTemplates(){
     const owner=session
@@ -226,6 +248,16 @@ function createCommunity() {
       if(item.kind==='TEMPLATE'){
         const [parts,versions]=await Promise.all([bundle(item),api.localVersions()])
         return {item,reviews,bundle:parts,versions,upgrades:[]}
+      }
+      if(item.kind==='WIDGET'||item.kind==='SKIN'){
+        installedMap=loadInstalledMap()
+        const packageId=item.manifest?.id||installedMap.get(item.workId)
+        if(packageId){
+          try{
+            const assets=await api.localAssets(item.kind)
+            item.installed=assets.some(a=>a.id===packageId)
+          }catch{item.installed=false}
+        }else item.installed=false
       }
       return {item,reviews}
     }
@@ -484,14 +516,23 @@ function createCommunity() {
       '<button class="primary" disabled>暂时无法应用</button>',true)
   }
   async function keepTemplate(item){
-    if(item.dependencies.some(d=>d.required&&!d.available))throw Error('必需资源已下架，无法添加此模板')
-    if(!item.acquired||item.dependencies.some(d=>d.required&&!d.acquired))
-      await api.put('/me/library/'+item.workId,{versionId:item.versionId,includeRequired:true,shareCode:shareCode||undefined})
-    await api.download(item,false)
-    if(screen?.item!==item)return
-    downloads.set(item.workId,item.versionId)
-    await readTemplates()
-    closeDialog();await refreshMe();hubToast('已添加到本地模板，尚未应用')
+    showInstallProgress('正在添加到本地模板…')
+    try{
+      if(item.dependencies.some(d=>d.required&&!d.available))throw Error('必需资源已下架，无法添加此模板')
+      if(!item.acquired||item.dependencies.some(d=>d.required&&!d.acquired))
+        await api.put('/me/library/'+item.workId,{versionId:item.versionId,includeRequired:true,shareCode:shareCode||undefined})
+      await api.download(item,false)
+      if(screen?.item===item){
+        downloads.set(item.workId,item.versionId)
+        await readTemplates()
+        closeDialog()
+      }
+      hideInstallProgress()
+      await refreshMe();hubToast('已添加到本地模板，尚未应用')
+    }catch(error){
+      hideInstallProgress()
+      hubToast(error.message)
+    }
   }
   function detail(e,reviews){
     const draft=reviewDraft()
@@ -505,8 +546,12 @@ function createCommunity() {
     const isTemplate=e.kind==='TEMPLATE'
     const bundleSection=isTemplate?'<h2 class="subheading">套装内的组件</h2>'+
       remote('bundle',screen.bundle,rows=>rows.length?cards(rows):empty('此模板未包含组件或皮肤')):''
+    const isPackage=e.kind==='WIDGET'||e.kind==='SKIN'
+    const installed=isPackage&&!!e.installed
     const acquire=e.acquired
-      ? action(downloads.get(e.workId)===e.versionId?'另存文件':'下载到本机','download','primary','down')+tag('已获取','check')
+      ? action(installed
+          ?'已安装'
+          :(isPackage?'安装到本地':(downloads.get(e.workId)===e.versionId?'另存文件':'下载到本机')),'download','primary','down')+tag('已获取','check')
       : action('获取作品','acquire','primary','plus')
     const info=isTemplate?templatePanel(e,description):`<small>${typeLabel(e)} · 第 ${e.versionNo} 版</small><h1>${esc(e.title)}</h1>
       ${row(creator(e.author)+follow(e.author))}<small>${esc(specs)}</small>
@@ -677,6 +722,33 @@ function createCommunity() {
         closeDialog();await refreshMe();hubToast('已加入已获取');return
       case 'download':{
         const item=screen.item
+        if(item.kind==='WIDGET'||item.kind==='SKIN'){
+          showInstallProgress('正在安装到本地…')
+          try{
+            const file=await api.download(item,false)
+            const packageId=await api.installLocalAsset(item.kind,item.workId,file)
+            if(packageId){installedMap.set(item.workId,packageId);saveInstalledMap()}
+            downloads.set(item.workId,item.versionId);updates.delete(item.workId)
+            hideInstallProgress()
+            reload();hubToast('已安装到本地组件');return
+          }catch(error){
+            hideInstallProgress()
+            hubToast(error.message);return
+          }
+        }
+        if(item.kind==='WALLPAPER'){
+          showInstallProgress('正在下载并导入壁纸…')
+          try{
+            const file=await api.download(item,false)
+            await api.installLocalWallpaper(file,file.type,item.title)
+            downloads.set(item.workId,item.versionId);updates.delete(item.workId)
+            hideInstallProgress()
+            reload();hubToast('已加入本地壁纸');return
+          }catch(error){
+            hideInstallProgress()
+            hubToast(error.message);return
+          }
+        }
         await api.download(item)
         if(item.kind==='TEMPLATE')closeDialog()
         downloads.set(item.workId,item.versionId);updates.delete(item.workId)

@@ -26,25 +26,6 @@ int main(){
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     Files files;const auto instance=GetModuleHandleW(nullptr);
     {
-        const auto plugin=kongdesktop::ui::ParsePageCommand(L"v1|performance|renderer|1");
-        const std::string path="plugin-material.json";
-        {
-            kongdesktop::shell::PerformanceSession session(instance,path,{},[]{},&files);
-            Expect(!session.Snapshot().transparent,"native performance keeps its glass default");
-            session.HandlePage(plugin);
-            Expect(session.Snapshot().transparent,"new performance plugin defaults to no material");
-        }
-        {
-            kongdesktop::shell::PerformanceSession session(instance,path,{},[]{},&files);
-            Expect(session.Snapshot().transparent,"renderer selected before first enable keeps its default");
-            session.HandlePage(PageCommand::PerformanceFrostedGlass);
-        }
-        kongdesktop::shell::PerformanceSession restored(instance,path,{},[]{},&files);
-        Expect(restored.Snapshot().frosted&&!restored.Snapshot().transparent,"saved plugin material takes precedence");
-        restored.HandlePage(PageCommand::PerformanceReset);
-        Expect(restored.Snapshot().transparent&&!restored.Snapshot().frosted,"plugin reset removes host material");
-    }
-    {
         constexpr const char* path = "performance-1.1.5.json";
         const std::string previous = R"({"version":1,"enabled":true,"locked":false,"material":"frosted-glass","placed":true,"x":92,"y":116,"width":320,"height":152})";
         files.values[path] = previous;
@@ -65,12 +46,12 @@ int main(){
         kongdesktop::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running()&&!session.Sample(),"disabled restore is resource free");
         Expect(session.State().find(L"\"result\":\"snapshot\"")!=std::wstring::npos,"state notifications are not command acknowledgements");
-        const auto plugin=kongdesktop::ui::ParsePageCommand(L"v1|performance|renderer|1");
+        const auto plugin=kongdesktop::ui::ParsePageCommand(L"v1|performance|renderer|0");
         Expect(plugin!=PageCommand::Invalid&&kongdesktop::ui::ParsePageCommand(L"v1|performance|renderer|17")==PageCommand::Invalid,"renderer range");
-        Expect(session.HandlePage(plugin)->find(L"\"selected\":1")!=std::wstring::npos&&!session.Running(),"save by id while disabled");
-        Expect(files.values["performance.json.look"].find("kong.performance")!=std::string::npos,"stable id");
+        Expect(session.HandlePage(plugin)->find(L"\"selected\":0")!=std::wstring::npos&&!session.Running(),"save by id while disabled");
+        Expect(files.values["performance.json.look"].find("kong.performance")==std::string::npos,"no bundled renderer");
         files.fail=true;
-        Expect(session.HandlePage(PageCommand::PerformanceRendererFirst)->find(L"\"selected\":1")!=std::wstring::npos,"renderer selection rollback");
+        Expect(session.HandlePage(PageCommand::PerformanceRendererFirst)->find(L"\"selected\":0")!=std::wstring::npos,"renderer selection rollback");
         files.fail=false;
         Expect(session.Snapshot().width==400&&session.Snapshot().height==190,"source default size");
         Expect(!session.HandlePage(PageCommand::CalendarEnable),"module does not consume unrelated commands");

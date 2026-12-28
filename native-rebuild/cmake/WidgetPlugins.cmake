@@ -4,9 +4,9 @@ find_program(KONG_NODE node REQUIRED)
 get_filename_component(repo "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(render "${repo}/kong-render")
 set(sdk "${repo}/kong-plugin-sdk")
-set(demo "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/plugins/performance")
+set(demo "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/plugins/widget-fixture")
 set(host "${CMAKE_BINARY_DIR}/KongPluginHost.exe")
-set(demo_header "${CMAKE_BINARY_DIR}/generated/bundled_performance.h")
+set(demo_header "${CMAKE_BINARY_DIR}/generated/bundled_widget_fixture.h")
 set(scene_lib "${CMAKE_BINARY_DIR}/cargo/x86_64-pc-windows-msvc/release/kong_render.lib")
 add_custom_command(OUTPUT "${host}" "${scene_lib}"
   COMMAND "${CMAKE_COMMAND}" -E env "RUSTFLAGS=-C target-feature=+crt-static"

@@ -80,6 +80,7 @@
 #include <cmath>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <thread>
@@ -606,7 +607,9 @@ struct DesktopApplication::State {
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
             if(kongdesktop::hub::HandleLink(window,message))return;
-            if(message.size()<=8192 && message.find(L"\"hub-local-assets\"")!=message.npos){
+            if(message.find(L"\"hub-local-assets\"")!=message.npos){
+                const bool installing=message.find(L"\"action\":\"install\"")!=message.npos;
+                if(message.size()>(installing?40u*1024u*1024u:8192u))return;
                 std::string requestId;
                 try{
                     const auto request=nlohmann::json::parse(Utf8(message));
@@ -617,7 +620,7 @@ struct DesktopApplication::State {
                     const auto action=request.at("action").get<std::string>();
                     const auto kind=request.value("kind",std::string{});
                     const auto validKind=[](const std::string& value){return value=="TEMPLATE"||value=="WIDGET"||value=="SKIN";};
-                    if(requestId.size()>96||!validKind(kind)||(action!="list"&&action!="read"))return;
+                    if(requestId.size()>96||!validKind(kind)||(action!="list"&&action!="read"&&action!="install"))return;
                     if(this->options.verification||!window.Handle()){
                         window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-assets-state"},{"requestId",requestId},
                             {"ok",false},{"error","本地资源在验证环境不可用"}}.dump()));
@@ -635,13 +638,54 @@ struct DesktopApplication::State {
                         }else{
                             for(size_t index=1;const auto* package=widgetCatalog->At(index);++index){
                                 const bool skin=package->slot.find(".theme@")!=std::string::npos;
-                                if((kind=="SKIN")!=skin||!package->extension)continue;
+                                if((kind=="SKIN")!=skin)continue;
                                 items.push_back({{"id",package->id},{"name",package->name},{"version",package->version},
                                     {"kind",kind},{"size",package->Serialized().size()}});
                             }
                         }
                         window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-assets-state"},
                             {"requestId",requestId},{"ok",true},{"items",std::move(items)}}.dump()));
+                        return;
+                    }
+                    if(action=="install"){
+                        if(kind!="WIDGET"&&kind!="SKIN")throw std::runtime_error("仅组件和皮肤支持直接安装");
+                        const auto requestedId=request.value("id",std::string{});
+                        auto encoded=request.value("data",std::string{});
+                        if(requestedId.size()>192||encoded.empty()||encoded.size()>32u*1024u*1024u)throw std::runtime_error("本地组件无效");
+                        std::thread([this,kind=std::string(kind),encoded=std::move(encoded),requestId=std::string(requestId)]() mutable {
+                            InstallOutcome outcome;outcome.requestId=std::move(requestId);
+                            try{
+                                std::string bytes;
+                                bytes.reserve(encoded.size()/4*3);
+                                unsigned bits=0;int available=0;
+                                for(const char c:encoded){
+                                    if(c=='=')break;
+                                    int value=-1;
+                                    if(c>='A'&&c<='Z')value=c-'A';
+                                    else if(c>='a'&&c<='z')value=c-'a'+26;
+                                    else if(c>='0'&&c<='9')value=c-'0'+52;
+                                    else if(c=='+')value=62;
+                                    else if(c=='/')value=63;
+                                    if(value<0)throw std::runtime_error("本地组件无效");
+                                    bits=(bits<<6)|static_cast<unsigned>(value);available+=6;
+                                    if(available>=8){available-=8;bytes+=static_cast<char>((bits>>available)&255);}
+                                }
+                                if(bytes.empty()||bytes.size()>24u*1024u*1024u)throw std::runtime_error("本地组件无效");
+                                auto package=plugins::WidgetCatalog::Parse(bytes);
+                                if(!package||package->id.rfind("kong.",0)==0)throw std::runtime_error("本地组件无效");
+                                const bool skin=package->slot.find(".theme@")!=std::string::npos;
+                                if((kind=="SKIN")!=skin)throw std::runtime_error("本地资源类型不匹配");
+                                plugins::PluginInstaller installer(this->options.applicationSettings.dataDirectory);
+                                if(!installer.Commit(plugins::Operation::Install,*package))throw std::runtime_error("安装失败");
+                                outcome.ok=true;outcome.id=package->id;
+                            }catch(const std::exception& error){outcome.error=error.what();}
+                            catch(...){outcome.error="安装失败";}
+                            {
+                                std::lock_guard<std::mutex> lock(installMutex);
+                                installOutcome=std::move(outcome);
+                            }
+                            Wake();
+                        }).detach();
                         return;
                     }
                     const auto id=request.value("id",std::string{});
@@ -657,7 +701,7 @@ struct DesktopApplication::State {
                         bytes=templates.ReadPackage(id);name=found->value("name",id);version="local";
                     }else{
                         const auto* package=widgetCatalog->At(widgetCatalog->Index(id));
-                        if(!package||!package->extension)throw std::runtime_error("本地组件不存在");
+                        if(!package)throw std::runtime_error("本地组件不存在");
                         const bool skin=package->slot.find(".theme@")!=std::string::npos;
                         if((kind=="SKIN")!=skin)throw std::runtime_error("本地资源类型不匹配");
                         bytes=package->Serialized();name=package->name;version=package->version;
@@ -1429,6 +1473,30 @@ struct DesktopApplication::State {
     }
     void DrainPendingWork(){
         if(exiting)return;
+        {
+            InstallOutcome outcome;
+            {
+                std::lock_guard<std::mutex> lock(installMutex);
+                if(installOutcome){outcome=std::move(*installOutcome);installOutcome.reset();}
+                else outcome.requestId.clear();
+            }
+            if(!outcome.requestId.empty()){
+                if(outcome.ok){
+                    *widgetCatalog=plugins::WidgetCatalog(this->options.applicationSettings.dataDirectory);
+                    const auto* package=widgetCatalog->At(widgetCatalog->Index(outcome.id));
+                    if(package){
+                        if(package->Embedded())embedded.Reload(*widgetCatalog,outcome.id,true);
+                        else desktopWidgets.Reload(*widgetCatalog,outcome.id,true);
+                    }
+                    performance.ForEach([&](PerformanceSession& session){session.ReloadPlugin(outcome.id);});
+                    Post(performance.State());
+                }
+                nlohmann::json reply{{"version",1},{"type","hub-local-assets-state"},
+                    {"requestId",outcome.requestId},{"ok",outcome.ok}};
+                if(outcome.ok)reply["id"]=outcome.id;else reply["error"]=outcome.error;
+                window.Post(Wide(reply.dump()));
+            }
+        }
         if(!managingPlugins&&embedded.Drain(dock.Running(),dynamicIsland.Running(),dynamicIsland.Expanded(),dynamicIsland.AvailablePluginCards())){
             auto dockViews=embedded.Views(true,true);
             dockViews.erase(std::remove_if(dockViews.begin(),dockViews.end(),
@@ -1755,6 +1823,9 @@ struct DesktopApplication::State {
     WidgetInstances<CalendarSession> calendar;
     TodayTodoSession todayTodo;
     bool managingPlugins=false;
+    std::mutex installMutex;
+    struct InstallOutcome { bool ok=false; std::string requestId,id,error; };
+    std::optional<InstallOutcome> installOutcome;
     std::shared_ptr<plugins::WidgetCatalog> widgetCatalog=std::make_shared<plugins::WidgetCatalog>(options.applicationSettings.dataDirectory);
     plugins::PluginDataService pluginData{[this]{Wake();}};
     plugins::EmbeddedWidgets embedded{options.applicationSettings.dataDirectory,[this]{Wake();}};

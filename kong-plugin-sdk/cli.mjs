@@ -70,7 +70,7 @@ function validate(pack, bundled=false) {
   }
   if(extension)check(!extension.kind&&m.permissions.every(p=>extension.permissions.includes(p)),"Unsupported slot permission")
   check((m.kind==="widget"||extension) && m.entry==="widget.tsx", "Invalid widget")
-  check(bundled ? m.id==="kong.performance" && m.slot==="performance.content@1" && extension : !m.id.startsWith("kong."), "Invalid or reserved plugin id")
+  check(bundled ? m.id==="kong.widget-fixture" && m.kind==="widget" : !m.id.startsWith("kong."), "Invalid or reserved plugin id")
   check(Array.isArray(pack.size) && pack.size.length===2 && pack.size.every(n=>Number.isInteger(n)&&n>=80&&n<=1024),"Invalid widget size")
   check(typeof pack.source==="string" && Buffer.byteLength(pack.source)<=32768 && typeof pack.license==="string","Missing source or license")
   verifyIntegrity(pack)
@@ -87,7 +87,7 @@ function validate(pack, bundled=false) {
 }
 async function bundle(dir) {
   const manifest=packageManifest(JSON.parse(read(join(dir,"manifest.json"))))
-  if(command==="header")check(manifest.kind==="extension","Expected bundled performance extension")
+  if(command==="header")check(["extension","widget"].includes(manifest.kind),"Expected a bundled widget or extension package")
   if(manifest.kind==="theme"){
     const license=join(dir,"LICENSE")
     const pack={manifest,theme:JSON.parse(read(join(dir,"theme.json"))),license:existsSync(license)?read(license):""}
@@ -498,7 +498,7 @@ async function main() {
       // The compiled TSX exceeds the MSVC string literal limit. Embed its UTF-8 bytes.
       const data=Buffer.from(bytes+"\0").toString("hex").match(/.{1,64}/g)
       const rows=data.map(row=>row.match(/../g).map(byte=>"0x"+byte).join(","))
-      save(destination, `#pragma once\ninline constexpr unsigned char BundledPerformance[] = {\n${rows.join(",\n")}\n};\n`)
+      save(destination, `#pragma once\ninline constexpr unsigned char BundledWidgetFixture[] = {\n${rows.join(",\n")}\n};\n`)
     } else save((destination==="--out"?process.argv[5]:destination) || pack.manifest.id+".kong", bytes)
     console.log(pack.manifest.id, pack.manifest.version)
     return
