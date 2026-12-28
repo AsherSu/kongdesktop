@@ -1,6 +1,5 @@
 import {mountPluginCenter} from "./plugin-center.js";
 import {setPluginLogsVisible} from "./plugin-logs.js";
-import {mountHub} from './hub/hub.js';
 import {mountShell} from "./design/shell.js";
 import {illustration} from "./editor/preview.js";
 import { createBridge } from "./bridge.js";
@@ -106,7 +105,7 @@ const diagnostics = {
   }),
   text: diagnosticReportText,
 };
-let state = {...initialState(),view:'hub'},
+let state = initialState(),
   musicDesktopState = {enabled:false,pending:false},
   unavailableTitle = "",
   tab = "settings",
@@ -125,7 +124,7 @@ let rememberedHomeView=null;
 const wallpaperScroll=createWallpaperScrollMemory();
 const unmountWallpaperImages=mountWallpaperImages(content);
 const unmountWallpaperDrop=mountWallpaperDrop(document,{
-  isEnabled:()=>state.view==="hub" && hub.wallpaper() && state.wallpaper.status!=="busy" &&
+  isEnabled:()=>state.wallpaper.status!=="busy" &&
     ["idle","error"].includes(state.wallpaperStatus),
   onError:text=>showNotice(text==="一次最多导入 32 个壁纸文件"
     ? t("一次最多导入 32 个壁纸文件","You can import up to 32 wallpaper files at a time.") : text),
@@ -157,7 +156,6 @@ const musicDesktopController=createMusicDesktop({
   send:(action,fields)=>bridge.musicDesktop(action,fields),
   onChange:value=>{
     musicDesktopState=value;
-    hub.sync();
     syncMusicDesktopControls(content,value);
     syncMusicDesktopSettings(content,value);
     glass.sync();
@@ -265,21 +263,7 @@ const applicationSettings = mountApplicationSettings(content, {
     else if(initialized)syncShell(state.view);
   },
 });
-const hub=mountHub(content,{
-  snapshot:()=>({...state,music:musicDesktopState}),settings:showApplicationSettings,
-  templates:sendTemplate,notice:showNotice,uninstall:index=>bridge.send('widget','uninstall',index),dropZone:()=>syncDropZone(),
-  remove:id=>wallpaperAction({dataset:{wallpaperAction:'remove',wallpaperId:id}})
-});
-function openHub(section,params){
-  if(state.view!=='hub')dispatch({type:'navigate',view:'hub'});
-  hub.open(section,params);
-}
-content.addEventListener('click',e=>{
-  const section=e.target.closest('[data-hub-setting]')?.dataset.hubSetting;
-  if(section)openHub(section,{origin:'settings'});
-});
 function showApplicationSettings(section = "general") {
-  if(section==='user'){openHub('account');return;}
   applicationSettingsSection = ["general", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
   if (state.view === "applicationSettings") applicationSettings.show(applicationSettingsSection);
   else dispatch({ type: "navigate", view: "applicationSettings" });
@@ -295,10 +279,6 @@ function dispatch(event) {
   const previousState=state;
   const previousWallpaper=state.wallpaper;
   state = reduce(state, event);
-  if(state.view==='hub'&&event.type==='host'){
-    if(event.message.type==='performance-state')hub.refreshInventory();
-    hub.sync();
-  }
   if(state.view==="pluginCenter"&&event.type==="host"&&event.message.type==="performance-state"){
     mountPluginCenter(content,state,true);
     return;
@@ -350,7 +330,7 @@ function dispatch(event) {
     const quotaDenied=wallpaper=>[wallpaper.download?.error,wallpaper.error].includes("WALLPAPER_DOWNLOAD_QUOTA");
     if (event.type==="host" && event.message.type==="wallpaper-state" &&
         quotaDenied(state.wallpaper) && !quotaDenied(previousWallpaper)) {
-      notices.dismiss();modal.showQuota(hub.signedIn());
+      notices.dismiss();modal.showQuota(false);
     }
     if (state.view==="dynamicIsland") syncIslandControls(content,state);
     if ((state.view==="search" || state.view==="home") &&
@@ -384,7 +364,7 @@ function syncNotesControls() {
 // The notes window is native; the card shows whether it or the desktop note is open.
 function receiveNotes(message) {
   state = {...state, notes:{enabled:message.enabled || message.windowOpen, pending:false}};
-  syncNotesControls();hub.sync();
+  syncNotesControls();
 }
 function render() {
   interactionMotion.capture();
@@ -421,9 +401,6 @@ function render() {
           rememberedHomeView={root,key};
         }
       }
-      break;
-    case "hub":
-      hub.show();
       break;
     case "pluginCenter":
       mountPluginCenter(content,state);
@@ -463,7 +440,7 @@ function render() {
   updateVisibility();
 }
 function syncDropZone() {
-  const next=state.view==="hub"&&hub.wallpaper()?"local":"none";
+  const next="none";
   if (next === activeDropZone) return;
   const action=next==="local"?"dropzone-local":"dropzone-none";
   if (bridge.send("window",action)) activeDropZone=next;
@@ -858,12 +835,6 @@ content.addEventListener("input", (event) => {
     event.target.closest("form").querySelector(".SearchClear").hidden =
       !event.target.value;
 });
-content.addEventListener("submit", (event) => {
-  if (!event.target.matches(".ModuleSearch")) return;
-  event.preventDefault();
-  const query = event.target.querySelector("input").value.trim();
-  openHub("explore",{q:query});
-});
 content.addEventListener("change", (event) => {
   if(event.target.id==='dock-edge'){
     const edge=event.target.value;
@@ -914,9 +885,7 @@ const unsubscribe = bridge.subscribe((message) => {
   if(message.type==="desktop-templates") {
     state={...state,desktopTemplates:message};
     templatesPending=false;
-    hub.sync();
     document.querySelector('dialog.kd-studio[open]')?.acceptTemplateState?.(message);
-    if(message.reopen)openHub("local",{kind:"TEMPLATE"});
     if(message.notice)showNotice(message.notice);
     return;
   }
@@ -1010,18 +979,13 @@ const unsubscribe = bridge.subscribe((message) => {
       if(message.section==="desktop")openMusicDesktopSettings();
       return;
     }
-    if(['wallpaperLocal','wallpaperLibrary','desktopBeauty','desktopDesign','widgets','pluginCenter','home','wallpaperOfficial'].includes(message.page)){
-      if(message.page==='wallpaperOfficial')openHub('explore');
-      else openHub('local',{kind:message.page.startsWith('wallpaper')?'WALLPAPER':'WIDGET'});
-      return;
-    }
     const isIsland=message.page==='dynamicIsland';
     const showIslandNotifications=isIsland&&message.section==='notifications';
     const showIslandStyle=isIsland&&message.section&&!showIslandNotifications;
     tab = isIsland ? (showIslandNotifications ? 'notifications' : 'home') : message.page==="todayTodo" ? "todo" : message.page==="dock" ? "dock" : "settings";
     if(showIslandStyle)state={...state,islandStyleWidget:message.section};
     if (state.view !== message.page) {
-      state = {...state, view:message.page, history:["hub"]};
+      state = {...state, view:message.page, history:[]};
     }
     render();
     if(showIslandNotifications)sendIslandNotificationCommand({version:1,scope:'island-notifications',action:'snapshot'});

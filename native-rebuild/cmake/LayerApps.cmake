@@ -6,25 +6,21 @@ set_property(SOURCE platform/windows/kongdesktop_app.rc APPEND PROPERTY
   OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/kongdesktop.ico;${CMAKE_CURRENT_BINARY_DIR}/generated/core/product_version.h")
 add_executable(KongdesktopLauncher WIN32 apps/launcher/main.cpp platform/windows/kongdesktop_app.rc)
 
-option(KONGDESKTOP_HUB_MOCK "Use Desktop Hub v2 with native desktop sessions" ON)
 set(KONGDESKTOP_HUB_API_ORIGIN "http://127.0.0.1:49080" CACHE STRING "Desktop Hub v2 origin, excluding /app-api/kong")
 add_executable(KongdesktopShell WIN32 apps/shell/main.cpp platform/windows/kongdesktop_app.rc)
 target_link_libraries(KongdesktopShell PRIVATE kongdesktop-desktop-application)
 set_property(SOURCE apps/shell/hub_session_store.cpp APPEND PROPERTY COMPILE_DEFINITIONS
   KONGDESKTOP_HUB_API_ORIGIN="${KONGDESKTOP_HUB_API_ORIGIN}")
-if(KONGDESKTOP_HUB_MOCK)
-  target_compile_definitions(kongdesktop-desktop-application PRIVATE KONGDESKTOP_HUB_MOCK)
-  # Keep automated UI runs isolated from installed desktop data.
-  add_executable(KongdesktopHubFixture WIN32 EXCLUDE_FROM_ALL apps/shell/mock_main.cpp platform/windows/kongdesktop_app.rc)
-  target_compile_definitions(KongdesktopHubFixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-  target_link_libraries(KongdesktopHubFixture PRIVATE kongdesktop-page-window kongdesktop-core kongdesktop-platform-windows shell32)
-  add_dependencies(KongdesktopHubFixture kongdesktop-ui-assets)
-  add_executable(KongdesktopLocalFixture EXCLUDE_FROM_ALL tests/unit/hub_local_fixture.cpp)
-  target_compile_definitions(KongdesktopLocalFixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-  kongdesktop_enable_native_warnings(KongdesktopLocalFixture)
-  target_link_libraries(KongdesktopLocalFixture PRIVATE kongdesktop-desktop-application kongdesktop-page-window)
-  add_dependencies(KongdesktopLocalFixture kongdesktop-ui-assets)
-endif()
+# Keep automated UI runs isolated from installed desktop data.
+add_executable(KongdesktopHubFixture WIN32 EXCLUDE_FROM_ALL apps/shell/mock_main.cpp platform/windows/kongdesktop_app.rc)
+target_compile_definitions(KongdesktopHubFixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(KongdesktopHubFixture PRIVATE kongdesktop-page-window kongdesktop-core kongdesktop-platform-windows shell32)
+add_dependencies(KongdesktopHubFixture kongdesktop-ui-assets)
+add_executable(KongdesktopLocalFixture EXCLUDE_FROM_ALL tests/unit/hub_local_fixture.cpp)
+target_compile_definitions(KongdesktopLocalFixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+kongdesktop_enable_native_warnings(KongdesktopLocalFixture)
+target_link_libraries(KongdesktopLocalFixture PRIVATE kongdesktop-desktop-application kongdesktop-page-window)
+add_dependencies(KongdesktopLocalFixture kongdesktop-ui-assets)
 
 add_executable(KongdesktopCodexBridge apps/codex_bridge/main.cpp)
 target_include_directories(KongdesktopCodexBridge PRIVATE "${CMAKE_SOURCE_DIR}")
@@ -118,7 +114,7 @@ add_custom_target(kongdesktop-ui-assets ALL
   # Ninja must know who generates this included header, so a UI-only edit
   # rebuilds the compiled manifest in the same invocation after staging.
   BYPRODUCTS "${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h"
-  COMMAND ${CMAKE_COMMAND} -DKONGDESKTOP_VERSION=${PROJECT_VERSION} -DKONGDESKTOP_BUILD_NO=${KONGDESKTOP_BUILD_NO} "-DKONGDESKTOP_HUB_API_ORIGIN=${KONGDESKTOP_HUB_API_ORIGIN}" -DKONGDESKTOP_HUB_MOCK=${KONGDESKTOP_HUB_MOCK} -DKONGDESKTOP_PLAYER_ASSETS=${KONGDESKTOP_PLAYER_ASSETS} -DUI_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/ui -DUI_DESTINATION=${CMAKE_BINARY_DIR}/ui -DUI_INTEGRITY_HEADER=${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h -DQINIU_PUBLIC_ORIGIN=${QINIU_PUBLIC_ORIGIN} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageUi.cmake
+  COMMAND ${CMAKE_COMMAND} -DKONGDESKTOP_VERSION=${PROJECT_VERSION} -DKONGDESKTOP_BUILD_NO=${KONGDESKTOP_BUILD_NO} "-DKONGDESKTOP_HUB_API_ORIGIN=${KONGDESKTOP_HUB_API_ORIGIN}" -DKONGDESKTOP_PLAYER_ASSETS=${KONGDESKTOP_PLAYER_ASSETS} -DUI_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/ui -DUI_DESTINATION=${CMAKE_BINARY_DIR}/ui -DUI_INTEGRITY_HEADER=${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h -DQINIU_PUBLIC_ORIGIN=${QINIU_PUBLIC_ORIGIN} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageUi.cmake
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/build/native/x64/WebView2Loader.dll" "${CMAKE_BINARY_DIR}/WebView2Loader.dll"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/LICENSE.txt" "${CMAKE_BINARY_DIR}/WebView2-LICENSE.txt"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KONGDESKTOP_WEBVIEW2_PACKAGE}/NOTICE.txt" "${CMAKE_BINARY_DIR}/WebView2-NOTICE.txt")

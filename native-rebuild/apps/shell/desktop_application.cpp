@@ -600,15 +600,12 @@ struct DesktopApplication::State {
         });
         if(BuiltInMusicEnabled())window.ConfigureMusicFonts(musicFonts.AssetDirectory().wstring(),
             [this](std::wstring_view filename){return musicFonts.AssetSize(filename);});
-#ifdef KONGDESKTOP_HUB_MOCK
         window.UseBrowserZoom();
-#endif
         window.SetInterfaceScale(applicationSettings.Preferences().interfaceScale);
         window.ConfigureThreadWake(kongdesktop::window_ids::ShellWakeMessage,[this]{DrainPendingWork();});
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
             if(kongdesktop::hub::HandleLink(window,message))return;
-#ifdef KONGDESKTOP_HUB_MOCK
             if(message.size()<=8192 && message.find(L"\"hub-local-assets\"")!=message.npos){
                 std::string requestId;
                 try{
@@ -716,7 +713,6 @@ struct DesktopApplication::State {
                 pickingBackup=false;
                 return;
             }
-#endif
             if(message.size()<256&&message.find(L"\"widget-instances\"")!=message.npos){
                 auto q=nlohmann::json::parse(Utf8(message),nullptr,false);
                 if(!q.is_object()||q.size()!=4||q["scope"]!="widget-instances"||q["version"]!=1||
@@ -1556,10 +1552,8 @@ struct DesktopApplication::State {
             return;
         }
         if(command==ui::PageCommand::Ready){
-#ifdef KONGDESKTOP_HUB_MOCK
             window.Post(LR"({"version":1,"type":"hub-native"})");
             if(!backupNotice.empty())window.Post(std::exchange(backupNotice,{}));
-#endif
             ready=true;dynamicIsland.SetToolsVisible(visible&&!exiting);PostCurrentState();
             if(!templateNotice.empty())Post(templates.State(std::exchange(templateNotice,{}),true));
             if(!exiting)Navigate();
@@ -1921,15 +1915,6 @@ int RunDesktopApplication(HINSTANCE instance){
         } catch(...) {}
     }).detach();
     options.startHidden=launch.kind==kongdesktop::platform::windows::ShellLaunchKind::TrayOnly;
-#ifndef KONGDESKTOP_HUB_MOCK
-    // Temporary product visibility only; saved radial and notes files remain
-    // untouched so both features can be restored for the next iteration.
-    options.radialVisible=false;
-    options.notesVisible=false;
-    // The macOS minimize animation is likewise set aside for now: no entry, not
-    // started, its preferences kept.
-    options.minimizeVisible=false;
-#endif
     options.applicationSettings.preferencesPath=kongdesktop::platform::windows::GetApplicationSettingsPath();
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.

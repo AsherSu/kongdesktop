@@ -678,11 +678,6 @@ test("desktop design wallpaper library reads local entries and offers local relo
   assert.doesNotMatch(searchResults,/data-wallpaper-action="remove"/,
     "removal is offered on the Desktop Design local library only");
   const app=await readFile(new URL("../app.js",import.meta.url),"utf8");
-  const {localPage}=await import('../hub/local.js');
-  const markup=localPage({kind:'WALLPAPER',filter:'',q:'',page:1},stale,[]);
-  assert.match(markup,/data-wallpaper-id="local-entry"/);
-  assert.match(markup,/data-wallpaper-action="reloadLocal"/);
-  assert.doesNotMatch(markup,/official-entry|Remote catalog wallpaper/);
   assert.doesNotMatch(app,/bridge\.storeCatalog|requestStoreWallpapers/);
   assert.match(app,/action==="reloadLocal"\) requestWallpaper\("reloadLocal"\)/);
 });

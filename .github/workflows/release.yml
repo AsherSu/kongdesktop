@@ -76,7 +76,7 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           chcp 65001
-          cmake --preset windows-release -DCMAKE_CXX_COMPILER=cl -DKONGDESKTOP_NOTIFICATION_IDENTITY=ON -DKONGDESKTOP_HUB_MOCK=OFF || exit /b 1
+          cmake --preset windows-release -DCMAKE_CXX_COMPILER=cl -DKONGDESKTOP_NOTIFICATION_IDENTITY=ON || exit /b 1
           cmake --build --preset windows-release --parallel 4 --target KongdesktopShell KongdesktopLauncher KongdesktopIconHost KongdesktopSetupShutdown kongdesktop-widget-sdk kongdesktop-ui-integrity-test kongdesktop-taskbar-payload-test
 
       - name: Test UI integrity and taskbar runtime

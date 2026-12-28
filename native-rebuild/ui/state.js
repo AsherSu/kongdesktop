@@ -80,7 +80,6 @@ export function organizerDisplayedEnabled(state) {
     ? state.organizerPending : state.organizer.enabled;
 }
 const views = [
-  "hub",
   ...mainViews,
   "wallpaperLibrary",
   "wallpaperOfficial",

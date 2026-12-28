@@ -1,6 +1,5 @@
 import {titlebarBackIcon} from './dom.js';
 import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
-import {icon as hubIcon} from './hub/icons.js';
 import {KONGDESKTOP_LOGO,REFRESH_ICON} from './icons.js';
 import {validApplicationSettingsState,interfaceScaleRange} from './application-settings-protocol.js';
 import {APP_VERSION,DIAGNOSTICS_ENABLED} from './diagnostics.js';
@@ -175,7 +174,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   root.className='application-settings';root.dataset.applicationSettings='';
   root.innerHTML=`<button type="button" class="settings-side-nav__back settings-side-nav__back--titlebar" data-settings-back>${titlebarBackIcon}</button><aside class="application-settings__nav settings-side-nav"><div class="application-settings__title-row">
     <h1 class="settings-side-nav__title" data-settings-text="settings"></h1></div>
-    <nav class="settings-side-nav__links">${sections.map(section=>`<button type="button" data-settings-section="${section}">${sectionIcon[section]}<span class="settings-side-nav__label" data-settings-text="${section}"></span></button>`).join('')}<button type="button" data-hub-setting="permissions">${hubIcon("check")}<span class="settings-side-nav__label">权限管理</span></button><button type="button" data-hub-setting="backup">${hubIcon("undo")}<span class="settings-side-nav__label">备份与恢复</span></button></nav></aside>
+    <nav class="settings-side-nav__links">${sections.map(section=>`<button type="button" data-settings-section="${section}">${sectionIcon[section]}<span class="settings-side-nav__label" data-settings-text="${section}"></span></button>`).join('')}</nav></aside>
     <section class="application-settings__content"><h2 data-settings-heading></h2>
     <div class="application-settings__body"><div class="application-settings__panel" data-settings-panel="general">
     <div class="application-settings__fields"><label class="application-settings__field"><span class="application-settings__label" data-settings-text="language"></span>

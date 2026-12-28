@@ -11,16 +11,13 @@ void CALLBACK Timeout(HWND, UINT, UINT_PTR, DWORD) { active->RequestClose(); }
 
 int main() {
     kongdesktop::platform::windows::WebViewPageWindow window;
-#ifdef KONGDESKTOP_HUB_MOCK
     window.UseBrowserZoom();
-#endif
     active = &window;
     bool passed = false;
     window.ConfigureApplicationCommands([&](std::wstring_view text) {
         const auto m = nlohmann::json::parse(text, nullptr, false);
         if (!m.is_object() || m.value("scope", "") != "hub-probe") return;
         passed = m.value("ok", false);
-#ifdef KONGDESKTOP_HUB_MOCK
         HRGN region=CreateRectRgn(0,0,0,0);
         RECT client{};
         GetClientRect(window.Handle(),&client);
@@ -34,13 +31,11 @@ int main() {
                 PtInRegion(region,client.right/2,client.bottom/2);
         }
         DeleteObject(region);
-#endif
         if (!passed) std::cerr << m.value("error", "hub probe failed") << '\n';
         window.RequestClose();
     });
     const auto timer = SetTimer(nullptr, 0, 20000, Timeout);
     const auto result = window.Run(GetModuleHandleW(nullptr), [](auto){return std::wstring{};}, true,
-#ifdef KONGDESKTOP_HUB_MOCK
     LR"JS(
       (async()=>{
         const get=s=>{const node=document.querySelector(s);if(!node)throw Error('missing '+s);return node;};
@@ -69,40 +64,6 @@ int main() {
         window.chrome.webview.postMessage({scope:'hub-probe',ok:true});
       })().catch(e=>window.chrome.webview.postMessage({scope:'hub-probe',ok:false,error:String(e)}));
     )JS"
-#else
-    LR"JS(
-      (async()=>{
-        const wait=()=>new Promise(resolve=>setTimeout(resolve,120));
-        const find=selector=>{
-          const node=document.querySelector(selector);
-          if(!node)throw Error('missing '+selector);
-          return node;
-        };
-        const click=async selector=>{find(selector).click();await wait();};
-        await wait();
-        find('#desktop-hub [data-template-action="save"]');
-        await click('[data-hub="kind:WIDGET"]');
-        find('[data-hub="filter:functional"][aria-pressed=true]');
-        if(document.querySelector('[data-open="clock"]'))throw Error('system component in functional list');
-        if(document.querySelector('[data-hub="nav:studio"]'))throw Error('creator access without a session');
-        await click('[data-hub="filter:system"]');
-        await click('[data-hub="page:2"]');
-        if(document.querySelector('[data-hub^="uninstall:"]'))throw Error('removable system component');
-        await click('[data-hub="page:1"]');
-        await click('[data-open="clock"]');
-        await click('[data-action="back"]');
-        find('[data-hub="filter:system"][aria-pressed=true]');
-        await click('[data-hub="kind:SKIN"]');
-        find('[data-open="dock"]');
-        await click('[data-hub="nav:explore"]');
-        find('#login-email');find('#login-alipay');
-        await click('[data-hub="nav:settings"]');
-        await click('[data-hub-setting="permissions"]');
-        find('[data-hub="back"]');
-        window.chrome.webview.postMessage({scope:'hub-probe',ok:true});
-      })().catch(e=>window.chrome.webview.postMessage({scope:'hub-probe',ok:false,error:String(e)}));
-    )JS"
-#endif
     );
     KillTimer(nullptr,timer);
     if (!passed || result != 0) return 1;

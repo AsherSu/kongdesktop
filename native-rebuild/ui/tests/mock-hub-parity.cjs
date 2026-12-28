@@ -1,6 +1,6 @@
 const {chromium}=require("playwright"),{spawn}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function client(dir,native=false){
- if(!fs.existsSync(path.resolve(dir,"ui/mock-hub/bootstrap.js")))throw Error("Build with KONGDESKTOP_HUB_MOCK=ON first.");
+ if(!fs.existsSync(path.resolve(dir,"ui/mock-hub/bootstrap.js")))throw Error("Build the desktop hub UI first.");
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'kong-hub-qa-'));
  const app=spawn(path.resolve(dir,native?'KongdesktopLocalFixture.exe':'KongdesktopHubFixture.exe'),[],{windowsHide:true,env:{...process.env,WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --remote-debugging-address=127.0.0.1'}});
  const stop=()=>{if(app.exitCode===null)app.kill()};
