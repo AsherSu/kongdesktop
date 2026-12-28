@@ -18,7 +18,7 @@ export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, exp
     for(const [name,value] of Object.entries(query))
       if(value!==undefined && value!==null && value!=='')url.searchParams.set(name,value);
     const auth=!path.startsWith('/auth/') || path==='/auth/session';
-    const protectedRoute=auth && path!=='/releases/latest';
+    const protectedRoute=auth && !['/releases/latest','/sdk-guide'].includes(path);
     if(protectedRoute&&!session)throw Error('请先登录');
     const id=protectedRoute && method==='POST' ? key||crypto.randomUUID() : null;
     async function send(retry){

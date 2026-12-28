@@ -1,6 +1,6 @@
 # 集成的视觉与动画 Skills
 
-`kong-widget` 经由 [kong-design-router](../kong-design-router/SKILL.md) 按需选读。仓库中可运行 `node kong-plugin-sdk/cli.mjs skills "像素风"`。同名条目用仓库和原始文件路径区分。
+`kong-widget` 经由 [kong-design-router](../kong-design-router/SKILL.md) 按需选读。仓库中可运行 `node kong-plugin-sdk/cli.mjs skills "像素风"`。目录只保留一个同名技能入口，避免检索时返回重复功能。
 
 ## GitHub 原文和分发范围
 
@@ -12,6 +12,8 @@
 | `existing` 或带 `existing` 的条目 | 保留原目录，文件位置为 `existing` 字段。 |
 | `local` | `local/{repository}/{path}`。未确认分发条件、附带限制或需单独处理许可的项目仅留本机，Git 和发布包排除此目录。 |
 | `reference` | 资料目录或不含对应设计技能的仓库，仅记录来源。 |
+
+为控制 SDK 体积，目录保留 `SKILL.md`、许可证、README、锁定索引、小型脚本和配置文件。大型图片、音视频、字体、演示素材和生成索引不随技能分发。技能入口和 SDK 检索不依赖这些可选素材。
 
 通用合集只选设计相关技能，排除测试夹具和重复客户端镜像。引入的是原始技能入口与选用的配套目录。部分仓库的演示站、示例、影音素材、符号链接和外部运行环境未内置。外部工具、服务、素材授权和商业使用条件需按各上游说明确认。SDK 不会自动执行脚本或注册钩子。手绘风格库来自 [yang0 / handraw-style](https://github.com/yang0/handraw-style)。
 

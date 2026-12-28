@@ -51,11 +51,6 @@
         "name": "ui-styling",
         "path": ".claude/skills/ui-styling/SKILL.md",
         "sha256": "625e302c60ee8f2e22d56cbe638c4a739e2657f566dae42689503ad517c30f1e"
-      },
-      {
-        "name": "ui-ux-pro-max",
-        "path": ".claude/skills/ui-ux-pro-max/SKILL.md",
-        "sha256": "da9076af213b8cf93043cd80501dc45845713e9ba83dec2c1b4bdf797188e6df"
       }
     ],
     "licenses": [
@@ -69,11 +64,6 @@
     "category": "界面美术方向与改版",
     "distribution": "design",
     "skills": [
-      {
-        "name": "taste-copywriting",
-        "path": "skills/taste-copywriting/SKILL.md",
-        "sha256": "2066e934cad8567d3350055a645802d09f76a4312b77f13d16d21547e8869fbe"
-      },
       {
         "name": "design-taste-frontend",
         "path": "skills/taste-skill/SKILL.md",
@@ -241,29 +231,14 @@
         "sha256": "6b63cd7d5ca695a5edbbce9b829e6bef77fc0c71b0d6c855b92a53763cdc6c53"
       },
       {
-        "name": "better-accessibility",
-        "path": "skills/better-accessibility/SKILL.md",
-        "sha256": "61e2d7a619c3f9dcc8377fff0b7a4052e96e9e1307b75af0343f6da6105a2602"
-      },
-      {
         "name": "better-colors",
         "path": "skills/better-colors/SKILL.md",
         "sha256": "2cf6ea56e3dd6acae58f4d87c738ef1c636d37cc49e74544da5995f15c9f2889"
       },
       {
-        "name": "better-interface",
-        "path": "skills/better-interface/SKILL.md",
-        "sha256": "a2a33cad3cd3d9192fcf959a83af09d933f468e166825d8b9ea99f05e6e27120"
-      },
-      {
         "name": "better-layout",
         "path": "skills/better-layout/SKILL.md",
         "sha256": "1678ef28c62e5d915fc216f318d629ca48cc213be24e3adad0a56ce25625506e"
-      },
-      {
-        "name": "better-motion",
-        "path": "skills/better-motion/SKILL.md",
-        "sha256": "9a8057a10f43feea51acb720122d8c4100c922ede0a65fd8ed966c931a5e4c3c"
       },
       {
         "name": "better-typography",
@@ -274,11 +249,6 @@
         "name": "better-ui",
         "path": "skills/better-ui/SKILL.md",
         "sha256": "6e1d613ee9f8fd03cbfb9eb321252855779e88cff2c941e18f84b31f35faaff1"
-      },
-      {
-        "name": "better-writing",
-        "path": "skills/better-writing/SKILL.md",
-        "sha256": "1dee72c6b813789811fd17b635b0e9ee398babf33d5a1768c5a3964e86455af1"
       },
       {
         "name": "break",
@@ -337,11 +307,6 @@
         "sha256": "1ed496040c24dc9f2fda29d4f57a4e8088edb597604439ae1effb597964fd387"
       },
       {
-        "name": "antislop-copywriting",
-        "path": "skills/antislop-copywriting/SKILL.md",
-        "sha256": "7c038c3e4cf5d563acb60b3386938f7bad67108a76bb7f2f924ec94bffdba076"
-      },
-      {
         "name": "antislop-human",
         "path": "skills/antislop-human/SKILL.md",
         "sha256": "3fb3bb27fa196d1ab4e1515ea0d201c25f015462aad31b702c20c536e25f1d4b"
@@ -355,11 +320,6 @@
         "name": "antislop-pixel",
         "path": "skills/antislop-pixel/SKILL.md",
         "sha256": "6feca4edbc5d68459b3a18d472bb91bde35d34e615c95afa1c9a8261a43d32f4"
-      },
-      {
-        "name": "antislop-ui",
-        "path": "skills/antislop-ui/SKILL.md",
-        "sha256": "81f527d1c8449e558157f9bb7e09209072095367d824868f798397de9250ebb5"
       },
       {
         "name": "antislop",
@@ -411,11 +371,6 @@
     "category": "界面美术方向与改版",
     "distribution": "design",
     "skills": [
-      {
-        "name": "oil-ui",
-        "path": "SKILL.md",
-        "sha256": "937439f4d690dd88d56482da0d3df93f5b33716ba700ff936a7126adea73408a"
-      },
       {
         "name": "oil-motion-effect",
         "path": "skills/oil-motion-effect/SKILL.md",
@@ -480,11 +435,6 @@
         "sha256": "49dd1c9f376c481ed1fc63c701ef867329e0258786920b63eea1679724823081"
       },
       {
-        "name": "fixing-accessibility",
-        "path": "skills/fixing-accessibility/SKILL.md",
-        "sha256": "549261e8a53b53a1a20c0ddbf736821e5fc0876ad82eee76e0efab8e9ee9dadf"
-      },
-      {
         "name": "fixing-metadata",
         "path": "skills/fixing-metadata/SKILL.md",
         "sha256": "b8315ff95a92dcfa48c33e2b4838a31d9448bd46252aab45726549ce865d6547"
@@ -493,11 +443,6 @@
         "name": "fixing-motion-performance",
         "path": "skills/fixing-motion-performance/SKILL.md",
         "sha256": "0a2d654902bc04263ce68c8c02967ef03f17b482e855360a5463211d99d7baa9"
-      },
-      {
-        "name": "improve-ui",
-        "path": "skills/improve-ui/SKILL.md",
-        "sha256": "fa2ac808f6d9dab7bb3620880b014d2c18e227e5b006102856038096e573e69a"
       },
       {
         "name": "photographing-software",
@@ -530,11 +475,6 @@
     "category": "界面美术方向与改版",
     "distribution": "design",
     "skills": [
-      {
-        "name": "a11y-audit",
-        "path": ".claude/skills/a11y-audit/SKILL.md",
-        "sha256": "246a08b00c3e09dd60e4162178a1ad3c4cdb43a0b5cc282be0fcb3251f2d511f"
-      },
       {
         "name": "apply-aesthetic",
         "path": ".claude/skills/apply-aesthetic/SKILL.md",
@@ -576,19 +516,9 @@
         "sha256": "aa66133abb5593124f9c0e9eed4349cee81845ea77b9e393ffccd28a295b5f28"
       },
       {
-        "name": "design-review",
-        "path": ".claude/skills/design-review/SKILL.md",
-        "sha256": "72f2f5c3dd75c5c866ab8ab64ce9ef53ea88ed1e44d8759e29437dc4ece1442d"
-      },
-      {
         "name": "design-screen",
         "path": ".claude/skills/design-screen/SKILL.md",
         "sha256": "ecf75f00d207a3d8767f1c0360114ccfa15d546f8c3715bee9fe1201fc636d17"
-      },
-      {
-        "name": "design-tokens",
-        "path": ".claude/skills/design-tokens/SKILL.md",
-        "sha256": "810eacef5a3d1919d201718ff37880f15159b1e7819fefe9554840de45845590"
       },
       {
         "name": "figma-integration",
@@ -766,11 +696,6 @@
         "sha256": "d6869299cc76cf10fb88888791e64cd9648049a838371ec26ce27b9c6845abf8"
       },
       {
-        "name": "design-audit",
-        "path": "skills/_jutsu/design-audit/SKILL.md",
-        "sha256": "2fece54e0d0cd005afa36bb259beaead511ebb8a5edbfbd3ec9213f9cf3b3b16"
-      },
-      {
         "name": "desktop-principles",
         "path": "skills/_jutsu/desktop-principles/SKILL.md",
         "sha256": "23a54e63b4f430994ad45d0567d169a6d6332523908876dd336153eac5decb34"
@@ -789,11 +714,6 @@
         "name": "mobile-principles",
         "path": "skills/_jutsu/mobile-principles/SKILL.md",
         "sha256": "fcb80d415f04999cfa668630d298cbd22390daa48345ac83f890812169c8e3be"
-      },
-      {
-        "name": "motion-principles",
-        "path": "skills/_jutsu/motion-principles/SKILL.md",
-        "sha256": "da789e4612bf6b8e192769f2e766a10c54ca2648341a6d067e91999d878fa0f9"
       },
       {
         "name": "orchestration",
@@ -824,11 +744,6 @@
         "name": "threejs-r3f",
         "path": "skills/_jutsu/threejs-r3f/SKILL.md",
         "sha256": "bfa2cfcfb5f804cf970f4c80228410395f88e46de567aaccdbfd16e123d2dc26"
-      },
-      {
-        "name": "ui-ux-pro-max",
-        "path": "skills/_jutsu/ui-ux-pro-max/SKILL.md",
-        "sha256": "506136c567494cb6dc1e5ee99a328b0009cd10ef42d4df42710507b86acc08ba"
       },
       {
         "name": "bunshin",
@@ -1119,11 +1034,6 @@
         "name": "couple-photo-shooting-planner",
         "path": "skills/couple-photo-orchestrator/skills/paishe/SKILL.md",
         "sha256": "b5ed6d4b17244b93b2963abf69657c73a07472d1afe94601e34f245e690b0e23"
-      },
-      {
-        "name": "couple-photo-orchestrator",
-        "path": "skills/couple-photo-orchestrator/skills/zongkong/SKILL.md",
-        "sha256": "46eac76adf56607adacf47bad1a0f2e4c255f6f0e5573f2cb2ddc5affbf605aa"
       },
       {
         "name": "custom-asset-manager",
@@ -1842,11 +1752,6 @@
         "sha256": "223da1a4a53b65ee3ef4d070ee733c807a00040c35708f3e0252fdf2f5cfad64"
       },
       {
-        "name": "apple-design",
-        "path": "skills/apple-design/SKILL.md",
-        "sha256": "9f2bcfe67110632119406acc2582a13a7c3d5e04f92cb71f6c67edac2bae7ed1"
-      },
-      {
         "name": "ask-emil",
         "path": "skills/ask-emil/SKILL.md",
         "sha256": "ebdf5e00f2b9f2c22fab4838918479ccda16168f3974c0cf39e1e6f24fb7e062"
@@ -1910,11 +1815,6 @@
         "name": "pick-ui-library",
         "path": "skills/pick-ui-library/SKILL.md",
         "sha256": "6a563113a951c2b06a2c67065070abab88e5ddc75ee1b44b75dec525c31308fc"
-      },
-      {
-        "name": "prototype",
-        "path": "skills/prototype/SKILL.md",
-        "sha256": "2b70c6a84f7dea0edee9be47987684437ebc7aa7d999c0b889b146318bd549b4"
       },
       {
         "name": "remove-animations",
@@ -2438,11 +2338,6 @@
         "sha256": "1120b3769e2985cefb3d25be981b1f914abeba57ae079b83c20c666c164fa9fe"
       },
       {
-        "name": "frontend-design",
-        "path": "skills/frontend-design/SKILL.md",
-        "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
-      },
-      {
         "name": "slack-gif-creator",
         "path": "skills/slack-gif-creator/SKILL.md",
         "sha256": "2efca615ce55a3edd8fc05c779068a8085816617991987e446606403cd3abb22"
@@ -2493,11 +2388,6 @@
         "name": "design-motion",
         "path": "design-motion/SKILL.md",
         "sha256": "d7485a1b7a852a011c2a1d2525ac489ab223c6d5e6fbb1b3a748141b80129691"
-      },
-      {
-        "name": "design-review",
-        "path": "design-review/SKILL.md",
-        "sha256": "dca04e81702aab7cb0f5e617e8b36fe9f6e61fe3b19c61c7693a5eada4fb7883"
       },
       {
         "name": "design-shotgun",
@@ -2626,11 +2516,6 @@
         "name": "vercel-react-view-transitions",
         "path": "skills/react-view-transitions/SKILL.md",
         "sha256": "1a7db5ba5ee3dfd31f213568f95e5c5d6d7bb37b3db2b56ca8ece53a4f1e472a"
-      },
-      {
-        "name": "web-design-guidelines",
-        "path": "skills/web-design-guidelines/SKILL.md",
-        "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
       }
     ],
     "licenses": []
@@ -2807,11 +2692,6 @@
         "name": "motion-showreel",
         "path": "skills/motion-showreel/SKILL.md",
         "sha256": "deac1b3b7080e4b4bc8d6caf1c8b2d062cc41459fdd0ff670253d7c28d68d08e"
-      },
-      {
-        "name": "web-design-engineer",
-        "path": "skills/web-design-engineer/SKILL.md",
-        "sha256": "00633aa430281e9921c35bb181ab233879d2a21e999d605fc330258a54e26df1"
       },
       {
         "name": "web-video-presentation",
@@ -3144,11 +3024,6 @@
         "sha256": "ac9f23c3b81fe2bea859b94ce99700f538f952a4775a5f5125a4e32f32c42420"
       },
       {
-        "name": "impeccable",
-        "path": "skills/impeccable/SKILL.md",
-        "sha256": "8b70782442eacd7bf2fd4cdc60c1a312ef2546d75eb1502ea0e123fe0f58dc1f"
-      },
-      {
         "name": "levels",
         "path": "skills/levels/SKILL.md",
         "sha256": "48618f1c13088e6a3b7f3bc784d80512da1660ba9b232928633170bcafcbf776"
@@ -3460,11 +3335,6 @@
         "sha256": "2e2eb92a3ec28e47632e2b13bcce7ab3187a61c258c07151925ed20289bd4bf5"
       },
       {
-        "name": "design-token",
-        "path": "design-systems/skills/design-token/SKILL.md",
-        "sha256": "65eb18a241ba7d1ab1fbe224c2b74ebc6f66997e80991e3db08dd217baecdedc"
-      },
-      {
         "name": "documentation-template",
         "path": "design-systems/skills/documentation-template/SKILL.md",
         "sha256": "26bd66ca6006569f9c662fbb5cffeb46c38568a373a039eba8a4f864da9e1673"
@@ -3528,11 +3398,6 @@
         "name": "presentation-deck",
         "path": "designer-toolkit/skills/presentation-deck/SKILL.md",
         "sha256": "713c46b14d1a2c6715a3bf5640b594f198ea6785b40abb938e8c83c1a1415c1e"
-      },
-      {
-        "name": "ux-writing",
-        "path": "designer-toolkit/skills/ux-writing/SKILL.md",
-        "sha256": "39e98af795ef8def20fe6a8f4d216e349f3ddcd20662d0f160cefc99d50262c1"
       },
       {
         "name": "animation-principles",
@@ -3630,11 +3495,6 @@
         "sha256": "59cee33d94b46a2231db85f318eb951a9c0b784d4af43f2b39ec788514f652ea"
       },
       {
-        "name": "state-machine",
-        "path": "interaction-design/skills/state-machine/SKILL.md",
-        "sha256": "b1c4217492e78668439eb8484571c98f0f8a6118d3a248f78edb40baee617bc4"
-      },
-      {
         "name": "teslers-law",
         "path": "interaction-design/skills/teslers-law/SKILL.md",
         "sha256": "70e64bf9fbd68d7603a64fa68b166f274653ae3244799a2a2cfebe97b16dd250"
@@ -3700,11 +3560,6 @@
         "sha256": "d0b6b6c392b527905a2925c82047c7d757d91bf71ecbcc0db5f06f82c936d8ee"
       },
       {
-        "name": "color-system",
-        "path": "ui-design/skills/color-system/SKILL.md",
-        "sha256": "f2ccf30567be1bb7743134d7f54578da18b560db613ba7781a7314ccfab04890"
-      },
-      {
         "name": "dark-mode-design",
         "path": "ui-design/skills/dark-mode-design/SKILL.md",
         "sha256": "19b2c71b0b462be7601f84b8795ab66b5e7c7635cc71c5f8420c1c58ae1197a8"
@@ -3750,11 +3605,6 @@
         "sha256": "06db562ff83eeba0bf70c37a4f07c9ad76f15411d4d6c8fe6577a0b7908129be"
       },
       {
-        "name": "layout-grid",
-        "path": "ui-design/skills/layout-grid/SKILL.md",
-        "sha256": "66ba3ab495a320e6ee3098f29bd1fdf5e25054768d0ee00f7bfb71b31dd38b91"
-      },
-      {
         "name": "platform-conventions",
         "path": "ui-design/skills/platform-conventions/SKILL.md",
         "sha256": "fc88ea94890e2b03e3bd579cb954418c0e02f048c1c275aa27a997b8cbac976f"
@@ -3773,11 +3623,6 @@
         "name": "spacing-system",
         "path": "ui-design/skills/spacing-system/SKILL.md",
         "sha256": "c18ff00c3b6fbb7c79b24fdeea0c40efe29cc52f16d90120f2923be7ac889bf3"
-      },
-      {
-        "name": "typography-scale",
-        "path": "ui-design/skills/typography-scale/SKILL.md",
-        "sha256": "85c9d1aced667b6ef84643bf857c564d996484421e4c027dedd6d160d9f09ed1"
       },
       {
         "name": "visual-hierarchy",
@@ -3860,11 +3705,6 @@
         "sha256": "3e0babf21656878969d02a3f147d4e958770023e7768ac2084cb4d2b5f1cc7c0"
       },
       {
-        "name": "critique-color",
-        "path": "visual-critique/skills/critique-color/SKILL.md",
-        "sha256": "ffa4652b75236dd1dced9636e532a102ba416e4253251cb74370c824d540bb88"
-      },
-      {
         "name": "critique-composition",
         "path": "visual-critique/skills/critique-composition/SKILL.md",
         "sha256": "ab3f4b50153a1e7fe0deebf8e7e68c0643c2fdbaad1c7a0e7b8223e137182b83"
@@ -3873,11 +3713,6 @@
         "name": "critique-information-density",
         "path": "visual-critique/skills/critique-information-density/SKILL.md",
         "sha256": "e992bfbdef6a3919a24e5c91d0e9518395d16cabd4b308c3e3bbe34ee3ac0443"
-      },
-      {
-        "name": "critique-typography",
-        "path": "visual-critique/skills/critique-typography/SKILL.md",
-        "sha256": "eb15ce57ba98186ed30fc3ce8df6167fc73668a24160e4d3e23b9925f7beae63"
       },
       {
         "name": "critique-visual-hierarchy",
@@ -3970,11 +3805,6 @@
         "name": "camera-systems",
         "path": "skills/disciplines/camera-systems/SKILL.md",
         "sha256": "aaeebf4ac0aed2d1343c68dc2ca00ca474f379f681cf07eb121095b39550f9c6"
-      },
-      {
-        "name": "create-game-assets",
-        "path": "skills/disciplines/create-game-assets/SKILL.md",
-        "sha256": "8e1cb79c932e4b4ed7b858671b407c5a192dbff778fdade3de6e78348abd87f3"
       },
       {
         "name": "dialogue-systems",

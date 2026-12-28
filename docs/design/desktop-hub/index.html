@@ -848,7 +848,7 @@ function agentPage(){
  <label class="agent-field prompt-label"><span>生成描述 <small>尽量包含尺寸、风格和主要内容</small></span><textarea id="agentPrompt" rows="6" maxlength="200" placeholder="例如：设计一个 320×180 的专注计时器，深色玻璃卡片，突出剩余时间，并提供开始与暂停按钮">${esc(agentPrompt)}</textarea><span class="prompt-foot"><span>Agent 将参考 SDK 组件规范</span><span>${agentPrompt.length} / 200</span></span></label>
  <div class="agent-suggestions"><span>灵感示例</span>${examples}</div><div class="error" id="agentErr" role="alert"></div>
  <div class="agent-submit">${act(btn('生成并预览','agentRun','primary','spark')+btn('清空内容','agentClear','plain'))}<span>生成前将检查组件能力与权限声明</span></div></section>
- <section class="agent-stage"><div class="stage-top"><div><span class="step-no">02</span><div><h2>预览与检查</h2><p>运行预览，检查 SDK 结构、权限与运行状态</p></div></div><span class="stage-state">${agentResult?tag('已生成','check'):tag('等待输入','spark')}</span></div>${agentResult?agentResultView(agentResult):`<div class="agent-empty"><div class="empty-window"><div class="window-bar"><i></i><i></i><i></i><span>桌面预览</span></div><div class="empty-glow">${icon('spark')}</div><b>你的预览将在这里出现</b><p>生成后可在预览舞台试用组件，并核对 SDK 能力声明和权限。</p></div><div class="stage-checks"><span><i>✓</i> SDK 结构校验</span><span><i>✓</i> 宿主能力检查</span><span><i>✓</i> 权限确认后加入本地</span></div></div>`}</section></div>`
+ <section class="agent-stage"><div class="stage-top"><div><span class="step-no">02</span><div><h2>预览与检查</h2><p>运行预览，检查 SDK 结构、权限与运行状态</p></div></div><span class="stage-state">${agentResult?tag('已生成','check'):tag('等待输入','spark')}</span></div>${agentResult?agentResultView(agentResult):`<div class="agent-empty"><div class="empty-window"><div class="window-bar"><i></i><i></i><i></i><span>桌面预览</span></div><div class="empty-glow">${icon('spark')}</div><b>你的预览将在这里出现</b><p>生成后可在预览舞台试用组件，并核对 SDK 能力声明和权限。</p></div><div class="stage-checks"><span><i>✓</i> SDK 结构校验</span><span><i>✓</i> 宿主能力检查</span><span><i>✓</i> 权限确认后加入本地</span></div></div>`}</section></div>` + `<section class="agent-sdk-guide"><div><span class="eyebrow">KONGDESKTOP WIDGET SDK</span><h2>下载 SDK 并开始开发</h2><p>SDK 提供组件类型、权限声明、预览检查和 .kong 打包工具。下载后解压，在 SDK 根目录运行以下命令。</p></div><div class="agent-sdk-actions"><a class="primary" href="https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip" download="KongdesktopWidgetSDK-1.0.0.zip">${icon('down')}下载 Widget SDK</a><a href="https://github.com/AsherSu/kongdesktop/blob/v1.0.2/kong-plugin-sdk/README-SDK.md" target="_blank" rel="noreferrer">${icon('book')}查看使用指南</a></div><ol class="agent-sdk-steps"><li><b>安装依赖</b><code>npm ci</code></li><li><b>初始化组件</b><code>node cli.mjs init ./my-widget dev.local.my-widget --template blank</code></li><li><b>检查、预览并打包</b><code>node cli.mjs check ./my-widget --layout<br>node cli.mjs capture ./my-widget --out ./preview.png<br>node cli.mjs pack ./my-widget --out ./my-widget.kong</code></li></ol></section>`
 }
 function agentRun(){
  if(!agentPrompt.trim()){$('#agentErr').textContent='请先描述要生成的页面。';$('#agentPrompt').focus();return}
@@ -892,7 +892,7 @@ function render(){
  const prev=previousView
  previousView=next
  $('.top').innerHTML=hub.sidebar()
- const content=page===0?localPage():page===2?agentPage():hub.content()
+  const content=page===0?localPage():hub.content()
  main.innerHTML=content
  window.nativeLocal?.mounted()
  hub.mountEditor()

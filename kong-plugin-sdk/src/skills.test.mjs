@@ -7,6 +7,8 @@ import { searchSkills, readSkill } from "./skills.mjs"
 test("every available upstream entry resolves to its pinned bytes",()=>{
   const entries=searchSkills()
   assert.ok(entries.length>0)
+  assert.equal(new Set(entries.map(s=>s.name.toLowerCase())).size,entries.length,
+    "skill catalog must not contain duplicate names")
   for(const {id} of entries){
     const skill=readSkill(id)
     assert.match(skill.revision,/^[a-f0-9]{40}$/)
@@ -15,11 +17,10 @@ test("every available upstream entry resolves to its pinned bytes",()=>{
   assert.throws(()=>readSkill("../README.md"),/Unknown skill/)
 })
 
-test("ambiguous names preserve repository identity",()=>{
+test("skill names resolve to one canonical repository",()=>{
   const matches=searchSkills("impeccable").filter(s=>s.name==="impeccable")
+  assert.equal(matches.length,1)
   assert.equal(matches[0].repository,"pbakaus/impeccable")
-  assert.ok(matches.some(s=>s.repository==="bergside/awesome-design-skills"))
-  assert.notEqual(readSkill(matches[0].id).text,readSkill(matches[1].id).text)
   assert.ok(searchSkills("kubai-icons").every(s=>s.name==="kubai-icons"))
 })
 

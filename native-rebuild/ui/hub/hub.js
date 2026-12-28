@@ -5,6 +5,7 @@ import {button,heading,avatar,h,handle,icon,empty,ask} from './view.js';
 import {showOptions} from '../plugin-settings.js';
 import {localPage,permissions,plugins} from './local.js';
 import {createCommunity} from './community.js';
+import {generatorPage,generatorCommand} from './generator.js';
 
 export function mountHub(host,{snapshot,settings,templates,remove,uninstall,notice,dropZone}){
   const root=document.createElement('div');
@@ -67,6 +68,7 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
     const item=(section,title,glyph,count)=>`<button data-hub="nav:${section}" ${section===active?'aria-current="page"':''}>${icon(glyph)}${title}${count?`<em>${count>99?'99+':h(count)}</em>`:''}</button>`;
     rail.innerHTML=`<div class="hb-brand">${KONGDESKTOP_LOGO}Kongdesktop</div>
       <nav>${item('local','本地','desk')}${item('explore','探索','compass')}
+      ${item('generator','生成组件','code')}
       ${me?.creatorStatus==='ACTIVE'?item('studio','创作者中心','pen'):''}
       ${item('account','个人中心','user',me?.unreadCount)}</nav>
       <div class="hb-bottom">${item('settings','设置','settings')}
@@ -130,6 +132,14 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
     menu=false;nav();
     dropZone(route.section==='local'&&route.kind==='WALLPAPER');
     if(route.section==='plugin'){showPlugin();return;}
+    if(route.section==='generator'){
+      paint(generatorPage());
+      try{
+        const guide=await api.get('/sdk-guide');
+        if(id===sequence)paint(generatorPage(guide));
+      }catch{/* The bundled guide keeps the page useful while the service is unavailable. */}
+      return;
+    }
     if(isLocal()){
       if((route.kind==='TEMPLATE'||route.section==='backup')&&!snapshot().desktopTemplates)templates('list');
       paint(local());return;
@@ -187,6 +197,19 @@ export function mountHub(host,{snapshot,settings,templates,remove,uninstall,noti
       back();return;
     }
     if(action==='retry'){reload();return;}
+    if(action==='generate'){
+      const form=page.querySelector('[data-generator-form]');
+      if(!form)return;
+      if(!form.reportValidity())return;
+      const value=generatorCommand(form);
+      const output=page.querySelector('[data-generator-output]');
+      if(output)output.textContent=value;
+      const step=page.querySelector('[data-generator-step-command]');
+      if(step)step.textContent=value;
+      try{await navigator.clipboard.writeText(value);notice('初始化命令已复制');}
+      catch{notice('命令已生成，请手动复制');}
+      return;
+    }
     if(['kind','page','filter','feed','tab','subtype'].includes(action)){
       if(action==='kind'){route.filter='';route.subtype='';}
       if(action==='tab'){route.q='';route.kind='';route.subtype='';}

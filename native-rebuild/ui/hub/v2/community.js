@@ -64,7 +64,24 @@ function createCommunity() {
   const group=(labels,n,key,css='switch')=>choices(labels,n,'hub:'+key,css)
   const countedTabs=(labels,counts,current,key)=>group(labels.map((label,i)=>
     `${label} <span class="tab-count">${counts[i]}</span>`),current,key,'tabs counted-tabs '+key+'-tabs')
+  const sdkDownload='https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip'
+  const defaultGuide={title:'如何使用 SDK',markdown:'## 开始使用\n\n下载 SDK 后解压，在 SDK 根目录安装依赖。\n\n```bash\nnpm ci\n```\n\n初始化组件项目，完成开发后检查并打包。\n\n```bash\nnode cli.mjs init ./my-widget dev.local.my-widget --template blank\nnode cli.mjs check ./my-widget --layout\nnode cli.mjs pack ./my-widget --out ./my-widget.kong\n```'}
+  function renderGuide(markdown){
+    const md=window.markdownit?.({html:false,breaks:true,linkify:false})
+    return md?md.render(String(markdown||defaultGuide.markdown)):`<p>${esc(markdown||defaultGuide.markdown).replace(/\n/g,'<br>')}</p>`
+  }
+  function generatorPage(guide=defaultGuide){
+    const value=guide&&typeof guide==='object'?guide:defaultGuide
+    return row('<h1>生成组件</h1>','page-title')+
+      `<section class="sdk-page">
+        <div class="sdk-intro"><span class="eyebrow">KONGDESKTOP WIDGET SDK</span><h2>${esc(value.title||defaultGuide.title)}</h2><p>下载 SDK，按照使用说明创建并打包桌面组件。</p>
+          <a class="primary sdk-download" href="${sdkDownload}" download="KongdesktopWidgetSDK-1.0.0.zip">${icon('down')}下载 Widget SDK</a>
+        </div>
+        <article class="sdk-guide markdown-body">${renderGuide(value.markdown)}</article>
+      </section>`
+  }
   function guestPage(){
+    if(page===2)return generatorPage()
     const explore=page===1
     const illustration=explore?
       '<div class="guest-scenes"><i></i><i></i><i><b>09:41</b></i></div>':
@@ -83,6 +100,7 @@ function createCommunity() {
       <nav aria-label="主导航">
       ${link('本地','desk','page:0',page===0)}
       ${link('探索','compass','page:1',page===1)}
+      ${link('生成组件','spark','page:2',page===2)}
       ${canPublish()?link('创作者中心','pen','page:3',page===3):''}
       ${link('个人中心','user','page:4',page===4,session?unread():undefined)}
       </nav>
@@ -209,6 +227,9 @@ function createCommunity() {
     [...listPages].filter(([k,n])=>n>0&&['works','reviews','bundle','people','messages','studio','library'].includes(k))])
   async function fetchPage(){
     const q=query.trim()
+    if(page===2){
+      try{return {guide:await api.get('/sdk-guide')}}catch{return {guide:defaultGuide}}
+    }
     if(work){
       const [item,reviews]=await Promise.all([
         shareCode?api.get('/codes/'+encodeURIComponent(shareCode)):api.get('/works/'+work,{versionId}),
@@ -253,7 +274,7 @@ function createCommunity() {
     }
   }
   function mountEditor(){
-    if(!session||page===0||page===2)return
+    if(page===0)return
     if(studio.editing())return studio.mount()
     const next=route()
     if(next===key)return
@@ -363,6 +384,10 @@ function createCommunity() {
       act(action('查看','message:'+m.id,'mini')+action('删除','deleteMessage:'+m.id,'remove-action','trash')),'hub-row message-row')).join('')||empty('暂无消息'))
   }
   function content(){
+    if(page===2){
+      const data=key===route()?screen:null
+      return generatorPage(data&&!data.error?data.guide:defaultGuide)
+    }
     if(!session)return guestPage()
     if(studio.editing())return studio.editor()
     const data=key===route()?screen:null
