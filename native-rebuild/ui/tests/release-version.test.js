@@ -39,6 +39,8 @@ test('native resources, desktop UI and installers consume the configured release
   }
   for(const file of ['ui/app.js','ui/application-settings.js','ui/diagnostics.js'])assert.match(read(file),/APP_VERSION/);
   assert.match(read('../docs/design/desktop-hub/preferences.js'),/meta\[name=app-version\]/);
+  assert.match(read('../docs/design/desktop-hub/preferences.js'),/PolyForm Noncommercial 1\.0\.0/);
+  assert.match(read('ui/user-agreement.js'),/PolyForm Noncommercial License 1\.0\.0/);
   const installer=read('packaging/KongdesktopSetup.iss');
   for(const key of ['AppVersion','VersionInfoVersion','VersionInfoProductVersion'])assert.ok(installer.includes(key+'={#ProductVersion}'));
   for(const file of ['tools/package-release.ps1','tests/scripts/package-original-pages.ps1']){

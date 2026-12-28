@@ -223,7 +223,7 @@ function createPreferences(){
       line(t('客户端版本','Client version','用戶端版本')+'　v'+version,button(icon('refresh')+t('检查更新','Check for updates','檢查更新'),'update','primary'))+
       '<div class="update-status" role="status"></div>'+
       line(t('作者','Author'),`<a href="${appInfo.authorURL}" target="_blank" rel="noopener">${appInfo.author}</a>`)+
-      line(t('客户端许可','Client license','用戶端授權'),'<a href="../../../LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>')+
+      line(t('客户端许可','Client license','用戶端授權'),'<a href="../../../LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>')+
       line(t('第三方声明','Third-party notices','第三方聲明'),`<a href="../../../THIRD-PARTY.md" target="_blank" rel="noopener">${t('查看声明','View notices','檢視聲明')}</a>`)+
       line(t('项目说明','Documentation','專案說明'),'<a href="../../../README.md" target="_blank" rel="noopener">README.md</a>')
   }

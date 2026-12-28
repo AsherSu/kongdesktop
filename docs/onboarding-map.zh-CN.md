@@ -27,7 +27,7 @@
 | `README.md` | 产品介绍、用户快速开始、插件开发入口、许可 | 第一份读 |
 | `BUILDING.md` | 环境、编译、测试、SDK 打包、音乐运行时、目录结构 | 第二份读 |
 | `SOURCE-REVISION.txt` | 客户端 / SDK 版本标记 | 发版时核对 |
-| `LICENSE` / `THIRD-PARTY.md` | AGPL-3.0 与第三方组件/许可说明 | 发包前核对 |
+| `LICENSE` / `THIRD-PARTY.md` | PolyForm Noncommercial License 1.0.0 与第三方组件/许可说明 | 发包前核对 |
 | `.gitignore` / `.gitattributes` | 忽略规则与行尾/属性 | 避免把生成产物提交进去 |
 
 ## 2. `native-rebuild/` — C++ 客户端

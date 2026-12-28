@@ -9,7 +9,8 @@ function createCommunity() {
     bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2V1',
     back:'M15 5l-7 7 7 7', people:'M2 20v-2q0-5 7-5t7 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7m1 3q4 0 4 6',
     picture:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
-    flag:'M5 22V3c6-4 9 5 15 0v11c-6 4-9-5-15 0'
+    flag:'M5 22V3c6-4 9 5 15 0v11c-6 4-9-5-15 0',
+    reply:'M9 14 4 9l5-5M4 9h10a7 7 0 0 1 7 7v4'
   })
   const settings=createPreferences()
   const notes={}, submissions=[]
@@ -17,7 +18,11 @@ function createCommunity() {
   const offlineLibrary={acquired,ownedTemplates,ownedWalls,liked}
   function sampleAccount(canPublish,initial){
     const editorProfile=createProfileEditor(initial)
-    const messages=[{text:'森屿发布了新作品「雾林清晨」',body:'你关注的森屿发布了一套桌面模板，包含松林晨光壁纸、雾林 Dock 皮肤、夜航灵动岛皮肤和晴空天气。',key:'template-t1',read:false}]
+    const messages=[
+      {text:'林深 回复了你的帖子',body:'林深在你的帖子「组件打包后在桌面上不显示，应该从哪里排查？」下回复：可以先检查 manifest 的 displayCount。',key:'sdk:pack-hidden',read:false},
+      {text:'Echo 赞了你的帖子',body:'Echo 赞了你的帖子「我发布的第一个使用技巧：减少组件空闲占用」。',key:'sdk:my-post-1',read:false},
+      {text:'森屿发布了新作品「雾林清晨」',body:'你关注的森屿发布了一套桌面模板，包含松林晨光壁纸、雾林 Dock 皮肤、夜航灵动岛皮肤和晴空天气。',key:'template-t1',read:false}
+    ]
     if(canPublish)messages.push({text:'欢迎加入创作者计划，已开放免费投稿。',body:'你的账号已获得创作者权限。可以在创作者中心发布模板、壁纸、组件和皮肤，提交后可在审核中查看进度。',read:true})
     return {canPublish,editorProfile,profile:editorProfile.profile,messages,
       following:new Set(['森屿','南枝']),savedWorks:new Set(['template-t3','part-time']),
@@ -42,7 +47,101 @@ function createCommunity() {
       $('#review-count').textContent=event.target.value.length+'/300'
     }
   })
+  main.addEventListener('input',event=>{
+    if(event.target.id!=='sdk-query')return
+    sdkQuery=event.target.value
+    sdkPage=0
+    const target=$('#sdk-results')
+    if(target)target.innerHTML=sdkTopicList()
+    const pager=$('#sdk-pager')
+    if(pager)pager.outerHTML=sdkPager()
+  })
+  main.addEventListener('input',event=>{
+    if(event.target.id!=='sdk-example-query')return
+    sdkExampleQuery=event.target.value
+    sdkExamplePage=0
+    const target=$('#sdk-example-grid')
+    if(target)target.innerHTML=sdkExampleList()
+    const pager=$('#sdk-example-pager')
+    if(pager)pager.outerHTML=sdkExamplePager()
+  })
+  main.addEventListener('input',event=>{
+    if(event.target.id!=='sdk-reply-text')return
+    sdkReplyDraft=event.target.value
+  })
+  main.addEventListener('paste',event=>{
+    const ta=event.target
+    if(ta.id!=='sdk-reply-text'&&ta.id!=='sdk-compose-text')return
+    const files=event.clipboardData?.files
+    const img=[...(files||[])].find(f=>f.type.startsWith('image/'))
+    if(!img)return
+    event.preventDefault()
+    const url='https://img.kongdesktop.example/'+Date.now()+'.png'
+    const md=`![图片](${url})`
+    const start=ta.selectionStart??ta.value.length,end=ta.selectionEnd??ta.value.length
+    const next=ta.value.slice(0,start)+md+ta.value.slice(end)
+    ta.value=next
+    if(ta.id==='sdk-reply-text')sdkReplyDraft=next
+    const pos=start+md.length
+    ta.setSelectionRange(pos,pos)
+    toast('图片已上传 · 已插入图片链接')
+  })
   let scope=0,category=0,work='',author='',history=[],studioTab=0,sequence=0
+  let sdkTab=0,sdkCategory=0,sdkExample=0,sdkQuery='',sdkExampleQuery='',sdkSort='latest',sdkDetail='',sdkProfile='',sdkCompose=false,sdkReplyTo='',sdkReplyDraft='',sdkPage=0,sdkExamplePage=0,sdkMyTab=0,sdkMyPage=0,sdkAuthorTab=0,sdkAuthorWorkType=0,sdkFromAuthorWork=false
+  const sdkLikes=new Set(['weather-performance','pack-hidden']),sdkSaves=new Set(['focus-timer','blank-to-kong'])
+  const sdkPrivatePosts=new Set()
+  const sdkAuthorWorksMap={
+    '林深':['part-rose','part-ice'],
+    'mori':['part-sky','part-night'],
+    'Echo':['part-bug','part-mist'],
+    '顾北':['part-ice','part-rose']
+  }
+  let sdkReplies=[
+    {id:'r1',author:'林深',time:'12 分钟前',text:'补充一下，重新 pack 后需要先卸载旧版本，再导入新的 kong 文件。',replyTo:''},
+    {id:'r2',author:'Echo',time:'8 分钟前',text:'我遇到过类似问题，缺少 displayCount 时也会静默失败。',replyTo:''}
+  ]
+  let sdkMyPosts=[
+    {id:'my-post-1',kind:'tips',title:'我发布的第一个使用技巧：减少组件空闲占用',desc:'整理定时器、宿主事件和图片资源的释放顺序。',time:'今天 10:24',replies:1,likes:3,saves:2},
+    {id:'my-post-2',kind:'cases',title:'从空白模板到可安装 kong 文件的记录',desc:'把初始化、预览、检查、打包的命令整理成一张清单。',time:'昨天 18:02',replies:2,likes:6,saves:4},
+    {id:'my-post-3',kind:'issues',title:'权限声明里的 host 能力应该怎么写？',desc:'整理一份常见权限字段和用途的对照清单。',time:'2 天前',replies:4,likes:9,saves:3},
+    {id:'my-post-4',kind:'tips',title:'组件预览时的布局排查顺序',desc:'从画布尺寸、定位到容器层级逐步排查。',time:'3 天前',replies:3,likes:7,saves:2},
+    {id:'my-post-5',kind:'cases',title:'把天气组件接入宿主事件的完整步骤',desc:'记录事件订阅、更新和清理的完整流程。',time:'4 天前',replies:5,likes:11,saves:5},
+    {id:'my-post-6',kind:'tips',title:'设置面板字段分组的几点建议',desc:'按使用频率和依赖关系组织 settings.schema。',time:'5 天前',replies:2,likes:5,saves:1}
+  ]
+  let sdkMyReplies=[
+    {id:'my-reply-1',postId:'pack-hidden',title:'组件打包后在桌面上不显示，应该从哪里排查？',text:'可以检查一下 manifest 里的 displayCount 配置。',time:'12 分钟前'},
+    {id:'my-reply-2',postId:'idle-memory',title:'如何减少组件空闲时的内存占用？',text:'把定时器放到宿主暂停事件里统一清理。',time:'1 小时前'},
+    {id:'my-reply-3',postId:'permission-schema',title:'权限声明中的 host 能力和 settings.schema 如何配合？',text:'建议把可选项写进 settings.schema。',time:'2 小时前'},
+    {id:'my-reply-4',postId:'blank-to-kong',title:'从空白模板到可安装 kong 文件的四步记录',text:'先 check 再 pack 会少踩很多坑。',time:'3 小时前'}
+  ]
+  let sdkReplyMe=[
+    {id:'rm1',postId:'pack-hidden',title:'组件打包后在桌面上不显示，应该从哪里排查？',author:'林深',text:'回复了你：可以先检查 manifest 的 displayCount。',time:'5 分钟前'},
+    {id:'rm2',postId:'weather-performance',title:'我的第一个桌面组件：天气卡片的性能优化记录',author:'Echo',text:'回复了你：按需更新确实更省资源。',time:'30 分钟前'},
+    {id:'rm3',postId:'blank-to-kong',title:'从空白模板到可安装 kong 文件的四步记录',author:'南枝',text:'回复了你：打包前记得先 check。',time:'1 小时前'},
+    {id:'rm4',postId:'permission-schema',title:'权限声明中的 host 能力和 settings.schema 如何配合？',author:'北岸',text:'回复了你：host 能力要写全。',time:'2 小时前'},
+    {id:'rm5',postId:'idle-memory',title:'如何减少组件空闲时的内存占用？',author:'星野',text:'回复了你：定时器记得清理。',time:'3 小时前'},
+    {id:'rm6',postId:'dynamic-wallpaper',title:'动态壁纸组件的帧率与资源占用优化',author:'mori',text:'回复了你：可以试试降级方案。',time:'4 小时前'}
+  ]
+  const sdkTopics=[
+    {id:'pack-hidden',kind:'issues',category:'component',title:'组件打包后在桌面上不显示，应该从哪里排查？',desc:'已经通过 check 检查，安装后桌面没有出现组件。这里整理 manifest、权限和宿主日志的排查顺序。',author:'林深',time:'12 分钟前',replies:12,likes:18,saves:6,solved:true},
+    {id:'weather-performance',kind:'tips',category:'component',title:'我的第一个桌面组件：天气卡片的性能优化记录',desc:'从每秒刷新改成按需更新后，空闲时的资源占用下降了很多，记录一下实现方式和测量结果。',author:'mori',time:'1 小时前',replies:8,likes:32,saves:4},
+    {id:'blank-to-kong',kind:'cases',category:'template',title:'从空白模板到可安装 kong 文件的四步记录',desc:'把初始化、预览、检查、打包的命令整理成一张清单，适合第一次接触 SDK 的开发者。',author:'Echo',time:'2 天前',replies:18,likes:47,saves:8},
+    {id:'permission-schema',kind:'issues',category:'component',title:'权限声明中的 host 能力和 settings.schema 如何配合？',desc:'想做一个需要用户配置的效率工具，不确定哪些字段应该放在权限声明里，欢迎有经验的朋友指点。',author:'顾北',time:'昨天',replies:5,likes:11,saves:3},
+    {id:'idle-memory',kind:'tips',category:'skin',title:'如何减少组件空闲时的内存占用？',desc:'整理定时器、宿主事件和图片资源的释放顺序，适合准备发布第一个组件的创作者。',author:'南枝',time:'3 天前',replies:9,likes:26,saves:5},
+    {id:'dynamic-wallpaper',kind:'tips',category:'wallpaper',title:'动态壁纸组件的帧率与资源占用优化',desc:'记录动态壁纸的刷新策略、降级方案和长时间运行时的性能检查方法。',author:'北岸',time:'4 天前',replies:6,likes:21,saves:2},
+    {id:'static-wallpaper',kind:'cases',category:'wallpaper',title:'静态壁纸的多分辨率适配清单',desc:'从素材导出到窗口裁切，整理不同屏幕比例下的清晰度和布局处理方式。',author:'星野',time:'5 天前',replies:4,likes:15,saves:2}
+  ]
+  const sdkExamples=[
+    {id:'focus-timer',type:'component',title:'Focus Timer',desc:'展示状态管理、定时刷新和紧凑布局的基础组件示例。',kind:'组件',glyph:'◷',meta:'SDK 组件 · v1.0',saves:18},
+    {id:'day-panel',type:'component',title:'Day Panel',desc:'组合天气、日程和快捷操作，演示多模块协作与响应式布局。',kind:'组件组合',glyph:'☼',meta:'组件组合 · v1.0',saves:14},
+    {id:'moss-dock',type:'theme',title:'Moss Dock',desc:'演示主题变量、半透明背景和状态反馈的皮肤示例。',kind:'主题皮肤',glyph:'▰',meta:'主题皮肤 · v1.0',saves:12},
+    {id:'settings-form',type:'interaction',title:'Settings Form',desc:'演示 settings.schema、字段校验和持久化配置。',kind:'配置能力',glyph:'☷',meta:'配置能力 · v1.0',saves:9},
+    {id:'focus-board',type:'interaction',title:'Focus Board',desc:'演示拖拽排序、列表状态和本地数据缓存。',kind:'交互能力',glyph:'▦',meta:'交互能力 · v1.0',saves:7},
+    {id:'system-status',type:'interaction',title:'System Status',desc:'演示宿主信息读取、状态轮询和异常提示。',kind:'宿主能力',glyph:'◉',meta:'宿主能力 · v1.0',saves:8},
+    {id:'smart-calendar',type:'component',title:'Smart Calendar',desc:'展示日程列表、日期切换和状态标记的基础组件示例。',kind:'组件',glyph:'▤',meta:'SDK 组件 · v1.0',saves:5},
+    {id:'battery-dock',type:'theme',title:'Battery Dock',desc:'演示电量状态、悬浮提示和主题变量的皮肤示例。',kind:'主题皮肤',glyph:'▮',meta:'主题皮肤 · v1.0',saves:4},
+    {id:'quick-notes',type:'interaction',title:'Quick Notes',desc:'演示输入框、拖拽排序和本地缓存的交互示例。',kind:'交互能力',glyph:'✎',meta:'交互能力 · v1.0',saves:6}
+  ]
   const categories=['全部','桌面模板','桌面组件','桌面壁纸','动态壁纸','静态壁纸','Dock 皮肤','灵动岛皮肤','桌宠','效率工具','皮肤']
   const sections=new Map([[0,[]],[1,[]],[3,[4,5]],[2,[8,9]],[10,[6,7]]])
   const parentOf=id=>sections.has(id)?id:[...sections].find(([,children])=>children.includes(id))?.[0]
@@ -50,10 +149,12 @@ function createCommunity() {
   const fans=new Set(['南枝','北岸','星野'])
   const handles=new Map([
     ['森屿','senyu_1024'],['南枝','nanzhi_0216'],['北岸','beian_0708'],
-    ['星野','xingye_0321'],['一颗栗子','lizi_0915'],['晴空工作室','qingkong_studio']
+    ['星野','xingye_0321'],['一颗栗子','lizi_0915'],['晴空工作室','qingkong_studio'],
+    ['林深','linshen_dev'],['mori','mori_ui'],['Echo','echo_widget'],['顾北','gubei_1024']
   ])
   const accountFor=by=>by==='我'?session:accounts.get(by)
   const handleFor=by=>'@'+(accountFor(by)?.profile.handle||handles.get(by)||by)
+  const sdkHandle=by=>handleFor(by==='我'||by===session?.profile?.name?'我':by)
   const authorLabel=id=>id===session?.id?'我':id
   let libraryType=0,libraryQuery='',authorQuery=''
   const unread=()=>session.messages.filter(m=>!m.read).length
@@ -92,6 +193,7 @@ function createCommunity() {
       <nav aria-label="主导航">
       ${link('本地','desk','page:0',page===0)}
       ${link('探索','compass','page:1',page===1)}
+      ${link('SDK 社区','book','page:2',page===2)}
       ${canPublish()?link('创作者中心','pen','page:3',page===3):''}
       ${link('个人中心','user','page:4',page===4,session?unread():undefined)}
       </nav>
@@ -237,6 +339,214 @@ function createCommunity() {
   function discover(){
     return row('<h1>探索</h1>'+search('搜索作品、作者或分享码'),'page-title')+`<div id="feed">${resultsHTML()}</div>`
   }
+  function sdkKindLabel(kind){return kind==='tips'?'使用技巧':kind==='issues'?'问题排查':'案例分享'}
+  function sdkFilteredTopics(){
+    const q=sdkQuery.trim().toLowerCase()
+    const kindKeys=['tips','issues','cases']
+    return sdkTopics.filter(item=>(sdkCategory===0||item.kind===kindKeys[sdkCategory-1])&&(!q||[item.title,item.desc,item.author].join(' ').toLowerCase().includes(q)))
+  }
+  function sdkHighlight(text,q){
+    if(!q)return esc(text)
+    const lower=text.toLowerCase(),ql=q.toLowerCase()
+    let html='',last=0,i=lower.indexOf(ql)
+    while(i>=0){
+      html+=esc(text.slice(last,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'
+      last=i+q.length;i=lower.indexOf(ql,last)
+    }
+    return html+esc(text.slice(last))
+  }
+  function sdkDescExcerpt(text,q){
+    if(!q)return esc(text)
+    const i=text.toLowerCase().indexOf(q.toLowerCase())
+    if(i<0)return esc(text)
+    const start=Math.max(0,i-12),end=Math.min(text.length,i+q.length+24)
+    return (start>0?'…':'')+sdkHighlight(text.slice(start,end),q)+(end<text.length?'…':'')
+  }
+  function sdkTopicRow(item){
+    const q=sdkQuery.trim()
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${item.id}"><div class="sdk-topic-heading"><h3>${sdkHighlight(item.title,q)}</h3>${item.solved?tag('已解决','check'):''}</div><p>${sdkDescExcerpt(item.desc,q)}</p><div class="sdk-meta"><span class="sdk-tag sdk-${item.kind}">${sdkKindLabel(item.kind)}</span><span>${esc(item.author)}</span><span class="sdk-handle">${esc(sdkHandle(item.author))}</span><span>· ${item.time}</span></div></button><div class="sdk-topic-stats"><button class="sdk-like${sdkLikes.has(item.id)?' liked':''}" data-act="hub:sdkLike:${item.id}" aria-pressed="${sdkLikes.has(item.id)}">${icon('heart')} ${item.likes+(sdkLikes.has(item.id)?1:0)}</button><span><b>${item.replies}</b> 回复</span></div></article>`
+  }
+  function sdkTopicList(){
+    const all=sdkFilteredTopics(),pageSize=5,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkPage,totalPages-1),list=all.slice(page*pageSize,page*pageSize+pageSize)
+    if(!list.length)return `<div class="blank">${sdkQuery.trim()?'没有匹配的主题':'暂时还没有主题'}</div>`
+    return `<div class="sdk-topic-list">${list.map(sdkTopicRow).join('')}</div>`
+  }
+  function sdkPager(){
+    const all=sdkFilteredTopics(),pageSize=5,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkPage,totalPages-1)
+    const pages=Array.from({length:totalPages},(_,i)=>i===page?`<button aria-current="page" disabled>${i+1}</button>`:`<button data-act="hub:sdkPage:${i}">${i+1}</button>`).join('')
+    const prev=page===0?'<button disabled>上一页</button>':`<button data-act="hub:sdkPage:${page-1}">上一页</button>`
+    const next=page>=totalPages-1?'<button disabled>下一页</button>':`<button data-act="hub:sdkPage:${page+1}">下一页</button>`
+    return `<nav class="pager" id="sdk-pager">${prev}${pages}${next}</nav>`
+  }
+  function sdkTips(){
+    return `<div class="sdk-single-column"><section class="sdk-panel sdk-tutorial"><article id="sdk-markdown-content" class="sdk-markdown" aria-live="polite"><p class="sdk-markdown-state">正在加载使用说明…</p></article></section></div>`
+  }
+  function sdkCreator(){
+    const categories=group(['全部','使用技巧','问题排查','案例分享'],sdkCategory,'sdkCategory','sdk-category-filters')
+    return `<div class="sdk-community-layout"><section class="sdk-panel"><div class="sdk-category-nav"><div class="sdk-category-toolbar">${categories}<div class="sdk-tools sdk-topic-tools">${search('搜索帖子','sdk-query',sdkQuery)}</div></div></div><div class="paged sdk-paged"><div class="page-content" id="sdk-results">${sdkTopicList()}</div>${sdkPager()}</div></section></div>`
+  }
+  function sdkFilteredExamples(){
+    const types=['all','component','theme','interaction'],q=sdkExampleQuery.trim().toLowerCase()
+    return sdkExamples.filter(item=>(sdkExample===0||item.type===types[sdkExample])&&(!q||[item.title,item.desc,item.meta].join(' ').toLowerCase().includes(q)))
+  }
+  function sdkExampleList(){
+    const all=sdkFilteredExamples(),pageSize=6,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkExamplePage,totalPages-1),list=all.slice(page*pageSize,page*pageSize+pageSize)
+    if(!list.length)return `<div class="blank">${sdkExampleQuery.trim()?'没有匹配的示例':'暂时还没有示例'}</div>`
+    return list.map(item=>`<article class="sdk-example" data-act="hub:sdkOpen:${item.id}" role="button" tabindex="0" aria-label="查看 ${esc(item.title)}"><div class="sdk-example-cover"><strong>${item.glyph}</strong><span>官方维护</span></div><div class="sdk-example-copy"><h3>${item.title}</h3><p>${item.desc}</p><div><small>${item.meta}</small></div></div></article>`).join('')
+  }
+  function sdkExamplePager(){
+    const all=sdkFilteredExamples(),pageSize=6,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkExamplePage,totalPages-1)
+    const pages=Array.from({length:totalPages},(_,i)=>i===page?`<button aria-current="page" disabled>${i+1}</button>`:`<button data-act="hub:sdkExamplePage:${i}">${i+1}</button>`).join('')
+    const prev=page===0?'<button disabled>上一页</button>':`<button data-act="hub:sdkExamplePage:${page-1}">上一页</button>`
+    const next=page>=totalPages-1?'<button disabled>下一页</button>':`<button data-act="hub:sdkExamplePage:${page+1}">下一页</button>`
+    return `<nav class="pager" id="sdk-example-pager">${prev}${pages}${next}</nav>`
+  }
+  function sdkOfficial(){
+    return `<section class="sdk-panel sdk-official"><div class="sdk-practice-tabs"><div class="sdk-practice-toolbar">${group(['全部','组件','主题','交互'],sdkExample,'sdkExample','sdk-practice-filters')}<div class="sdk-tools sdk-topic-tools">${search('搜索示例','sdk-example-query',sdkExampleQuery)}</div></div></div><div class="paged sdk-paged"><div class="page-content"><div class="sdk-example-grid" id="sdk-example-grid">${sdkExampleList()}</div></div>${sdkExamplePager()}</div></section>`
+  }
+  function sdkMyPostRow(p){
+    const isPrivate=sdkPrivatePosts.has(p.id)
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${p.id}"><div class="sdk-topic-heading"><h3>${esc(p.title)}</h3>${isPrivate?`<span class="sdk-tag sdk-private-tag">仅个人查看</span>`:''}<span class="sdk-tag sdk-${p.kind}">${sdkKindLabel(p.kind)}</span></div><p>${esc(p.desc)}</p><div class="sdk-meta"><span>我</span><span>· ${p.time}</span></div></button><div class="sdk-topic-stats sdk-my-stats"><button class="sdk-my-action" data-act="hub:sdkMyVisibility:${p.id}">${isPrivate?'设为公开':'仅个人查看'}</button><button class="sdk-my-action sdk-my-delete" data-act="hub:sdkMyDelete:${p.id}">删除</button><span><b>${p.replies}</b> 回复</span></div></article>`
+  }
+  function sdkMyReplyRow(r){
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${r.postId}"><div class="sdk-topic-heading"><h3>${esc(r.title)}</h3></div><p>我的回复：${esc(r.text)}</p><div class="sdk-meta"><span>我</span><span>· ${r.time}</span></div></button><div class="sdk-topic-stats sdk-my-stats"><button class="sdk-my-action sdk-my-delete" data-act="hub:sdkMyReplyDelete:${r.id}">删除</button></div></article>`
+  }
+  function sdkReplyMeRow(r){
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${r.postId}"><div class="sdk-topic-heading"><h3>${esc(r.title)}</h3></div><p>${esc(r.author)}${esc(r.text)}</p><div class="sdk-meta"><span>· ${r.time}</span></div></button></article>`
+  }
+  function sdkMyExampleRow(e){
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${e.id}"><div class="sdk-topic-heading"><h3>${esc(e.title)}</h3><span class="sdk-tag">官方示例</span></div><p>${esc(e.desc)}</p><div class="sdk-meta"><span>${e.meta}</span></div></button></article>`
+  }
+  function sdkMyItems(){
+    if(sdkMyTab===0)return sdkMyPosts
+    if(sdkMyTab===1)return sdkMyReplies
+    if(sdkMyTab===2)return sdkReplyMe
+    if(sdkMyTab===3)return sdkTopics.filter(t=>sdkLikes.has(t.id))
+    return [...sdkTopics.filter(t=>sdkSaves.has(t.id)),...sdkExamples.filter(e=>sdkSaves.has(e.id))]
+  }
+  function sdkMyRow(item){
+    if(sdkMyTab===0)return sdkMyPostRow(item)
+    if(sdkMyTab===1)return sdkMyReplyRow(item)
+    if(sdkMyTab===2)return sdkReplyMeRow(item)
+    if(sdkMyTab===3)return sdkTopicRow(item)
+    return item.type?sdkMyExampleRow(item):sdkTopicRow(item)
+  }
+  function sdkMyEmpty(){
+    return ['还没有发布帖子','还没有回复','还没有人回复我','还没有点赞的内容','还没有收藏的内容'][sdkMyTab]||'暂无内容'
+  }
+  function sdkMyList(){
+    const all=sdkMyItems(),pageSize=5,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkMyPage,totalPages-1),list=all.slice(page*pageSize,page*pageSize+pageSize)
+    if(!list.length)return `<div class="blank">${sdkMyEmpty()}${action('去逛逛','sdkTab:1','mini')}</div>`
+    return `<div class="sdk-topic-list">${list.map(sdkMyRow).join('')}</div>`
+  }
+  function sdkMyPager(){
+    const all=sdkMyItems(),pageSize=5,totalPages=Math.max(1,Math.ceil(all.length/pageSize))
+    const page=Math.min(sdkMyPage,totalPages-1)
+    const pages=Array.from({length:totalPages},(_,i)=>i===page?`<button aria-current="page" disabled>${i+1}</button>`:`<button data-act="hub:sdkMyPage:${i}">${i+1}</button>`).join('')
+    const prev=page===0?'<button disabled>上一页</button>':`<button data-act="hub:sdkMyPage:${page-1}">上一页</button>`
+    const next=page>=totalPages-1?'<button disabled>下一页</button>':`<button data-act="hub:sdkMyPage:${page+1}">下一页</button>`
+    return `<nav class="pager" id="sdk-my-pager">${prev}${pages}${next}</nav>`
+  }
+  function sdkMyContent(){
+    if(!session)return `<section class="sdk-my-page"><div class="blank">登录后查看我的帖子、回复、点赞和收藏${action('登录 Kongdesktop','login','primary')}</div></section>`
+    const tabs=group(['我的帖子','我的回复','回复我的','我的点赞','我的收藏'],sdkMyTab,'sdkMyTab','sdk-category-filters')
+    return `<section class="sdk-my-page"><div class="sdk-my-tabbar">${tabs}</div><div class="paged sdk-paged"><div class="page-content" id="sdk-my-results">${sdkMyList()}</div>${sdkMyPager()}</div></section>`
+  }
+  function sdkCommunity(){
+    const tabs=group(['使用教程','创作者交流','最佳实践','我的'],sdkTab,'sdkTab','tabs sdk-tabs')
+    const download=`<a class="primary sdk-tab-action" href="https://github.com/AsherSu/kongdesktop/releases/download/v1.0.2/KongdesktopWidgetSDK-1.0.0.zip" download="KongdesktopWidgetSDK-1.0.0.zip">${icon('down')}下载 Widget SDK</a>`
+    const tabbar=`<div class="sdk-tabbar">${tabs}${sdkTab===0?download:sdkTab===1?btn('＋ 发布帖子','hub:sdkPublish','primary sdk-tab-action'):''}</div>`
+    return row('<h1>SDK 社区</h1>','page-title')+tabbar+(sdkTab===0?sdkTips():sdkTab===1?sdkCreator():sdkTab===2?sdkOfficial():sdkMyContent())
+  }
+  function sdkComposePage(){
+    return `<section class="sdk-compose-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}</div><div class="sdk-compose-card"><label>帖子分类<select><option>使用技巧</option><option>问题排查</option><option>案例分享</option></select></label><label>标题<input maxlength=80 placeholder="输入清晰的帖子标题"></label><label>内容<textarea id="sdk-compose-text" placeholder="支持 Markdown，描述实现过程、问题现象或解决方式"></textarea><small class="sdk-reply-hint">支持 Markdown，粘贴图片自动上传图床</small></label><div class="sdk-compose-actions">${action('取消','sdkBack','mini')}${btn('发布帖子','sdkSubmit','primary')}</div></div></section>`
+  }
+  function mountSdk(){const node=document.querySelector('#sdk-markdown-content');if(!node||node.dataset.loaded)return;node.dataset.loaded='1';fetch('/api/sdk/usage-guide').then(r=>r.ok?r.json():Promise.reject()).then(data=>{const markdown=data?.markdown||data?.content||'';if(!markdown){node.innerHTML='<p class="sdk-markdown-state">暂时没有可用的使用说明。</p>';return}const parser=window.markdownit?window.markdownit({html:false,breaks:true,linkify:true}):null;node.innerHTML=parser?parser.render(markdown):'<p>'+esc(markdown).replace(/\n/g,'<br>')+'</p>'}).catch(()=>{node.innerHTML='<p class="sdk-markdown-state">使用说明加载失败，请稍后重试。</p>'})}
+  function sdkMd(text){
+    const parser=window.markdownit?window.markdownit({html:false,breaks:true,linkify:true}):null
+    return parser?parser.render(text):esc(text).replace(/\n/g,'<br>')
+  }
+  function sdkRenderReplies(){
+    return sdkReplies.filter(r=>r.replyTo==='').map(t=>{
+      const chain=[]
+      const walk=pid=>sdkReplies.filter(r=>r.replyTo===pid).forEach(r=>{chain.push(r);walk(r.id)})
+      walk(t.id)
+      const sub=chain.map(r=>{
+        const parent=sdkReplies.find(p=>p.id===r.replyTo)
+        const nested=parent&&parent.replyTo!==''
+        const prefix=nested&&parent?`<span class="sdk-reply-to">${icon('reply')}回复 <b>@${esc(parent.author)}</b></span> `:''
+        const mine=r.author===session?.profile?.name
+        return `<div class="sdk-reply sdk-reply-sub"><div class="sdk-reply-head"><strong>${esc(r.author)}</strong><small class="sdk-reply-handle">${esc(sdkHandle(r.author))}</small><small>${r.time}</small>${mine?`<button class="sdk-reply-action sdk-reply-delete" data-act="hub:sdkReplyDelete:${r.id}">删除</button>`:''}<button class="sdk-reply-action" data-act="hub:sdkReplyTo:${r.id}">回复</button></div><div class="sdk-reply-text">${prefix}${sdkMd(r.text)}</div></div>`
+      }).join('')
+      const tMine=t.author===session?.profile?.name
+      return `<div class="sdk-reply"><div class="sdk-reply-head"><strong>${esc(t.author)}</strong><small class="sdk-reply-handle">${esc(sdkHandle(t.author))}</small><small>${t.time}</small>${tMine?`<button class="sdk-reply-action sdk-reply-delete" data-act="hub:sdkReplyDelete:${t.id}">删除</button>`:''}<button class="sdk-reply-action" data-act="hub:sdkReplyTo:${t.id}">回复</button></div><div class="sdk-reply-text">${sdkMd(t.text)}</div>${sub?`<div class="sdk-reply-thread">${sub}</div>`:''}</div>`
+    }).join('')
+  }
+  const sdkFollowBtn=by=>action(session.following.has(by)?'已关注':'关注','sdkFollow:'+by,session.following.has(by)?'mini quiet':'mini',session.following.has(by)?'check':'plus')
+  function sdkAuthorPostItems(by){
+    if(by==='Kongdesktop 官方团队')return sdkExamples
+    if(by==='我'||by===session?.profile?.name)return sdkMyPosts
+    return sdkTopics.filter(t=>t.author===by)
+  }
+  function sdkAuthorPostRow(item){
+    if(item.type)return sdkMyExampleRow(item)
+    return item.author?sdkTopicRow(item):sdkMyPostRow(item)
+  }
+  function sdkAuthorWorkItems(by){
+    if(by==='Kongdesktop 官方团队')return []
+    const own=keys().filter(k=>entry(k).by===by)
+    const mapped=sdkAuthorWorksMap[by]||[]
+    return [...new Set([...own,...mapped])]
+  }
+  function sdkAuthorWorkCard(key){
+    const e=entry(key)
+    return `<article><button class="artwork" data-act="hub:sdkShowWork:${key}" aria-label="查看${esc(e.title)}">${cover(e)}</button><div class="work-heading">${action(esc(e.title),'sdkShowWork:'+key,'work-title')}${session?bookmark(key):''}</div><div class="work-meta"><small>${esc(artist(e.by))} · ${categories[e.cat]}</small>${stats(e.type,e.id)}</div></article>`
+  }
+  function sdkAuthorPostsContent(){
+    const all=sdkAuthorPostItems(sdkProfile)
+    return paged('sdkAuthorPosts',all,items=>items.length?`<div class="sdk-topic-list">${items.map(sdkAuthorPostRow).join('')}</div>`:`<div class="blank">暂无帖子</div>`,5)
+  }
+  function sdkAuthorWorksContent(){
+    const all=sdkAuthorWorkItems(sdkProfile).filter(key=>{
+      const parent=parentOf(entry(key).cat)
+      return !sdkAuthorWorkType||parent===sdkAuthorWorkType
+    })
+    const options=[...sections.keys()].map(id=>`<button data-act="hub:sdkAuthorWorkType:${id}" aria-pressed="${sdkAuthorWorkType===id}">${categories[id].replace(/^桌面/,'')}</button>`).join('')
+    const header=`<nav class="subfilters" aria-label="作品类型">${options}</nav>`
+    return header+paged('sdkAuthorWorks',all,items=>items.length?`<div class="works">${items.map(sdkAuthorWorkCard).join('')}</div>`:`<div class="blank">暂无公开作品</div>`,6)
+  }
+  function sdkAuthorPage(){
+    const by=sdkProfile
+    const official=by==='Kongdesktop 官方团队',me=by==='我'||by===session?.profile?.name
+    const handle=official?'官方账号':sdkHandle(by)
+    const name=official?'官方团队':me?'我':artist(by)
+    const bio=official?'Kongdesktop 官方团队维护的示例与文档。':me?(session?.profile?.bio||'我的个人主页'):(accountFor(by)?accountFor(by).profile.bio:'桌面创作者 · 分享 SDK 使用心得')
+    const followBtn=!official&&!me&&session?sdkFollowBtn(by):''
+    const tabs=group(['他的帖子','他的创作'],sdkAuthorTab,'sdkAuthorTab','sdk-category-filters')
+    return `<section class="sdk-author-page"><div class="sdk-detail-top">${action('返回','sdkAuthorBack','plain sdk-back','back')}</div><div class="sdk-author-profile">${portrait(me?'我':by)}<div class="sdk-author-profile-id"><h1>${esc(name)}</h1><small>${esc(handle)}</small><p>${esc(bio)}</p></div>${followBtn?`<div class="sdk-author-follow">${followBtn}</div>`:''}</div><div class="sdk-author-tabbar">${tabs}</div>${sdkAuthorTab===0?sdkAuthorPostsContent():sdkAuthorWorksContent()}</section>`
+  }
+  function sdkDetailPage(){
+    const decoded=decodeURIComponent(sdkDetail)
+    const topic=sdkTopics.find(item=>item.id===sdkDetail||item.title===decoded)
+    const example=sdkExamples.find(item=>item.id===sdkDetail)
+    const myPost=sdkMyPosts.find(item=>item.id===sdkDetail)
+    const title=topic?.title||example?.title||myPost?.title||decoded
+    const label=topic?sdkKindLabel(topic.kind):(example?'最佳实践':(myPost?sdkKindLabel(myPost.kind):'帖子'))
+    const author=topic?.author||(example?'Kongdesktop 官方团队':(myPost?'我':''))
+    const desc=topic?.desc||example?.desc||myPost?.desc||'这里展示 SDK 社区内容的完整说明。'
+    const time=topic?.time||(example?'最佳实践':(myPost?.time||''))
+    const liked=sdkLikes.has(sdkDetail),saved=sdkSaves.has(sdkDetail)
+    const likeCount=(topic?.likes||0)+(liked?1:0)
+    const saveCount=(topic?.saves||example?.saves||myPost?.saves||0)+(saved?1:0)
+    const target=sdkReplyTo?sdkReplies.find(r=>r.id===sdkReplyTo):null
+    return `<section class="sdk-detail-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}<div class="sdk-detail-actions">${action('分享','sdkShare','plain','share')}${action('举报','sdkReport','plain','flag')}</div></div><article class="sdk-post-card"><div class="sdk-post-label"><span class="sdk-tag">${label}</span>${topic?.solved?tag('已解决','check'):''}</div><h1>${esc(title)}</h1><div class="sdk-post-author"><button class="sdk-author-link" data-act="hub:sdkAuthor:${esc(author)}"><span class="sdk-author-dot"></span><span class="sdk-author-name"><strong>${esc(author)}</strong>${author!=='Kongdesktop 官方团队'?`<small class="sdk-author-handle">${esc(sdkHandle(author))}</small>`:''}</span></button><span class="sdk-author-time">· ${time}</span>${session&&author!=='我'&&author!=='Kongdesktop 官方团队'?sdkFollowBtn(author):''}</div><p class="sdk-post-lead">${esc(desc)}</p><div class="sdk-post-body"><p>正文支持 Markdown，可以包含命令、复现步骤、截图和解决方案。这里展示主题的完整内容，帮助创作者快速理解 SDK 的使用方式。</p><p>如果你在开发过程中遇到类似问题，可以在下方回复，补充你的环境、复现步骤和解决结果。</p></div><div class="sdk-post-footer"><span>${likeCount} 个赞同</span><span>${sdkReplies.length} 条回复</span><div class="sdk-post-actions"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${sdkDetail}" aria-pressed="${liked}" aria-label="点赞" title="点赞">${icon('heart')} ${likeCount}</button><button class="sdk-like${saved?' saved':''}" data-act="hub:sdkSave:${sdkDetail}" aria-pressed="${saved}" aria-label="收藏" title="收藏">${icon('book')} ${saveCount}</button></div></div></article><section class="sdk-replies"><div class="sdk-replies-head"><h2>回复 ${sdkReplies.length}</h2><span>按最新回复排序</span></div>${sdkRenderReplies()}<div class="sdk-reply-box">${target?`<div class="sdk-reply-target"><span>回复 @${esc(target.author)}</span><button class="sdk-reply-cancel" data-act="hub:sdkReplyTo:">取消</button></div>`:''}<textarea id="sdk-reply-text" placeholder="${target?'回复 '+esc(target.author)+'…':session?'回复这个主题':'登录后回复这个主题'}">${esc(sdkReplyDraft)}</textarea><small class="sdk-reply-hint">支持 Markdown，粘贴图片自动上传图床</small><div>${session?action('发布回复','sdkSubmitReply','primary'):action('登录后参与','login','primary')}</div></div></section></section>`
+  }
+  function sdkOpen(id){sdkDetail=id;sdkProfile='';sdkReplyTo='';sdkReplyDraft='';closeDialog();render();window.scrollTo(0,0)}
   function openMatch(){
     const list=matches()
     const key=list.find(k=>entry(k).type!=='wall'&&code(entry(k).id)===query.trim().toUpperCase())||(list.length===1?list[0]:null)
@@ -615,6 +925,7 @@ function createCommunity() {
   }
 
   function content(){
+    if(page===2)return sdkCompose?sdkComposePage():sdkProfile?sdkAuthorPage():sdkDetail?sdkDetailPage():sdkCommunity()
     if(!session)return guestPage()
     if(page===3&&!canPublish())return personal()
     if(work)return detail()
@@ -625,6 +936,48 @@ function createCommunity() {
   }
   function actionHandler(key,arg){
     if(key==='settings')return settings()
+    if(key==='sdkTab'){sdkTab=Number(arg);sdkCategory=0;sdkExample=0;sdkPage=0;sdkExamplePage=0;sdkMyTab=0;sdkMyPage=0;sdkDetail='';sdkProfile='';sdkCompose=false;render();return}
+    if(key==='sdkMyTab'){sdkMyTab=Number(arg);sdkMyPage=0;render();return}
+    if(key==='sdkMyPage'){sdkMyPage=Number(arg);render();return}
+    if(key==='sdkMyVisibility'){if(!sdkPrivatePosts.delete(arg))sdkPrivatePosts.add(arg);render();return toast(sdkPrivatePosts.has(arg)?'已设为仅个人查看':'已设为公开')}
+    if(key==='sdkMyDelete'){
+      const p=sdkMyPosts.find(x=>x.id===arg)
+      return modal('删除这条帖子？',`<p>确定删除「${esc(p?.title||'')}」吗？删除后无法恢复。</p>`,btn('取消','close','mini')+action('删除','sdkMyDeleteConfirm:'+arg,'remove-confirm','trash'))
+    }
+    if(key==='sdkMyDeleteConfirm'){sdkMyPosts=sdkMyPosts.filter(p=>p.id!==arg);sdkMyPage=0;closeDialog();render();return toast('帖子已删除')}
+    if(key==='sdkMyReplyDelete'){
+      return modal('删除这条回复？','<p>确定删除这条回复吗？删除后无法恢复。</p>',btn('取消','close','mini')+action('删除','sdkMyReplyDeleteConfirm:'+arg,'remove-confirm','trash'))
+    }
+    if(key==='sdkMyReplyDeleteConfirm'){sdkMyReplies=sdkMyReplies.filter(r=>r.id!==arg);sdkMyPage=0;closeDialog();render();return toast('回复已删除')}
+    if(key==='sdkReplyDelete'){
+      return modal('删除这条回复？','<p>确定删除这条回复吗？删除后无法恢复。</p>',btn('取消','close','mini')+action('删除','sdkReplyDeleteConfirm:'+arg,'remove-confirm','trash'))
+    }
+    if(key==='sdkReplyDeleteConfirm'){
+      const kill=id=>{sdkReplies=sdkReplies.filter(r=>r.id!==id);sdkReplies.filter(r=>r.replyTo===id).forEach(r=>kill(r.id))}
+      kill(arg);closeDialog();render();return toast('回复已删除')
+    }
+    if(key==='sdkBack'){sdkDetail='';sdkProfile='';sdkCompose=false;sdkReplyTo='';sdkReplyDraft='';render();window.scrollTo(0,0);return}
+    if(key==='sdkShare'){return toast('详情链接已复制 · 演示')}
+    if(key==='sdkReport'){return toast('已记录举报 · 演示')}
+    if(key==='sdkAuthor'){if(!session)return login();sdkProfile=arg;sdkAuthorTab=0;sdkAuthorWorkType=0;listPages.delete('sdkAuthorPosts');listPages.delete('sdkAuthorWorks');render();window.scrollTo(0,0);return}
+    if(key==='sdkAuthorBack'){sdkProfile='';render();window.scrollTo(0,0);return}
+    if(key==='sdkAuthorTab'){sdkAuthorTab=Number(arg);sdkAuthorWorkType=0;listPages.delete('sdkAuthorPosts');listPages.delete('sdkAuthorWorks');render();return}
+    if(key==='sdkAuthorWorkType'){sdkAuthorWorkType=Number(arg);listPages.delete('sdkAuthorWorks');render();return}
+    if(key==='sdkShowWork'){sdkFromAuthorWork=true;navigate(1);work=arg;render();window.scrollTo(0,0);return}
+    if(key==='sdkFollow'){if(!session)return login();setToggle(session.following,arg);render();toast(session.following.has(arg)?'已关注 '+artist(arg):'已取消关注');return}
+    if(key==='sdkOpenFromMessage'){closeDialog();sdkDetail=arg;sdkTab=arg.startsWith('my-post')?3:1;sdkCategory=0;sdkMyTab=0;sdkPage=0;navigate(2);return}
+    if(key==='sdkSubmit'){sdkCompose=false;render();return toast('帖子已发布 · 演示')}
+    if(key==='sdkCategory'){sdkCategory=Number(arg);sdkPage=0;render();return}
+    if(key==='sdkPage'){sdkPage=Number(arg);render();return}
+    if(key==='sdkExample'){sdkExample=Number(arg);sdkExamplePage=0;render();return}
+    if(key==='sdkExamplePage'){sdkExamplePage=Number(arg);render();return}
+    if(key==='sdkReplyTo'){sdkReplyTo=arg;render();return}
+    if(key==='sdkSubmitReply'){
+      const text=sdkReplyDraft.trim()
+      if(text){sdkReplies.push({id:'r'+Date.now(),author:session?.profile?.name||'我',time:'刚刚',text,replyTo:sdkReplyTo});sdkReplyDraft='';sdkReplyTo='';render();return toast('回复已发布 · 演示')}
+      return toast('请输入回复内容')
+    }
+    if(key==='sdkOpen')return sdkOpen(arg)
     if(!session){
       if(key!=='signin'||!accounts.has(arg))return login()
       setAccount(accounts.get(arg))
@@ -643,12 +996,15 @@ function createCommunity() {
       case 'my':return navigate(4,n)
       case 'reset':return explore()
       case 'show':return push(arg)
-      case 'back':return back()
+      case 'back':if(sdkFromAuthorWork){sdkFromAuthorWork=false;go(2);return}return back()
       case 'author':return push('',arg)
       case 'library':libraryType=n;listPages.delete('library');break
       case 'clearLibrary':cloudFilter=libraryType=0;libraryQuery='';listPages.delete('library');break
       case 'allChildren':case 'category':category=n;listPages.delete('works');break
       case 'scope':scope=n;listPages.delete('works');break
+      case 'sdkPublish':if(!session)return login();sdkCompose=true;render();window.scrollTo(0,0);return
+      case 'sdkLike':if(!sdkLikes.delete(arg))sdkLikes.add(arg);render();return toast(sdkLikes.has(arg)?'已点赞':'已取消点赞')
+      case 'sdkSave':if(!sdkSaves.delete(arg))sdkSaves.add(arg);render();return toast(sdkSaves.has(arg)?'已收藏':'已取消收藏')
       case 'follow':setToggle(session.following,arg);toast(session.following.has(arg)?'已关注 '+artist(arg):'已取消关注');break
       case 'save':setToggle(session.savedWorks,arg);toast(session.savedWorks.has(arg)?'已添加到收藏':'已取消收藏');break
       case 'studio':query='';studioTab=n;listPages.delete('studio');break
@@ -658,7 +1014,7 @@ function createCommunity() {
         if(!m)return
         m.read=true
         render()
-        const link=m.key?action('查看作品','show:'+m.key):canPublish()?action('创作者中心','myStudio'):''
+        const link=m.key?(m.key.startsWith('sdk:')?action('查看帖子','sdkOpenFromMessage:'+m.key.slice(4)):action('查看作品','show:'+m.key)):canPublish()?action('创作者中心','myStudio'):''
         return modal('消息详情',`<div class="message-body"><h3>${esc(m.text)}</h3><p>${esc(m.body)}</p></div>`,
           action('删除消息','deleteMessage:'+n,'remove-action','trash')+act(link+btn('完成','close','primary')))
       }
@@ -751,6 +1107,11 @@ function createCommunity() {
     if(location.hash.startsWith('#work=')&&keys().includes(key)){page=1;work=key}
     render()
   }
-  const viewState=()=>({detail:session?(draft?'publish':work||author):'guest',scope,category,studioTab})
-  return {owner:()=>session?.id,sidebar,content,mountEditor,action:actionHandler,navigate,explore,results,openMatch,start,settings,viewState}
+  const viewState=()=>({detail:session?(draft?'publish':work||author):'guest',scope,category,studioTab,sdkTab,sdkCategory,sdkExample,sdkQuery,sdkExampleQuery,sdkDetail,sdkProfile,sdkCompose,sdkReplyTo,sdkReplyDraft,sdkReplies:sdkReplies.length,sdkPage,sdkExamplePage,sdkMyTab,sdkAuthorTab,sdkAuthorWorkType})
+  return {owner:()=>session?.id,sidebar,content,mountEditor,mountSdk,action:actionHandler,navigate,explore,results,openMatch,start,settings,viewState}
 }
+
+
+
+
+

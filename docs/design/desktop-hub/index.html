@@ -222,7 +222,7 @@ textarea#agentPrompt{min-height:120px;background:var(--bar)}
 .history-card{grid-template-columns:180px minmax(0,1fr)}.history-actions{grid-column:2;display:flex;justify-content:flex-start;justify-items:start}
 @media(max-width:560px){.agent-history{padding:14px}.history-card{grid-template-columns:1fr;gap:12px}.history-thumb{min-height:150px}.history-actions{grid-column:1;flex-wrap:wrap}.agent-history-head{align-items:start}}
 </style>
-<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="hub.css?v=sdk-community-v58">
 <link rel="stylesheet" href="preferences.css">
 <link rel="stylesheet" href="island.css">
 <script src="local-tools.js"></script>
@@ -239,7 +239,7 @@ textarea#agentPrompt{min-height:120px;background:var(--bar)}
 <script src="vendor/markdown-it/markdown-it.umd.min.js"></script>
 <script src="work-description.js"></script>
 <script src="work-media.js"></script>
-<script src="community.js"></script>
+<script src="community.js?v=sdk-community-v58"></script>
 <script src="window-controls.js"></script>
 <header class="top"></header><main></main><dialog aria-labelledby="dh"></dialog><div id="toast" role="status"></div>
 <script>
@@ -481,11 +481,9 @@ function localResults(){
  if(window.nativeLocal)return nativeLocal.results()
  if(localTab===3)return localSkinPage()
  if(localTab===2)return componentList()
- if(localTab===1)return row('<h2>我的壁纸</h2><small>更换壁纸会保留组件和布局</small>','toolbar')+
-   paged('papers',localWallEntries(),items=>
+ if(localTab===1)return paged('papers',localWallEntries(),items=>
    `<div class="grid papers">${items.map(([art,n])=>`<article class="tile">${covers(art,wallTag(art))}<div class="body">${row(`<h3>${btn(esc(n),'previewWall:'+art)}</h3>`+act((art===current.art?tag('当前壁纸','check'):btn('设为壁纸','wall:'+art,'mini'))+deleteButton('wall',art,n)))}</div></article>`).join('')||(query.trim()?'<div class="blank">没有匹配的壁纸</div>':'<div class="blank">暂无本地壁纸</div>')}</div>`)
- return row('<h2>本地模板</h2>','toolbar')+
-   paged('saved',Object.entries(saved).filter(([,t])=>matchesText(query,t.n,t.a,t.code)),items=>
+ return paged('saved',Object.entries(saved).filter(([,t])=>matchesText(query,t.n,t.a,t.code)),items=>
    `<div class="grid saved">${items.map(([id,t])=>`<article class="tile">${drawDesktop(t)}<div class="body">${row(`<h3>${btn(esc(t.n),'load:'+id)}</h3>`+deleteButton('template',id,t.n))}</div></article>`).join('')||(query.trim()?'<div class="blank">没有匹配的模板</div>':'<div class="blank">暂无本地模板</div>')}</div>`)
 }
 
@@ -895,7 +893,7 @@ function render(){
   const content=page===0?localPage():hub.content()
  main.innerHTML=content
  window.nativeLocal?.mounted()
- hub.mountEditor()
+ hub.mountEditor();hub.mountSdk?.()
  if(prev){
    if(prev.page!==page)document.querySelector('.top nav [aria-current]')?.classList.add('just-selected')
    if(prev.localTab!==localTab||prev.tab!==tab||prev.section!==section||prev.studioTab!==next.studioTab){
@@ -1251,3 +1249,6 @@ const hub=createCommunity()
 hub.start()
 
 </script></html>
+
+
+
