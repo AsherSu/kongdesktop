@@ -85,7 +85,7 @@ test('default shell stages the native desktop with the v2 community and removes 
   const text=file=>readFile(path.join(destination,file),'utf8');
   stage('ON');
   const entry=await text('index.html'),manifest=await readFile(header,'utf8');
-  assert.ok(entry.includes("connect-src 'self' blob: http://127.0.0.1:49080 https://*.qiniup.com;"));
+  assert.ok(entry.includes("connect-src 'self' blob: http://127.0.0.1:49080 https://*.qiniup.com https://*.r2.cloudflarestorage.com;"));
   assert.ok(entry.includes("name='hub-api' content='http://127.0.0.1:49080'"));
   assert.ok(entry.includes('src="hub/v2/community.js"'));
   assert.ok(!entry.includes('mock-hub/community.js'));

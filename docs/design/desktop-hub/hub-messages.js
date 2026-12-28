@@ -1424,5 +1424,16 @@ const hubMessages={
   "上一页": ["Previous","上一頁","前へ","이전","Précédent","Назад"],
   "下一页": ["Next","下一頁","次へ","다음","Suivant","Далее"],
   "第 {0} 页": ["Page {0}","第 {0} 頁","{0} ページ","{0}페이지","Page {0}","Страница {0}"],
-  "本机 {0} → 需要 {1}": ["Installed {0} → requires {1}","本機 {0} → 需要 {1}","インストール済み {0} → {1} が必要","설치됨 {0} → {1} 필요","Installée {0} → {1} requise","Установлена {0} → требуется {1}"]
+  "本机 {0} → 需要 {1}": ["Installed {0} → requires {1}","本機 {0} → 需要 {1}","インストール済み {0} → {1} が必要","설치됨 {0} → {1} 필요","Installée {0} → {1} requise","Установлена {0} → требуется {1}"],
+  "申请创作者资格": ["Become a creator","申請創作者資格","クリエイター申請","크리에이터 신청","Devenir créateur","Стать автором"],
+  "创作者可以发布模板、壁纸、组件和皮肤。请发送邮件申请，并在邮件中说明：": ["Creators can publish templates, wallpapers, widgets and skins. To apply, send an email that includes:","創作者可以發布範本、桌布、元件和皮膚。請傳送郵件申請，並在郵件中說明：","クリエイターはテンプレート、壁紙、ウィジェット、スキンを公開できます。申請するには、次の内容を記載したメールをお送りください：","크리에이터는 템플릿, 배경 화면, 위젯, 스킨을 게시할 수 있습니다. 신청하려면 다음 내용을 적어 이메일로 보내 주세요:","Les créateurs peuvent publier des modèles, fonds d’écran, widgets et skins. Pour postuler, envoyez un e-mail en précisant :","Авторы могут публиковать шаблоны, обои, виджеты и скины. Чтобы подать заявку, отправьте письмо и укажите в нём:"],
+  "申请理由": ["Why you are applying","申請理由","申請理由","신청 이유","Votre motivation","Причину заявки"],
+  "成为创作者后要做的事情": ["What you plan to do as a creator","成為創作者後要做的事情","クリエイターとして取り組みたいこと","크리에이터로서 하고 싶은 일","Ce que vous comptez faire en tant que créateur","Чем вы планируете заниматься как автор"],
+  "你的账号": ["Your account","你的帳號","あなたのアカウント","내 계정","Votre compte","Ваш аккаунт"],
+  "申请邮箱": ["Application email","申請電子郵件","申請先メール","신청 이메일","E-mail de candidature","Почта для заявок"],
+  "复制邮箱": ["Copy email","複製電子郵件","メールアドレスをコピー","이메일 복사","Copier l’e-mail","Копировать адрес"],
+  "悬浮小岛": ["Floating island","懸浮小島","浮遊島","떠 있는 섬","Île flottante","Парящий остров"],
+  "加载失败": ["Loading failed","載入失敗","読み込みに失敗しました","불러오기 실패","Échec du chargement","Ошибка загрузки"],
+  "请选择作品分类": ["Select a category","請選擇作品分類","作品のカテゴリを選択してください","작품 분류를 선택하세요","Sélectionnez une catégorie","Выберите категорию"],
+  "暂无可用分类": ["No categories available","暫無可用分類","利用可能なカテゴリがありません","사용 가능한 분류가 없습니다","Aucune catégorie disponible","Нет доступных категорий"]
 }

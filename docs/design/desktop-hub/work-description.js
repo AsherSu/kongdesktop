@@ -85,7 +85,7 @@ const workDescription=(()=>{
       root.setAttribute('aria-busy','true')
       hint.textContent='正在读取图片…'
       const blocks=[]
-      let failed=false
+      let failed=false,uploadError
       try{
         for(const file of files){
           if(!root.isConnected)break
@@ -94,7 +94,9 @@ const workDescription=(()=>{
           if(!url){failed=true;continue}
           const key='image-'+(Number(d.images.at(-1)?.key.slice(6)||0)+1)
           const label=file.name.replace(/\.[^.]+$/,'').replace(/[\[\]\\\r\n]/g,' ').trim()||'图片'
-          d.images.push({key,url})
+          let assetId
+          try{assetId=media.upload?await media.upload(file,'INLINE'):undefined}catch(error){failed=true;uploadError??=error;continue}
+          d.images.push({key,url,assetId,file:assetId?undefined:file})
           blocks.push(`![${label}](${key})`)
         }
         if(!root.isConnected)return
@@ -105,7 +107,7 @@ const workDescription=(()=>{
           insert(prefix+blocks.join('\n\n')+'\n',from,to)
           if(!preview.hidden)showPreview(true)
         }
-        if(failed)toast('部分文件无法读取，请选择 JPG、PNG、WebP、GIF 或 AVIF 图片。')
+        if(failed)hubToast(uploadError?.name==='AbortError'?'已取消介绍图片上传':uploadError?.message||'介绍图片读取失败，请检查文件格式和大小')
       }finally{root.removeAttribute('aria-busy');hint.textContent=help}
     }
     field.oninput=()=>{d.desc=field.value}

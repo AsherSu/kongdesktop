@@ -1,8 +1,8 @@
 import {BACKEND_ORIGIN} from '../service-endpoints.js';
 
-// Tokens live only for the lifetime of this management WebView.
-export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, expired=()=>{}}={}) {
+export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, expired=()=>{}, remember=()=>{}}={}) {
   let session, refresh, generation=0;
+  const refused=error=>[400,401,403,1600001001].includes(error?.code);
   let deviceId=crypto.randomUUID();
   try{
     const key='kongdesktop.hub.deviceId';
@@ -38,18 +38,26 @@ export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, exp
         if(protectedRoute&&retry&&path!=='/auth/session'){
           if(current===session){
             refresh??=call('/auth/refresh',{method:'POST',body:{deviceId,refreshToken:current.refreshToken}})
-              .then(value=>{if(epoch===generation)session=value;})
-              .catch(error=>{if(epoch===generation){invalidate();expired();}throw error;})
+              .then(value=>{
+                if(epoch!==generation)return;
+                session=value;
+                if(value.refreshToken!==current.refreshToken)remember(value.refreshToken);
+              })
+              .catch(error=>{
+                if(epoch===generation&&refused(error)){invalidate();remember(null);expired();}
+                throw error;
+              })
               .finally(()=>{if(epoch===generation)refresh=undefined;});
             await refresh;
           }
           if(epoch===generation)return send(false);
         }
-        if(protectedRoute){invalidate();expired();}
-        throw Error('登录已失效，请重新登录');
+        if(protectedRoute&&path!=='/auth/session'){invalidate();remember(null);expired();}
+        throw Object.assign(Error('登录已失效，请重新登录'),{code:401});
       }
       if(result?.msg==='storage_unavailable')throw Error('对象存储未配置，暂时无法上传或下载文件');
-      if(!response.ok||result?.code!==0)throw Error(result?.msg||'社区服务暂不可用，请稍后重试');
+      if(!response.ok||result?.code!==0)
+        throw Object.assign(Error(result?.msg||'社区服务暂不可用，请稍后重试'),{code:result?.code});
       return result.data;
     }
     return send(true);
@@ -71,39 +79,88 @@ export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, exp
         session=tokens;
         const me=await call('/me');
         signal?.throwIfAborted();
+        remember(session.refreshToken);
         return me;
       }catch(error){if(epoch===generation)invalidate();throw error;}
     },
-    async logout(){
-      try{await call('/auth/session',{method:'DELETE'});}finally{invalidate();}
+    async resume(refreshToken){
+      // A late host reply must never supersede a manual sign-in or logout.
+      if(generation!==0)return null;
+      const epoch=++generation;
+      try{
+        const tokens=await post('/auth/refresh',{deviceId,refreshToken});
+        if(epoch!==generation)return null;
+        session=tokens;
+        if(tokens.refreshToken!==refreshToken)remember(tokens.refreshToken);
+        return await call('/me');
+      }catch(error){
+        if(epoch===generation){invalidate();if(refused(error))remember(null);}
+        throw error;
+      }
     },
-    async upload(file,purpose){
+    async logout(){
+      const epoch=++generation;
+      refresh=undefined;
+      remember(null);
+      try{await call('/auth/session',{method:'DELETE'});}finally{if(epoch===generation)invalidate();}
+    },
+    async upload(file,purpose,onProgress=()=>{},signal){
       const epoch=generation;
-      if(!file?.size||file.size>({AVATAR:2,COVER:8,INLINE:10,REVIEW:10,DEMO:100,ARTIFACT:512}[purpose]||0)*1024**2)
-        throw Error('文件为空或超过大小限制，请重新选择');
+      const progress=value=>{try{onProgress(Math.max(0,Math.min(1,value)))}catch{/* Progress is presentation only. */}};
+      const names={AVATAR:'头像',COVER:'封面',INLINE:'介绍图片',REVIEW:'评价图片',DEMO:'演示视频',ARTIFACT:'作品文件'};
+      const name=names[purpose]||'文件';
+      const limits={AVATAR:2,COVER:8,INLINE:10,REVIEW:10,DEMO:100,ARTIFACT:512};
+      signal?.throwIfAborted();
+      progress(0);
+      if(!file?.size)throw Error(`${name}为空，请选择有效文件`);
+      if(file.size>(limits[purpose]||0)*1024**2)
+        throw Error(`${name}大小为 ${(file.size/1024**2).toFixed(1)} MB，超过 ${limits[purpose]||0} MB 限制`);
       if(['AVATAR','INLINE','COVER','REVIEW'].includes(purpose)&&!['image/png','image/jpeg','image/webp'].includes(file.type))
-        throw Error('图片仅支持 PNG、JPG 和 WebP');
+        throw Error(`${name}格式为 ${file.type||'未知'}，仅支持 PNG、JPG 和 WebP`);
       if(purpose==='ARTIFACT'&&!/^(image|video)\//.test(file.type)&&file.size>16*1024**2)
-        throw Error('布局与组件包不能超过 16 MB');
+        throw Error(`作品文件是 ${file.type||'未知格式'}，非图片或视频包不能超过 16 MB`);
       const sha256=await digest(file);
+      signal?.throwIfAborted();
       if(epoch!==generation)throw Error('登录状态已改变');
       const plan=await post('/assets',{purpose,mime:file.type||'application/octet-stream',byteCount:file.size,sha256});
-      const form=new FormData();
-      for(const [k,v] of Object.entries(plan.formFields))form.append(k,v);
-      form.append('file',file);
+      progress(.12);
       const target=new URL(plan.uploadUrl);
-      if(target.protocol!=='https:')throw Error('上传地址无效');
-      const sent=await transport(target,{method:'POST',body:form,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(300000)});
-      if(!sent.ok||epoch!==generation)throw Error('上传未完成，请重试');
+      if(target.protocol!=='https:')throw Error(`${name}上传地址不是 HTTPS，已停止上传`);
+      // Qiniu returns a browser form upload, while R2 returns a presigned PUT.
+      // Follow the method and headers issued by the server instead of assuming
+      // every object store uses the Qiniu multipart protocol.
+      let uploadInit;
+      const timeout=AbortSignal.timeout(300000);
+      const uploadSignal=signal&&typeof AbortSignal.any==='function'?AbortSignal.any([signal,timeout]):signal||timeout;
+      if(plan.uploadMethod==='PUT') {
+        uploadInit={method:'PUT',headers:plan.uploadHeaders||{},body:file,credentials:'omit',redirect:'error',signal:uploadSignal};
+      } else {
+        const form=new FormData();
+        for(const [k,v] of Object.entries(plan.formFields||{}))form.append(k,v);
+        form.append('file',file);
+        uploadInit={method:'POST',body:form,credentials:'omit',redirect:'error',signal:uploadSignal};
+      }
       const path='/assets/'+encodeURIComponent(plan.assetId);
+      let sent;
+      try{sent=await transport(target,uploadInit);}catch(error){if(error.name==='AbortError')throw error;throw Error(`${name}上传未完成：网络连接或对象存储没有响应`);}
+      progress(.82);
+      if(!sent.ok||epoch!==generation)throw Error(`${name}上传未完成：对象存储返回 HTTP ${sent.status||'未知状态'}`);
+      signal?.throwIfAborted();
       let asset=await post(path+'/verification');
       for(let i=0;asset.state==='PENDING'&&i<25;i++){
         await new Promise(resolve=>setTimeout(resolve,Math.min(500*(i+1),4000)));
+        signal?.throwIfAborted();
         if(epoch!==generation)throw Error('登录状态已改变');
         asset=await call(path);
       }
-      if(asset.state!=='VERIFIED'||asset.sha256!==sha256||asset.purpose!==purpose)
-        throw Error(asset.state==='PENDING'?'文件仍在核验，请稍后重试':'文件未通过核验，请更换文件');
+      if(asset.state!=='VERIFIED'||asset.sha256!==sha256||asset.purpose!==purpose){
+        if(asset.state==='PENDING')throw Error(`${name}已上传，服务端仍在检查内容，请稍后重试`);
+        const detail=typeof asset.reason==='string'&&asset.reason.trim()?`：${asset.reason.trim()}`:'';
+        if(asset.state!=='VERIFIED')throw Error(`${name}被服务端拒绝${detail||`，服务端状态为 ${asset.state||'未知'}`}`);
+        if(asset.sha256!==sha256)throw Error(`${name}内容校验值不一致，上传内容可能损坏，请重新选择`);
+        if(asset.purpose!==purpose)throw Error(`${name}用途标记为 ${asset.purpose||'未知'}，与本次上传的 ${purpose} 不一致`);
+      }
+      progress(1);
       return plan.assetId;
     }
   };

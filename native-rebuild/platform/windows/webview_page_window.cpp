@@ -596,7 +596,10 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         view->QueryInterface(InterfaceId(kWebView19Id), reinterpret_cast<void**>(memoryView.Put()));
         Startup("controller-ready");
         const auto& root = uiDirectory;
-        hr = mapped->SetVirtualHostNameToFolderMapping(L"kongdesktop.local", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+        // The hub uploads media to its configured object store with a
+        // presigned URL. The R2 bucket provides the CORS policy, so the local
+        // WebView origin must be allowed to make that cross-origin request.
+        hr = mapped->SetVirtualHostNameToFolderMapping(L"kongdesktop.local", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
         if(SUCCEEDED(hr)&&!wallpaperMediaDirectory.empty()) {
             hr=mapped->SetVirtualHostNameToFolderMapping(L"kongdesktop-wallpaper.local",
                 wallpaperMediaDirectory.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);

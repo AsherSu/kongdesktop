@@ -60,6 +60,9 @@ int main() {
         await click('redeem');get('#login-email');get('#login-code');get('#login-alipay');
         if(document.querySelector('#login-switch:not([hidden]),#login-mobile'))throw Error('phone login exposed');
         await click('close');
+        await click('hub:creator');
+        if(get('#permalink').value!=='suhuilong922@gmail.com')throw Error('creator contact missing');
+        await click('close');
         await click('page:1');get('.guest-page');await click('hub:login');get('#send-code');
         if(document.querySelector('[data-act^="hub:signin:"]'))throw Error('fixture login exposed');
         await click('close');await click('page:4');get('.guest-page');

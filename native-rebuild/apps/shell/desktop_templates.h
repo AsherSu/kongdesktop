@@ -24,6 +24,8 @@ class DesktopTemplates {
     std::string Save(std::string name, bool todos, std::string cover = {}, bool systemWallpaper = true);
     std::string Import(const std::filesystem::path &source);
     void Export(const std::string &id, const std::filesystem::path &target) const;
+    // Read a validated local template package for the creator upload flow.
+    std::string ReadPackage(const std::string &id) const;
 
   private:
     void EnsureActivity() const;

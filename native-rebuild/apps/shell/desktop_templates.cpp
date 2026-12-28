@@ -1262,6 +1262,7 @@ std::string DesktopTemplates::Import(const fs::path &source) {
     return id;
 }
 void DesktopTemplates::Export(const std::string &id, const fs::path &target) const { Copy(Package(id), target); }
+std::string DesktopTemplates::ReadPackage(const std::string &id) const { return Read(Package(id), MaxManifest); }
 std::string DesktopTemplates::Apply(const std::string &id) {
     Json doc;
     auto assets = root_ / "media";

@@ -10,6 +10,8 @@ option(KONGDESKTOP_HUB_MOCK "Use Desktop Hub v2 with native desktop sessions" ON
 set(KONGDESKTOP_HUB_API_ORIGIN "http://127.0.0.1:49080" CACHE STRING "Desktop Hub v2 origin, excluding /app-api/kong")
 add_executable(KongdesktopShell WIN32 apps/shell/main.cpp platform/windows/kongdesktop_app.rc)
 target_link_libraries(KongdesktopShell PRIVATE kongdesktop-desktop-application)
+set_property(SOURCE apps/shell/hub_session_store.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+  KONGDESKTOP_HUB_API_ORIGIN="${KONGDESKTOP_HUB_API_ORIGIN}")
 if(KONGDESKTOP_HUB_MOCK)
   target_compile_definitions(kongdesktop-desktop-application PRIVATE KONGDESKTOP_HUB_MOCK)
   # Keep automated UI runs isolated from installed desktop data.

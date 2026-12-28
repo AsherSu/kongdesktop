@@ -10,7 +10,7 @@ const token={accessToken:'access',refreshToken:'refresh',userId:'12'};
 const login={mobile:'13800000000',code:'123456',challengeId:crypto.randomUUID()};
 const me={userId:'12',creatorStatus:'NONE'};
 const origin='https://hub.example';
-function client(respond,expired){
+function client(respond,expired,remember){
   const transport=async (url,init)=>{
     assert.equal(url.origin,origin);
     assert.equal(init.headers['tenant-id'],'1');
@@ -26,7 +26,7 @@ function client(respond,expired){
     if(path==='/me')return ok(me);
     return respond(path,init,url);
   };
-  return createApi({origin,transport,expired});
+  return createApi({origin,transport,expired,remember});
 }
 test('guest mode rejects community reads and does not probe legacy endpoints',async()=>{
   let calls=0;
@@ -65,6 +65,46 @@ test('expired refresh clears credentials and later calls require login',async()=
   await assert.rejects(api.get('/works'),/请先登录/);
   assert.equal(expired,1);
 });
+test('startup refresh rotates the saved token and logout clears it even when offline',async()=>{
+  const saved=[];
+  const api=client((path,init)=>{
+    if(path==='/auth/session')throw Error('offline');
+    assert.equal(path,'/auth/refresh');
+    assert.equal(init.headers.Authorization,undefined);
+    const data=JSON.parse(init.body);
+    assert.equal(data.refreshToken,'previous');
+    assert.match(data.deviceId,/^[a-f0-9-]{36}$/);
+    return ok(token);
+  },undefined,value=>saved.push(value));
+  assert.deepEqual(await api.resume('previous'),me);
+  assert.equal(await api.resume('previous'),null);
+  await assert.rejects(api.logout());
+  assert.deepEqual(saved,[token.refreshToken,null]);
+  await assert.rejects(api.get('/works'),/请先登录/);
+});
+test('startup retains the stored session on temporary failures but clears rejected tokens',async()=>{
+  for(const code of [500,1600005001,401,403,1600001001]){
+    const saved=[];
+    const api=client(()=>Response.json({code}),undefined,value=>saved.push(value));
+    await assert.rejects(api.resume('previous'));
+    assert.deepEqual(saved,[500,1600005001].includes(code)?[]:[null]);
+    await assert.rejects(api.get('/works'),/请先登录/);
+  }
+});
+test('manual sign-in supersedes startup regardless of host reply order',async()=>{
+  const saved=[];
+  let finish;
+  const api=client(()=>new Promise(resolve=>{finish=resolve;}),undefined,value=>saved.push(value));
+  const pending=api.resume('previous');
+  await api.login(login);
+  finish(Response.json({code:401}));
+  await assert.rejects(pending,/登录状态已改变/);
+  assert.deepEqual(saved,[token.refreshToken]);
+  const another=client(()=>ok(token));
+  const signingIn=another.login(login);
+  assert.equal(await another.resume('previous'),null);
+  assert.deepEqual(await signingIn,me);
+});
 test('upload sends credentials only to Kong and waits for asset verification',async()=>{
   const file=new File(['cover'],'cover.webp',{type:'image/webp'});
   const sha256=await digest(file);
@@ -90,6 +130,33 @@ test('upload sends credentials only to Kong and waits for asset verification',as
   await api.login(login);
   assert.equal(await api.upload(file,'COVER'),'asset');
   assert.deepEqual(calls.slice(-3),['/put','/app-api/kong/assets/asset/verification','/app-api/kong/assets/asset']);
+});
+test('draft cover PUT uses the supplied object-store headers and verifies only successful uploads',async()=>{
+  const file=new File(['cover'],'cover.png',{type:'image/png'});
+  const sha256=await digest(file);
+  const headers={'content-type':file.type,'x-amz-meta-kong-sha256':sha256};
+  let attempts=0,checks=0;
+  const api=createApi({origin,transport:async(url,init)=>{
+    if(url.origin!==origin){
+      assert.equal(init.method,'PUT');
+      assert.deepEqual(init.headers,headers);
+      assert.equal(init.body,file);
+      assert.equal(init.credentials,'omit');
+      if(!attempts++)throw TypeError('Failed to fetch');
+      return new Response(null,{status:200});
+    }
+    if(url.pathname.endsWith('/auth/sessions'))return ok(token);
+    if(url.pathname.endsWith('/me'))return ok(me);
+    if(url.pathname.endsWith('/assets'))return ok({assetId:'asset',uploadMethod:'PUT',uploadUrl:'https://objects.example/cover',uploadHeaders:headers});
+    assert.ok(url.pathname.endsWith('/verification'));
+    checks++;
+    return ok({state:'VERIFIED',purpose:'COVER',sha256});
+  }});
+  await api.login(login);
+  await assert.rejects(api.upload(file,'COVER'),/上传未完成/);
+  assert.equal(checks,0);
+  assert.equal(await api.upload(file,'COVER'),'asset');
+  assert.equal(checks,1);
 });
 test('installed skins are separate and only third-party packages can be removed',()=>{
   const state=initialState();

@@ -1,4 +1,4 @@
-﻿# Exports the AGPL-3.0 corresponding source of the Kongdesktop client to a folder that
+﻿# Exports the corresponding source of the Kongdesktop client to a folder that
 # is uploaded as the public source repository.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File native-rebuild\tools\open-source\export-open-source.ps1
@@ -51,7 +51,7 @@ foreach ($entry in $entries) { Remove-Item -LiteralPath $entry.FullName -Recurse
 # Committed files only, with the same line endings as a checkout.
 $archive = Join-Path ([IO.Path]::GetTempPath()) ("kongdesktop-open-source-$([guid]::NewGuid()).zip")
 try {
-    & git -C $repoRoot archive --format=zip -o $archive HEAD native-rebuild .gitattributes
+    & git -C $repoRoot archive --format=zip -o $archive HEAD LICENSE native-rebuild .gitattributes
     if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
     Expand-Archive -LiteralPath $archive -DestinationPath $destination
 } finally { Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue }
@@ -63,7 +63,6 @@ foreach ($excluded in @('native-rebuild\tools\release\publish-release.ps1',
     if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
 }
 
-Copy-Item -LiteralPath (Join-Path $destination 'native-rebuild\ui\music-effects\reference\licenses\Folia-AGPL-3.0.txt') -Destination (Join-Path $destination 'LICENSE')
 foreach ($name in @('README.md', 'BUILDING.md', 'CHANGELOG.md', 'THIRD-PARTY.md')) {
     Copy-Item -LiteralPath (Join-Path $destination "native-rebuild\tools\open-source\$name") -Destination (Join-Path $destination $name)
 }

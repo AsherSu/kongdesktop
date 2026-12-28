@@ -2,6 +2,7 @@
 #include "apps/shell/widget_pages.h"
 #include "apps/shell/desktop_application.h"
 #include "apps/shell/hub_links.h"
+#include "apps/shell/hub_session_store.h"
 #include "apps/shell/desktop_templates.h"
 #include "apps/shell/desktop_backup.h"
 #include "platform/windows/folia_runtime_download.h"
@@ -11,6 +12,7 @@
 #include "platform/windows/ui_stall_trace.h"
 #include "apps/shell/calendar_session.h"
 #include "platform/windows/music_desktop_controls.h"
+#include "platform/windows/music_provider_http.h"
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/calendar/todo_sheet_window.h"
 #include "platform/windows/control_center/control_center_window.h"
@@ -607,6 +609,90 @@ struct DesktopApplication::State {
             if(exiting)return;
             if(kongdesktop::hub::HandleLink(window,message))return;
 #ifdef KONGDESKTOP_HUB_MOCK
+            if(message.size()<=8192 && message.find(L"\"hub-local-assets\"")!=message.npos){
+                std::string requestId;
+                try{
+                    const auto request=nlohmann::json::parse(Utf8(message));
+                    if(!request.is_object()||request.value("scope","")!="hub-local-assets"||request.value("version",0)!=1||
+                       !request.contains("requestId")||!request.at("requestId").is_string()||
+                       !request.contains("action")||!request.at("action").is_string())return;
+                    requestId=request.at("requestId").get<std::string>();
+                    const auto action=request.at("action").get<std::string>();
+                    const auto kind=request.value("kind",std::string{});
+                    const auto validKind=[](const std::string& value){return value=="TEMPLATE"||value=="WIDGET"||value=="SKIN";};
+                    if(requestId.size()>96||!validKind(kind)||(action!="list"&&action!="read"))return;
+                    if(this->options.verification||!window.Handle()){
+                        window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-assets-state"},{"requestId",requestId},
+                            {"ok",false},{"error","本地资源在验证环境不可用"}}.dump()));
+                        return;
+                    }
+                    if(action=="list"){
+                        nlohmann::json items=nlohmann::json::array();
+                        if(kind=="TEMPLATE"){
+                            const auto state=nlohmann::json::parse(Utf8(templates.State()));
+                            const auto sourceItems=state.value("items",nlohmann::json::array());
+                            for(const auto& item:sourceItems)
+                                if(item.is_object()&&item.contains("id")&&item.at("id").is_string())
+                                    items.push_back({{"id",item.at("id")},{"name",item.value("name",item.at("id"))},
+                                        {"version","local"},{"kind",kind}});
+                        }else{
+                            for(size_t index=1;const auto* package=widgetCatalog->At(index);++index){
+                                const bool skin=package->slot.find(".theme@")!=std::string::npos;
+                                if((kind=="SKIN")!=skin||!package->extension)continue;
+                                items.push_back({{"id",package->id},{"name",package->name},{"version",package->version},
+                                    {"kind",kind},{"size",package->Serialized().size()}});
+                            }
+                        }
+                        window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-assets-state"},
+                            {"requestId",requestId},{"ok",true},{"items",std::move(items)}}.dump()));
+                        return;
+                    }
+                    const auto id=request.value("id",std::string{});
+                    if(id.empty()||id.size()>192)return;
+                    std::string bytes,name,version;
+                    if(kind=="TEMPLATE"){
+                        const auto state=nlohmann::json::parse(Utf8(templates.State()));
+                        const auto sourceItems=state.value("items",nlohmann::json::array());
+                        const auto found=std::find_if(sourceItems.begin(),sourceItems.end(),[&](const auto& item){
+                            return item.is_object()&&item.contains("id")&&item.at("id").is_string()&&item.at("id").get<std::string>()==id;
+                        });
+                        if(found==sourceItems.end())throw std::runtime_error("本地模板不存在");
+                        bytes=templates.ReadPackage(id);name=found->value("name",id);version="local";
+                    }else{
+                        const auto* package=widgetCatalog->At(widgetCatalog->Index(id));
+                        if(!package||!package->extension)throw std::runtime_error("本地组件不存在");
+                        const bool skin=package->slot.find(".theme@")!=std::string::npos;
+                        if((kind=="SKIN")!=skin)throw std::runtime_error("本地资源类型不匹配");
+                        bytes=package->Serialized();name=package->name;version=package->version;
+                    }
+                    if(bytes.empty()||bytes.size()>24u*1024u*1024u)throw std::runtime_error("本地资源超过 24 MB 限制");
+                    window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-asset"},{"requestId",requestId},
+                        {"ok",true},{"id",id},{"name",name},{"versionName",version},{"data",music::auth::Base64(bytes)}}.dump()));
+                }catch(const std::exception& error){
+                    window.Post(Wide(nlohmann::json{{"version",1},{"type","hub-local-assets-state"},
+                        {"requestId",requestId},{"ok",false},{"error",error.what()}}.dump()));
+                }catch(...){
+                    window.Post(LR"({"version":1,"type":"hub-local-assets-state","ok":false,"error":"读取本地资源失败"})");
+                }
+                return;
+            }
+            if(message.size()<=1024 && message.find(L"\"hub-session\"")!=message.npos){
+                if(this->options.verification || !window.Handle())return;
+                auto request=nlohmann::json::parse(Utf8(message),nullptr,false);
+                if(!request.is_object() || request.size()!=4 || request["scope"]!="hub-session" ||
+                   request["version"]!=1 || !request["token"].is_string())return;
+                const auto folder=std::filesystem::u8path(GetAccountRootPath());
+                auto& token=request["token"].get_ref<std::string&>();
+                if(request["action"]=="load" && token.empty()){
+                    // Bypass the diagnostic state recorder for credentials.
+                    const nlohmann::json reply={{"version",1},{"type","hub-session-state"},{"token",LoadHubSession(folder)}};
+                    window.Post(Wide(reply.dump()));
+                }else if(request["action"]=="save" && !token.empty()){
+                    if(!SaveHubSession(folder,token))ClearHubSession(folder);
+                    SecureZeroMemory(token.data(),token.size());
+                }else if(request["action"]=="clear" && token.empty())ClearHubSession(folder);
+                return;
+            }
             if(message.size()<=8192 && message.find(L"\"desktop-backup\"")!=message.npos){
                 const auto request=nlohmann::json::parse(Utf8(message),nullptr,false);
                 if(!request.is_object() || request.size()!=4 || !request.contains("scope") || request["scope"]!="desktop-backup" ||

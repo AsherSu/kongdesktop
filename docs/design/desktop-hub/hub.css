@@ -448,7 +448,7 @@ dialog .paged{scroll-margin-top:84px}
   .top nav button{position:relative}
   .top nav .unread-count{position:absolute;right:0;top:0}
   .identity{flex-direction:column}
-  .top footer .plain{width:100%}
+  .top footer .plain{width:100%;white-space:normal;line-height:1.25;text-align:center}
 }
 @media(max-width:900px){
   .detail-layout{grid-template-columns:minmax(0,1fr)}
@@ -618,6 +618,8 @@ dialog.wall-viewer{
 /* Local package selection and details */
 .package-summary{display:flex;align-items:center;gap:14px}
 .package-icon{display:grid;place-items:center;background:var(--seg);color:var(--label);flex:none}
+.package-icon.cover,.package-icon.submitted-cover{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:16/9;background:var(--bar);color:var(--label);object-fit:initial}
+.package-icon.cover svg,.package-icon.submitted-cover svg{width:32px;height:32px}
 .package-summary .package-icon{width:48px;height:48px;border-radius:12px}
 .package-icon svg{width:24px;height:24px}
 .package-summary h2,.package-facts dd,.package-file{overflow-wrap:anywhere}

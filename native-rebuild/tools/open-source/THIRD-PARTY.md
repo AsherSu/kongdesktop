@@ -1,6 +1,6 @@
 # 第三方组件
 
-Kongdesktop 客户端整体按 AGPL-3.0 发布（见 `LICENSE`）。其中包含的第三方组件按各自许可使用，
+Kongdesktop 自有代码和素材按 PolyForm Noncommercial License 1.0.0 发布（见 `LICENSE`），仅允许非商业目的使用。其中包含的第三方组件按各自许可使用，
 许可原文和来源记录随代码放在对应目录（`licenses/`、`*/licenses/`、`*NOTICE*`、`*SOURCES*`、`manifest.json`）。
 
 ## 著佐权（copyleft）组件
@@ -48,7 +48,7 @@ Kongdesktop 客户端整体按 AGPL-3.0 发布（见 `LICENSE`）。其中包含
 | Allura 1.004、Quicksand-Bold 1.002 | SIL OFL 1.1，字体内嵌版权及保留名称见 `native-rebuild/licenses/clock-fonts-OFL.txt` |
 | Futurist Fixed-width | `ui/assets/fonts/Futurist Fixed-width.ttf` 的版权字段明确写有 “Redistribution strictly prohibited.”。Inside Dream 时钟使用此文件，公开分发前需确认另有授权或更换字体 |
 | QQ 和微信图标、下班提醒角色图片和音频、VIP 徽章 | 仓库中未确认独立再分发授权。来源见 `ui/assets/notifications/SOURCES.md` 和 `ui/assets/sources/settings-account-icons.md` |
-| 字体 GeosansLight、Ruthligos、Anurati；时钟皮肤 Welfare、Mond、Inside Dream 的布局 | 归原作者所有，来源见 `ui/assets/sources/`；不在 AGPL 授权范围内，再分发前请自行确认其许可 |
+| 字体 GeosansLight、Ruthligos、Anurati；时钟皮肤 Welfare、Mond、Inside Dream 的布局 | 归原作者所有，来源见 `ui/assets/sources/`；不在本项目自有许可范围内，再分发前请自行确认其许可 |
 
 ## 微软组件
 

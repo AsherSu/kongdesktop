@@ -1367,6 +1367,12 @@ kongdesktop_enable_native_warnings(kongdesktop-today-todo-session-test)
 add_test(NAME kongdesktop-today-todo-session-test COMMAND kongdesktop-today-todo-session-test)
 set_tests_properties(kongdesktop-today-todo-session-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 
+add_executable(kongdesktop-hub-session-store-test hub_session_store_test.cpp)
+target_compile_definitions(kongdesktop-hub-session-store-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(kongdesktop-hub-session-store-test PRIVATE kongdesktop-desktop-application)
+kongdesktop_enable_native_warnings(kongdesktop-hub-session-store-test)
+add_test(NAME kongdesktop-hub-session-store-test COMMAND kongdesktop-hub-session-store-test)
+
 add_executable(kongdesktop-backup-test desktop_backup_test.cpp)
 target_compile_definitions(kongdesktop-backup-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-backup-test PRIVATE kongdesktop-desktop-application)

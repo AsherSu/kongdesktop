@@ -1,17 +1,43 @@
-// Community sessions are memory-only. The random device ID is the only auth value persisted.
 function createHubApi(expired){
   const config=document.querySelector('meta[name=hub-api]')
   const module=import('../api.js')
+  const host=window.chrome?.webview
+  const tell=(action,token='')=>host?.postMessage({scope:'hub-session',version:1,action,token})
   let account
   const client=module.then(({createApi})=>createApi({origin:config.content,expired:()=>{
     account=null
     expired()
-  }}))
+  },remember:token=>tell(token?'save':'clear',token||'')}))
   const get=async(path,params)=>(await client).get(path,params)
+  const widgetCategories=async()=>new Map((await get('/widget-categories')).map(({code,name})=>[code,name]))
   const post=async(path,data)=>(await client).post(path,data)
   const put=async(path,data)=>(await client).put(path,data)
   const del=async(path,params)=>(await client).del(path,params)
-  const upload=async(file,purpose)=>(await client).upload(file,purpose)
+  const upload=async(file,purpose,onProgress,signal)=>(await client).upload(file,purpose,onProgress,signal)
+  let localRequestId=0
+  function localRequest(action,fields={}){
+    if(!host)throw Error('当前页面无法读取本地资源')
+    const requestId='local-'+(++localRequestId)
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{host.removeEventListener('message',reply);reject(Error('读取本地资源超时，请重试'))},15000)
+      function reply({data}){
+        if(!data||data.requestId!==requestId||!['hub-local-assets-state','hub-local-asset'].includes(data.type))return
+        clearTimeout(timer);host.removeEventListener('message',reply)
+        if(!data.ok)return reject(Error(data.error||'读取本地资源失败'))
+        resolve(data)
+      }
+      host.addEventListener('message',reply)
+      try{host.postMessage({version:1,scope:'hub-local-assets',action,requestId,...fields})}
+      catch(error){clearTimeout(timer);host.removeEventListener('message',reply);reject(error)}
+    })
+  }
+  const localAssets=async kind=>(await localRequest('list',{kind})).items||[]
+  const localAsset=async(kind,id)=>{
+    const data=await localRequest('read',{kind,id})
+    const binary=atob(data.data),bytes=new Uint8Array(binary.length)
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+    return {name:data.name,version:data.versionName,blob:new Blob([bytes],{type:'application/octet-stream'})}
+  }
   async function login(data,signal){
     const me=await (await client).login(data,signal)
     account=me.userId
@@ -20,6 +46,19 @@ function createHubApi(expired){
   async function logout(){
     account=null
     await (await client).logout()
+  }
+  function restore(accepted){
+    if(!host)return
+    host.addEventListener('message',async function reply({data}){
+      if(data?.version!==1||data.type!=='hub-session-state')return
+      host.removeEventListener('message',reply)
+      if(!data.token)return
+      try{
+        const me=await (await client).resume(data.token)
+        if(me){account=me.userId;accepted(me)}
+      }catch{/* The sign-in page remains available. */}
+    })
+    tell('load')
   }
   const alipayChallenge=async()=> (await client).alipayChallenge()
   const alipayStatus=async data=> (await client).alipayStatus(data)
@@ -87,5 +126,5 @@ function createHubApi(expired){
     if(user!==account)throw Error('登录状态已改变')
     if(saveAs)exportArtifact(work,file)
   }
-  return {get,post,put,del,alipayChallenge,alipayStatus,login,logout,release,upload,download,localVersions,checkVersions,savedTemplates,removeTemplate}
+  return {get,widgetCategories,post,put,del,alipayChallenge,alipayStatus,login,logout,restore,release,upload,download,localAssets,localAsset,localVersions,checkVersions,savedTemplates,removeTemplate}
 }

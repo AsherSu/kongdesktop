@@ -34,14 +34,10 @@
 
 ## 许可
 
-Copyright (C) 2026 Lume 作者
+本项目自有代码和素材按 [PolyForm Noncommercial License 1.0.0](LICENSE) 发布，仅允许个人及其他非商业目的使用，禁止商业使用。第三方组件保留其原有许可，见下文。
 
-本程序（包括 Lume 作者自己编写的全部代码）按 **GNU Affero General Public License 第 3 版（AGPL-3.0）**
-发布，全文见 [`LICENSE`](LICENSE)。第三方组件保留其原有许可，见下文。
-
-你可以按 AGPL-3.0 的条款使用、研究、修改和再分发本程序。本程序不提供任何担保。
-AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume” 名称、标志和图标的权利。
-分发修改版时，请使用你自己的名称和图标。
+你可以在非商业目的范围内使用、研究、修改和分发本项目自有代码和素材，具体条款以 [`LICENSE`](LICENSE) 为准。本项目不提供任何担保。
+本许可不授予使用 “Lume” 或 “Kongdesktop” 名称、标志和图标的商标权。分发修改版时，请使用你自己的名称和图标。
 
 程序中包含的第三方组件按各自的许可使用，清单和对应义务见 [`THIRD-PARTY.md`](THIRD-PARTY.md)，
 许可原文随代码放在对应目录里（`licenses/`、`*/licenses/`、`*NOTICE*`、`*SOURCES*`）。主要包括：

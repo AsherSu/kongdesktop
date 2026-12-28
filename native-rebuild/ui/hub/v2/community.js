@@ -12,27 +12,52 @@ function createCommunity() {
   })
   const settings=createPreferences()
 
-  const api=createHubApi(()=>{endSession();toast('登录已过期，请重新登录')})
+  const api=createHubApi(()=>{endSession();hubToast('登录已过期，请重新登录')})
   let session=null,work='',author='',shareCode='',versionId='',scope=0,category=0,libraryType=0,studioTab=0
   let history=[],screen=null,key='',ticket=0,searchTimer,requestBusy=false
   const canPublish=()=>session?.creatorStatus==='ACTIVE'
+  const creatorEmail='suhuilong922@gmail.com'
   const unread=()=>session.unreadCount
   const handleFor=()=> '@'+session.handle
   const kindNames={TEMPLATE:'桌面模板',WALLPAPER:'桌面壁纸',WIDGET:'桌面组件',SKIN:'皮肤'}
   const kinds={1:'TEMPLATE',2:'WIDGET',3:'WALLPAPER',10:'SKIN'}
-  const types={4:'DYNAMIC',5:'STATIC',6:'DOCK',7:'ISLAND',8:'PET',9:'PRODUCTIVITY'}
-  const apiKinds=id=>({kind:kinds[parentOf(id)],subtype:types[id]})
-  const typeLabel=e=>categories[Object.keys(types).find(k=>types[k]===e.subtype)]||kindNames[e.kind]
-  const safeUrl=url=>/^(?:https:\/\/|http:\/\/127[.]0[.]0[.]1:49080\/|data:image\/|blob:)/i.test(url)?url:''
+  const types={4:'DYNAMIC',5:'STATIC',6:'DOCK',7:'ISLAND'}
+  let widgetCategories=new Map()
+  const apiKinds=id=>({kind:kinds[parentOf(id)],subtype:typeof id==='string'?id:types[id]})
+  const typeLabel=e=>e.kind==='WIDGET'?esc(widgetCategories.get(e.subtype)||kindNames.WIDGET):
+    categories[Object.keys(types).find(k=>types[k]===e.subtype)]||kindNames[e.kind]
+  const configuredOrigin=document.querySelector('meta[name=hub-api]')?.content||''
+  let configuredHost=''
+  try{configuredHost=new URL(configuredOrigin).host}catch{/* The API origin is optional in local previews. */}
+  const safeUrl=url=>{
+    if(url&&typeof url==='object')url=url.url||url.previewUrl||url.thumbnailUrl||url.src||''
+    if(typeof url!=='string'||!url)return ''
+    if(/^(?:data:image\/|blob:)/i.test(url))return url
+    try{
+      const parsed=new URL(url,location.href)
+      if(parsed.origin===location.origin||parsed.protocol==='https:'||parsed.hostname==='127.0.0.1'||parsed.hostname==='localhost'||(configuredHost&&parsed.host===configuredHost))return parsed.href
+    }catch{/* Ignore malformed media URLs. */}
+    return ''
+  }
   const picture=(url,css='cover submitted-cover')=>safeUrl(url)?
-    `<img class="${css}" alt="" loading="lazy" src="${esc(url)}">`:`<span class="${css} package-icon">${icon('box')}</span>`
+    `<img class="${css}" alt="" loading="lazy" src="${esc(safeUrl(url))}">`:`<span class="${css} package-icon">${icon('box')}</span>`
+  main.addEventListener('error',event=>{
+    const image=event.target
+    if(!image.matches?.('img.cover,img.submitted-cover,.review-image')||image.dataset.coverFallback)return
+    image.dataset.coverFallback='true'
+    const fallback=document.createElement('span')
+    fallback.className=image.className+' package-icon'
+    fallback.setAttribute('aria-label','封面暂时无法加载')
+    fallback.innerHTML=icon('box')
+    image.replaceWith(fallback)
+  },true)
   function portrait(person){
     const u=person==='我'?session:person
     return u.avatarUrl?picture(u.avatarUrl,'portrait'):'<span class="portrait hub-initial">'+esc([...u.nickname][0]||'@')+'</span>'
   }
-  const categories=['全部','桌面模板','桌面组件','桌面壁纸','动态壁纸','静态壁纸','Dock 皮肤','灵动岛皮肤','桌宠','效率工具','皮肤']
-  const sections=new Map([[0,[]],[1,[]],[3,[4,5]],[2,[8,9]],[10,[6,7]]])
-  const parentOf=id=>sections.has(id)?id:[...sections].find(([,children])=>children.includes(id))?.[0]
+  const categories={0:'全部',1:'桌面模板',2:'桌面组件',3:'桌面壁纸',4:'动态壁纸',5:'静态壁纸',6:'Dock 皮肤',7:'灵动岛皮肤',10:'皮肤'}
+  const sections=new Map([[0,[]],[1,[]],[3,[4,5]],[2,[]],[10,[6,7]]])
+  const parentOf=id=>typeof id==='string'?2:sections.has(id)?id:[...sections].find(([,children])=>children.includes(id))?.[0]
   const myTabs=['已获取','收藏','关注','粉丝','消息']
   const action=(label,key,cls='',glyph='')=>btn(label,'hub:'+key,cls,glyph)
   const empty=(s,link='')=>`<div class="blank">${s}${link}</div>`
@@ -61,7 +86,7 @@ function createCommunity() {
       ${canPublish()?link('创作者中心','pen','page:3',page===3):''}
       ${link('个人中心','user','page:4',page===4,session?unread():undefined)}
       </nav>
-      <footer>${btn('兑换分享码','redeem','plain','code')}
+      <footer>${canPublish()?'':action('申请创作者资格','creator','plain','pen')}${btn('兑换分享码','redeem','plain','code')}
         <button class="plain open-settings" data-act="hub:settings" title="设置 (Ctrl+,)" aria-label="设置">${icon('gear')}<span>设置</span></button>
         <div class="identity">${session?
           `<button popovertarget="account-menu" aria-label="${esc(session.nickname)}，账号菜单">${portrait('我')}<span>${esc(session.nickname)}</span></button>
@@ -80,8 +105,10 @@ function createCommunity() {
     const parent=parentOf(category), children=sections.get(parent)
     const option=(id,selected,label=categories[id].replace(/^桌面/,''),kind='category')=>`<button aria-pressed="${selected}" data-act="hub:${kind}:${id}">${label}</button>`
     const main=`<nav class="filters" aria-label="作品类型">${[...sections.keys()].map(id=>option(id,id===parent)).join('')}</nav>`
-    if(!children.length)return main
-    return main+`<nav class="subfilters" aria-label="${categories[parent]}分类">${option(parent,category===parent,'全部','allChildren')+children.map(id=>option(id,id===category)).join('')}</nav>`
+    if(parent!==2&&!children.length)return main
+    const options=parent===2?Array.from(widgetCategories,([code,name])=>option(esc(code),category===code,esc(name),'widgetCategory')):
+      children.map(id=>option(id,id===category))
+    return main+`<nav class="subfilters" aria-label="${categories[parent]}分类">${option(parent,category===parent,'全部','allChildren')+options.join('')}</nav>`
   }
 
   const account=createHubAccount(api,acceptSession,updateMe,portrait)
@@ -104,12 +131,13 @@ function createCommunity() {
     invalidate();disposeImages();downloads.clear();updates.clear();savedLayouts=[];session=null;history=[];work=author=shareCode=versionId='';studio.clear()
     go(4)
   }
-  function acceptSession(me){
+  function acceptSession(me,restored){
     session=me
-    readTemplates().then(()=>{if(page===0&&localTab===0)render()}).catch(()=>toast('本地布局缓存不可用'))
-    closeDialog()
+    readTemplates().then(()=>{if(page===0&&localTab===0)render()}).catch(()=>hubToast('本地布局缓存不可用'))
+    if(!restored||$('#login-form'))closeDialog()
     reload()
   }
+  api.restore(me=>acceptSession(me,true))
   function updateMe(me){session=me;reload()}
   async function syncUnread(){
     const owner=session
@@ -144,18 +172,15 @@ function createCommunity() {
     requestBusy=true
     try{await fn()}catch(e){
       if(e.name!=='AbortError'){
-        const error=dlg.open?dlg.querySelector('[role=alert]'):$('#publish-error')
-        if(error)error.textContent=e.message
-        else if(dlg.open){
-          const msg=document.createElement('div');msg.className='error';msg.role='alert';msg.textContent=e.message
-          dlg.querySelector('.dc')?.append(msg)
-        }else toast(e.message)
+        $('#publish-error')?.replaceChildren()
+        closeDialog()
+        hubToast(e.message)
       }
     }finally{requestBusy=false}
   }
   function navigate(p,t=0,cat=0){
     if(studio.editing())return studio.leave(()=>navigate(p,t,cat))
-    if(p===3&&!canPublish())return session?toast('仅创作者可访问创作者中心'):account.login()
+    if(p===3&&!canPublish())return session?hubToast('仅创作者可访问创作者中心'):account.login()
     invalidate();history=[];work=author=shareCode=versionId=''
     cloudFilter=libraryType=scope=studioTab=0;category=cat
     go(p,t)
@@ -235,8 +260,12 @@ function createCommunity() {
     screen=null;key=next
     const id=++ticket
     const current=()=>ticket===id&&route()===next
-    fetchPage().then(data=>{
+    const filtersNeeded=page===1&&!work&&!author&&category===2
+    const labelsNeeded=!widgetCategories.size||(page===1&&!work&&!author&&category===0)
+    const labels=filtersNeeded?api.widgetCategories():labelsNeeded&&page!==3?api.widgetCategories().catch(()=>null):null
+    Promise.all([fetchPage(),labels]).then(([data,options])=>{
       if(!current())return
+      if(options)widgetCategories=options
       screen=data
       if(data.versions){
         downloads=data.versions
@@ -361,8 +390,8 @@ function createCommunity() {
   function addPhotos(files){
     const d=reviewDraft()
     for(const file of files){
-      if(d.photos.length>=9){toast('最多添加 9 张图片');break}
-      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024){toast('请选择 10 MB 以内的 PNG、JPG 或 WebP 图片');continue}
+      if(d.photos.length>=9){hubToast('最多添加 9 张图片');break}
+      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024){hubToast('请选择 10 MB 以内的 PNG、JPG 或 WebP 图片');continue}
       d.photos.push({file,url:URL.createObjectURL(file)})
     }
     $('#review-photos').innerHTML=photos(d.photos,true)
@@ -450,7 +479,7 @@ function createCommunity() {
     if(screen?.item!==item)return
     downloads.set(item.workId,item.versionId)
     await readTemplates()
-    closeDialog();await refreshMe();toast('已添加到本地模板，尚未应用')
+    closeDialog();await refreshMe();hubToast('已添加到本地模板，尚未应用')
   }
   function detail(e,reviews){
     const draft=reviewDraft()
@@ -493,13 +522,20 @@ function createCommunity() {
       for(const image of d.photos)URL.revokeObjectURL(image.url)
       draftReviews.delete(item.workId)
     }
-    closeDialog();listPages.delete('reviews');reload();toast('已发布')
+    closeDialog();listPages.delete('reviews');reload();hubToast('已发布')
   }
   async function replies(id,n=0){
     const replies=await api.get('/works/'+work+'/reviews',{parentId:id,pageSize,pageNo:n+1})
     listPages.set('replies',n)
     modal('作者回复',remote('replies',replies,rows=>rows.map(r=>reviewRow(r,true)).join('')))
     dlg.dataset.parent=id
+  }
+  function applyCreator(){
+    modal('申请创作者资格',`<p>创作者可以发布模板、壁纸、组件和皮肤。请发送邮件申请，并在邮件中说明：</p>
+      <ol><li>申请理由</li><li>成为创作者后要做的事情</li>
+      <li>你的账号${session?' <b translate="no">'+esc(handleFor())+'</b>':''}</li></ol>
+      <label>申请邮箱<input id="permalink" readonly value="${creatorEmail}"></label>`,
+      btn('关闭','close')+action('复制邮箱','copyEmail','primary','copy'))
   }
   async function redeem(){
     if(!session)return account.login()
@@ -557,6 +593,12 @@ function createCommunity() {
   }
   async function handle(key,arg){
     if(key==='settings')return settings()
+    if(key==='creator')return applyCreator()
+    if(key==='copyEmail'){
+      $('#permalink').select()
+      if(document.execCommand('copy'))dlg.querySelector('[data-act="hub:copyEmail"]').textContent='已复制'
+      return
+    }
     if(!session)return account.login()
     const n=Number(arg)
     if(await studio.handle(key,arg))return
@@ -583,6 +625,7 @@ function createCommunity() {
       case 'author':return push('',arg)
       case 'back':return back()
       case 'library':libraryType=n;listPages.delete('library');break
+      case 'widgetCategory':category=arg;listPages.delete('works');break
       case 'category':case 'allChildren':category=n;listPages.delete('works');break
       case 'scope':scope=n;listPages.delete('works');break
       case 'studio':query='';studioTab=n;listPages.delete('studio');break
@@ -596,13 +639,13 @@ function createCommunity() {
           return modal('获取模板','同时获取此模板所需的必需资源？',btn('取消','close')+action('一起获取','grant','primary'))
       case 'grant':
         await api.put('/me/library/'+work,{versionId:screen.item.versionId,includeRequired:true,shareCode:shareCode||undefined})
-        closeDialog();await refreshMe();toast('已加入已获取');return
+        closeDialog();await refreshMe();hubToast('已加入已获取');return
       case 'download':{
         const item=screen.item
         await api.download(item)
         if(item.kind==='TEMPLATE')closeDialog()
         downloads.set(item.workId,item.versionId);updates.delete(item.workId)
-        reload();toast('文件已校验并缓存，可从本地页面导入');return
+        reload();hubToast('文件已校验并缓存，可从本地页面导入');return
       }
       case 'rate':return modal('为作品评分',act([1,2,3,4,5].map(x=>action(x+' 星','stars:'+x,'mini')).join('')),screen.item.myStars?action('清除评分','stars:0','plain'):'')
       case 'stars':await (n?api.put('/me/ratings/'+work,{stars:n}):api.del('/me/ratings/'+work));closeDialog();break
@@ -620,12 +663,12 @@ function createCommunity() {
       case 'reportUser':return report('USER',arg)
       case 'confirmReport':
         await api.post('/reports',{targetType:dlg.dataset.reportType,targetId:dlg.dataset.reportId,reason:$('#reason').value,detail:$('#report-detail').value})
-        closeDialog();toast('举报已提交');return
+        closeDialog();hubToast('举报已提交');return
       case 'share':{
         const s=await api.post('/versions/'+screen.item.versionId+'/codes')
         return modal('分享作品',`<label>分享码<input id="permalink" readonly value="${esc(s.code)}"></label>`,action('复制分享码','clipboard','primary','copy'))
       }
-      case 'clipboard':$('#permalink').select();if(document.execCommand('copy')){closeDialog();toast('分享码已复制')}return
+      case 'clipboard':$('#permalink').select();if(document.execCommand('copy')){closeDialog();hubToast('分享码已复制')}return
       case 'recall':$('#redeem').value=arg;return
       case 'revoke':await api.del('/codes/'+encodeURIComponent(arg));return codes(listPages.get('codes')||0)
       default:return

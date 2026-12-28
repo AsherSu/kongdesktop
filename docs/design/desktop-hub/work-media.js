@@ -20,19 +20,29 @@ function createWorkMedia(submissions){
     URL.revokeObjectURL(url)
   }
   function artwork(item,play=false){
-    const cover=item.cover.url
-    const image=`<img class="cover submitted-cover" src="${cover}" alt="${esc(item.title)}">`
+    const cover=item.cover?.url||''
+    const image=cover?`<img class="cover submitted-cover" src="${esc(cover)}" alt="${esc(item.title)}">`:
+      `<span class="cover submitted-cover package-icon" aria-label="封面暂时无法加载">${icon('box')}</span>`
     if(!play||!item.video)return image
     return `<video class="cover submitted-video" controls muted autoplay loop playsinline
-      poster="${cover}" src="${item.video.url}" aria-label="${esc(item.title)}演示视频"></video>`
+      ${cover?`poster="${esc(cover)}"`:''} src="${esc(item.video.url)}" aria-label="${esc(item.title)}演示视频"></video>`
   }
   main.addEventListener('error',({target})=>{
-    if(!target.matches?.('.submitted-video'))return
-    const img=new Image()
-    img.className='cover submitted-cover'
-    img.alt='演示视频暂时无法播放，已显示封面'
-    img.src=target.poster
-    target.replaceWith(img)
+    if(!target.matches?.('.submitted-video,.submitted-cover')||target.dataset.coverFallback)return
+    target.dataset.coverFallback='true'
+    if(target.matches('.submitted-video')){
+      const img=new Image()
+      img.className='cover submitted-cover'
+      img.alt='演示视频暂时无法播放，已显示封面'
+      img.src=target.poster
+      target.replaceWith(img)
+    }else{
+      const fallback=document.createElement('span')
+      fallback.className='cover submitted-cover package-icon'
+      fallback.setAttribute('aria-label','封面暂时无法加载')
+      fallback.innerHTML=icon('box')
+      target.replaceWith(fallback)
+    }
   },true)
   function verify(key,url){
     if(key==='cover'){
