@@ -32,7 +32,6 @@ export {getRecentCompletedLine,getUpcomingLines} from './src/components/visualiz
 export {getLyricsSignature,decideSongCommit,isInstrumentalConfirmed} from './src/components/visualizer/songHandover';
 export {resolveSubtitleFontSizes} from './src/components/visualizer/subtitleFontSizes';
 export {resolveThemeTranslationFontStack,resolveThemeFontWeight} from './src/utils/fontStacks';
-import {resolveLyricSubtitleTracks,resolveSubtitleContentMode} from './src/utils/lyrics/alternateText';
 const hasReadableText=(text)=>!!text&&/[\\p{L}\\p{N}]/u.test(text);
 ${selection}
 ${timing}

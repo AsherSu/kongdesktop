@@ -52,7 +52,6 @@ import {
   selectedWallpaper,
   wallpaperHomeItems,
   wallpaperHeroImageUrl,
-  wallpaperAssetCandidates,
   wallpaperAssetPreferredUrl,
   rememberWallpaperAssetFailure,
   rememberWallpaperAssetSuccess,

@@ -17,6 +17,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     if(hours<24)return hours+' 小时前'
     return Math.floor(hours/24)+' 天前'
   }
+  const formatCount=n=>n==null?'0':n>=1000?(n/1000).toFixed(1)+'k':String(n)
   const glyphFor=type=>({component:'◷',theme:'▰',interaction:'☷'})[type]||'◉'
   const kindLabel=kind=>kind==='tips'?'使用技巧':kind==='issues'?'问题排查':'案例分享'
   const workKindLabel=kind=>({TEMPLATE:'桌面模板',WALLPAPER:'桌面壁纸',WIDGET:'桌面组件',SKIN:'皮肤'})[kind]||kind||''
@@ -169,6 +170,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
   let sdkTab=0,sdkCategory=0,sdkExample=0,sdkQuery='',sdkExampleQuery='',sdkDetail='',sdkProfile='',sdkCompose=false,sdkReplyTo='',sdkReplyDraft=''
   let sdkPage=0,sdkExamplePage=0,sdkMyTab=0,sdkMyPage=0,sdkAuthorTab=0,sdkAuthorWorkType=''
   let trail=[],draft={kind:'tips',title:'',body:''}
+  let externalAuthorBack=null
 
   const isMine=item=>item.mine||item.authorId===meId()
   const nameOf=item=>item.mine?'我':(item.author||item.nickname||official)
@@ -178,6 +180,22 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return a?.handle||item.handle||''
   }
   const findItem=id=>posts.find(p=>p.id===id)||examples.find(e=>e.id===id)||myPosts.find(p=>p.id===id)
+  function paintReaction(kind,id,on,count){
+    const sel=kind==='like'?`[data-act="hub:sdkLike:${id}"]`:`[data-act="hub:sdkSave:${id}"]`
+    document.querySelectorAll(sel).forEach(btn=>{
+      if(kind==='like'){
+        btn.classList.toggle('liked',on)
+        btn.setAttribute('aria-pressed',String(on))
+        btn.setAttribute('aria-label',on?'取消点赞':'点赞')
+        btn.innerHTML=icon('heart')+' <span>'+formatCount(count)+'</span>'
+      }else{
+        if(!btn.classList.contains('bookmark'))btn.classList.toggle('saved',on)
+        btn.setAttribute('aria-pressed',String(on))
+        btn.setAttribute('aria-label',on?'取消收藏':'收藏')
+        btn.innerHTML=btn.classList.contains('bookmark')?icon('book'):icon('book')+' <span>'+formatCount(count)+'</span>'
+      }
+    })
+  }
   function pager(id,key,total,size,current){
     const pages=Math.max(1,Math.ceil(total/size)),page=Math.min(current,pages-1)
     const turn=(n,label,off)=>off?`<button disabled>${label}</button>`:`<button data-act="hub:${key}:${n}">${label}</button>`
@@ -210,8 +228,8 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return posts.filter(item=>(!kind||item.kind===kind)&&(!q||[item.title,item.desc,item.body||'',item.author].join(' ').toLowerCase().includes(q)))
   }
   function topicRow(item,q=''){
-    const liked=likes.has(item.id)
-    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${item.id}"><div class="sdk-topic-heading"><h3>${highlight(item.title,q)}</h3>${item.solved?tag('已解决','check'):''}</div><p>${descExcerpt(item.desc,q)}</p><div class="sdk-meta"><span class="sdk-tag sdk-${item.kind}">${kindLabel(item.kind)}</span><span>${esc(nameOf(item))}</span><span class="sdk-handle">${esc(handleOf(item))}</span><span>· ${item.time}</span></div></button><div class="sdk-topic-stats"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${item.id}" aria-pressed="${liked}">${icon('heart')} ${item.likes}</button><span><b>${item.replies}</b> 回复</span></div></article>`
+    const liked=likes.has(item.id),saved=saves.has(item.id)
+    return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${item.id}"><div class="sdk-topic-heading"><h3>${highlight(item.title,q)}</h3></div><p>${descExcerpt(item.desc,q)}</p><div class="sdk-meta"><span class="sdk-tag sdk-${item.kind}">${kindLabel(item.kind)}</span><span>${esc(nameOf(item))}</span><span class="sdk-handle">${esc(handleOf(item))}</span><span>· ${item.time}</span></div></button><div class="sdk-topic-stats"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${item.id}" aria-pressed="${liked}">${icon('heart')} <span>${formatCount(item.likes)}</span></button><button class="bookmark" data-act="hub:sdkSave:${item.id}" aria-pressed="${saved}" aria-label="${saved?'取消收藏':'收藏'}">${icon('book')}</button><span><b>${item.replies}</b> 回复</span></div></article>`
   }
   function topicList(){
     if(!loaded.feed)return `<div class="blank">正在加载主题…</div>`
@@ -292,7 +310,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return `<section class="sdk-compose-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}</div><div class="sdk-compose-card"><label>帖子分类<select id="sdk-compose-kind">${option('tips','使用技巧')+option('issues','问题排查')+option('cases','案例分享')}</select></label><label>标题<input id="sdk-compose-title" maxlength=80 placeholder="输入清晰的帖子标题" value="${esc(draft.title)}"></label><label>内容<textarea id="sdk-compose-text" placeholder="支持 Markdown，描述实现过程、问题现象或解决方式">${esc(draft.body)}</textarea><small class="sdk-reply-hint">支持 Markdown</small></label><div class="sdk-compose-actions">${action('取消','sdkBack','mini')}${action('发布帖子','sdkSubmit','primary')}</div></div></section>`
   }
   function replyHead(r){
-    return `<div class="sdk-reply-head"><strong>${esc(nameOf(r))}</strong><small class="sdk-reply-handle">${esc(handleOf(r))}</small><small>${r.time}</small><button class="sdk-reply-like${r.liked?' liked':''}" data-act="hub:sdkReplyLike:${r.id}" aria-pressed="${r.liked}" aria-label="点赞">${icon('heart')} ${r.likes}</button>${r.mine?`<button class="sdk-reply-action sdk-reply-delete" data-act="hub:sdkReplyDelete:${r.id}">删除</button>`:''}<button class="sdk-reply-action" data-act="hub:sdkReplyTo:${r.id}">回复</button></div>`
+    return `<div class="sdk-reply-head"><strong>${esc(nameOf(r))}</strong><small class="sdk-reply-handle">${esc(handleOf(r))}</small><small>${r.time}</small><button class="sdk-reply-like${r.liked?' liked':''}" data-act="hub:sdkReplyLike:${r.id}" aria-pressed="${r.liked}" aria-label="点赞">${icon('heart')} <span>${formatCount(r.likes)}</span></button>${r.mine?`<button class="sdk-reply-action sdk-reply-delete" data-act="hub:sdkReplyDelete:${r.id}">删除</button>`:''}<button class="sdk-reply-action" data-act="hub:sdkReplyTo:${r.id}">回复</button></div>`
   }
   function repliesHTML(list){
     return list.filter(r=>r.replyTo==='').map(top=>{
@@ -321,16 +339,18 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     const liked=likes.has(sdkDetail),saved=saves.has(sdkDetail)
     const likeCount=item.likes!=null?item.likes:(liked?1:0)
     const saveCount=item.saves!=null?item.saves:(saved?1:0)
+    const likeText=formatCount(likeCount)
+    const saveText=formatCount(saveCount)
     const target=sdkReplyTo?list.find(r=>r.id===sdkReplyTo):null
     const targetName=target?nameOf(target):''
     const body=item.body?md(item.body):`<p>${esc(item.desc)}</p>`
     const author=post?authors.get(item.authorId):null
-    return `<section class="sdk-detail-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}<div class="sdk-detail-actions">${action('分享','sdkShare','plain','share')}${action('举报','sdkReport','plain','flag')}</div></div><article class="sdk-post-card"><div class="sdk-post-label"><span class="sdk-tag">${post?kindLabel(post.kind):'最佳实践'}</span>${post?.solved?tag('已解决','check'):''}${post?.private?'<span class="sdk-tag sdk-private-tag">仅个人查看</span>':''}</div><h1>${esc(item.title)}</h1><div class="sdk-post-author">${post?`<button class="sdk-author-link" data-act="hub:sdkAuthor:${esc(item.authorId)}"><span class="sdk-author-dot"></span><span class="sdk-author-name"><strong>${esc(nameOf(item))}</strong><small class="sdk-author-handle">${esc(handleOf(item))}</small></span></button>`:`<span class="sdk-author-name"><strong>${esc(official)}</strong></span>`}<span class="sdk-author-time">· ${post?post.time:'最佳实践'}</span>${post&&author&&!isMine(item)?followButton(item):''}</div><div class="sdk-post-body">${body}</div><div class="sdk-post-footer"><span>${likeCount} 个赞同</span><span>${list.length} 条回复</span><div class="sdk-post-actions"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${sdkDetail}" aria-pressed="${liked}" aria-label="点赞" title="点赞">${icon('heart')} ${likeCount}</button><button class="sdk-like${saved?' saved':''}" data-act="hub:sdkSave:${sdkDetail}" aria-pressed="${saved}" aria-label="收藏" title="收藏">${icon('book')} ${saveCount}</button></div></div></article><section class="sdk-replies"><div class="sdk-replies-head"><h2>回复 ${list.length}</h2><span>按最新回复排序</span></div>${repliesHTML(list)}<div class="sdk-reply-box">${target?`<div class="sdk-reply-target"><span>回复 @${esc(targetName)}</span><button class="sdk-reply-cancel" data-act="hub:sdkReplyTo:">取消</button></div>`:''}<textarea id="sdk-reply-text" placeholder="${target?'回复 '+esc(targetName)+'…':me()?'回复这个主题':'登录后回复这个主题'}">${esc(sdkReplyDraft)}</textarea><small class="sdk-reply-hint">支持 Markdown</small><div>${me()?action('发布回复','sdkSubmitReply','primary'):action('登录后参与','login','primary')}</div></div></section></section>`
+    return `<section class="sdk-detail-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}<div class="sdk-detail-actions">${action('分享','sdkShare','plain','share')}${action('举报','sdkReport','plain','flag')}</div></div><article class="sdk-post-card"><div class="sdk-post-label"><span class="sdk-tag">${post?kindLabel(post.kind):'最佳实践'}</span>${post?.private?'<span class="sdk-tag sdk-private-tag">仅个人查看</span>':''}</div><h1>${esc(item.title)}</h1><div class="sdk-post-author">${post?`<button class="sdk-author-link" data-act="hub:sdkAuthor:${esc(item.authorId)}"><span class="sdk-author-dot"></span><span class="sdk-author-name"><strong>${esc(nameOf(item))}</strong><small class="sdk-author-handle">${esc(handleOf(item))}</small></span></button>`:`<span class="sdk-author-name"><strong>${esc(official)}</strong></span>`}<span class="sdk-author-time">· ${post?post.time:'最佳实践'}</span>${post&&author&&!isMine(item)?followButton(item):''}</div><div class="sdk-post-body">${body}</div><div class="sdk-post-footer"><span>${likeText} 个赞同</span><span>${list.length} 条回复</span><div class="sdk-post-actions"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${sdkDetail}" aria-pressed="${liked}" aria-label="点赞" title="点赞">${icon('heart')} ${likeText}</button><button class="sdk-like${saved?' saved':''}" data-act="hub:sdkSave:${sdkDetail}" aria-pressed="${saved}" aria-label="收藏" title="收藏">${icon('book')} ${saveText}</button></div></div></article><section class="sdk-replies"><div class="sdk-replies-head"><h2>回复 ${list.length}</h2><span>按最新回复排序</span></div>${repliesHTML(list)}<div class="sdk-reply-box">${target?`<div class="sdk-reply-target"><span>回复 @${esc(targetName)}</span><button class="sdk-reply-cancel" data-act="hub:sdkReplyTo:">取消</button></div>`:''}<textarea id="sdk-reply-text" placeholder="${target?'回复 '+esc(targetName)+'…':me()?'回复这个主题':'登录后回复这个主题'}">${esc(sdkReplyDraft)}</textarea><small class="sdk-reply-hint">支持 Markdown</small><div>${me()?action('发布回复','sdkSubmitReply','primary'):action('登录后参与','login','primary')}</div></div></section></section>`
   }
 
   function authorWorkCard(item){
-    const cover=item.card?.coverUrl||item.coverUrl||''
-    return `<article><button class="artwork" data-act="hub:sdkShowWork:${item.workId}" aria-label="查看${esc(item.title)}">${cover?`<img class="cover" src="${esc(cover)}" alt="">`:`<span class="cover package-icon">${icon('box')}</span>`}</button><div class="work-heading"><button class="work-title">${esc(item.title)}</button></div><div class="work-meta"><small>${esc(item.card?.author?.nickname||item.author?.nickname||'')} · ${esc(workKindLabel(item.kind))}</small><div class="stats"><span title="下载量">${icon('down')}${item.downloads||0}</span><span title="点赞">${icon('heart')}${item.likeCount||0}</span></div></div></article>`
+    const cover=item.coverUrl||''
+    return `<article><button class="artwork" data-act="hub:sdkShowWork:${item.workId}" aria-label="查看${esc(item.title)}">${cover?`<img class="cover" src="${esc(cover)}" alt="">`:`<span class="cover package-icon">${icon('box')}</span>`}</button><div class="work-heading"><button class="work-title">${esc(item.title)}</button></div><div class="work-meta"><small>${esc(item.author?.nickname||'')} · ${esc(workKindLabel(item.kind))}</small><div class="stats"><span title="下载量">${icon('down')}${item.downloads||0}</span><span title="点赞">${icon('heart')}${item.likeCount||0}</span></div></div></article>`
   }
   function authorPostsPage(id){
     const all=authorPosts.get(id)||[],draw=item=>item.mine?myPostRow(item):topicRow(item)
@@ -346,8 +366,15 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     const id=sdkProfile,u=authors.get(id)
     const name=u?.nickname||'作者',self=id===meId()
     const bio=u?.bio||(self?me()?.bio||'我的个人主页':'桌面创作者 · 分享 SDK 使用心得')
+    const facts=[
+      u?.postCount!=null?u.postCount+' 帖子':'',
+      u?.workCount!=null?u.workCount+' 作品':'',
+      u?.followingCount!=null?u.followingCount+' 关注':'',
+      u?.followerCount!=null?u.followerCount+' 粉丝':''
+    ].filter(Boolean).join(' · ')
+    const handleLine=[u?.handle?'@'+u.handle:'',facts].filter(Boolean).join(' · ')
     const tabs=group(['他的帖子','他的创作'],sdkAuthorTab,'sdkAuthorTab','sdk-category-filters')
-    return `<section class="sdk-author-page"><div class="sdk-detail-top">${action('返回','sdkAuthorBack','plain sdk-back','back')}</div><div class="sdk-author-profile">${portrait(u||{nickname:name})}<div class="sdk-author-profile-id"><h1>${esc(name)}</h1><small>${esc(u?.handle?'@'+u.handle:'')}</small><p>${esc(bio)}</p></div>${self?'':`<div class="sdk-author-follow">${followButton({authorId:id})}</div>`}</div><div class="sdk-author-tabbar">${tabs}</div>${sdkAuthorTab===0?authorPostsPage(id):authorWorksPage(id)}</section>`
+    return `<section class="sdk-author-page"><div class="sdk-detail-top">${action('返回','sdkAuthorBack','plain sdk-back','back')}</div><div class="sdk-author-profile">${portrait(u||{nickname:name})}<div class="sdk-author-profile-id"><h1>${esc(name)}</h1><small>${esc(handleLine)}</small><p>${esc(bio)}</p></div>${self?'':`<div class="sdk-author-follow">${followButton({authorId:id})}${action('举报','sdkReportUser','mini','flag')}</div>`}</div><div class="sdk-author-tabbar">${tabs}</div>${sdkAuthorTab===0?authorPostsPage(id):authorWorksPage(id)}</section>`
   }
 
   function content(){
@@ -385,7 +412,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     show(prev.y)
   }
   function home(){
-    trail=[];sdkDetail=sdkProfile='';sdkCompose=false;sdkReplyTo='';sdkReplyDraft=''
+    trail=[];sdkDetail=sdkProfile='';sdkCompose=false;sdkReplyTo='';sdkReplyDraft='';externalAuthorBack=null
   }
   function downloadSdk(){
     if(host)host.postMessage('hub-link:sdk')
@@ -423,9 +450,13 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
         navigate(2)
         sdkTab=1;sdkCategory=sdkMyTab=sdkPage=sdkMyPage=0
         return open(arg)
-      case 'sdkBack':case 'sdkAuthorBack':return leave()
+      case 'sdkBack':return leave()
+      case 'sdkAuthorBack':
+        if(externalAuthorBack){const back=externalAuthorBack;externalAuthorBack=null;back();return}
+        return leave()
       case 'sdkShare':return hubToast('详情链接已复制')
       case 'sdkReport':if(!me())return login();return report('POST', sdkDetail)
+      case 'sdkReportUser':if(!me())return login();return report('USER', sdkProfile)
       case 'sdkReplyTo':sdkReplyTo=arg||'';return render()
       case 'sdkAuthorTab':sdkAuthorTab=n;sdkAuthorWorkType='';return render()
       case 'sdkAuthorWorkType':sdkAuthorWorkType=arg;return render()
@@ -444,6 +475,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
       case 'sdkAuthor':{
         if(!arg)return
         sdkAuthorTab=0;sdkAuthorWorkType=''
+        externalAuthorBack=null
         enter({profile:arg})
         if(!authorPosts.has(arg)||!authors.has(arg))loadAuthor(arg)
         return
@@ -484,7 +516,9 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
       on?saves.delete(id):saves.add(id)
       if(item&&item.saves!=null)item.saves=Math.max(0,item.saves+(on?-1:1))
     }
-    render()
+    const nowOn=kind==='like'?likes.has(id):saves.has(id)
+    const count=kind==='like' ? (item?.likes ?? (nowOn?1:0)) : (item?.saves ?? (nowOn?1:0))
+    paintReaction(kind,id,nowOn,count)
   }
   async function toggleReplyLike(replyId){
     const postId=[...replies.entries()].find(([,list])=>list.some(r=>r.id===replyId))?.[0]
@@ -495,7 +529,11 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     else await api.put('/sdk/replies/'+replyId+'/like')
     node.liked=!node.liked
     node.likes=Math.max(0,node.likes+(node.liked?1:-1))
-    render()
+    document.querySelectorAll(`[data-act="hub:sdkReplyLike:${replyId}"]`).forEach(btn=>{
+      btn.classList.toggle('liked',node.liked)
+      btn.setAttribute('aria-pressed',String(node.liked))
+      btn.innerHTML=icon('heart')+' <span>'+formatCount(node.likes)+'</span>'
+    })
   }
   async function followUser(id){
     if(following.has(id))await api.del('/sdk/users/'+id+'/follow')
@@ -559,11 +597,13 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
   main.addEventListener('keydown',event=>{
     if((event.key==='Enter'||event.key===' ')&&event.target.matches?.('.sdk-example')){event.preventDefault();event.target.click()}
   })
+  function openAuthorView(id){
+    sdkCompose=false;sdkReplyTo='';sdkReplyDraft='';sdkDetail='';sdkProfile=id;sdkAuthorTab=0;sdkAuthorWorkType=''
+    if(!authors.has(id))loadAuthor(id)
+    render()
+  }
   return {content,mount,handle,view,home,
     profile:()=>sdkProfile,
-    openAuthor:id=>{
-      sdkCompose=false;sdkReplyTo='';sdkReplyDraft='';sdkDetail='';sdkProfile=id
-      if(!authors.has(id))loadAuthor(id)
-      render()
-    }}
+    openAuthor:openAuthorView,
+    openAuthorExternal:(id,onBack)=>{externalAuthorBack=onBack;openAuthorView(id)}}
 }

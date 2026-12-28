@@ -96,7 +96,7 @@ export function createLibrary(bridge,packages,refresh){
   }
   const actions={
     save,store,retryPaper:()=>bridge.wallpaper('reloadLocal'),addWallpaper:()=>bridge.wallpaper('import'),
-    stopPaper:()=>bridge.wallpaper('stopAll'),undoTemplate:()=>send(bridge.desktopTemplates('undo')),
+    undoTemplate:()=>send(bridge.desktopTemplates('undo')),
     load,previewWall:open,
     applyTemplate:({id})=>send(bridge.desktopTemplates('apply',{id})),
     applyPaper:({id})=>{

@@ -4,7 +4,7 @@
 import {escapeHTML as h} from './dom.js';
 import {t} from './localization.js';
 
-import {COLORS,COLOR_RGB,FREQUENCIES,dateRe,timeRe,pad,toKey,fromKey,addDays,dayDiff,weekdays,weekdayName,dayLabel,weekRange,icon} from './todo-common.js';
+import {COLORS,COLOR_RGB,FREQUENCIES,dateRe,timeRe,toKey,fromKey,addDays,weekdays,weekdayName,dayLabel,weekRange,icon} from './todo-common.js';
 import {openTodoSheet,draftOf} from './todo-sheet.js';
 const ACTIONS=new Set(['snapshot','add','update','complete','restore','delete','open']);
 const FIELDS=new Set(['id','title','notes','date','time','color','end','allDay','days','reminder','frequency','subtasks']);

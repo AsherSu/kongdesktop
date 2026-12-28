@@ -10,6 +10,7 @@ function createCommunity() {
     picture:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
     flag:'M5 22V3c6-4 9 5 15 0v11c-6 4-9-5-15 0'
   })
+  const formatCount=n=>n==null?'0':n>=1000?(n/1000).toFixed(1)+'k':String(n)
   const settings=createPreferences()
 
   const api=createHubApi(()=>{endSession();hubToast('登录已过期，请重新登录')})
@@ -319,6 +320,7 @@ function createCommunity() {
     const name=esc(u.nickname)
     return action(portrait(u)+(handle?' <span class="person-label">'+name+'<small>@'+esc(u.handle)+'</small></span>':name),'author:'+u.userId,'person')
   }
+  const profileUser=u=>action(portrait(u)+` <span class="person-label">${esc(u.nickname)}<small>@${esc(u.handle)}</small></span>`,'userProfile:'+u.userId,'person')
   const follow=u=>own(u)?'':action(u.following?'已关注':u.followsMe?'回关':'关注','follow:'+u.userId,u.following?'mini quiet':'mini',u.following?'check':'plus')
   function profileHeader(u){
     const mine=own(u)
@@ -330,7 +332,7 @@ function createCommunity() {
   const bookmark=e=>`<button class="bookmark" data-act="hub:save:${e.workId}" aria-label="${e.favorite?'取消收藏':'收藏'}" aria-pressed="${e.favorite}">${icon('book')}</button>`
   function metrics(e){
     return `<div class="stats"><span title="下载量">${icon('down')}${e.downloads}</span>
-      <button data-act="hub:like:${e.workId}" aria-pressed="${e.liked}" aria-label="${e.liked?'取消点赞':'点赞'}">${icon('heart')}<span>${e.likeCount}</span></button></div>`
+      <button data-act="hub:like:${e.workId}" aria-pressed="${e.liked}" aria-label="${e.liked?'取消点赞':'点赞'}">${icon('heart')}<span>${formatCount(e.likeCount)}</span></button></div>`
   }
   function downloaded(e){
     return !!e&&downloads.has(e.workId)
@@ -366,7 +368,7 @@ function createCommunity() {
         paged('library',list,rows=>cards(rows,true))+'</div>'
     }
     if(tab===1)return remote('works',items,rows=>cards(rows))
-    if(tab!==4)return remote('people',items,rows=>rows.map(u=>row(creator(u,true)+follow(u),'hub-row')).join('')||empty('暂无用户'))
+    if(tab!==4)return remote('people',items,rows=>rows.map(u=>row(profileUser(u)+follow(u),'hub-row')).join('')||empty('暂无用户'))
     return remote('messages',items,rows=>rows.map(m=>row(
       `<span class="${m.isRead?'muted':'unread'}">${esc(m.title)}</span>`+
       act(action('查看','message:'+m.id,'mini')+action('删除','deleteMessage:'+m.id,'remove-action','trash')),'hub-row message-row')).join('')||empty('暂无消息'))
@@ -600,7 +602,23 @@ function createCommunity() {
     const person=screen.person||screen.item?.author||items.find(u=>u.userId===id)
     const [path,on]=key==='follow'?['following',person?.following]:key==='save'?['favorites',card?.available===false||card?.favorite]:['likes',card?.liked]
     await (on?api.del:api.put)('/me/'+path+'/'+id)
-    await refreshMe()
+    if(key==='follow'){await refreshMe();return}
+    if(key==='like'&&card){
+      card.liked=!card.liked
+      card.likeCount=Math.max(0,(card.likeCount||0)+(card.liked?1:-1))
+      document.querySelectorAll(`[data-act="hub:like:${id}"]`).forEach(btn=>{
+        btn.setAttribute('aria-pressed',String(card.liked))
+        btn.setAttribute('aria-label',card.liked?'取消点赞':'点赞')
+        const span=btn.querySelector('span');if(span)span.textContent=formatCount(card.likeCount)
+      })
+    }else if(key==='save'&&card){
+      card.favorite=!card.favorite
+      if(session&&typeof session.favoriteCount==='number')session.favoriteCount=Math.max(0,session.favoriteCount+(card.favorite?1:-1))
+      document.querySelectorAll(`[data-act="hub:save:${id}"]`).forEach(btn=>{
+        btn.setAttribute('aria-pressed',String(card.favorite))
+        btn.setAttribute('aria-label',card.favorite?'取消收藏':'收藏')
+      })
+    }
   }
   async function handle(key,arg){
     if(key==='settings')return settings()
@@ -635,6 +653,11 @@ function createCommunity() {
         await api.removeTemplate(arg);await readTemplates();downloads.delete(arg);closeDialog();break
       case 'dependency':return push(screen.item.dependencies.find(d=>d.versionId===arg).workId,'','',arg)
       case 'author':return push('',arg)
+      case 'userProfile':
+        {const backTab=tab
+        navigate(2)
+        sdk.openAuthorExternal(arg,()=>navigate(4,backTab))
+        return}
       case 'back':return back()
       case 'library':libraryType=n;listPages.delete('library');break
       case 'widgetCategory':category=arg;listPages.delete('works');break
