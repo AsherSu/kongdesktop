@@ -4,8 +4,12 @@ import {wallpaperLocalThumbnailUrl,wallpaperError} from '../wallpapers.js';
 
 export function createLibrary(bridge,packages,refresh){
   let templates={items:[]},wall={library:[],displays:[],revision:-1},preview,templateAction;
+  let paperFilter=0;
   const active=id=>wall.displays.some(d=>d.wallpaperId===id&&d.state!=='stopped');
-  const filtered=()=>wall.library.filter(w=>matchesText(query,w.title,w.kind==='image'?'静态壁纸':'动态壁纸'));
+  const filtered=()=>wall.library.filter(w=>{
+    const kind=w.kind==='image'?1:2;
+    return (!paperFilter||paperFilter===kind)&&matchesText(query,w.title,w.kind==='image'?'静态壁纸':'动态壁纸');
+  });
   const cancel=()=>btn('取消','close');
   const send=ok=>{if(ok)closeDialog();else toast('操作失败，请检查本地资源');};
   function tile(item,paper){
@@ -15,19 +19,21 @@ export function createLibrary(bridge,packages,refresh){
       !item.workId&&templates.activeId===id?tag('正在使用','check'):'';
     const action=(paper?'previewWall:':item.workId?'hub:openLayout:':'load:')+id;
     const remove=(paper?'deletePaper:':item.workId?'hub:deleteLayout:':'deleteTemplate:')+id;
+    const sub=paper?'':`<small>${item.workId?'云端布局文件':item.details?templateGroups(item.details).length+' 个组件':'本地模板'}</small>`;
     return `<article class="tile"><div class="native-image">${url?`<img alt="" src="${esc(url)}">`:icon('desk')}</div>
-      <div class="body">${row(`<h3>${btn(name,action)}</h3>`+act(state+btn('',remove,'delete-local','trash').replace('aria-label="查看"',`aria-label="删除${kind}${name}"`)))}
-      <small>${paper?item.kind==='image'?'静态壁纸':'动态壁纸':item.workId?'云端布局文件':item.details?templateGroups(item.details).length+' 个组件':'本地模板'}</small></div></article>`;
+      <div class="body">${row(`<h3>${btn(name,action)}</h3>`+act(state+btn('',remove,'delete-local','trash').replace('aria-label="查看"',`aria-label="删除${kind}${name}"`)))}${sub}</div></article>`;
   }
   function results(paper){
     const list=paper?filtered():templates.items.concat(hub.savedLayouts()).filter(t=>matchesText(query,t.name,t.id||t.workId));
-    const tools=paper?(wall.libraryLoadStatus==='failed'?btn('重新读取','retryPaper','mini'):'')+
-      (wall.displays.some(d=>active(d.wallpaperId))?btn('停止壁纸','stopPaper','mini'):''):
-      templates.undo?btn('撤销上次应用','undoTemplate','mini'):'';
     const key=paper?'papers':'saved';
-    return row('<h2>'+(paper?'我的壁纸':'本地模板')+'</h2>'+tools,'toolbar')+
+    const toolbar=paper?
+      row(choices(['全部','静态壁纸','动态壁纸'],paperFilter,'paperFilter','switch')+
+        (wall.libraryLoadStatus==='failed'?btn('重新读取','retryPaper','mini'):''),'toolbar'):
+      (templates.undo?row(btn('撤销上次应用','undoTemplate','mini'),'toolbar toolbar-end'):'');
+    return `<div class="stock-list">${toolbar}<section class="inventory">`+
       paged(key,list,items=>`<div class="grid ${key}">${items.map(item=>tile(item,paper)).join('')||
-        '<div class="blank">'+(query.trim()?'没有匹配的内容':paper?'暂无本地壁纸':'暂无本地模板')+'</div>'}</div>`);
+        '<div class="blank">'+(query.trim()?'没有匹配的内容':paper?'暂无本地壁纸':'暂无本地模板')+'</div>'}</div>`)+
+      `</section></div>`;
   }
   function load(item){
     templateAction=openLocalTemplate(item,wall.library,packages());
@@ -108,6 +114,7 @@ export function createLibrary(bridge,packages,refresh){
       cancel()+btn('删除',(paper?'removePaper:':'removeTemplate:')+item.id,'remove-confirm','trash'));
   }
   return {results,end,handle(k,id,extra){
+    if(k==='paperFilter'){paperFilter=Number(id);refresh();return true}
     if(dlg.open&&templateAction?.(k,id,extra))return true;
     if(!Object.hasOwn(actions,k))return false;
     const list=k==='previewWall'||k.endsWith('Paper')?wall.library:templates.items;

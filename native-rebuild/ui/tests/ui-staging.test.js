@@ -72,7 +72,7 @@ test('default shell stages the native desktop with the v2 community and removes 
   await writeFile(path.join(source,'index.html'),'<title>API</title>');
   await mkdir(path.join(source,'hub/v2'),{recursive:true});
   for(const file of ['login.css','login.js'])await writeFile(path.join(source,'hub',file),await readFile(path.join(repo,'native-rebuild/ui/hub',file)));
-  for(const file of ['community.js','api.js','account.js','studio.js','online.css']){
+  for(const file of ['community.js','api.js','account.js','studio.js','sdk.js','online.css']){
     await writeFile(path.join(source,'hub/v2',file),await readFile(path.join(repo,'native-rebuild/ui/hub/v2',file)));
   }
   function stage(mode){

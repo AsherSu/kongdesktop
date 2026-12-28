@@ -18,13 +18,15 @@ export function createApi({origin=BACKEND_ORIGIN, tenant=1, transport=fetch, exp
     for(const [name,value] of Object.entries(query))
       if(value!==undefined && value!==null && value!=='')url.searchParams.set(name,value);
     const auth=!path.startsWith('/auth/') || path==='/auth/session';
-    const protectedRoute=auth && !['/releases/latest','/sdk-guide'].includes(path);
+    const publicGet=auth && (['/releases/latest','/sdk-guide'].includes(path)
+      || /^\/sdk\/(posts|examples)(\/[0-9a-fA-F-]{36})?(\/replies)?$/.test(path));
+    const protectedRoute=auth && !(publicGet && method==='GET');
     if(protectedRoute&&!session)throw Error('请先登录');
     const id=protectedRoute && method==='POST' ? key||crypto.randomUUID() : null;
     async function send(retry){
       const headers={'tenant-id':String(tenant)};
       const current=session;
-      if(protectedRoute)headers.Authorization='Bearer '+current.accessToken;
+      if(auth && current)headers.Authorization='Bearer '+current.accessToken;
       if(body!==undefined)headers['Content-Type']='application/json';
       if(id)headers['Idempotency-Key']=id;
       let response;
