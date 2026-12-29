@@ -23,6 +23,11 @@ test('default shell stages the native desktop with the v2 community',async()=>{
   for(const file of ['community.js','api.js','account.js','studio.js','sdk.js','online.css']){
     await writeFile(path.join(source,'hub/v2',file),await readFile(path.join(repo,'native-rebuild/ui/hub/v2',file)));
   }
+  await mkdir(path.join(source,'hub/shared'),{recursive:true});
+  for(const file of ['hub/shared/api.js','hub/shared/login.js','hub/shared/regions.js',
+    'hub/shared/template-layout.js','service-endpoints.js']){
+    await writeFile(path.join(source,file),await readFile(path.join(repo,'native-rebuild/ui',file)));
+  }
   function stage(){
     const result=spawnSync(process.env.CMAKE||'cmake',[
       '-DKONGDESKTOP_VERSION=3.2.1','-DKONGDESKTOP_BUILD_NO=345',`-DUI_SOURCE=${source}`,`-DUI_DESTINATION=${destination}`,
@@ -42,6 +47,16 @@ test('default shell stages the native desktop with the v2 community',async()=>{
   for(const [,file] of entry.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)){
     assert.ok(manifest.includes('"'+file+'"'),file);
     await access(path.join(destination,file));
+  }
+  const payload=new Set((await text('payload-manifest.txt')).trim().split(/\r?\n/));
+  for(const file of ['hub/v2/account.js','hub/v2/api.js','hub/v2/studio.js','hub/shared/api.js']){
+    const script=await text(file);
+    for(const [,specifier] of script.matchAll(/(?:\bimport\s*\(\s*|\bfrom\s+)['"](\.{1,2}\/[^'"]+)['"]/g)){
+      const dependency=path.posix.normalize(path.posix.join(path.posix.dirname(file),specifier));
+      assert.ok(payload.has(dependency),`${file} imports ${dependency}, which is missing from the payload`);
+      assert.ok(manifest.includes('"'+dependency+'"'),dependency);
+      await access(path.join(destination,dependency));
+    }
   }
   assert.match(await text('mock-hub/bootstrap.js'),/hub\.start\(\)/);
   assert.match(await text('mock-hub/host.js'),/v1\|ready/);

@@ -206,6 +206,13 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     const page=Math.min(current,Math.max(1,Math.ceil(all.length/size))-1)
     return all.slice(page*size,page*size+size)
   }
+  function loadingSkeleton(type='topics',count){
+    const block=className=>`<span class="hub-skeleton-block ${className||''}" aria-hidden="true"></span>`
+    if(type==='guide')return `<div class="hub-skeleton hub-skeleton-guide" role="status" aria-label="正在加载">${block('hub-skeleton-heading')}${block('hub-skeleton-line wide')}${block('hub-skeleton-line')}${block('hub-skeleton-line')}${block('hub-skeleton-line short')}</div>`
+    if(type==='detail')return `<div class="hub-skeleton hub-skeleton-detail" role="status" aria-label="正在加载">${block('hub-skeleton-heading')}${block('hub-skeleton-line wide')}${block('hub-skeleton-line')}${block('hub-skeleton-line short')}</div>`
+    if(type==='examples')return `<div class="hub-skeleton hub-skeleton-cards" role="status" aria-label="正在加载">${Array.from({length:count||6},()=>`<article>${block('hub-skeleton-card-cover')}${block('hub-skeleton-heading')}${block('hub-skeleton-line short')}</article>`).join('')}</div>`
+    return `<div class="hub-skeleton hub-skeleton-rows" role="status" aria-label="正在加载">${Array.from({length:count||5},()=>`<div class="hub-skeleton-row">${block('hub-skeleton-avatar small')}<div>${block('hub-skeleton-heading')}${block('hub-skeleton-line wide')}${block('hub-skeleton-line short')}</div></div>`).join('')}</div>`
+  }
   function highlight(text,q){
     if(!q)return esc(text)
     const lower=text.toLowerCase(),needle=q.toLowerCase()
@@ -232,7 +239,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return `<article class="sdk-topic"><button class="sdk-topic-main" data-act="hub:sdkOpen:${item.id}"><div class="sdk-topic-heading"><h3>${highlight(item.title,q)}</h3></div><p>${descExcerpt(item.desc,q)}</p><div class="sdk-meta"><span class="sdk-tag sdk-${item.kind}">${kindLabel(item.kind)}</span><span>${esc(nameOf(item))}</span><span class="sdk-handle">${esc(handleOf(item))}</span><span>· ${item.time}</span></div></button><div class="sdk-topic-stats"><button class="sdk-like${liked?' liked':''}" data-act="hub:sdkLike:${item.id}" aria-pressed="${liked}">${icon('heart')} <span>${formatCount(item.likes)}</span></button><button class="bookmark" data-act="hub:sdkSave:${item.id}" aria-pressed="${saved}" aria-label="${saved?'取消收藏':'收藏'}">${icon('book')}</button><span><b>${item.replies}</b> 回复</span></div></article>`
   }
   function topicList(){
-    if(!loaded.feed)return `<div class="blank">正在加载主题…</div>`
+    if(!loaded.feed)return loadingSkeleton('topics')
     const q=sdkQuery.trim(),list=slice(filteredTopics(),5,sdkPage)
     if(!list.length)return `<div class="blank">${q?'没有匹配的主题':'暂时还没有主题'}</div>`
     return `<div class="sdk-topic-list">${list.map(item=>topicRow(item,q)).join('')}</div>`
@@ -240,7 +247,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
   const topicPager=()=>pager('sdk-pager','sdkPage',filteredTopics().length,5,sdkPage)
   const guideMarkup=()=>md(guide.markdown||guide.content)
   function tutorial(){
-    return `<div class="sdk-single-column"><section class="sdk-panel sdk-tutorial"><article id="sdk-markdown-content" class="sdk-markdown" aria-live="polite">${guide?guideMarkup():'<p class="sdk-markdown-state">正在加载使用说明…</p>'}</article></section></div>`
+    return `<div class="sdk-single-column"><section class="sdk-panel sdk-tutorial"><article id="sdk-markdown-content" class="sdk-markdown" aria-live="polite">${guide?guideMarkup():loadingSkeleton('guide')}</article></section></div>`
   }
   function creators(){
     const categories=group(['全部','使用技巧','问题排查','案例分享'],sdkCategory,'sdkCategory','sdk-category-filters')
@@ -251,7 +258,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return examples.filter(item=>(!type||item.type===type)&&(!q||[item.title,item.desc,item.meta].join(' ').toLowerCase().includes(q)))
   }
   function exampleList(){
-    if(!loaded.examples)return `<div class="blank">正在加载示例…</div>`
+    if(!loaded.examples)return loadingSkeleton('examples')
     const list=slice(filteredExamples(),6,sdkExamplePage)
     if(!list.length)return `<div class="blank">${sdkExampleQuery.trim()?'没有匹配的示例':'暂时还没有示例'}</div>`
     return list.map(item=>`<article class="sdk-example" data-act="hub:sdkOpen:${item.id}" role="button" tabindex="0" aria-label="查看 ${esc(item.title)}"><div class="sdk-example-cover"><strong>${item.glyph}</strong><span>官方维护</span></div><div class="sdk-example-copy"><h3>${item.title}</h3><p>${item.desc}</p><div><small>${item.meta}</small></div></div></article>`).join('')
@@ -287,7 +294,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return item.type?exampleRow(item):topicRow(item)
   }
   function myList(){
-    if(!loaded.mine)return `<div class="blank">正在加载…</div>`
+    if(!loaded.mine)return loadingSkeleton('topics')
     const list=slice(myItems(),5,sdkMyPage)
     if(!list.length)return `<div class="blank">${['还没有发布帖子','还没有回复','还没有人回复我','还没有点赞的内容','还没有收藏的内容'][sdkMyTab]}${action('去逛逛','sdkTab:1','mini')}</div>`
     return `<div class="sdk-topic-list">${list.map(myRow).join('')}</div>`
@@ -334,7 +341,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
   function detailPage(){
     const post=posts.find(p=>p.id===sdkDetail)||myPosts.find(p=>p.id===sdkDetail)
     const example=post?null:examples.find(e=>e.id===sdkDetail)
-    if(!post&&!example)return `<section class="sdk-detail-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}</div><div class="blank">正在加载内容…</div></section>`
+    if(!post&&!example)return `<section class="sdk-detail-page"><div class="sdk-detail-top">${action('返回','sdkBack','plain sdk-back','back')}</div>${loadingSkeleton('detail')}</section>`
     const item=post||example,list=replies.get(sdkDetail)||[]
     const liked=likes.has(sdkDetail),saved=saves.has(sdkDetail)
     const likeCount=item.likes!=null?item.likes:(liked?1:0)

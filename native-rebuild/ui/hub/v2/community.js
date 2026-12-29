@@ -63,6 +63,13 @@ function createCommunity() {
   const myTabs=['已获取','收藏','关注','粉丝','消息']
   const action=(label,key,cls='',glyph='')=>btn(label,'hub:'+key,cls,glyph)
   const empty=(s,link='')=>`<div class="blank">${s}${link}</div>`
+  function loadingSkeleton(type='cards',count){
+    const block=className=>`<span class="hub-skeleton-block ${className||''}" aria-hidden="true"></span>`
+    if(type==='detail')return `<div class="hub-skeleton hub-skeleton-detail" role="status" aria-label="正在加载">${block('hub-skeleton-detail-cover')}<div class="hub-skeleton-detail-copy">${block('hub-skeleton-heading')}${block('hub-skeleton-line wide')}${block('hub-skeleton-line')}${block('hub-skeleton-line short')}</div></div>`
+    if(type==='profile')return `<div class="hub-skeleton hub-skeleton-profile" role="status" aria-label="正在加载">${block('hub-skeleton-avatar')}<div>${block('hub-skeleton-heading')}${block('hub-skeleton-line')}${block('hub-skeleton-line short')}</div></div>`
+    if(type==='rows')return `<div class="hub-skeleton hub-skeleton-rows" role="status" aria-label="正在加载">${Array.from({length:count||5},()=>`<div class="hub-skeleton-row">${block('hub-skeleton-avatar small')}<div>${block('hub-skeleton-line wide')}${block('hub-skeleton-line short')}</div></div>`).join('')}</div>`
+    return `<div class="hub-skeleton hub-skeleton-cards" role="status" aria-label="正在加载">${Array.from({length:count||6},()=>`<article>${block('hub-skeleton-card-cover')}${block('hub-skeleton-heading')}${block('hub-skeleton-line short')}</article>`).join('')}</div>`
+  }
   const group=(labels,n,key,css='switch')=>choices(labels,n,'hub:'+key,css)
   const countedTabs=(labels,counts,current,key)=>group(labels.map((label,i)=>
     `${label} <span class="tab-count">${counts[i]}</span>`),current,key,'tabs counted-tabs '+key+'-tabs')
@@ -126,16 +133,26 @@ function createCommunity() {
   function saveInstalledMap(){
     try{localStorage.setItem('kong.hub.installed.'+(session?.userId||'guest'),JSON.stringify([...installedMap]))}catch{}
   }
-  function showInstallProgress(text){
+  const formatBytes=bytes=>{
+    if(!Number.isFinite(bytes)||bytes<=0)return '0 B'
+    if(bytes<1024)return `${Math.round(bytes)} B`
+    const units=['KB','MB','GB'];let size=bytes/1024,index=0
+    while(size>=1024&&index<units.length-1){size/=1024;index++}
+    return `${size.toFixed(size>=10?0:1)} ${units[index]}`
+  }
+  function showInstallProgress(text,loaded=0,total=0){
     let overlay=document.querySelector('#hub-install-progress')
     if(!overlay){
       overlay=document.createElement('div')
       overlay.id='hub-install-progress'
       overlay.setAttribute('style','position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(10,12,16,.55)')
-      overlay.innerHTML=`<section style="min-width:280px;padding:18px 22px;border:1px solid rgba(255,255,255,.18);border-radius:18px;background:rgba(22,26,32,.96);color:#f5f7fa;text-align:center">
-        <p data-progress-text style="margin:0 0 12px;font-size:13px"></p><progress max="1" style="width:100%"></progress></section>`
+      overlay.innerHTML=`<section class="hub-install-progress-card"><div class="hub-install-progress-title"><p data-progress-text></p><b data-progress-percent>0%</b></div><progress max="1" value="0"></progress><small data-progress-detail>已完成 0 B</small></section>`
       document.body.append(overlay)
     }
+    const bar=overlay.querySelector('progress'),percent=overlay.querySelector('[data-progress-percent]'),detail=overlay.querySelector('[data-progress-detail]')
+    if(bar)bar.value=total>0?Math.max(0,Math.min(1,loaded/total)):0
+    if(percent)percent.textContent=total>0?Math.round(bar.value*100)+'%':'处理中'
+    if(detail)detail.textContent=total>0?`已完成 ${formatBytes(loaded)} / ${formatBytes(total)}`:'正在校验文件完整性'
     overlay.querySelector('[data-progress-text]').textContent=text
   }
   function hideInstallProgress(){
@@ -411,7 +428,8 @@ function createCommunity() {
     if(!session)return guestPage()
     if(studio.editing())return studio.editor()
     const data=key===route()?screen:null
-    const loading=data?.error?empty(esc(data.error),action('重试','retry','mini')):empty('正在加载…')
+    const loading=data?.error?empty(esc(data.error),action('重试','retry','mini')):
+      loadingSkeleton(work?'detail':author?'profile':page===3||page===4?'rows':'cards')
     const ready=data&&!data.error
     const backLink=row(action('返回','back','plain','back'),'page-title')
     if(work)return ready?detail(data.item,data.reviews):backLink+loading
@@ -520,12 +538,14 @@ function createCommunity() {
       '<button class="primary" disabled>暂时无法应用</button>',true)
   }
   async function keepTemplate(item){
-    showInstallProgress('正在添加到本地模板…')
+    const updateProgress=value=>showInstallProgress('正在下载模板…',item.byteCount*value,item.byteCount)
+    showInstallProgress('正在添加到本地模板…',0,item.byteCount)
     try{
       if(item.dependencies.some(d=>d.required&&!d.available))throw Error('必需资源已下架，无法添加此模板')
       if(!item.acquired||item.dependencies.some(d=>d.required&&!d.acquired))
         await api.put('/me/library/'+item.workId,{versionId:item.versionId,includeRequired:true,shareCode:shareCode||undefined})
-      await api.download(item,false)
+      await api.download(item,false,updateProgress)
+      showInstallProgress('正在保存模板…',item.byteCount,item.byteCount)
       if(screen?.item===item){
         downloads.set(item.workId,item.versionId)
         await readTemplates()
@@ -727,9 +747,11 @@ function createCommunity() {
       case 'download':{
         const item=screen.item
         if(item.kind==='WIDGET'||item.kind==='SKIN'){
-          showInstallProgress('正在安装到本地…')
+          const updateProgress=value=>showInstallProgress('正在下载组件包…',item.byteCount*value,item.byteCount)
+          showInstallProgress('正在下载组件包…',0,item.byteCount)
           try{
-            const file=await api.download(item,false)
+            const file=await api.download(item,false,updateProgress)
+            showInstallProgress('正在安装到本地…',item.byteCount,item.byteCount)
             const packageId=await api.installLocalAsset(item.kind,item.workId,file)
             if(packageId){installedMap.set(item.workId,packageId);saveInstalledMap()}
             downloads.set(item.workId,item.versionId);updates.delete(item.workId)
@@ -741,9 +763,11 @@ function createCommunity() {
           }
         }
         if(item.kind==='WALLPAPER'){
-          showInstallProgress('正在下载并导入壁纸…')
+          const updateProgress=value=>showInstallProgress('正在下载壁纸…',item.byteCount*value,item.byteCount)
+          showInstallProgress('正在下载壁纸…',0,item.byteCount)
           try{
-            const file=await api.download(item,false)
+            const file=await api.download(item,false,updateProgress)
+            showInstallProgress('正在导入壁纸…',item.byteCount,item.byteCount)
             await api.installLocalWallpaper(file,file.type,item.title)
             downloads.set(item.workId,item.versionId);updates.delete(item.workId)
             hideInstallProgress()

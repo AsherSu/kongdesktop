@@ -20,24 +20,32 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
   let draft,dirty=false,saving=false,counts={},items=[],leaveAction,activeUploads=new Set()
   function removeUploadProgress(){document.querySelector('#upload-progress-backdrop')?.remove()}
   function cancelUploads(){for(const controller of activeUploads)controller.abort();removeUploadProgress()}
-  function uploadProgress(value,label='正在上传文件'){
+  const formatBytes=bytes=>{
+    if(!Number.isFinite(bytes)||bytes<=0)return '0 B'
+    if(bytes<1024)return `${Math.round(bytes)} B`
+    const units=['KB','MB','GB'];let size=bytes/1024,index=0
+    while(size>=1024&&index<units.length-1){size/=1024;index++}
+    return `${size.toFixed(size>=10?0:1)} ${units[index]}`
+  }
+  function uploadProgress(value,label='正在上传文件',loaded=0,total=0){
     let panel=$('#upload-progress-modal')
     if(!panel){
       const overlay=document.createElement('div')
-      overlay.id='upload-progress-backdrop';overlay.className='upload-progress-backdrop';overlay.innerHTML=`<section id="upload-progress-modal" class="upload-progress-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-progress-title"><header><h2 id="upload-progress-title">正在上传</h2><button type="button" class="upload-progress-close" aria-label="关闭上传弹窗">×</button></header><div class="upload-progress-body"><div class="upload-progress-title"><span data-progress-label>${label}</span><span data-progress-percent>0%</span></div><progress max="100" value="0"></progress><small>上传完成前可以取消，取消后可重新选择文件。</small></div><footer><button type="button" class="upload-cancel">取消上传</button></footer></section>`
+      overlay.id='upload-progress-backdrop';overlay.className='upload-progress-backdrop';overlay.innerHTML=`<section id="upload-progress-modal" class="upload-progress-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-progress-title"><header><h2 id="upload-progress-title">正在上传</h2><button type="button" class="upload-progress-close" aria-label="关闭上传弹窗">×</button></header><div class="upload-progress-body"><div class="upload-progress-title"><span data-progress-label>${label}</span><span data-progress-percent>0%</span></div><progress max="100" value="0"></progress><small data-progress-detail>已上传 0 B</small><small>上传完成前可以取消，取消后可重新选择文件。</small></div><footer><button type="button" class="upload-cancel">取消上传</button></footer></section>`
       document.body.append(overlay)
       overlay.querySelector('.upload-cancel').onclick=cancelUploads
       overlay.querySelector('.upload-progress-close').onclick=cancelUploads
       panel=$('#upload-progress-modal')
     }
-    const bar=panel?.querySelector('progress'),text=panel?.querySelector('[data-progress-label]'),percent=panel?.querySelector('[data-progress-percent]')
+    const bar=panel?.querySelector('progress'),text=panel?.querySelector('[data-progress-label]'),percent=panel?.querySelector('[data-progress-percent]'),detail=panel?.querySelector('[data-progress-detail]')
     if(!bar)return
     bar.value=Math.round(value*100);if(text)text.textContent=label;if(percent)percent.textContent=bar.value+'%'
+    if(detail)detail.textContent=total>0?`已上传 ${formatBytes(loaded)} / ${formatBytes(total)}`:`已上传 ${formatBytes(loaded)}`
   }
   async function uploadFile(file,purpose,label,onProgress=()=>{}){
     const controller=new AbortController();activeUploads.add(controller)
-    uploadProgress(0,label)
-    try{return await api.upload(file,purpose,value=>{uploadProgress(value,label);onProgress(value)},controller.signal)}
+    uploadProgress(0,label,0,file.size)
+    try{return await api.upload(file,purpose,value=>{uploadProgress(value,label,Math.round(file.size*value),file.size);onProgress(value)},controller.signal)}
     finally{
       activeUploads.delete(controller)
       if(!activeUploads.size)removeUploadProgress()
@@ -254,7 +262,7 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       try{
         uploadProgress(0,'正在读取作品文件')
         if(d.kind==='TEMPLATE'){
-          const {templateDependencies}=await import('../template-layout.js')
+          const {templateDependencies}=await import('../shared/template-layout.js')
           d.dependencies=await templateDependencies(picked,d.dependencies)
         }
         d.artifactId=await uploadFile(picked,'ARTIFACT','正在上传作品文件');d.artifactName=picked.name;d.file=null;file.value='';refresh()
@@ -315,7 +323,7 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       if(d.images.length>32||d.desc.length>20000)throw Error('介绍最多包含 2 万字和 32 张图片')
       if(d.file){
         if(d.kind==='TEMPLATE'){
-          const {templateDependencies}=await import('../template-layout.js')
+          const {templateDependencies}=await import('../shared/template-layout.js')
           d.dependencies=await templateDependencies(d.file,d.dependencies)
         }
         d.artifactId=await uploadFile(d.file,'ARTIFACT','正在上传作品文件')

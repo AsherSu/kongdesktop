@@ -1,6 +1,6 @@
 function createHubAccount(api,accepted,updated,portrait){
   async function login(){
-    const {mountLogin}=await import('../login.js')
+    const {mountLogin}=await import('../shared/login.js')
     if(dlg.open&&$('#login-form'))return
     modal('登录 Kongdesktop','<form id="login-form"></form>')
     dlg.classList.add('login-dialog')
@@ -8,7 +8,7 @@ function createHubAccount(api,accepted,updated,portrait){
     dlg.addEventListener('close',dispose,{once:true})
   }
   async function edit(me){
-    const hubRegions=await import('../regions.js')
+    const hubRegions=await import('../shared/regions.js')
     const options=(items,v)=>'<option value="">未选择</option>'+Object.entries(items).map(([id,name])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(name)}</option>`).join('')
     const today=new Date()
     const max=new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10)

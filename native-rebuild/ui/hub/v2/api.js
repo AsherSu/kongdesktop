@@ -1,6 +1,6 @@
 function createHubApi(expired){
   const config=document.querySelector('meta[name=hub-api]')
-  const module=import('../api.js')
+  const module=import('../shared/api.js')
   const host=window.chrome?.webview
   const tell=(action,token='')=>host?.postMessage({scope:'hub-session',version:1,action,token})
   let account
@@ -100,7 +100,7 @@ function createHubApi(expired){
     const cache=await cacheForAccount(),key=cacheKey(id)
     if((await cache.match(key))?.headers.has('X-Layout-Title'))await cache.delete(key)
   }
-  async function download(work,saveAs=true){
+  async function download(work,saveAs=true,onProgress=()=>{}){
     const user=account
     const cache=await cacheForAccount()
     const key=cacheKey(work.workId)
@@ -113,11 +113,11 @@ function createHubApi(expired){
       else await cache.delete(key)
     }
     if(!file){
-      file=await fetchArtifact(await client,work)
+      file=await fetchArtifact(await client,work,onProgress)
       if(user!==account)throw Error('登录状态已改变')
       const headers={'X-Version':work.versionId,'Content-Type':file.type}
       if(work.kind==='TEMPLATE'){
-        const {templateDependencies}=await import('../template-layout.js')
+        const {templateDependencies}=await import('../shared/template-layout.js')
         await templateDependencies(file)
         headers['X-Layout-Title']=encodeURIComponent(work.title)
       }
