@@ -20,3 +20,8 @@ KongdesktopSetup-*.exe
 /.agents/skills/
 # Local-only upstream skills are excluded from publication.
 /kong-skills/third-party/local/
+docs/
+/.vscode/
+AGENTS.md
+/nginx/
+Kongdesktop-dev.code-workspace

@@ -15,7 +15,7 @@ function createPreferences(){
   host.setAttribute('aria-labelledby','pref-heading')
   document.body.append(host)
   const system=matchMedia('(prefers-color-scheme:dark)')
-  const state={theme:'auto',language:0,scale:100,autostart:true,updates:true,
+  const state={theme:'auto',language:0,scale:100,autostart:true,updates:true,reduceLoadingMotion:false,
     data:'%LOCALAPPDATA%\\Kongdesktop\\Data',walls:'%USERPROFILE%\\Pictures\\Kongdesktop',
     fullscreen:0,focused:1,battery:1,saver:1,remote:0,resume:false,displays:0,algorithm:2,
     topic:0,description:'',diagnostics:true}
@@ -69,6 +69,7 @@ function createPreferences(){
       }
     }
     applyTheme();hubLocale.set(state.language)
+    document.documentElement.dataset.reduceLoadingMotion=String(state.reduceLoadingMotion)
     document.documentElement.style.zoom=state.scale+'%'
   }
   function rememberSettings(){
@@ -138,6 +139,7 @@ function createPreferences(){
       select(t('语言','Language','語言'),'language',preferenceLocales.map(([,label])=>label))+
       toggle(t('开机时自动启动 Kongdesktop','Launch Kongdesktop at sign-in','開機時自動啟動 Kongdesktop'),'autostart')+
       toggle(t('更新提醒','Update reminders'),'updates')+
+      toggle(t('减少加载动效','Reduce loading motion','減少載入動效'),'reduceLoadingMotion')+
       line(scale,`<div class="pref-scale"><div><input id="pref-range" type="range" min="50" max="100" aria-label="${scale}" value="${state.scale}"><small>50% <span>100%</span></small></div>
       <label><input id="pref-number" type="number" min="50" max="100" aria-label="${scale} %" value="${state.scale}">%</label></div>`)+
       backupSection()+
@@ -299,7 +301,12 @@ function createPreferences(){
       enterView(query('.pref-inner'))
       return
     }
-    if(flag){state[flag]=!state[flag];b.setAttribute('aria-checked',state[flag]);if(webview)rememberSettings();return}
+    if(flag){
+      state[flag]=!state[flag];b.setAttribute('aria-checked',state[flag])
+      if(flag==='reduceLoadingMotion')document.documentElement.dataset.reduceLoadingMotion=String(state[flag])
+      if(webview)rememberSettings()
+      return
+    }
     if(key==='back')return host.close()
     if(key==='backup')return requestBackup('export')
     if(key==='restore'||key==='cancelRestore'){

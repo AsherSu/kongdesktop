@@ -239,12 +239,14 @@ textarea#agentPrompt{min-height:120px;background:var(--bar)}
 <script src="vendor/markdown-it/markdown-it.umd.min.js"></script>
 <script src="work-description.js"></script>
 <script src="work-media.js"></script>
+<script src="image-loading.js"></script>
 <script src="community.js?v=sdk-community-v58"></script>
 <script src="window-controls.js"></script>
 <header class="top"></header><main></main><dialog aria-labelledby="dh"></dialog><div id="toast" role="status"></div>
 <script>
 
 const $=q=>document.querySelector(q), main=$('main'),dlg=$('dialog')
+installHubImageLoading(document)
 // Keep the wheel inside long parameter lists, but let short cards scroll the dialog.
 dlg.addEventListener('pointerover',event=>{
  const props=event.target.closest('.spec-card .props')
@@ -875,13 +877,13 @@ reduceMotion.addEventListener('change',event=>{
    cover.innerHTML=playbackButton(true)
  }
 })
-function enterView(node,direction=0){
+function enterView(node,direction=0,{duration=210,distance=7}={}){
  if(!node||reduceMotion.matches)return
  for(const animation of node.getAnimations())if(animation.id==='hub-enter')animation.cancel()
  node.animate([
-   {opacity:.38,transform:direction?`translateX(${Math.sign(direction)*12}px)`:'translateY(7px)'},
+   {opacity:.38,transform:direction?`translateX(${Math.sign(direction)*12}px)`:`translateY(${distance}px)`},
    {opacity:1,transform:'translate(0,0)'}
- ],{id:'hub-enter',duration:210,easing:'cubic-bezier(.2,.75,.24,1)'})
+ ],{id:'hub-enter',duration,easing:'cubic-bezier(.2,.75,.24,1)'})
 }
 let previousView
 function render(){

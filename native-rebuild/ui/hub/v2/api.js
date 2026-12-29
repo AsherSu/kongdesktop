@@ -3,7 +3,7 @@ function createHubApi(expired){
   const module=import('../shared/api.js')
   const host=window.chrome?.webview
   const tell=(action,token='')=>host?.postMessage({scope:'hub-session',version:1,action,token})
-  let account
+  let account,accountEpoch=0
   const client=module.then(({createApi})=>createApi({origin:config.content,expired:()=>{
     account=null
     expired()
@@ -39,26 +39,42 @@ function createHubApi(expired){
     return {name:data.name,version:data.versionName,blob:new Blob([bytes],{type:'application/octet-stream'})}
   }
   async function login(data,signal){
+    ++accountEpoch
     const me=await (await client).login(data,signal)
     account=me.userId
     return me
   }
   async function logout(){
+    ++accountEpoch
     account=null
     await (await client).logout()
   }
-  function restore(accepted){
-    if(!host)return
-    host.addEventListener('message',async function reply({data}){
-      if(data?.version!==1||data.type!=='hub-session-state')return
-      host.removeEventListener('message',reply)
-      if(!data.token)return
-      try{
-        const me=await (await client).resume(data.token)
-        if(me){account=me.userId;accepted(me)}
-      }catch{/* The sign-in page remains available. */}
+  async function restore(){
+    if(!host)return null
+    const epoch=accountEpoch
+    const token=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>finish(null,Error('读取登录状态超时')),8000)
+      function finish(value,error){
+        clearTimeout(timer)
+        host.removeEventListener('message',reply)
+        if(error)reject(error);else resolve(value)
+      }
+      function reply({data}){
+        if(data?.version===1&&data.type==='hub-session-state')finish(data.token)
+      }
+      host.addEventListener('message',reply)
+      try{tell('load')}catch(error){finish(null,error)}
     })
-    tell('load')
+    if(!token||epoch!==accountEpoch)return null
+    try{
+      const me=await (await client).resume(token)
+      if(epoch!==accountEpoch||!me)return null
+      account=me.userId
+      return me
+    }catch(error){
+      if(epoch!==accountEpoch||[400,401,403,1600001001].includes(error?.code))return null
+      throw error
+    }
   }
   const alipayChallenge=async()=> (await client).alipayChallenge()
   const alipayStatus=async data=> (await client).alipayStatus(data)

@@ -247,7 +247,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
   const topicPager=()=>pager('sdk-pager','sdkPage',filteredTopics().length,5,sdkPage)
   const guideMarkup=()=>md(guide.markdown||guide.content)
   function tutorial(){
-    return `<div class="sdk-single-column"><section class="sdk-panel sdk-tutorial"><article id="sdk-markdown-content" class="sdk-markdown" aria-live="polite">${guide?guideMarkup():loadingSkeleton('guide')}</article></section></div>`
+    return `<div class="sdk-single-column"><section id="sdk-tutorial-scroll" class="sdk-panel sdk-tutorial" tabindex="0" aria-label="SDK 使用教程"><article id="sdk-markdown-content" class="sdk-markdown" aria-live="polite">${guide?guideMarkup():loadingSkeleton('guide')}</article></section><button class="sdk-tutorial-top" data-act="hub:sdkTutorialTop" aria-label="返回教程顶部" title="返回顶部" hidden>↑</button></div>`
   }
   function creators(){
     const categories=group(['全部','使用技巧','问题排查','案例分享'],sdkCategory,'sdkCategory','sdk-category-filters')
@@ -390,6 +390,11 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     return sdkDetail?detailPage():community()
   }
   function mount(){
+    const scroll=$('#sdk-tutorial-scroll'),top=$('.sdk-tutorial-top')
+    if(scroll&&top&&!scroll.dataset.scrollReady){
+      scroll.dataset.scrollReady='1'
+      scroll.addEventListener('scroll',()=>{top.hidden=scroll.scrollTop<=0},{passive:true})
+    }
     if(!$('#sdk-markdown-content')||guideLive||guideRequest)return
     guideRequest=api.get('/sdk-guide').then(data=>{
       if(data?.markdown||data?.content){guide=data;guideLive=true}else guide=defaultGuide
@@ -439,6 +444,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     const n=Number(arg)
     switch(key){
       case 'sdkDownload':return downloadSdk()
+      case 'sdkTutorialTop':return $('#sdk-tutorial-scroll')?.scrollTo({top:0})
       case 'sdkTab':
         home();sdkTab=n;sdkCategory=sdkExample=sdkPage=sdkExamplePage=sdkMyTab=sdkMyPage=0
         if(n===1&&!loaded.feed)loadFeed()

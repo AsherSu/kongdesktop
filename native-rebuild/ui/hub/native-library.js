@@ -20,11 +20,17 @@ export function createLibrary(bridge,packages,refresh){
     const action=(paper?'previewWall:':item.workId?'hub:openLayout:':'load:')+id;
     const remove=(paper?'deletePaper:':item.workId?'hub:deleteLayout:':'deleteTemplate:')+id;
     const sub=paper?'':`<small>${item.workId?'云端布局文件':item.details?templateGroups(item.details).length+' 个组件':'本地模板'}</small>`;
-    return `<article class="tile"><div class="native-image">${url?`<img alt="" src="${esc(url)}">`:icon('desk')}</div>
+    return `<article class="tile${item.workId?' hub-saved-layout':''}"><div class="native-image">${url?`<img alt="" src="${esc(url)}">`:icon('desk')}</div>
       <div class="body">${row(`<h3>${btn(name,action)}</h3>`+act(state+btn('',remove,'delete-local','trash').replace('aria-label="查看"',`aria-label="删除${kind}${name}"`)))}${sub}</div></article>`;
   }
   function results(paper){
     const list=paper?filtered():templates.items.concat(hub.savedLayouts()).filter(t=>matchesText(query,t.name,t.id||t.workId));
+    const layout=paper?null:hub.layoutStatus?.();
+    const pending=layout&&['restoring','loading'].includes(layout.state);
+    const status=!layout?'':layout.state==='error'?
+      `<div class="hub-layout-status" role="status">账号布局读取失败，请重试。${btn('重试','hub:retryLayouts','mini')}</div>`:
+      pending?`<div class="hub-layout-status" role="status">${layout.state==='restoring'?'正在恢复账号…':'正在准备账号布局…'}${layout.visible?
+        '<div class="hub-layout-placeholders" aria-hidden="true"><span></span><span></span></div>':''}</div>`:'';
     const key=paper?'papers':'saved';
     const toolbar=paper?
       row(choices(['全部','静态壁纸','动态壁纸'],paperFilter,'paperFilter','switch')+
@@ -33,7 +39,7 @@ export function createLibrary(bridge,packages,refresh){
     return `<div class="stock-list">${toolbar}<section class="inventory">`+
       paged(key,list,items=>`<div class="grid ${key}">${items.map(item=>tile(item,paper)).join('')||
         '<div class="blank">'+(query.trim()?'没有匹配的内容':paper?'暂无本地壁纸':'暂无本地模板')+'</div>'}</div>`)+
-      `</section></div>`;
+      status+`</section></div>`;
   }
   function load(item){
     templateAction=openLocalTemplate(item,wall.library,packages());

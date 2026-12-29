@@ -11,8 +11,28 @@ function hubToast(message,options={}){
 function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote,perform,safeUrl}){
   const tabs=['ALL','DRAFT','PENDING','PUBLISHED','REJECTED','OFFLINE']
   const labels=['我的作品','草稿箱','审核中','已发布','已驳回','已下架']
-  const states={DRAFT:'草稿',PENDING:'审核中',APPROVED:'已发布',REJECTED:'已驳回',REVOKED:'已撤销',DISCARDED:'已删除'}
+  const states={DRAFT:'草稿',PENDING:'审核中',APPROVED:'已发布',REJECTED:'已驳回',REVOKED:'已撤销',DISCARDED:'已删除草稿'}
   const subtypes={TEMPLATE:{},WALLPAPER:{STATIC:'静态壁纸',DYNAMIC:'动态壁纸'},SKIN:{DOCK:'Dock',ISLAND:'灵动岛'}}
+  const localDraftStorageKey='kongdesktop.studio.local-artifact.v1'
+  function readLocalDrafts(){
+    try{return JSON.parse(localStorage.getItem(localDraftStorageKey)||'{}')||{}}catch{return {}}
+  }
+  function rememberLocalDraft(version=draft){
+    if(!version?.versionId||!version.localArtifactId)return
+    try{
+      const all=readLocalDrafts()
+      all[version.versionId]={kind:version.kind,id:version.localArtifactId,name:version.artifactName||''}
+      localStorage.setItem(localDraftStorageKey,JSON.stringify(all))
+    }catch{/* localStorage can be unavailable in a restricted profile */}
+  }
+  function forgetLocalDraft(id){
+    if(!id)return
+    try{
+      const all=readLocalDrafts()
+      if(!all[id])return
+      delete all[id];localStorage.setItem(localDraftStorageKey,JSON.stringify(all))
+    }catch{/* ignore storage cleanup failures */}
+  }
   const media=createWorkMedia([],{upload:(file,purpose,onProgress)=>{
     const label=purpose==='COVER'?'正在上传作品封面':purpose==='INLINE'?'正在上传介绍图片':'正在上传媒体文件'
     return uploadFile(file,purpose,label,onProgress)
@@ -68,7 +88,8 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
         return row(`<div class="preview-small">${picture(cover)}</div><div class="grow">
           <div class="submission-title"><h3>${esc(d.title)}</h3><span class="stage stage-${stage}">${stateLabel(d)}</span></div>
           <small>${kindNames[d.kind]} · 第 ${d.versionNo} 版</small>${d.reason?'<p class="error">'+esc(d.reason)+'</p>':''}</div>`+
-          act(action('版本记录','versions:'+d.workId,'plain')+action(['继续编辑','审核进度','更新版本','修改投稿'][stage]||'详情','draft:'+d.versionId,'mini')),'hub-row submission')
+          act(action('版本记录','versions:'+d.workId,'plain')+action(['继续编辑','审核进度','更新版本','修改投稿'][stage]||'详情','draft:'+d.versionId,'mini')+
+            action('删除作品','deleteWork:'+d.workId,'remove-action','trash')),'hub-row submission')
       }).join('')||'<div class="blank">暂无匹配的作品</div>'))+'</div>'
   }
   async function history(id,n=0){
@@ -114,7 +135,7 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       ${workDescription.editor(d)}</div>
       <div class="publish-footer"><label class="check"><input type="checkbox" id="rights">我拥有发布权限，已确认内容可以公开</label>
       ${act((d.versionId?action('删除草稿','deleteDraft:'+d.versionId,'remove-action','trash'):'')+action('保存草稿','stash')+action('提交审核','submit','primary'))}</div>
-      <div class="error" id="publish-error" role="alert"></div></section>`
+      <div class="error" id="publish-error" role="alert"></div></section><div id="publish-status" role="status" aria-live="polite"></div>`
   }
   function mount(){
     const root=$('.publish-page')
@@ -148,7 +169,10 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
         const option=document.createElement('button')
         option.type='button';option.className='local-artifact-option';option.dataset.localId=item.id
         option.setAttribute('role','option');option.setAttribute('aria-selected',String(item.id===d.localArtifactId))
-        option.textContent=`${item.name} · ${item.version||'本地'}`
+        const version=item.version&&item.version!=='local'?`版本 ${item.version}`:'本地资源'
+        const size=item.size?formatBytes(Number(item.size)):''
+        option.setAttribute('aria-label',`${item.name}，${version}${size?'，'+size:''}`)
+        option.innerHTML=`<span class="local-artifact-option-main"><strong>${esc(item.name)}</strong><small>${version}${size?' · '+size:''}</small></span><span class="local-artifact-option-check" aria-hidden="true">${item.id===d.localArtifactId?'✓':''}</span>`
         option.onmouseenter=()=>{localHighlight=index;paintLocalHighlight()}
         option.onclick=()=>chooseLocalAsset(item.id)
         localOptions.append(option)
@@ -161,6 +185,15 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
         option.classList.toggle('is-highlighted',index===localHighlight)
       })
     }
+    function restoreLocalDraft(){
+      if(!d.versionId||!d.artifactId||d.localArtifactId)return false
+      const saved=readLocalDrafts()[d.versionId]
+      if(!saved||saved.kind!==d.kind||!saved.id)return false
+      const item=localItems.find(entry=>entry.id===saved.id)
+      if(!item)return false
+      d.localArtifactId=item.id;d.artifactName=item.name||saved.name||d.artifactName
+      return true
+    }
     async function refreshLocalAssets(){
       const request=++localRequest
       localField.hidden=!localMode();fileField.hidden=localMode()
@@ -169,7 +202,10 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       try{
         localItems=await api.localAssets(d.kind)
         if(request!==localRequest||!root.isConnected)return
-        refresh();paintLocalOptions();localName.textContent=localItems.length?'点击输入框搜索并选择':'没有可发布的本地资源'
+        const restored=restoreLocalDraft()
+        refresh();paintLocalOptions();localName.textContent=restored
+          ?`已关联本地资源：${d.artifactName}，草稿文件无需重新上传`
+          :(localItems.length?'点击输入框搜索并选择':'没有可发布的本地资源')
       }catch(error){
         if(request!==localRequest||!root.isConnected)return
         localItems=[];localOptions.replaceChildren();localName.textContent=error.message
@@ -247,7 +283,7 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       try{
         const asset=await api.localAsset(d.kind,id)
         d.localArtifactId=id;d.artifactName=asset.name;d.artifactId=await uploadFile(asset.blob,'ARTIFACT','正在上传作品文件')
-        localName.textContent=`已上传：${asset.name}`;dirty=true
+        localName.textContent=`已关联本地资源：${asset.name}`;dirty=true;rememberLocalDraft()
       }catch(error){
         d.localArtifactId=previous.localArtifactId;d.artifactId=previous.artifactId;d.artifactName=previous.artifactName
         if(error.name!=='AbortError')hubToast(error.message)
@@ -304,10 +340,9 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
     if(root.querySelector('[aria-busy=true]'))throw Error('请等待素材读取完成')
     if(submit&&(!$('#rights').checked||!d.cover||!(d.file||d.artifactId)||!d.desc.trim()))
       throw Error('提交前请补充作品文件、封面和介绍，并确认发布权限')
-    const button=root.querySelector(submit?'[data-act="hub:submit"]':'[data-act="hub:stash"]')
-    const label=button.textContent
+    const status=$('#publish-status')
     $('#publish-error').textContent=''
-    button.textContent='正在保存，请稍候'
+    status.textContent=submit?'正在保存并提交审核…':'正在保存草稿…'
     saving=true;root.inert=true
     try{
       workDescription.prune(d)
@@ -338,15 +373,15 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
       const saved=d.versionId?await api.put('/studio/versions/'+d.versionId,{...payload,revision:d.revision}):
         await api.post('/studio/works',{...payload,kind:d.kind})
       if(draft!==d)return
-      d.versionId=saved.versionId;d.revision=saved.revision
+      d.versionId=saved.versionId;d.revision=saved.revision;rememberLocalDraft()
       if(submit)await api.post('/studio/versions/'+d.versionId+'/submissions',{revision:d.revision,rightsConfirmed:true})
       clear();closeDialog();query='';listPages.delete('studio')
       if(after)setTimeout(after,0);else reload()
       hubToast(submit?'作品已提交审核':'草稿已保存',{close:true})
-    }finally{saving=false;root.inert=false;button.textContent=label}
+    }finally{saving=false;root.inert=false;status.textContent=''}
   }
   async function handle(k,id){
-    if(!['new','draft','versions','createVersion','deleteDraft','removeDraft','editorBack','discard','stash','submit','saveLeave','cancelUpload'].includes(k))return false
+    if(!['new','draft','versions','createVersion','deleteDraft','removeDraft','deleteWork','removeWork','editorBack','discard','stash','submit','saveLeave','cancelUpload'].includes(k))return false
     if(page!==3)throw Error('请在创作者中心操作')
     switch(k){
       case 'cancelUpload':cancelUploads();break
@@ -363,8 +398,23 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
         break
       }
       case 'createVersion':start(await api.post('/studio/works/'+dlg.dataset.work+'/versions',{basedOnId:id}));break
-      case 'deleteDraft':modal('删除草稿','只删除当前草稿，已发布版本保留。',btn('取消','close')+action('确认删除','removeDraft:'+id,'danger'));break
-      case 'removeDraft':await api.del('/studio/versions/'+id,{revision:draft.revision});clear();closeDialog();reload();break
+      case 'deleteDraft':modal('删除草稿','只删除当前草稿，作品记录和已发布版本保留；如需删除整个作品，请在作品列表操作。',btn('取消','close')+action('确认删除','removeDraft:'+id,'danger'));break
+      case 'removeDraft':await api.del('/studio/versions/'+id,{revision:draft.revision});forgetLocalDraft(id);clear();closeDialog();reload();break
+      case 'deleteWork':{
+        const work=items.find(item=>item.workId===id)
+        if(!work)throw Error('作品列表已变化，请刷新后重试')
+        modal('删除作品',`确定删除「${esc(work.title)}」及其所有版本吗？删除后不可恢复，作品将下架，其他用户将无法再获取或下载；已获取记录和审核记录会保留。`,
+          btn('取消','close')+action('确认删除','removeWork:'+id,'danger'))
+        break
+      }
+      case 'removeWork':{
+        const work=items.find(item=>item.workId===id)
+        if(!work)throw Error('作品列表已变化，请刷新后重试')
+        if(!await api.del('/studio/works/'+encodeURIComponent(id)))throw Error('作品删除未完成，请重试')
+        forgetLocalDraft(work.versionId);clear();closeDialog();listPages.delete('studio');reload()
+        hubToast('作品已删除')
+        break
+      }
       case 'editorBack':leave(reload);break
       case 'discard':{const next=leaveAction;clear();closeDialog();if(next)setTimeout(next,0);break}
       case 'saveLeave':closeDialog();await save(false,leaveAction);break

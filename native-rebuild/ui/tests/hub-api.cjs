@@ -111,7 +111,9 @@ async function run(){
      await p.locator('.message-row:has(.muted) [data-act^="hub:message:"]').first().click();
      await wait('.message-body p');await act('close');
      await act('redeem');await wait('#code-history .paged');await act('close');
-     await act('hub:edit');await wait('#nickname');assert.equal(await p.inputValue('#profile-region'),'110000');await act('close');
+     await act('hub:edit');await wait('#nickname');assert.equal(await p.inputValue('#profile-region'),'110000');
+     assert.equal(await p.inputValue('#profile-country'),'CN');assert.equal(await p.locator('dialog[open]').count(),0);
+     await act('hub:profileBack');await wait('.personal-list .library-grid');
      await act('hub:logout');await wait('.guest-page');
      console.log('Explore, detail, pagination, library, favorites, relationships, messages and profile passed');
    }

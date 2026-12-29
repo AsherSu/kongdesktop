@@ -50,6 +50,7 @@ button:focus-visible,.search:focus-within,input:focus-visible,textarea:focus-vis
 }
 .top nav button:hover,.top footer button:hover{background:var(--hover)}
 .top nav button[aria-current],#preferences aside button[aria-current]{color:var(--ink);background:var(--paper);box-shadow:0 1px 3px #121b2b0a,0 0 0 1px var(--edge);font-weight:600}
+.top nav button[aria-current]{box-shadow:inset 0 0 0 1px var(--edge)}
 .top nav button svg{color:var(--accent);width:18px;height:18px}
 .top nav .unread-count{margin-left:auto;color:white;background:#0068d6;font-size:11px;border-radius:100px;min-width:18px;line-height:18px;padding:0 5px;font-variant-numeric:tabular-nums}
 .top footer{margin-top:auto}
@@ -161,6 +162,19 @@ dialog::backdrop{background:#2128364d;backdrop-filter:blur(8px)}
 .works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .works article,.works .grow,.detail-layout>*{min-width:0}
 .artwork{padding:0;width:100%;overflow:hidden;border:none;border-radius:var(--media);display:block;margin-bottom:8px}
+.hub-image-pending{position:relative;isolation:isolate;overflow:hidden}
+.hub-image-frame{width:100%;aspect-ratio:16/9;border-radius:var(--media);overflow:hidden}
+.hub-image-frame>img{display:block;width:100%;height:100%;object-fit:contain}
+.hub-image-pending::before,.hub-image-pending::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+.hub-image-pending::before{background:color-mix(in srgb,var(--bar) 88%,var(--paper))}
+.hub-image-pending::after{background:linear-gradient(105deg,transparent 30%,color-mix(in srgb,var(--ink) 10%,transparent) 50%,transparent 70%);transform:translateX(-110%);animation:hub-image-shimmer 1.8s ease-in-out .18s infinite}
+.hub-image-pending>img{opacity:0}
+:is(.artwork,.native-image,.preview-small,.wall-detail,.hub-image-frame,.photo-item>button,.media-picker)>img{transition:opacity .2s ease-out}
+.artwork>img.cover{transition:transform .32s var(--ease),opacity .2s ease-out}
+@keyframes hub-image-shimmer{0%,12%{transform:translateX(-110%)}88%,100%{transform:translateX(110%)}}
+:root[data-reduce-loading-motion=true] .hub-image-pending::after{animation:none;display:none}
+:root[data-reduce-loading-motion=true] :is(.artwork,.native-image,.preview-small,.wall-detail,.hub-image-frame,.photo-item>button,.media-picker)>img,:root[data-reduce-loading-motion=true] .artwork>img.cover{transition:none}
+@media(prefers-reduced-motion:reduce){.hub-image-pending::after{animation:none;display:none}:is(.artwork,.native-image,.preview-small,.wall-detail,.hub-image-frame,.photo-item>button,.media-picker)>img,.artwork>img.cover{transition:none}}
 .artwork .cover,.detail-layout .cover{width:100%;aspect-ratio:16/9;border-radius:inherit}
 .artwork .cover{transition:transform .32s var(--ease)}
 .artwork:hover .cover{transform:scale(1.02)}
@@ -384,7 +398,11 @@ body:has(main .paged){display:flex;flex-direction:column;min-height:100dvh}
 main:has(.paged):not(:has(.detail-layout)){
  display:flex;flex-direction:column;flex:1 0 auto;padding-bottom:0
 }
-main :is(#feed,#author-results,#local-results,.personal-list,#library-results,.studio-list,.stock-list,.inventory,.paged),
+/* SDK community pages nest their paged content below the page tabs. Keep that
+   extra wrapper in the same flex chain as the creator-center list so sparse
+   pages keep the pager against the bottom edge. */
+main:has(.paged) .sdk-stage:has(.sdk-paged){display:flex;flex-direction:column;flex:1 0 auto;min-height:0}
+main :is(#feed,#author-results,#local-results,.personal-list,#library-results,.studio-list,.sdk-stage:has(.sdk-paged),.stock-list,.inventory,.paged),
 #preferences :is(#access-results,.paged){
  display:flex;flex-direction:column;flex:1 0 auto
 }
@@ -461,8 +479,8 @@ dialog .paged{scroll-margin-top:84px}
   :root{--rail:0px}
   main{padding:20px 16px 42px}
   .top{position:sticky;flex-direction:row;width:100%;padding:8px;gap:6px;align-items:center;overflow:visible;border-bottom:1px solid var(--edge)}
-  .top nav{flex:1;flex-direction:row;gap:2px;justify-content:space-around}
-  .top nav button{padding:0 6px;font-size:13px;gap:5px}
+  .top nav{flex:1;flex-direction:row;gap:0}
+  .top nav button{flex:1;min-width:0;justify-content:center;padding:0 6px;font-size:13px;gap:5px}
   .top .brand span,.identity button:first-child,.top footer>.plain{display:none}
   .top .brand,.identity,.top footer{margin:0;padding:0;border:0}
   .tabs{gap:0}.tabs button{font-size:13px}

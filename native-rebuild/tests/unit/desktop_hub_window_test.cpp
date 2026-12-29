@@ -16,6 +16,11 @@ int main() {
     bool passed = false;
     window.ConfigureApplicationCommands([&](std::wstring_view text) {
         const auto m = nlohmann::json::parse(text, nullptr, false);
+        if(m.is_object() && m.value("scope", "")=="hub-probe" &&
+           m.value("action", "")=="release-session"){
+            window.Post(LR"({"version":1,"type":"hub-session-state","token":""})");
+            return;
+        }
         if (!m.is_object() || m.value("scope", "") != "hub-probe") return;
         passed = m.value("ok", false);
         HRGN region=CreateRectRgn(0,0,0,0);
@@ -43,6 +48,14 @@ int main() {
           get('[data-act="'+key+'"]').click();
           await new Promise(resolve=>setTimeout(resolve,110));
         };
+        get('.hub-identity-status');
+        await click('page:1');
+        if(!get('.hub-session-message').textContent.includes('正在恢复账号'))
+          throw Error('session recovery state missing');
+        window.chrome.webview.postMessage({scope:'hub-probe',action:'release-session'});
+        for(let i=0;i<30&&!document.querySelector('.guest-page');i++)
+          await new Promise(resolve=>setTimeout(resolve,50));
+        get('.guest-page');await click('page:0');
         if(document.querySelector('[data-act="page:3"]'))throw Error('unexpected creator');
         get('[data-act="local:0"][aria-pressed="true"]');get('[data-list="saved"]');
         await click('local:2');get('[data-act="stock:0"][aria-pressed="true"]');get('[data-act="pick:time"]');

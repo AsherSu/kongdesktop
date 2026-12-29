@@ -15,8 +15,9 @@ function createCommunity() {
 
   const api=createHubApi(()=>{endSession();hubToast('登录已过期，请重新登录')})
   let session=null,work='',author='',shareCode='',versionId='',scope=0,category=0,libraryType=0,studioTab=0
+  let sessionState=window.chrome?.webview?'restoring':'guest',sessionEpoch=0,sessionDelay,sessionPendingVisible=false
   let sdkReturnProfile=null
-  let history=[],screen=null,key='',ticket=0,searchTimer,requestBusy=false
+  let history=[],screen=null,key='',ticket=0,searchTimer,requestBusy=false,profileEditing=false
   const canPublish=()=>session?.creatorStatus==='ACTIVE'
   const creatorEmail='suhuilong922@gmail.com'
   const unread=()=>session.unreadCount
@@ -43,6 +44,15 @@ function createCommunity() {
   }
   const picture=(url,css='cover submitted-cover')=>safeUrl(url)?
     `<img class="${css}" alt="" loading="lazy" src="${esc(safeUrl(url))}">`:`<span class="${css} package-icon">${icon('box')}</span>`
+  const defaultAvatar='hub/v2/default-avatar.svg'
+  function avatarError(event){
+    const image=event.target
+    if(!image.matches?.('img.portrait')||image.getAttribute('src')===defaultAvatar)return
+    console.warn('用户头像加载失败，显示默认头像')
+    image.src=defaultAvatar
+  }
+  main.addEventListener('error',avatarError,true)
+  $('.top').addEventListener('error',avatarError,true)
   main.addEventListener('error',event=>{
     const image=event.target
     if(!image.matches?.('img.cover,img.submitted-cover,.review-image')||image.dataset.coverFallback)return
@@ -55,7 +65,7 @@ function createCommunity() {
   },true)
   function portrait(person){
     const u=person==='我'?session:person
-    return u.avatarUrl?picture(u.avatarUrl,'portrait'):'<span class="portrait hub-initial">'+esc([...u.nickname][0]||'@')+'</span>'
+    return `<img class="portrait" alt="" src="${esc(safeUrl(u.avatarUrl)||defaultAvatar)}">`
   }
   const categories={0:'全部',1:'桌面模板',2:'桌面组件',3:'桌面壁纸',4:'动态壁纸',5:'静态壁纸',6:'Dock 皮肤',7:'灵动岛皮肤',10:'皮肤'}
   const sections=new Map([[0,[]],[1,[]],[3,[4,5]],[2,[]],[10,[6,7]]])
@@ -86,6 +96,13 @@ function createCommunity() {
         ${action('登录 Kongdesktop','login','primary')}
       </section>`
   }
+  function sessionPage(){
+    if(sessionState==='restoring')return row('<h1>'+(page===1?'探索':'个人中心')+'</h1>','page-title')+
+      '<div class="hub-session-message" role="status">正在恢复账号…</div>'
+    if(sessionState==='error')return row('<h1>'+(page===1?'探索':'个人中心')+'</h1>','page-title')+
+      '<div class="hub-session-message" role="status">账号恢复未完成，请检查网络或重新登录。'+action('登录','login','mini')+'</div>'
+    return guestPage()
+  }
   function sidebar(){
     const link=(label,glyph,dest,selected,badge)=>`<button data-act="${dest}" ${selected?'aria-current="page"':''}>${icon(glyph)}<span>${label}</span>${badge>0?`<small class="unread-count" title="${badge} 条未读消息" aria-label="${badge} 条未读消息">${badge}</small>`:''}</button>`
     return `<div class="brand"><i class="mark"></i><span>Kongdesktop</span></div>
@@ -104,7 +121,9 @@ function createCommunity() {
             <small>${esc(handleFor('我'))}</small>
             ${action('个人中心','my:0','','user')+action('编辑资料','edit','','pen')+action('退出登录','logout','','signout')}
           </div>`:
-          `<button data-act="hub:login" aria-label="未登录，点击登录"><i class="guest-avatar">${icon('user')}</i><span>未登录</span></button>`}
+          sessionState==='restoring'?
+          `<div class="hub-identity-status" role="status"><i class="guest-avatar">${icon('user')}</i><span>正在恢复账号…</span></div>`:
+          `<button data-act="hub:login" aria-label="${sessionState==='error'?'账号恢复未完成，点击登录':'未登录，点击登录'}"><i class="guest-avatar">${icon('user')}</i><span>${sessionState==='error'?'恢复未完成，登录':'未登录'}</span></button>`}
           ${btn('','info','plain','info')}</div>
       </footer>`
   }
@@ -158,7 +177,7 @@ function createCommunity() {
   function hideInstallProgress(){
     document.querySelector('#hub-install-progress')?.remove()
   }
-  let savedLayouts=[]
+  let savedLayouts=[],layoutState='idle',layoutDelay,layoutPendingVisible=false,layoutEpoch=0
   async function readTemplates(){
     const owner=session
     const items=await api.savedTemplates()
@@ -171,16 +190,60 @@ function createCommunity() {
   function invalidate(){screen=null;key='';ticket++;clearTimeout(searchTimer)}
   function reload(){invalidate();render()}
   function endSession(){
+    sessionEpoch++;layoutEpoch++;clearTimeout(sessionDelay);clearTimeout(layoutDelay);layoutState='idle';layoutPendingVisible=false;sessionState='guest'
     invalidate();disposeImages();downloads.clear();updates.clear();savedLayouts=[];session=null;history=[];work=author=shareCode=versionId='';studio.clear();sdk.home()
     go(4)
   }
-  function acceptSession(me,restored){
-    session=me
-    readTemplates().then(()=>{if(page===0&&localTab===0)render()}).catch(()=>hubToast('本地布局缓存不可用'))
-    if(!restored||$('#login-form'))closeDialog()
-    reload()
+  function refreshLayouts(){
+    if(page!==0||localTab!==0||!window.nativeLocal)return
+    const root=$('#local-results')
+    if(root)root.innerHTML=localResults()
   }
-  api.restore(me=>acceptSession(me,true))
+  function loadTemplates(){
+    const epoch=++layoutEpoch
+    const owner=session
+    clearTimeout(layoutDelay)
+    layoutState='loading';layoutPendingVisible=false
+    layoutDelay=setTimeout(()=>{
+      if(epoch!==layoutEpoch)return
+      layoutPendingVisible=true;refreshLayouts()
+    },200)
+    api.savedTemplates().then(items=>{
+      if(epoch!==layoutEpoch||owner?.userId!==session?.userId)return
+      savedLayouts=items
+      clearTimeout(layoutDelay);layoutState='ready';layoutPendingVisible=false
+      refreshLayouts()
+      if(page===0&&localTab===0)main.querySelectorAll('.hub-saved-layout').forEach(node=>enterView(node,0,{duration:180,distance:6}))
+    }).catch(()=>{
+      if(epoch!==layoutEpoch)return
+      clearTimeout(layoutDelay);layoutState='error';layoutPendingVisible=false
+      refreshLayouts()
+    })
+  }
+  function acceptSession(me,restored){
+    sessionEpoch++;clearTimeout(sessionDelay);sessionState='ready'
+    if(session?.userId!==me.userId)savedLayouts=[]
+    session=me
+    loadTemplates()
+    if(!restored||$('#login-form'))closeDialog()
+    invalidate();renderKeepingInput()
+    enterView(document.querySelector('.identity [popovertarget="account-menu"]'),0,{duration:180,distance:6})
+  }
+  const restoreEpoch=sessionEpoch
+  if(sessionState==='restoring')sessionDelay=setTimeout(()=>{
+    if(restoreEpoch!==sessionEpoch||sessionState!=='restoring')return
+    sessionPendingVisible=true;refreshLayouts()
+  },200)
+  api.restore().then(me=>{
+    if(restoreEpoch!==sessionEpoch)return
+    clearTimeout(sessionDelay)
+    if(me)return acceptSession(me,true)
+    sessionState='guest';renderKeepingInput()
+  }).catch(()=>{
+    if(restoreEpoch!==sessionEpoch)return
+    clearTimeout(sessionDelay)
+    sessionState='error';renderKeepingInput()
+  })
   function updateMe(me){session=me;reload()}
   async function syncUnread(){
     const owner=session
@@ -224,7 +287,7 @@ function createCommunity() {
   function navigate(p,t=0,cat=0){
     if(studio.editing())return studio.leave(()=>navigate(p,t,cat))
     if(p===3&&!canPublish())return session?hubToast('仅创作者可访问创作者中心'):account.login()
-    invalidate();history=[];work=author=shareCode=versionId='';sdk.home()
+    profileEditing=false;invalidate();history=[];work=author=shareCode=versionId='';sdk.home()
     cloudFilter=libraryType=scope=studioTab=0;category=cat
     go(p,t)
   }
@@ -313,6 +376,14 @@ function createCommunity() {
   }
   function mountEditor(){
     if(page===0||page===2)return
+    if(profileEditing&&session){
+      account.mount(session,main,()=>{
+        profileEditing=false;navigate(4)
+      },me=>{
+        profileEditing=false;updateMe(me)
+      })
+      return
+    }
     if(studio.editing())return studio.mount()
     const next=route()
     if(next===key)return
@@ -425,8 +496,9 @@ function createCommunity() {
   }
   function content(){
     if(page===2)return sdk.content()
-    if(!session)return guestPage()
+    if(!session)return sessionPage()
     if(studio.editing())return studio.editor()
+    if(profileEditing)return account.content(session)
     const data=key===route()?screen:null
     const loading=data?.error?empty(esc(data.error),action('重试','retry','mini')):
       loadingSkeleton(work?'detail':author?'profile':page===3||page===4?'rows':'cards')
@@ -531,7 +603,7 @@ function createCommunity() {
         <div class="rstatus">${status} ${r.available?action('查看详情','dependency:'+r.versionId,'mini'):''}</div></div>`
     }).join('')
     modal('桌面模板详情',`<div class="split asset-view"><div class="stack"><h2>${esc(e.title)}</h2>
-      ${picture(e.coverUrl)}</div><div class="stack check-assets">${row('<h3>模板资源</h3><small>共 '+deps.length+' 项</small>')}
+      <div class="hub-image-frame">${picture(e.coverUrl)}</div></div><div class="stack check-assets">${row('<h3>模板资源</h3><small>共 '+deps.length+' 项</small>')}
       <div role="status" class="plan-note attention"><b>${head}</b><p>${note}</p></div>
       <div class="resources">${resources}</div></div></div>`,btn('取消','close')+
       (added?action('导出布局文件','download','','down'):blocked?'':action('添加到本地','keepTemplate','','plus'))+
@@ -703,12 +775,22 @@ function createCommunity() {
     if(await studio.handle(key,arg))return
     switch(key){
       case 'retry':return reload()
+      case 'retryLayouts':loadTemplates();refreshLayouts();return
       case 'logout':
         if(studio.editing())return studio.leave(()=>perform(()=>handle('logout')))
         try{await api.logout()}finally{endSession()}
         return
       case 'my':return navigate(4,n)
-      case 'edit':return account.edit(session)
+      case 'edit':
+        if(page!==4||work||author){
+          await navigate(4)
+          if(page!==4||work||author)return
+        }
+        profileEditing=true
+        return account.edit(session,renderKeepingInput).catch(e=>{profileEditing=false;throw e})
+      case 'profileBack':
+        profileEditing=false
+        return navigate(4)
       case 'show':return push(arg)
       case 'inspectTemplate':return inspectTemplate()
       case 'keepTemplate':return keepTemplate(screen.item)
@@ -816,7 +898,9 @@ function createCommunity() {
     if(k==='versions'){perform(()=>studio.history(dlg.dataset.work,n));return true}
     return false
   }
-  return {owner:()=>session?.userId,savedLayouts:()=>savedLayouts,sidebar,content,mountEditor,mountSdk:sdk.mount,navigate,explore,results,openMatch,settings,
+  return {owner:()=>session?.userId,savedLayouts:()=>savedLayouts,
+    layoutStatus:()=>({state:sessionState==='restoring'?'restoring':layoutState,visible:sessionState==='restoring'?sessionPendingVisible:layoutPendingVisible}),
+    sidebar,content,mountEditor,mountSdk:sdk.mount,navigate,explore,results,openMatch,settings,
     action:(k,arg)=>perform(()=>handle(k,arg)),turn,redeem:()=>perform(redeem),resolveCode:()=>perform(()=>resolveCode()),checkUpdate,
-    start:()=>render(),viewState:()=>({detail:page===2?sdk.view():session?(studio.editing()?'publish':work||author):'guest',scope,category,studioTab,libraryType,...sdk.viewState()})}
+    start:()=>render(),viewState:()=>({detail:page===0?'local':page===2?sdk.view():session?(studio.editing()?'publish':profileEditing?'profile':work||author):'guest',scope,category,studioTab,libraryType,...sdk.viewState()})}
 }

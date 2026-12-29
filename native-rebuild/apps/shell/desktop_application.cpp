@@ -718,12 +718,17 @@ struct DesktopApplication::State {
                 return;
             }
             if(message.size()<=1024 && message.find(L"\"hub-session\"")!=message.npos){
-                if(this->options.verification || !window.Handle())return;
+                if(!window.Handle())return;
                 auto request=nlohmann::json::parse(Utf8(message),nullptr,false);
                 if(!request.is_object() || request.size()!=4 || request["scope"]!="hub-session" ||
                    request["version"]!=1 || !request["token"].is_string())return;
-                const auto folder=std::filesystem::u8path(GetAccountRootPath());
                 auto& token=request["token"].get_ref<std::string&>();
+                if(this->options.verification){
+                    if(request["action"]=="load" && token.empty())
+                        window.Post(LR"({"version":1,"type":"hub-session-state","token":""})");
+                    return;
+                }
+                const auto folder=std::filesystem::u8path(GetAccountRootPath());
                 if(request["action"]=="load" && token.empty()){
                     // Bypass the diagnostic state recorder for credentials.
                     const nlohmann::json reply={{"version",1},{"type","hub-session-state"},{"token",LoadHubSession(folder)}};
