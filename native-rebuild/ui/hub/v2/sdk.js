@@ -302,7 +302,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     const tool=sdkTab===0?action('下载 Widget SDK','sdkDownload','primary sdk-tab-action','down'):
       sdkTab===1?action('＋ 发布帖子','sdkPublish','primary sdk-tab-action'):''
     return row('<h1>SDK 社区</h1>','page-title')+`<div class="sdk-tabbar">${tabs}${tool}</div>`+
-      (sdkTab===0?tutorial():sdkTab===1?creators():sdkTab===2?practices():mine())
+      `<div class="sdk-stage">`+(sdkTab===0?tutorial():sdkTab===1?creators():sdkTab===2?practices():mine())+`</div>`
   }
 
   function composePage(){
@@ -603,6 +603,7 @@ function createHubSdk({api,action,group,portrait,login,navigate,openWork,report,
     render()
   }
   return {content,mount,handle,view,home,
+    viewState:()=>({sdkTab,sdkCategory,sdkExample,sdkMyTab,sdkAuthorTab,sdkAuthorWorkType,sdkDetail,sdkProfile,sdkCompose}),
     profile:()=>sdkProfile,
     openAuthor:openAuthorView,
     openAuthorExternal:(id,onBack)=>{externalAuthorBack=onBack;openAuthorView(id)}}

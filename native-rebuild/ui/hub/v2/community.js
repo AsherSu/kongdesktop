@@ -390,14 +390,15 @@ function createCommunity() {
     const hint=['搜索名称或作者','搜索收藏的作品或作者','搜索昵称或 @账号','搜索昵称或 @账号','搜索消息内容'][tab]
     return row('<h1>个人中心</h1>'+tools,'page-title')+profileHeader(m)+searchTabs(tabs,search(hint,tab?'personal-query':'library-query',query))
   }
-  function personalList(items){
+  function personalList(items,loading=''){
     if(!tab){
-      const pending=items.list.filter(i=>!downloaded(i.card)).length
-      const list=items.list.filter(i=>!cloudFilter||downloaded(i.card)===(cloudFilter===2))
+      const ready=!!items
+      const pending=ready?items.list.filter(i=>!downloaded(i.card)).length:0
+      const list=ready?items.list.filter(i=>!cloudFilter||downloaded(i.card)===(cloudFilter===2)):null
       const options=[...sections.keys()].map(id=>`<button data-act="hub:library:${id}" aria-pressed="${libraryType===id}">${categories[id].replace(/^桌面/,'')}</button>`).join('')
       return `<div id="library-results"><div class="library-header"><nav class="subfilters" aria-label="资源类型">${options}</nav>
-        <div class="library-status"><small>${pending} 项未下载到本机</small>${choices(['全部资源','未下载','已下载'],cloudFilter,'cloud')}</div></div>`+
-        paged('library',list,rows=>cards(rows,true))+'</div>'
+        <div class="library-status"><small>${ready?pending+' 项未下载到本机':'正在加载…'}</small>${choices(['全部资源','未下载','已下载'],cloudFilter,'cloud')}</div></div>`+
+        (ready?paged('library',list,rows=>cards(rows,true)):loading)+'</div>'
     }
     if(tab===1)return remote('works',items,rows=>cards(rows))
     if(tab!==4)return remote('people',items,rows=>rows.map(u=>row(profileUser(u)+follow(u),'hub-row')).join('')||empty('暂无用户'))
@@ -417,7 +418,10 @@ function createCommunity() {
     if(author)return backLink+(ready?profileHeader(data.person):'')+row('<h2>公开作品</h2>'+search('搜索公开作品','author-query',query),'subheading')+
       '<div id="author-results">'+(ready?remote('works',data.items,rows=>cards(rows)):loading)+'</div>'
     if(page===3)return studio.content(ready?data:null,studioTab,loading)
-    if(page===4)return personalHeader()+'<div class="personal-list">'+(ready?personalList(data.items):loading)+'</div>'
+    if(page===4){
+      const body=ready?personalList(data.items):(tab===0?personalList(null,loading):loading)
+      return personalHeader()+'<div class="personal-list">'+body+'</div>'
+    }
     return row('<h1>探索</h1>'+search('搜索作品、作者或分享码'),'page-title')+`<div id="feed"><div class="browse-head">${filters()}
       <div class="feed-scope"><small>${ready?data.items.total+' 件作品':''}</small>${group(['热门','关注'],scope,'scope')}</div></div>`+
       (ready?remote('works',data.items,rows=>cards(rows)):loading)+'</div>'
@@ -790,5 +794,5 @@ function createCommunity() {
   }
   return {owner:()=>session?.userId,savedLayouts:()=>savedLayouts,sidebar,content,mountEditor,mountSdk:sdk.mount,navigate,explore,results,openMatch,settings,
     action:(k,arg)=>perform(()=>handle(k,arg)),turn,redeem:()=>perform(redeem),resolveCode:()=>perform(()=>resolveCode()),checkUpdate,
-    start:()=>render(),viewState:()=>({detail:page===2?sdk.view():session?(studio.editing()?'publish':work||author):'guest',scope,category,studioTab})}
+    start:()=>render(),viewState:()=>({detail:page===2?sdk.view():session?(studio.editing()?'publish':work||author):'guest',scope,category,studioTab,libraryType,...sdk.viewState()})}
 }

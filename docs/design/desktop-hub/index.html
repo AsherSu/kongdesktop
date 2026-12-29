@@ -895,19 +895,23 @@ function render(){
  window.nativeLocal?.mounted()
  hub.mountEditor();hub.mountSdk?.()
  if(prev){
-   if(prev.page!==page)document.querySelector('.top nav [aria-current]')?.classList.add('just-selected')
-   if(prev.localTab!==localTab||prev.tab!==tab||prev.section!==section||prev.studioTab!==next.studioTab){
-     const target=prev.section!==section&&page===0?'.inspect .tabs .active':'.tabs .active'
-     main.querySelector(target)?.classList.add('just-selected')
-   }
-   if(prev.page!==page||prev.partDetail!==partDetail||prev.detail!==next.detail)enterView(main)
+   const sameSdkPage=page===2&&prev.page===2
+   const sdkRootChanged=sameSdkPage&&prev.sdkDetail===next.sdkDetail&&prev.sdkProfile===next.sdkProfile&&prev.sdkCompose===next.sdkCompose
+   const sdkFirstChanged=sdkRootChanged&&prev.sdkTab!==next.sdkTab
+   const sdkSecondChanged=sdkRootChanged&&!sdkFirstChanged&&(prev.sdkCategory!==next.sdkCategory||prev.sdkExample!==next.sdkExample||prev.sdkMyTab!==next.sdkMyTab)
+   const sdkAuthorChanged=sdkRootChanged&&!sdkFirstChanged&&next.sdkProfile&&(prev.sdkAuthorTab!==next.sdkAuthorTab||prev.sdkAuthorWorkType!==next.sdkAuthorWorkType)
+   const pageOrDetailChanged=prev.page!==page||prev.partDetail!==partDetail||(prev.detail!==next.detail&&!sdkRootChanged)
+   if(pageOrDetailChanged)enterView(main)
+   else if(sdkFirstChanged)enterView(main.querySelector('.sdk-stage'),next.sdkTab-prev.sdkTab)
+   else if(sdkSecondChanged)enterView(main.querySelector('.sdk-stage .sdk-paged'),(next.sdkCategory-prev.sdkCategory)||(next.sdkExample-prev.sdkExample)||(next.sdkMyTab-prev.sdkMyTab))
+   else if(sdkAuthorChanged)enterView(main.querySelector('.sdk-author-page .sdk-paged,.sdk-author-page .sdk-topic-list,.sdk-author-page .works'))
    else if(page===0&&prev.localTab!==localTab)enterView(main.querySelector('.stock-list,.grid,.works'),localTab-prev.localTab)
    else if(page===0&&(prev.stockFilter!==stockFilter||prev.skinFilter!==skinFilter))enterView(main.querySelector('.inventory'))
    else if(page===0&&partDetail&&prev.section!==section)enterView(main.querySelector('.part-settings'),section-prev.section)
    else if(page===1&&(prev.scope!==next.scope||prev.category!==next.category))enterView(main.querySelector('.works,.blank'))
    else if(page===2&&prev.agentView!==agentView)enterView(main)
-   else if(page===3&&prev.studioTab!==next.studioTab)enterView(main.querySelector('.studio-list'),next.studioTab-prev.studioTab)
-   else if(page===4&&(prev.tab!==tab||prev.cloudFilter!==cloudFilter))enterView(main.querySelector('.personal-list'),tab-prev.tab)
+   else if(page===4&&prev.page===4&&prev.tab===0&&next.tab===0&&(prev.libraryType!==next.libraryType||prev.cloudFilter!==next.cloudFilter))enterView(main.querySelector('.personal-list .paged'))
+   else if(page===4&&prev.tab!==tab)enterView(main.querySelector('.personal-list'),tab-prev.tab)
  }
  if(prevAction&&!dlg.open)document.querySelector(`[data-act="${prevAction}"]`)?.focus({preventScroll:true})
 }

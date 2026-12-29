@@ -53,7 +53,7 @@ function createHubStudio({api,action,countedTabs,kindNames,picture,reload,remote
     const nav=countedTabs(labels,tabs.map(k=>counts[k.toLowerCase()]??'–'),index,'studio')
     return row('<h1>创作者中心</h1>'+action('发布作品','new','primary','plus'),'page-title')+
       searchTabs(nav,search('搜索作品名称、类型或来源','studio-query'))+'<div class="studio-list">'+
-      (!data?loading:remote('studio',data.items,list=>list.map(d=>{
+      (!data?`<div class="paged"><div class="page-content">${loading}</div></div>`:remote('studio',data.items,list=>list.map(d=>{
         const stage=['DRAFT','PENDING','APPROVED','REJECTED'].indexOf(d.state)
         const coverAsset=d.assets?.find(a=>a.assetId===d.coverId||a.purpose==='COVER')
         const cover=d.coverUrl||d.coverThumbnailUrl||d.thumbnailUrl||d.cover?.url||d.cover?.previewUrl||d.coverAsset?.previewUrl||coverAsset?.previewUrl||coverAsset?.thumbnailUrl||coverAsset?.url

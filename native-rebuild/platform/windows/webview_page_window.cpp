@@ -733,6 +733,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 BOOL success = FALSE; args->get_IsSuccess(&success);
                 if(const auto self=weak.lock()){
                     self->Startup(success?"navigation-complete":"navigation-failed");
+                    if(success)self->ready=false;
                     if(!success)self->Fail(L"界面资源加载失败", E_FAIL);
                 }
                 return S_OK;
