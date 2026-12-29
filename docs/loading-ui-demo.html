@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kongdesktop 加载动画演示</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #15181d;
+      --panel: #1d2229;
+      --panel-2: #242a32;
+      --line: #343b45;
+      --text: #f4f6f8;
+      --sub: #9aa5b2;
+      --accent: #8bc7ff;
+      --accent-2: #6aaef1;
+      --skeleton: #303741;
+      --skeleton-hi: #424d5a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 980px;
+      background: radial-gradient(circle at 80% -10%, #263241 0, transparent 42%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    .shell { width: min(1180px, calc(100vw - 64px)); margin: 34px auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+    h1 { margin: 0; font-size: 24px; letter-spacing: .01em; }
+    .sub { color: var(--sub); margin-top: 5px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    button {
+      border: 1px solid var(--line); border-radius: 9px; padding: 8px 13px;
+      background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit;
+    }
+    button:hover, button.active { border-color: var(--accent); background: #2d4053; }
+    .frame { border: 1px solid var(--line); border-radius: 18px; background: rgba(29,34,41,.94); overflow: hidden; box-shadow: 0 20px 70px #0005; }
+    .frame-head { padding: 22px 24px 0; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    .primary-tabs, .secondary-tabs { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+    .primary-tabs { margin-top: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .secondary-tabs { padding: 14px 0 18px; }
+    .tab { border: 0; background: transparent; color: var(--sub); padding: 8px 14px; border-radius: 8px; }
+    .tab.active { color: var(--text); background: #303b48; }
+    .content-wrap { position: relative; min-height: 398px; padding: 0 24px 24px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .search { height: 34px; min-width: 270px; border: 1px solid var(--line); border-radius: 8px; background: #161a20; color: var(--text); padding: 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .card { min-height: 240px; padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .cover { height: 132px; border-radius: 9px; margin-bottom: 12px; background: linear-gradient(110deg, var(--skeleton) 25%, var(--skeleton-hi) 37%, var(--skeleton) 63%); background-size: 400% 100%; animation: shimmer 1.45s ease-in-out infinite; }
+    .line { height: 11px; border-radius: 99px; margin: 9px 0; background: linear-gradient(110deg, var(--skeleton) 25%, var(--skeleton-hi) 37%, var(--skeleton) 63%); background-size: 400% 100%; animation: shimmer 1.45s ease-in-out infinite; }
+    .line.short { width: 52%; }
+    .line.tiny { width: 34%; height: 9px; }
+    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+    .real-card { display: none; min-height: 240px; padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .real-card .cover { background: linear-gradient(135deg,#314966,#5d7890 45%,#263442); animation: none; }
+    .real-card h3 { margin: 4px 0; font-size: 15px; }
+    .real-card p { margin: 4px 0; color: var(--sub); }
+    .content-wrap.loading .real-grid { display: none; }
+    .content-wrap.ready .skeleton-grid { display: none; }
+    .content-wrap.ready .real-grid { display: grid; }
+    .content-wrap.error .skeleton-grid, .content-wrap.error .real-grid { display: none; }
+    .error-state { display: none; min-height: 300px; place-items: center; text-align: center; color: var(--sub); }
+    .content-wrap.error .error-state { display: grid; }
+    .error-state strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 6px; }
+    .loading-overlay { position: absolute; inset: 0; display: none; place-items: center; background: rgba(18,22,27,.54); backdrop-filter: blur(2px); }
+    .content-wrap.overlay .loading-overlay { display: grid; }
+    .loading-box { width: min(310px, calc(100% - 50px)); padding: 18px; border: 1px solid #46515e; border-radius: 13px; background: rgba(29,34,41,.96); box-shadow: 0 16px 45px #0006; }
+    .loading-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .spinner { width: 18px; height: 18px; border: 2px solid #536272; border-top-color: var(--accent); border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress { height: 7px; border-radius: 99px; background: #313945; overflow: hidden; }
+    .progress > i { display: block; width: 68%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--accent-2),var(--accent)); }
+    .caption { color: var(--sub); font-size: 12px; margin-top: 8px; }
+    .demo-note { margin-top: 14px; color: var(--sub); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><h1>加载动画演示</h1><div class="sub">固定导航区域，只更新内容区域</div></div>
+      <div class="controls" aria-label="演示状态">
+        <button data-state="loading" class="active">骨架屏</button>
+        <button data-state="overlay">旧内容遮罩</button>
+        <button data-state="ready">加载完成</button>
+        <button data-state="error">加载失败</button>
+      </div>
+    </header>
+    <section class="frame">
+      <div class="frame-head">
+        <div class="title-row"><strong>探索</strong><span class="sub">248 件作品</span></div>
+        <nav class="primary-tabs"><button class="tab active">探索</button><button class="tab">SDK 社区</button><button class="tab">个人中心</button><button class="tab">创作者中心</button></nav>
+        <nav class="secondary-tabs"><button class="tab active">壁纸</button><button class="tab">组件</button><button class="tab">皮肤</button></nav>
+      </div>
+      <div id="content" class="content-wrap loading">
+        <div class="toolbar"><input class="search" placeholder="搜索作品、作者或分享码" disabled><span class="sub">加载状态只出现在内容区域</span></div>
+        <div class="grid skeleton-grid" aria-label="正在加载">
+          <article class="card"><div class="cover"></div><div class="line"></div><div class="line short"></div><div class="line tiny"></div></article>
+          <article class="card"><div class="cover"></div><div class="line"></div><div class="line short"></div><div class="line tiny"></div></article>
+          <article class="card"><div class="cover"></div><div class="line"></div><div class="line short"></div><div class="line tiny"></div></article>
+        </div>
+        <div class="grid real-grid">
+          <article class="real-card"><div class="cover"></div><h3>暮色山谷</h3><p>静态壁纸 · Kong Studio</p></article>
+          <article class="real-card"><div class="cover"></div><h3>星云流光</h3><p>动态壁纸 · North Lab</p></article>
+          <article class="real-card"><div class="cover"></div><h3>极简天气</h3><p>桌面组件 · Kong Team</p></article>
+        </div>
+        <div class="error-state"><div><strong>暂时无法加载内容</strong><div>网络连接失败，请稍后重试</div><button style="margin-top:14px">重新加载</button></div></div>
+        <div class="loading-overlay"><div class="loading-box"><div class="loading-head"><span class="spinner"></span><strong>正在加载内容</strong></div><div class="progress"><i></i></div><div class="caption">保留当前页面结构，完成后自动更新</div></div></div>
+      </div>
+    </section>
+    <div class="demo-note">点击右上角按钮切换状态。实际接入时只替换内容容器的状态类，不移动一级 Tab和二级 Tab。</div>
+  </main>
+  <script>
+    const content = document.querySelector('#content')
+    const buttons = [...document.querySelectorAll('[data-state]')]
+    buttons.forEach(button => button.addEventListener('click', () => {
+      const state = button.dataset.state
+      content.className = `content-wrap ${state}`
+      buttons.forEach(item => item.classList.toggle('active', item === button))
+    }))
+  </script>
+</body>
+</html>
