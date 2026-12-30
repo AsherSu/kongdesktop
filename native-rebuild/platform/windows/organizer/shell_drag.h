@@ -12,10 +12,10 @@ namespace kongdesktop::platform::windows {
 // paths are skipped; returns the effect performed, or DROPEFFECT_NONE.
 DWORD DragPathsOut(HWND source, const std::vector<std::wstring>& paths);
 // Explicit tray handoff: the user may choose a normal Shell move as well.
-DWORD DragPathsOutWithEffect(HWND source,const std::vector<std::wstring>& paths,DWORD allowed);
+DWORD DragPathsOutWithEffect(HWND source, const std::vector<std::wstring>& paths, DWORD allowed);
 
 struct DragOutResult {
-    DWORD effect = 0;  // DROPEFFECT_NONE (oleidl.h)
+    DWORD effect = 0; // DROPEFFECT_NONE (oleidl.h)
     // Released over the Windows desktop: nothing was dropped there.
     bool desktop = false;
     // Released over another Kongdesktop icon organizer and its drop callback accepted the files.
@@ -35,4 +35,4 @@ bool OverOrganizer(POINT screen);
 // is on, the 时光 widget, or the Dock's icon layer (window_ids::FileDropProp).
 // Other desktop surfaces (clock, ordinary widgets), the taskbar and the desktop itself do not count.
 bool OverProgram(POINT screen);
-}
+} // namespace kongdesktop::platform::windows

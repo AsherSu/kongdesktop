@@ -48,4 +48,4 @@ std::string EncodeHostCommand(const HostCommand& command);
 std::optional<HostEvent> DecodeHostEvent(std::string_view text);
 std::string EncodeHostEvent(const HostEvent& event);
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

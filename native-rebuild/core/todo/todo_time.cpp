@@ -3,21 +3,20 @@
 #include <limits>
 
 namespace kongdesktop::todo {
-bool operator==(const LocalDateTime &a, const LocalDateTime &b) noexcept {
+bool operator==(const LocalDateTime& a, const LocalDateTime& b) noexcept {
     return a.date == b.date && a.hour == b.hour && a.minute == b.minute && a.second == b.second &&
            a.millisecond == b.millisecond;
 }
-bool ValidLocal(const LocalDateTime &x) noexcept {
+bool ValidLocal(const LocalDateTime& x) noexcept {
     return calendar::IsValidDate(x.date) && x.hour >= 0 && x.hour < 24 && x.minute >= 0 && x.minute < 60 &&
            x.second >= 0 && x.second < 60 && x.millisecond >= 0 && x.millisecond < 1000;
 }
 std::optional<Millis> CheckedAdd(Millis a, Millis b) noexcept {
-    if ((b > 0 && a > std::numeric_limits<Millis>::max() - b) ||
-        (b < 0 && a < std::numeric_limits<Millis>::min() - b))
+    if ((b > 0 && a > std::numeric_limits<Millis>::max() - b) || (b < 0 && a < std::numeric_limits<Millis>::min() - b))
         return {};
     return a + b;
 }
-std::optional<Millis> ResolveLocal(const LocalDateTime &x, const ILocalTimePort &port) {
+std::optional<Millis> ResolveLocal(const LocalDateTime& x, const ILocalTimePort& port) {
     if (!ValidLocal(x))
         return {};
     const auto instant = port.FromLocal(x);
@@ -26,11 +25,11 @@ std::optional<Millis> ResolveLocal(const LocalDateTime &x, const ILocalTimePort 
     const auto roundtrip = port.ToLocal(*instant);
     return roundtrip && *roundtrip == x ? instant : std::nullopt;
 }
-bool ValidTimestamp(Millis x, const ILocalTimePort &port) {
+bool ValidTimestamp(Millis x, const ILocalTimePort& port) {
     const auto local = port.ToLocal(x);
     return local && ValidLocal(*local);
 }
-bool ValidSchedule(Schedule x, const ILocalTimePort &port) {
+bool ValidSchedule(Schedule x, const ILocalTimePort& port) {
     if (x.endAt <= x.startAt)
         return false;
     const auto start = port.ToLocal(x.startAt), end = port.ToLocal(x.endAt);
@@ -47,7 +46,7 @@ bool ValidSchedule(Schedule x, const ILocalTimePort &port) {
         return false;
     return true;
 }
-std::optional<Schedule> DefaultSchedule(calendar::Date date, Millis now, const ILocalTimePort &port) {
+std::optional<Schedule> DefaultSchedule(calendar::Date date, Millis now, const ILocalTimePort& port) {
     const auto today = port.ToLocal(now);
     if (!today || !ValidLocal(*today))
         return {};
@@ -66,7 +65,7 @@ std::optional<Schedule> DefaultSchedule(calendar::Date date, Millis now, const I
     const Schedule result{*start, *end};
     return ValidSchedule(result, port) ? std::optional<Schedule>(result) : std::nullopt;
 }
-std::optional<Schedule> MoveScheduleStart(Schedule value, Millis start, const ILocalTimePort &port) {
+std::optional<Schedule> MoveScheduleStart(Schedule value, Millis start, const ILocalTimePort& port) {
     if (!ValidSchedule(value, port))
         return {};
     const auto end = CheckedAdd(start, value.endAt - value.startAt);
@@ -75,7 +74,7 @@ std::optional<Schedule> MoveScheduleStart(Schedule value, Millis start, const IL
     const Schedule result{start, *end};
     return ValidSchedule(result, port) ? std::optional<Schedule>(result) : std::nullopt;
 }
-std::optional<calendar::Date> GroupDay(const TaskView &task, const ILocalTimePort &port) {
+std::optional<calendar::Date> GroupDay(const TaskView& task, const ILocalTimePort& port) {
     if (task.deletedAt)
         return {};
     const auto instant = task.schedule ? std::optional<Millis>(task.schedule->startAt) : task.dueAt;
@@ -88,7 +87,7 @@ std::optional<calendar::Date> GroupDay(const TaskView &task, const ILocalTimePor
         return calendar::AddDays(local->date, -1);
     return local->date;
 }
-ReminderDraft ReminderFor(const TaskView &task) {
+ReminderDraft ReminderFor(const TaskView& task) {
     if (!task.reminderAt)
         return {};
     if (task.schedule && *task.reminderAt <= task.schedule->startAt) {
@@ -101,12 +100,12 @@ ReminderDraft ReminderFor(const TaskView &task) {
     }
     return {ReminderKind::LegacyAbsolute, 0, *task.reminderAt, false};
 }
-std::optional<Millis> NextOccurrence(Millis value, Recurrence recurrence, const ILocalTimePort &port) {
+std::optional<Millis> NextOccurrence(Millis value, Recurrence recurrence, const ILocalTimePort& port) {
     if (recurrence.interval < 1 || recurrence.interval > 365 || !ValidTimestamp(value, port))
         return {};
     if (recurrence.frequency == Frequency::Daily || recurrence.frequency == Frequency::Weekly) {
-        const auto next = CheckedAdd(value, 86400000LL * recurrence.interval *
-                                                (recurrence.frequency == Frequency::Weekly ? 7 : 1));
+        const auto next =
+            CheckedAdd(value, 86400000LL * recurrence.interval * (recurrence.frequency == Frequency::Weekly ? 7 : 1));
         return next && ValidTimestamp(*next, port) ? next : std::nullopt;
     }
     auto local = port.ToLocal(value);
@@ -118,8 +117,7 @@ std::optional<Millis> NextOccurrence(Millis value, Recurrence recurrence, const 
             return {};
         local->date.year = month / 12 + 1;
         local->date.month = month % 12 + 1;
-        local->date.day =
-            std::min(local->date.day, calendar::DaysInMonth(local->date.year, local->date.month));
+        local->date.day = std::min(local->date.day, calendar::DaysInMonth(local->date.year, local->date.month));
     } else if (recurrence.frequency == Frequency::Weekdays) {
         int remaining = recurrence.interval;
         while (remaining) {

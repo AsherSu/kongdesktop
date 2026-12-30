@@ -15,15 +15,13 @@ std::string Fold(std::string_view value) {
 }
 
 bool Matches(const Track& track, const std::string& query) {
-    return Fold(track.title).find(query) != std::string::npos ||
-        Fold(track.artist).find(query) != std::string::npos ||
-        Fold(track.album).find(query) != std::string::npos;
+    return Fold(track.title).find(query) != std::string::npos || Fold(track.artist).find(query) != std::string::npos ||
+           Fold(track.album).find(query) != std::string::npos;
 }
 
-}  // namespace
+} // namespace
 
-CachedMusicProvider::CachedMusicProvider(std::vector<Track> home)
-    : home_(std::move(home)) {}
+CachedMusicProvider::CachedMusicProvider(std::vector<Track> home) : home_(std::move(home)) {}
 
 void CachedMusicProvider::ReplaceHome(std::vector<Track> home) {
     home_ = std::move(home);
@@ -31,27 +29,36 @@ void CachedMusicProvider::ReplaceHome(std::vector<Track> home) {
 }
 
 ProviderResult CachedMusicProvider::LoadHome(bool signedIn) {
-    if (!signedIn) return {{}, ProviderError::SignedOut, false};
-    if (home_.empty()) return {{}, ProviderError::Empty, false};
+    if (!signedIn)
+        return {{}, ProviderError::SignedOut, false};
+    if (home_.empty())
+        return {{}, ProviderError::Empty, false};
     return {home_, ProviderError::None, true};
 }
 
 ProviderResult CachedMusicProvider::Search(std::string_view query, bool signedIn) {
-    if (!signedIn) return {{}, ProviderError::SignedOut, false};
-    if (home_.empty()) return {{}, ProviderError::Empty, false};
+    if (!signedIn)
+        return {{}, ProviderError::SignedOut, false};
+    if (home_.empty())
+        return {{}, ProviderError::Empty, false};
     const auto folded = Fold(query);
-    if (folded.empty()) return {home_, ProviderError::None, true};
+    if (folded.empty())
+        return {home_, ProviderError::None, true};
     std::vector<Track> matches;
     for (const auto& track : home_)
-        if (Matches(track, folded)) matches.push_back(track);
-    if (matches.empty()) return {{}, ProviderError::NotFound, true};
+        if (Matches(track, folded))
+            matches.push_back(track);
+    if (matches.empty())
+        return {{}, ProviderError::NotFound, true};
     return {std::move(matches), ProviderError::None, true};
 }
 
 LyricsResult CachedMusicProvider::LoadLyrics(std::string_view trackId, bool signedIn) {
-    if (!signedIn) return {{}, ProviderError::SignedOut, false};
-    if (trackId.empty()) return {{}, ProviderError::NotFound, false};
+    if (!signedIn)
+        return {{}, ProviderError::SignedOut, false};
+    if (trackId.empty())
+        return {{}, ProviderError::NotFound, false};
     return {{}, ProviderError::Empty, false};
 }
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

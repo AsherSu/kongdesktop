@@ -16,7 +16,7 @@ struct UpdateNotice {
 // 自动检查禁止创建或改变窗口；只有 manual 结果可以展示。
 // 重复 Show 更新同一窗口并重置十秒计时。Shutdown 幂等且不可恢复。
 class UpdatePresenter final {
-public:
+  public:
     UpdatePresenter(HINSTANCE, std::function<void()> openWebsite);
     ~UpdatePresenter();
     UpdatePresenter(const UpdatePresenter&) = delete;
@@ -26,7 +26,8 @@ public:
     bool HasVisible() const;
     HWND Handle() const;
     void SetLanguage(bool english);
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
     friend struct UpdatePresenterTestAccess;
@@ -34,8 +35,8 @@ private:
 
 // 仅隔离测试使用；不改变系统工作区/DPI，不注入官网地址或材质实现。
 struct UpdatePresenterTestAccess {
-    static bool Environment(UpdatePresenter&, RECT workArea, UINT dpi,
-                            UINT lifetimeMs = 10000, UINT materialTimeoutMs = 3000);
+    static bool Environment(UpdatePresenter&, RECT workArea, UINT dpi, UINT lifetimeMs = 10000,
+                            UINT materialTimeoutMs = 3000);
     // 1=官网，2=稍后，3=关闭，4=说明滚动条；返回客户区物理像素。
     static RECT ActionRect(const UpdatePresenter&, unsigned action);
     static bool CanScroll(const UpdatePresenter&);
@@ -43,4 +44,4 @@ struct UpdatePresenterTestAccess {
     static UINT_PTR DismissTimer(const UpdatePresenter&);
     static BYTE PixelAlpha(const UpdatePresenter&, int x, int y);
 };
-}
+} // namespace kongdesktop::platform::windows

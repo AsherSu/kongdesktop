@@ -12,13 +12,15 @@ void HomeScreenModel::Navigate(HomePage page) noexcept {
 }
 
 void HomeScreenModel::SetClockEnabled(bool enabled) noexcept {
-    if (state_.clockEnabled == enabled) return;
+    if (state_.clockEnabled == enabled)
+        return;
     state_.clockEnabled = enabled;
     state_.dirty = true;
 }
 
 void HomeScreenModel::SetClockStyle(ClockStyle style) noexcept {
-    if (state_.clockStyle == style) return;
+    if (state_.clockStyle == style)
+        return;
     state_.clockStyle = style;
     state_.dirty = true;
 }
@@ -29,4 +31,4 @@ void HomeScreenModel::LoadClockSettings(bool enabled, ClockStyle style) noexcept
     state_.dirty = false;
 }
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

@@ -36,7 +36,13 @@ bool DecodeMusicPreferences(const nlohmann::json&, MusicPreferences&, std::strin
 // Throws std::invalid_argument for an invalid typed v3 preference; emits canonical v3.
 nlohmann::json EncodeMusicPreferences(const MusicPreferences&);
 
-enum class MusicPreferencesResult { Ready, Invalid, Save, Conflict, Load };
+enum class MusicPreferencesResult {
+    Ready,
+    Invalid,
+    Save,
+    Conflict,
+    Load
+};
 
 namespace detail {
 bool MusicPreferencesKeys(const nlohmann::json&, std::initializer_list<std::string_view>);
@@ -44,6 +50,6 @@ bool MusicPreferencesInteger(const nlohmann::json&, std::uint64_t&, bool positiv
 // Bounded structured parsing with duplicate-key/depth rejection. Throws on malformed input.
 nlohmann::json ParseMusicPreferencesJson(std::string_view);
 nlohmann::json ParseMusicPreferencesJson(std::wstring_view);
-}
+} // namespace detail
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

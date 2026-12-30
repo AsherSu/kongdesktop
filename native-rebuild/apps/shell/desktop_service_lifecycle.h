@@ -8,7 +8,7 @@ namespace kongdesktop::shell {
 // explicit because producers must stop before the consumers they call into.
 // No window, feature type or application state is known by this coordinator.
 class DesktopServiceLifecycle final {
-public:
+  public:
     struct Service {
         std::string name;
         int shutdownOrder;
@@ -22,9 +22,13 @@ public:
     // Successful stops are consumed once; failed stops remain eligible for a
     // later retry. Reentrant shutdown does not enter a service twice.
     bool Shutdown() noexcept;
-private:
-    struct Entry { Service service; bool stopped = false; };
+
+  private:
+    struct Entry {
+        Service service;
+        bool stopped = false;
+    };
     std::vector<Entry> services_;
     bool restored_ = false, stopping_ = false, shutdownRequested_ = false;
 };
-}
+} // namespace kongdesktop::shell

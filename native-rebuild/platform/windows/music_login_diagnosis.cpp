@@ -20,10 +20,11 @@ bool HasProxy() {
     if (WinHttpGetIEProxyConfigForCurrentUser(&config)) {
         system = config.lpszProxy || config.lpszAutoConfigUrl;
         for (auto* text : {config.lpszProxy, config.lpszProxyBypass, config.lpszAutoConfigUrl})
-            if (text) GlobalFree(text);
+            if (text)
+                GlobalFree(text);
     }
     return system || EnvSet(L"HTTPS_PROXY") || EnvSet(L"https_proxy") || EnvSet(L"HTTP_PROXY") ||
-        EnvSet(L"http_proxy") || EnvSet(L"ALL_PROXY") || EnvSet(L"all_proxy");
+           EnvSet(L"http_proxy") || EnvSet(L"ALL_PROXY") || EnvSet(L"all_proxy");
 }
 using Addresses = std::unique_ptr<addrinfo, decltype(&freeaddrinfo)>;
 Addresses Resolve(const char* host, int family) {
@@ -31,12 +32,14 @@ Addresses Resolve(const char* host, int family) {
     hints.ai_family = family;
     hints.ai_socktype = SOCK_STREAM;
     addrinfo* result = nullptr;
-    if (getaddrinfo(host, "443", &hints, &result) != 0) result = nullptr;
+    if (getaddrinfo(host, "443", &hints, &result) != 0)
+        result = nullptr;
     return {result, &freeaddrinfo};
 }
 // Clash/Surge-style TUN modes answer DNS with 198.18.0.0/15 fake IPs.
 bool FakeIp(const addrinfo* address) {
-    if (!address || address->ai_family != AF_INET) return false;
+    if (!address || address->ai_family != AF_INET)
+        return false;
     const auto ip = ntohl(reinterpret_cast<const sockaddr_in*>(address->ai_addr)->sin_addr.s_addr);
     return (ip & 0xFFFE0000u) == 0xC6120000u;
 }
@@ -45,7 +48,8 @@ bool FakeIp(const addrinfo* address) {
 bool Connects(const addrinfo* address, bool& timedOut) {
     timedOut = false;
     SOCKET socket = ::socket(address->ai_family, SOCK_STREAM, IPPROTO_TCP);
-    if (socket == INVALID_SOCKET) return false;
+    if (socket == INVALID_SOCKET)
+        return false;
     u_long nonBlocking = 1;
     ioctlsocket(socket, FIONBIO, &nonBlocking);
     const int result = connect(socket, address->ai_addr, static_cast<int>(address->ai_addrlen));
@@ -60,8 +64,10 @@ bool Connects(const addrinfo* address, bool& timedOut) {
         FD_SET(socket, &failed);
         timeval budget{4, 0};
         const int ready = select(0, nullptr, &writable, &failed, &budget);
-        if (ready > 0 && FD_ISSET(socket, &writable)) ok = true;
-        else if (ready == 0) timedOut = true;
+        if (ready > 0 && FD_ISSET(socket, &writable))
+            ok = true;
+        else if (ready == 0)
+            timedOut = true;
     }
     closesocket(socket);
     return ok;
@@ -69,7 +75,8 @@ bool Connects(const addrinfo* address, bool& timedOut) {
 LoginVerdict Diagnose(const std::string& host) {
     const auto ipv4 = Resolve(host.c_str(), AF_INET);
     const auto ipv6 = Resolve(host.c_str(), AF_INET6);
-    if (!ipv4 && !ipv6) return LoginVerdict::DnsFailed;
+    if (!ipv4 && !ipv6)
+        return LoginVerdict::DnsFailed;
     const bool proxy = HasProxy() || FakeIp(ipv4.get());
     bool timedOut = false;
     const bool v4 = ipv4 && Connects(ipv4.get(), timedOut);
@@ -80,18 +87,23 @@ LoginVerdict Diagnose(const std::string& host) {
     }
     // A direct path that works while sign-in failed points at the proxy in between;
     // a broken direct path behind a proxy is most likely the proxy as well.
-    if (proxy) return LoginVerdict::Proxy;
-    if (!v4 && !v6 && timedOut) return LoginVerdict::Timeout;
+    if (proxy)
+        return LoginVerdict::Proxy;
+    if (!v4 && !v6 && timedOut)
+        return LoginVerdict::Timeout;
     // Folia's rule: IPv6 that cannot connect while IPv4 can is its own verdict.
-    if (v4 && ipv6 && !v6) return LoginVerdict::Ipv6Failed;
-    if (!v4 && !v6) return LoginVerdict::Ipv4Failed;
+    if (v4 && ipv6 && !v6)
+        return LoginVerdict::Ipv6Failed;
+    if (!v4 && !v6)
+        return LoginVerdict::Ipv4Failed;
     return LoginVerdict::Ok;
 }
-}  // namespace
+} // namespace
 
 LoginVerdict DiagnoseLoginHost(const std::string& host) {
     WSADATA data{};
-    if (WSAStartup(MAKEWORD(2, 2), &data) != 0) return LoginVerdict::Ok;
+    if (WSAStartup(MAKEWORD(2, 2), &data) != 0)
+        return LoginVerdict::Ok;
     const auto verdict = Diagnose(host);
     WSACleanup();
     return verdict;
@@ -99,13 +111,19 @@ LoginVerdict DiagnoseLoginHost(const std::string& host) {
 
 std::string LoginVerdictToken(LoginVerdict verdict) {
     switch (verdict) {
-    case LoginVerdict::DnsFailed: return "dns-failed";
-    case LoginVerdict::Ipv6Failed: return "ipv6-failed";
-    case LoginVerdict::Ipv4Failed: return "ipv4-failed";
-    case LoginVerdict::Timeout: return "timeout";
-    case LoginVerdict::Proxy: return "proxy";
-    default: return {};
+    case LoginVerdict::DnsFailed:
+        return "dns-failed";
+    case LoginVerdict::Ipv6Failed:
+        return "ipv6-failed";
+    case LoginVerdict::Ipv4Failed:
+        return "ipv4-failed";
+    case LoginVerdict::Timeout:
+        return "timeout";
+    case LoginVerdict::Proxy:
+        return "proxy";
+    default:
+        return {};
     }
 }
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

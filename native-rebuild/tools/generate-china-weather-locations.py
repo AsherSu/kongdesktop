@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import zipfile
 
-
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = {"ADM1", "ADM2", "ADM3", "PPLC", "PPLA", "PPLA2"}
 CITY_FEATURES = {"PPLC", "PPLA", "PPLA2"}
@@ -19,27 +18,66 @@ MAX_LOCATIONS = 8192
 HAN_NAME = re.compile(r"[\u3400-\u9fff·]{2,36}")
 
 # GeoNames uses FIPS codes for these mainland subdivisions.
-PROVINCES = dict(zip(
-    "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 28 29 30 31 32 33".split(),
-    "安徽 浙江 江西 江苏 吉林 青海 福建 黑龙江 河南 河北 湖南 湖北 新疆 西藏 甘肃 广西 贵州 辽宁 内蒙古 宁夏 北京 上海 山西 山东 陕西 天津 云南 广东 海南 四川 重庆".split(),
-))
+PROVINCES = dict(
+    zip(
+        "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 28 29 30 31 32 33".split(),
+        "安徽 浙江 江西 江苏 吉林 青海 福建 黑龙江 河南 河北 湖南 湖北 新疆 西藏 甘肃 广西 贵州 辽宁 内蒙古 宁夏 北京 上海 山西 山东 陕西 天津 云南 广东 海南 四川 重庆".split(),
+    )
+)
 TERRITORIES = {"TW": "台湾", "HK": "香港", "MO": "澳门"}
 MUNICIPALITIES = {"22", "23", "28", "33"}
 MUNICIPALITY_DIVISIONS = {"市辖区", "县", "市轄區", "縣"}
 DIRECT_ADMIN_IDS = {
-    1529194, 1790370, 1791540, 1791778, 1792374, 1792571, 1792925, 1795614,
-    1797536, 1797544, 1798313, 1803461, 1803557, 1804250, 1805010, 1812824,
-    1815226, 8079473, 8080717, 8080762, 12258642, 12324192, 12324193,
-    12324194, 12324195, 12324196, 12324197, 12324198, 12324199, 12324200,
-    12324201, 12324203, 12324205, 12324206, 12324207, 12324208, 12324209, 12324210,
+    1529194,
+    1790370,
+    1791540,
+    1791778,
+    1792374,
+    1792571,
+    1792925,
+    1795614,
+    1797536,
+    1797544,
+    1798313,
+    1803461,
+    1803557,
+    1804250,
+    1805010,
+    1812824,
+    1815226,
+    8079473,
+    8080717,
+    8080762,
+    12258642,
+    12324192,
+    12324193,
+    12324194,
+    12324195,
+    12324196,
+    12324197,
+    12324198,
+    12324199,
+    12324200,
+    12324201,
+    12324203,
+    12324205,
+    12324206,
+    12324207,
+    12324208,
+    12324209,
+    12324210,
 }
 
 # Character conversions used by the selected GeoNames Traditional Chinese
 # aliases. Keeping this table here makes generated labels stable across hosts.
-TRADITIONAL_TO_SIMPLIFIED = str.maketrans(dict(zip(
-    "龍島興環鶯壢軍壇雲雙莊蘇鹽員樹楊馬貢愛羅頭魚館義圍寧獅庫車復橫鳳鑼裡麥廟聖蘭歸鳥來區樂鄉霧濱萬岡鎮灣學豐濃將銅崙營彌風門濟蓮恆達蘆頂巒裏滿東嶼橋壽離連間長臺園邊綠順龜縣瑪內觀線國華峽壯結寶腳棲勢烏關榮",
-    "龙岛兴环莺坜军坛云双庄苏盐员树杨马贡爱罗头鱼馆义围宁狮库车复横凤锣里麦庙圣兰归鸟来区乐乡雾滨万冈镇湾学丰浓将铜仑营弥风门济莲恒达芦顶峦里满东屿桥寿离连间长台园边绿顺龟县玛内观线国华峡壮结宝脚栖势乌关荣"
-)))
+TRADITIONAL_TO_SIMPLIFIED = str.maketrans(
+    dict(
+        zip(
+            "龍島興環鶯壢軍壇雲雙莊蘇鹽員樹楊馬貢愛羅頭魚館義圍寧獅庫車復橫鳳鑼裡麥廟聖蘭歸鳥來區樂鄉霧濱萬岡鎮灣學豐濃將銅崙營彌風門濟蓮恆達蘆頂巒裏滿東嶼橋壽離連間長臺園邊綠順龜縣瑪內觀線國華峽壯結寶腳棲勢烏關榮",
+            "龙岛兴环莺坜军坛云双庄苏盐员树杨马贡爱罗头鱼馆义围宁狮库车复横凤锣里麦庙圣兰归鸟来区乐乡雾滨万冈镇湾学丰浓将铜仑营弥风门济莲恒达芦顶峦里满东屿桥寿离连间长台园边绿顺龟县玛内观线国华峡壮结宝脚栖势乌关荣",
+        )
+    )
+)
 
 # A few city centers lack the ADM2 code. Use the corresponding GeoNames
 # administrative-area ID from the same export so their mainland districts group.
@@ -129,8 +167,11 @@ def simplified(text):
 
 def names(row, place_id, country):
     aliases = [row[1], *row[3].split(",")]
-    chinese = [(simplified(alias) if country != "CN" else alias)
-               for alias in aliases if HAN_NAME.fullmatch(alias)]
+    chinese = [
+        (simplified(alias) if country != "CN" else alias)
+        for alias in aliases
+        if HAN_NAME.fullmatch(alias)
+    ]
     code = row[7]
     ascii_name = row[2].strip()[:100]
     if place_id in NAME_OVERRIDES:
@@ -145,8 +186,11 @@ def names(row, place_id, country):
     elif country in {"HK", "MO"}:
         preferred = ("区", "堂区", "市")
     else:
-        preferred = ("自治县", "新区", "林区", "特区", "自治旗", "县", "区", "市", "旗") if code == "ADM3" else (
-            "自治州", "地区", "市", "州", "盟")
+        preferred = (
+            ("自治县", "新区", "林区", "特区", "自治旗", "县", "区", "市", "旗")
+            if code == "ADM3"
+            else ("自治州", "地区", "市", "州", "盟")
+        )
     for ending in preferred:
         for alias in chinese:
             if alias.endswith(ending) and len(alias) > len(ending):
@@ -176,20 +220,38 @@ def places(archive, country):
                     continue
                 place_id = int(row[0])
                 latitude, longitude = float(row[4]), float(row[5])
-                if not (0 < place_id < 2**32 and -90 <= latitude <= 90 and -180 <= longitude <= 180):
+                if not (
+                    0 < place_id < 2**32 and -90 <= latitude <= 90 and -180 <= longitude <= 180
+                ):
                     raise ValueError(f"Unexpected GeoNames ID or coordinates for {place_id}")
                 if country == "CN" and not (0 < latitude <= 55 and 70 <= longitude <= 140):
                     raise ValueError(f"Unexpected mainland coordinates for {place_id}")
                 name, latin_name = names(row, place_id, country)
-                if (not HAN_NAME.fullmatch(name) or not latin_name or
-                        any(ord(char) < 32 for char in name + latin_name)):
+                if (
+                    not HAN_NAME.fullmatch(name)
+                    or not latin_name
+                    or any(ord(char) < 32 for char in name + latin_name)
+                ):
                     raise ValueError(f"Invalid name for {place_id}")
-                yield (place_id, latitude, longitude, feature, country, row[10], row[11], name, latin_name)
+                yield (
+                    place_id,
+                    latitude,
+                    longitude,
+                    feature,
+                    country,
+                    row[10],
+                    row[11],
+                    name,
+                    latin_name,
+                )
 
 
 def generate(archives, output_root, verify):
-    entries = [place for country in ("CN", "TW", "HK", "MO")
-               for place in places(archives[country], country)]
+    entries = [
+        place
+        for country in ("CN", "TW", "HK", "MO")
+        for place in places(archives[country], country)
+    ]
     if len(entries) > MAX_LOCATIONS:
         raise ValueError("Generated weather location catalog exceeds the native capacity")
 
@@ -215,13 +277,26 @@ def generate(archives, output_root, verify):
     ui_rows = []
     native_rows = []
     seen = set()
-    for place_id, latitude, longitude, feature, country, province, prefecture, name, latin_name in sorted(entries):
+    for (
+        place_id,
+        latitude,
+        longitude,
+        feature,
+        country,
+        province,
+        prefecture,
+        name,
+        latin_name,
+    ) in sorted(entries):
         if place_id in seen:
             raise ValueError(f"Duplicate GeoNames ID {place_id}")
         seen.add(place_id)
         if country == "CN":
-            if (feature == "ADM2" and place_id not in DIRECT_ADMIN_IDS
-                    and (province, prefecture, name.removesuffix("市")) in capital_names):
+            if (
+                feature == "ADM2"
+                and place_id not in DIRECT_ADMIN_IDS
+                and (province, prefecture, name.removesuffix("市")) in capital_names
+            ):
                 continue
             if feature == "ADM1" and province in MUNICIPALITIES:
                 continue
@@ -243,13 +318,20 @@ def generate(archives, output_root, verify):
             elif feature in CITY_FEATURES:
                 city_parent = CITY_CENTER_PARENTS.get(place_id, prefecture)
                 city = prefectures.get((province, city_parent), name)
-                if city.removesuffix("市") == name.removesuffix("市") or feature in {"PPLC", "PPLA"}:
+                if city.removesuffix("市") == name.removesuffix("市") or feature in {
+                    "PPLC",
+                    "PPLA",
+                }:
                     level = "city"
             else:
                 city = parent or "其他区县"
             region = display_province
-            if (feature == "ADM3" and parent and parent not in MUNICIPALITY_DIVISIONS
-                    and parent.removesuffix("市") != display_province):
+            if (
+                feature == "ADM3"
+                and parent
+                and parent not in MUNICIPALITY_DIVISIONS
+                and parent.removesuffix("市") != display_province
+            ):
                 region = f"{display_province} · {parent}"
         elif country == "TW":
             display_province = TERRITORIES[country]
@@ -258,7 +340,9 @@ def generate(archives, output_root, verify):
             else:
                 city = taiwan_cities.get(prefecture)
                 if not city:
-                    raise ValueError(f"Missing Taiwan city parent for district {place_id}: {prefecture}")
+                    raise ValueError(
+                        f"Missing Taiwan city parent for district {place_id}: {prefecture}"
+                    )
                 level = "district"
             region = display_province if level == "city" else f"{display_province} · {city}"
         else:
@@ -269,20 +353,35 @@ def generate(archives, output_root, verify):
 
         ui_rows.append([f"geo-{place_id}", name, region, latin_name, display_province, city, level])
         literal = json.dumps(name, ensure_ascii=False)
-        native_rows.append(f'    {{{place_id}, {latitude}, {longitude}, u8{literal}}},\n')
+        native_rows.append(f"    {{{place_id}, {latitude}, {longitude}, u8{literal}}},\n")
         counts[country, feature] += 1
 
-    required = {"geo-1809103", "geo-1814826", "geo-6571345", "geo-1668338", "geo-1668646",
-                "geo-1819729", "geo-1818224", "geo-1821274", "geo-11875154"}
+    required = {
+        "geo-1809103",
+        "geo-1814826",
+        "geo-6571345",
+        "geo-1668338",
+        "geo-1668646",
+        "geo-1819729",
+        "geo-1818224",
+        "geo-1821274",
+        "geo-11875154",
+    }
     present = {row[0] for row in ui_rows}
     if len(ui_rows) < 3800 or not required <= present:
         raise ValueError(f"GeoNames input omitted expected places: {sorted(required - present)}")
     cities = {(row[4], row[5]) for row in ui_rows if row[6] == "city"}
     for place_id, name, _, _, province, city, level in ui_rows:
-        if level == "district" and city not in {"省直辖", "其他区县"} and (province, city) not in cities:
+        if (
+            level == "district"
+            and city not in {"省直辖", "其他区县"}
+            and (province, city) not in cities
+        ):
             raise ValueError(f"Missing city row for {place_id} ({name}): {province} / {city}")
 
-    ui_lines = ",\n".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in ui_rows)
+    ui_lines = ",\n".join(
+        json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in ui_rows
+    )
     paths = {
         "ui/assets/weather/locations.json": f"[\n{ui_lines}\n]\n",
         "core/weather/china_locations.inc": (
@@ -305,11 +404,20 @@ def generate(archives, output_root, verify):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archives", nargs=4, type=Path, metavar=("CN.zip", "TW.zip", "HK.zip", "MO.zip"),
-                        help="GeoNames country snapshots in CN, TW, HK, MO order")
+    parser.add_argument(
+        "archives",
+        nargs=4,
+        type=Path,
+        metavar=("CN.zip", "TW.zip", "HK.zip", "MO.zip"),
+        help="GeoNames country snapshots in CN, TW, HK, MO order",
+    )
     for country in ("cn", "tw", "hk", "mo"):
-        parser.add_argument(f"--sha256-{country}", help=f"expected SHA-256 digest of {country.upper()}.zip")
-    parser.add_argument("--verify", action="store_true", help="compare existing indexes against the snapshots")
+        parser.add_argument(
+            f"--sha256-{country}", help=f"expected SHA-256 digest of {country.upper()}.zip"
+        )
+    parser.add_argument(
+        "--verify", action="store_true", help="compare existing indexes against the snapshots"
+    )
     options = parser.parse_args()
     archives = dict(zip(("CN", "TW", "HK", "MO"), options.archives))
     for country, archive in archives.items():

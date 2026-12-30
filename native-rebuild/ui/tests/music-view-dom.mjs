@@ -1,4 +1,4 @@
-const musicUrl = new URL("../music.js", import.meta.url).href;
+const musicUrl = new URL('../music.js', import.meta.url).href;
 
 // A small renderer contract fixture keeps controller tests independent of the
 // parent's visual work; native normalization and musicCommand remain real.

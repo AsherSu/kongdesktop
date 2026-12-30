@@ -7,4 +7,4 @@ namespace kongdesktop::platform::windows::direct_write_edit {
 // Text-only STATIC and push BUTTON controls are also supported.
 // A failure is explicit; callers must not expose an unadapted control.
 bool Attach(HWND control);
-}
+} // namespace kongdesktop::platform::windows::direct_write_edit

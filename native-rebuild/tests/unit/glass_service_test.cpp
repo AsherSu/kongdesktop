@@ -11,16 +11,22 @@
 namespace {
 
 class RecordingSource final : public kongdesktop::glass::IBackgroundSource {
-public:
+  public:
     explicit RecordingSource(std::vector<std::string>& eventLog) : events(eventLog) {}
 
     bool Start() override {
         events.push_back("source:start");
         return startResult;
     }
-    void Stop() override { events.push_back("source:stop"); }
-    bool IsReady() const noexcept override { return ready; }
-    kongdesktop::glass::BackgroundToken Token() const noexcept override { return 7; }
+    void Stop() override {
+        events.push_back("source:stop");
+    }
+    bool IsReady() const noexcept override {
+        return ready;
+    }
+    kongdesktop::glass::BackgroundToken Token() const noexcept override {
+        return 7;
+    }
 
     std::vector<std::string>& events;
     bool startResult = true;
@@ -28,23 +34,28 @@ public:
 };
 
 class RecordingBackend final : public kongdesktop::glass::IGlassBackend {
-public:
+  public:
     explicit RecordingBackend(std::vector<std::string>& eventLog) : events(eventLog) {}
 
     bool Start() override {
         events.push_back("backend:start");
         return startResult;
     }
-    void Stop() override { events.push_back("backend:stop"); }
+    void Stop() override {
+        events.push_back("backend:stop");
+    }
     kongdesktop::glass::BackendHandle Create(const kongdesktop::glass::GlassSnapshot&) override {
         events.push_back("backend:create");
         return createResult ? 9 : 0;
     }
-    bool Update(kongdesktop::glass::BackendHandle, const kongdesktop::glass::GlassSnapshot&, kongdesktop::glass::GlassMode mode) override {
+    bool Update(kongdesktop::glass::BackendHandle, const kongdesktop::glass::GlassSnapshot&,
+                kongdesktop::glass::GlassMode mode) override {
         events.push_back(std::string("backend:update:") + std::to_string(static_cast<int>(mode)));
         return updateResult;
     }
-    void Destroy(kongdesktop::glass::BackendHandle) override { events.push_back("backend:destroy"); }
+    void Destroy(kongdesktop::glass::BackendHandle) override {
+        events.push_back("backend:destroy");
+    }
 
     std::vector<std::string>& events;
     bool startResult = true;
@@ -59,8 +70,7 @@ void Expect(bool condition, const char* message) {
     }
 }
 
-void ExpectEvents(const std::vector<std::string>& actual,
-                  std::initializer_list<const char*> expected,
+void ExpectEvents(const std::vector<std::string>& actual, std::initializer_list<const char*> expected,
                   const char* message) {
     Expect(actual.size() == expected.size(), message);
     auto actualIt = actual.begin();
@@ -99,7 +109,10 @@ void TestFullAndFallbackLifecycle() {
     Expect(service.mode() == kongdesktop::glass::GlassMode::Full, "resume full mode");
     service.Stop();
     service.Dispose();
-    ExpectEvents(events, {"source:start", "backend:start", "backend:create", "backend:update:0", "backend:update:0", "backend:update:1", "backend:update:0", "backend:destroy", "backend:stop", "source:stop"}, "glass release order");
+    ExpectEvents(events,
+                 {"source:start", "backend:start", "backend:create", "backend:update:0", "backend:update:0",
+                  "backend:update:1", "backend:update:0", "backend:destroy", "backend:stop", "source:stop"},
+                 "glass release order");
 }
 
 void TestSourceFailureFallsBack() {
@@ -125,7 +138,7 @@ void TestBackendFailureFallsBackToTransparent() {
     Expect(service.mode() == kongdesktop::glass::GlassMode::TransparentFallback, "transparent fallback mode");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     TestGeometry();

@@ -12,12 +12,16 @@ struct DockSpring {
     bool Step(float target, float dt, float omega, float zeta, float epsilon, bool reducedMotion) {
         if (reducedMotion || dt <= 0) {
             const bool moved = value != target;
-            if (reducedMotion) { value = target; velocity = 0; }
+            if (reducedMotion) {
+                value = target;
+                velocity = 0;
+            }
             return moved && !reducedMotion;
         }
         const float decay = zeta * omega, frequency = omega * std::sqrt(1 - zeta * zeta);
         const float displacement = value - target;
-        const float attenuation = std::exp(-decay * dt), cosine = std::cos(frequency * dt), sine = std::sin(frequency * dt);
+        const float attenuation = std::exp(-decay * dt), cosine = std::cos(frequency * dt),
+                    sine = std::sin(frequency * dt);
         const float v = velocity;
         value = target + attenuation * (displacement * cosine + (v + decay * displacement) * sine / frequency);
         velocity = attenuation * (v * cosine - (decay * v + omega * omega * displacement) * sine / frequency);
@@ -33,11 +37,15 @@ struct DockSpring {
 // advances in ~15.6 ms steps, which made fast displays alternate between
 // frozen and jumping frames.
 inline double AnimationSeconds() {
-    static const double period = [] { LARGE_INTEGER f{}; QueryPerformanceFrequency(&f); return 1.0 / static_cast<double>(f.QuadPart); }();
+    static const double period = [] {
+        LARGE_INTEGER f{};
+        QueryPerformanceFrequency(&f);
+        return 1.0 / static_cast<double>(f.QuadPart);
+    }();
     LARGE_INTEGER now{};
     QueryPerformanceCounter(&now);
     return static_cast<double>(now.QuadPart) * period;
 }
 // Icon magnification: bouncy, like Nexus. Positions: firmer, like the organizer.
 inline constexpr float MagnifyOmega = 24, MagnifyZeta = .68f, SlideOmega = 26, SlideZeta = .78f;
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

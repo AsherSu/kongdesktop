@@ -22,18 +22,19 @@ std::string LatestEventIdentity(const nlohmann::json& snapshot);
 // module has a pending "configure" operation, its next completing state
 // message is recorded under that operation and closes it.
 class DiagnosticOperations final {
-public:
+  public:
     explicit DiagnosticOperations(diagnostics::Collector& collector) : collector_(collector) {}
     // Starts an operation for the command's module, cancelling an older one.
     // taskbarRevision is read only for taskbar commands.
     void Begin(ui::PageCommand command, const std::function<std::uint64_t()>& taskbarRevision);
     void Record(std::string_view bytes);
     void Clear();
-private:
+
+  private:
     diagnostics::Collector& collector_;
     std::mutex mutex_;
     std::map<std::string, std::string> pending_;
     std::uint64_t pendingTaskbarRevision_ = 0;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

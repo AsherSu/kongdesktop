@@ -5,8 +5,8 @@
 using namespace kongdesktop::todo;
 using namespace todo_test;
 int main() {
-    const auto root = std::filesystem::u8path(TODO_TEST_ARTIFACT_ROOT) /
-                      std::to_wstring(GetCurrentProcessId()) / L"\u65e5\u7a0b\U0001f600";
+    const auto root = std::filesystem::u8path(TODO_TEST_ARTIFACT_ROOT) / std::to_wstring(GetCurrentProcessId()) /
+                      L"\u65e5\u7a0b\U0001f600";
     std::filesystem::create_directories(root / "local");
     const auto base = root.u8string(), path = (root / "local" / "todo-data.json").u8string();
     kongdesktop::platform::windows::LocalSettingsFileStore files;
@@ -47,8 +47,7 @@ int main() {
            "real backup write failure is committed degraded success");
     std::filesystem::remove(std::filesystem::u8path(path + ".bak.tmp"));
     TodoRepository latest(files, utc, base, ids);
-    Expect(latest.SwitchAccount("local").snapshot.tasks[0].notes == "changed",
-           "real restart reads degraded primary");
+    Expect(latest.SwitchAccount("local").snapshot.tasks[0].notes == "changed", "real restart reads degraded primary");
     edit.scope = latest.Read().scope;
     edit.patch.notes = "latest";
     Expect(latest.Dispatch(edit, 0).ok, "real subsequent backup refresh");
@@ -58,8 +57,8 @@ int main() {
     auto recovered = recovery.SwitchAccount("local");
     Expect(recovered.source == LoadSource::Backup && recovered.snapshot.tasks[0].notes == "latest",
            "real corruption recovers latest backup");
-    Expect(files.Read(path + ".corrupt", text) && text == "first evidence" &&
-               files.Read(path + ".corrupt.1", text) && text == "corrupt",
+    Expect(files.Read(path + ".corrupt", text) && text == "first evidence" && files.Read(path + ".corrupt.1", text) &&
+               text == "corrupt",
            "real isolation preserves all evidence");
     edit.scope = recovered.snapshot.scope;
     edit.patch.notes = "repaired";

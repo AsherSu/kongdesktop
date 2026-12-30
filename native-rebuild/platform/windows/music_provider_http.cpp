@@ -84,23 +84,31 @@ constexpr Route Routes[] = {
     {Provider::Kugou, "GET", "imge.kugou.com", "", true},
     {Provider::Kugou, "GET", "imgessl.kugou.com", "", true},
 };
-[[noreturn]] void Fail() { throw std::runtime_error("network"); }
-[[noreturn]] void Invalid() { throw std::runtime_error("invalid-response"); }
-void Check(BOOL ok) { if (!ok) Fail(); }
+[[noreturn]] void Fail() {
+    throw std::runtime_error("network");
+}
+[[noreturn]] void Invalid() {
+    throw std::runtime_error("invalid-response");
+}
+void Check(BOOL ok) {
+    if (!ok)
+        Fail();
+}
 bool Printable(std::string_view value) {
     return std::all_of(value.begin(), value.end(), [](unsigned char c) { return c >= 32 && c < 127; });
 }
 bool Same(std::string_view a, std::string_view b) {
-    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
-        return (x >= 'A' && x <= 'Z' ? x + 32 : x) == y;
-    });
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(),
+                                              [](char x, char y) { return (x >= 'A' && x <= 'Z' ? x + 32 : x) == y; });
 }
 const Route* Target(const HttpRequest& request) {
     const std::string_view url = request.url;
     if (url.size() > 16384 || url.substr(0, 8) != "https://" || !Printable(url) ||
-        url.find_first_of(" #\\") != url.npos) return nullptr;
+        url.find_first_of(" #\\") != url.npos)
+        return nullptr;
     const auto slash = url.find('/', 8);
-    if (slash == url.npos) return nullptr;
+    if (slash == url.npos)
+        return nullptr;
     const auto host = url.substr(8, slash - 8);
     const auto query = url.find('?', slash);
     const auto path = url.substr(slash, query == url.npos ? url.size() - slash : query - slash);
@@ -113,75 +121,102 @@ const Route* Target(const HttpRequest& request) {
     return nullptr;
 }
 bool AllowedHeader(const Route& route, std::string_view name, std::string_view value) {
-    if (!Printable(value) || value.size() > 16384) return false;
+    if (!Printable(value) || value.size() > 16384)
+        return false;
     if (route.provider == Provider::Netease && route.host == "interface3.music.163.com" &&
         route.path == "/xeapi/song/enhance/player/url/v1") {
-        if (Same(name, "x-client-enc-state")) return value == "ENCRYPTED";
-        if (Same(name, "x-aeapi")) return value == "true";
-        if (Same(name, "x-os")) return value == "android";
-        if (Same(name, "x-deviceid") || Same(name, "x-sdeviceid") || Same(name, "x-osver") ||
-            Same(name, "x-appver") || Same(name, "x-buildver")) return !value.empty() && value.size() <= 128;
-        if (Same(name, "x-music-u")) return !value.empty() && value.size() <= 4096;
-        if (Same(name, "content-type")) return value == "application/x-www-form-urlencoded;charset=utf-8";
+        if (Same(name, "x-client-enc-state"))
+            return value == "ENCRYPTED";
+        if (Same(name, "x-aeapi"))
+            return value == "true";
+        if (Same(name, "x-os"))
+            return value == "android";
+        if (Same(name, "x-deviceid") || Same(name, "x-sdeviceid") || Same(name, "x-osver") || Same(name, "x-appver") ||
+            Same(name, "x-buildver"))
+            return !value.empty() && value.size() <= 128;
+        if (Same(name, "x-music-u"))
+            return !value.empty() && value.size() <= 4096;
+        if (Same(name, "content-type"))
+            return value == "application/x-www-form-urlencoded;charset=utf-8";
     }
     if (route.provider == Provider::QQ && route.host == "api.tencentmusic.com") {
-        if (Same(name, "host")) return value == route.host;
-        if (Same(name, "method")) return value == "GetQimei";
-        if (Same(name, "service")) return value == "trpc.tme_datasvr.qimeiproxy.QimeiProxy";
-        if (Same(name, "appid")) return value == "qimei_qq_android";
-        if (Same(name, "sign")) return value.size() == 32 &&
-            value.find_first_not_of("0123456789abcdefABCDEF") == value.npos;
-        if (Same(name, "timestamp")) return !value.empty() && value.size() <= 16 &&
-            value.find_first_not_of("0123456789") == value.npos;
+        if (Same(name, "host"))
+            return value == route.host;
+        if (Same(name, "method"))
+            return value == "GetQimei";
+        if (Same(name, "service"))
+            return value == "trpc.tme_datasvr.qimeiproxy.QimeiProxy";
+        if (Same(name, "appid"))
+            return value == "qimei_qq_android";
+        if (Same(name, "sign"))
+            return value.size() == 32 && value.find_first_not_of("0123456789abcdefABCDEF") == value.npos;
+        if (Same(name, "timestamp"))
+            return !value.empty() && value.size() <= 16 && value.find_first_not_of("0123456789") == value.npos;
     }
     if (route.provider == Provider::Kugou) {
-        if (Same(name, "dfid") || Same(name, "mid")) return !value.empty() && value.size() <= 256 &&
-            value.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-") == value.npos;
-        if (Same(name, "clienttime")) return !value.empty() && value.size() <= 16 &&
-            value.find_first_not_of("0123456789") == value.npos;
-        if (Same(name, "kg-clienttimems")) return route.host == "complexsearch.kugou.com" &&
-            route.path == "/v2/search/song" && !value.empty() && value.size() <= 16 &&
-            value.find_first_not_of("0123456789") == value.npos;
-        if (Same(name, "kg-rc") || Same(name, "kg-rec")) return value == "1";
-        if (Same(name, "kg-thash")) return value == "5d816a0";
-        if (Same(name, "kg-rf")) return value == "B9EDA08A64250DEFFBCADDEE00F8F25F";
-        if (Same(name, "kg-tid")) return route.host == "gateway.kugou.com" &&
-            route.path == "/v1/album_audio/lite" && value == "255";
+        if (Same(name, "dfid") || Same(name, "mid"))
+            return !value.empty() && value.size() <= 256 &&
+                   value.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-") ==
+                       value.npos;
+        if (Same(name, "clienttime"))
+            return !value.empty() && value.size() <= 16 && value.find_first_not_of("0123456789") == value.npos;
+        if (Same(name, "kg-clienttimems"))
+            return route.host == "complexsearch.kugou.com" && route.path == "/v2/search/song" && !value.empty() &&
+                   value.size() <= 16 && value.find_first_not_of("0123456789") == value.npos;
+        if (Same(name, "kg-rc") || Same(name, "kg-rec"))
+            return value == "1";
+        if (Same(name, "kg-thash"))
+            return value == "5d816a0";
+        if (Same(name, "kg-rf"))
+            return value == "B9EDA08A64250DEFFBCADDEE00F8F25F";
+        if (Same(name, "kg-tid"))
+            return route.host == "gateway.kugou.com" && route.path == "/v1/album_audio/lite" && value == "255";
     }
     if (Same(name, "cookie")) {
         // A request Cookie contains only pairs, never Set-Cookie routing attributes.
         while (!value.empty()) {
             const auto end = value.find(';');
             auto pair = value.substr(0, end);
-            while (!pair.empty() && pair.front() == ' ') pair.remove_prefix(1);
+            while (!pair.empty() && pair.front() == ' ')
+                pair.remove_prefix(1);
             const auto equals = pair.find('=');
-            if (equals == pair.npos || !equals) return false;
+            if (equals == pair.npos || !equals)
+                return false;
             const auto key = pair.substr(0, equals);
             if (key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != key.npos ||
-                Same(key, "domain") || Same(key, "path") || Same(key, "secure") ||
-                Same(key, "httponly") || Same(key, "samesite") || Same(key, "expires") ||
-                Same(key, "max-age")) return false;
-            if (end == value.npos) break;
+                Same(key, "domain") || Same(key, "path") || Same(key, "secure") || Same(key, "httponly") ||
+                Same(key, "samesite") || Same(key, "expires") || Same(key, "max-age"))
+                return false;
+            if (end == value.npos)
+                break;
             value.remove_prefix(end + 1);
         }
         return true;
     }
-    if (Same(name, "content-type")) return value == "application/json" ||
-        value == "application/json;charset=UTF-8" || value == "application/json; charset=UTF-8" ||
-        value == "application/x-www-form-urlencoded" ||
-        value == "application/x-www-form-urlencoded; charset=UTF-8" ||
-        value == "application/octet-stream";
-    if (Same(name, "accept-encoding")) return value == "gzip, deflate";
-    if (Same(name, "accept")) return value == "*/*" || value == "application/json" || value == "image/png";
-    if (Same(name, "user-agent")) return !value.empty() && value.size() <= 512;
+    if (Same(name, "content-type"))
+        return value == "application/json" || value == "application/json;charset=UTF-8" ||
+               value == "application/json; charset=UTF-8" || value == "application/x-www-form-urlencoded" ||
+               value == "application/x-www-form-urlencoded; charset=UTF-8" || value == "application/octet-stream";
+    if (Same(name, "accept-encoding"))
+        return value == "gzip, deflate";
+    if (Same(name, "accept"))
+        return value == "*/*" || value == "application/json" || value == "image/png";
+    if (Same(name, "user-agent"))
+        return !value.empty() && value.size() <= 512;
     if (Same(name, "x-router")) {
         if (route.provider == Provider::Kugou && route.host == "complexsearch.kugou.com" &&
-            route.path == "/v2/search/song") return value == "complexsearch.kugou.com";
-        if (route.provider != Provider::Kugou || route.host != "gateway.kugou.com") return false;
-        if (route.path == "/v3/get_my_info") return value == "usercenter.kugou.com";
-        if (route.path == "/v3/search/song") return value == "complexsearch.kugou.com";
-        if (route.path == "/v5/url") return value == "trackercdn.kugou.com";
-        if (route.path == "/v1/album_audio/lite") return value == "openapi.kugou.com";
+            route.path == "/v2/search/song")
+            return value == "complexsearch.kugou.com";
+        if (route.provider != Provider::Kugou || route.host != "gateway.kugou.com")
+            return false;
+        if (route.path == "/v3/get_my_info")
+            return value == "usercenter.kugou.com";
+        if (route.path == "/v3/search/song")
+            return value == "complexsearch.kugou.com";
+        if (route.path == "/v5/url")
+            return value == "trackercdn.kugou.com";
+        if (route.path == "/v1/album_audio/lite")
+            return value == "openapi.kugou.com";
         if (route.path == "/v7/get_all_list" || route.path == "/v4/delete_songs" ||
             route.path == "/v4/get_list_all_file")
             return value == "cloudlist.service.kugou.com";
@@ -189,19 +224,28 @@ bool AllowedHeader(const Route& route, std::string_view name, std::string_view v
     }
     if (Same(name, "referer") || Same(name, "origin")) {
         switch (route.provider) {
-        case Provider::Netease: return value == "https://music.163.com/" || value == "https://music.163.com";
-        case Provider::QQ: return value == "https://xui.ptlogin2.qq.com/" ||
-            value == "https://graph.qq.com/" || value == "https://y.qq.com/" || value == "https://y.qq.com";
-        case Provider::Kugou: return value == "https://www.kugou.com/" || value == "https://www.kugou.com";
-        default: return false;
+        case Provider::Netease:
+            return value == "https://music.163.com/" || value == "https://music.163.com";
+        case Provider::QQ:
+            return value == "https://xui.ptlogin2.qq.com/" || value == "https://graph.qq.com/" ||
+                   value == "https://y.qq.com/" || value == "https://y.qq.com";
+        case Provider::Kugou:
+            return value == "https://www.kugou.com/" || value == "https://www.kugou.com";
+        default:
+            return false;
         }
     }
     return false;
 }
-std::wstring Wide(std::string_view ascii) { return {ascii.begin(), ascii.end()}; }
+std::wstring Wide(std::string_view ascii) {
+    return {ascii.begin(), ascii.end()};
+}
 struct Internet {
     HINTERNET value = nullptr;
-    ~Internet() { if (value) WinHttpCloseHandle(value); }
+    ~Internet() {
+        if (value)
+            WinHttpCloseHandle(value);
+    }
 };
 struct Pending {
     std::mutex mutex;
@@ -213,27 +257,32 @@ struct Pending {
 };
 using Context = std::shared_ptr<Pending>;
 void CALLBACK Status(HINTERNET, DWORD_PTR context, DWORD event, void* info, DWORD size) {
-    if (!context) return;
+    if (!context)
+        return;
     auto* owner = reinterpret_cast<Context*>(context);
     auto state = *owner;
-    if (event == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING) { delete owner; return; }
+    if (event == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING) {
+        delete owner;
+        return;
+    }
     {
         std::lock_guard lock(state->mutex);
         if (event == WINHTTP_CALLBACK_STATUS_REQUEST_ERROR && info && size >= sizeof(WINHTTP_ASYNC_RESULT))
             state->error = static_cast<WINHTTP_ASYNC_RESULT*>(info)->dwError;
         else if (event == WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE ||
-                 event == WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE ||
-                 event == WINHTTP_CALLBACK_STATUS_READ_COMPLETE) {
+                 event == WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE || event == WINHTTP_CALLBACK_STATUS_READ_COMPLETE) {
             state->event = event;
             state->count = size;
-        } else return;
+        } else
+            return;
     }
     state->ready.notify_all();
 }
 using Deadline = std::chrono::steady_clock::time_point;
 void CheckTime(const Cancelled& cancelled, Deadline deadline) {
     CheckCancelled(cancelled);
-    if (std::chrono::steady_clock::now() >= deadline) Fail();
+    if (std::chrono::steady_clock::now() >= deadline)
+        Fail();
 }
 DWORD Await(const Context& state, DWORD event, const Cancelled& cancelled, Deadline deadline) {
     std::unique_lock lock(state->mutex);
@@ -242,51 +291,63 @@ DWORD Await(const Context& state, DWORD event, const Cancelled& cancelled, Deadl
         lock.unlock();
         CheckTime(cancelled, deadline);
         lock.lock();
-        if (state->error) Fail();
-        if (state->event == event) { state->event = 0; return state->count; }
-        state->ready.wait_until(lock, std::min(deadline,
-            std::chrono::steady_clock::now() + std::chrono::milliseconds(20)));
+        if (state->error)
+            Fail();
+        if (state->event == event) {
+            state->event = 0;
+            return state->count;
+        }
+        state->ready.wait_until(lock,
+                                std::min(deadline, std::chrono::steady_clock::now() + std::chrono::milliseconds(20)));
     }
 }
 std::string Header(HINTERNET request, DWORD query, DWORD* index, std::size_t& budget) {
     std::array<wchar_t, 8193> buffer{};
     DWORD bytes = static_cast<DWORD>(buffer.size() * sizeof(wchar_t));
     if (!WinHttpQueryHeaders(request, query, WINHTTP_HEADER_NAME_BY_INDEX, buffer.data(), &bytes, index)) {
-        if (GetLastError() == ERROR_WINHTTP_HEADER_NOT_FOUND) return {};
-        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER) Invalid();
+        if (GetLastError() == ERROR_WINHTTP_HEADER_NOT_FOUND)
+            return {};
+        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER)
+            Invalid();
         Fail();
     }
-    if (bytes % sizeof(wchar_t)) Invalid();
+    if (bytes % sizeof(wchar_t))
+        Invalid();
     const std::size_t length = bytes / sizeof(wchar_t);
-    if (length > 8192 || length > budget) Invalid();
+    if (length > 8192 || length > budget)
+        Invalid();
     budget -= length;
     std::string value;
     value.reserve(length);
     for (std::size_t i = 0; i < length; ++i) {
-        if (buffer[i] < 32 || buffer[i] > 126) Invalid();
+        if (buffer[i] < 32 || buffer[i] > 126)
+            Invalid();
         value.push_back(static_cast<char>(buffer[i]));
     }
     return value;
 }
-}  // namespace
+} // namespace
 
 bool ValidHttpRequest(const HttpRequest& request) noexcept {
     const auto* route = Target(request);
-    if (!route || request.body.size() > MaxBody || !request.maxResponse ||
-        request.maxResponse > MaxResponseBody || request.headers.size() > 16 ||
-        (route->publicImage && !request.headers.empty()) ||
-        (request.method == "GET" && !request.body.empty())) return false;
+    if (!route || request.body.size() > MaxBody || !request.maxResponse || request.maxResponse > MaxResponseBody ||
+        request.headers.size() > 16 || (route->publicImage && !request.headers.empty()) ||
+        (request.method == "GET" && !request.body.empty()))
+        return false;
     std::size_t total = 0;
     for (auto it = request.headers.begin(); it != request.headers.end(); ++it) {
         const auto& [key, value] = *it;
-        if (key.size() > 64 || !AllowedHeader(*route, key, value)) return false;
+        if (key.size() > 64 || !AllowedHeader(*route, key, value))
+            return false;
         total += key.size() + value.size() + 4;
-        if (total > MaxHeaders) return false;
+        if (total > MaxHeaders)
+            return false;
         for (auto other = request.headers.begin(); other != it; ++other) {
             if (key.size() == other->first.size() &&
                 std::equal(key.begin(), key.end(), other->first.begin(), [](char a, char b) {
                     return (a >= 'A' && a <= 'Z' ? a + 32 : a) == (b >= 'A' && b <= 'Z' ? b + 32 : b);
-                })) return false;
+                }))
+                return false;
         }
     }
     return true;
@@ -295,11 +356,13 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     // Folia bounds each sign-in request at 20s (LOGIN_REQUEST_LIMIT_MS).
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     CheckTime(cancelled, deadline);
-    if (!ValidHttpRequest(request)) Invalid();
+    if (!ValidHttpRequest(request))
+        Invalid();
     const auto& route = *Target(request);
-    Internet session{WinHttpOpen(L"KongdesktopMusicAuth/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
-    if (!session.value) Fail();
+    Internet session{WinHttpOpen(L"KongdesktopMusicAuth/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+                                 WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
+    if (!session.value)
+        Fail();
     // Login is a one-shot user action: give slow mobile/ISP paths a little more
     // room than the old 5s, and let WinHTTP reconnect once on a dropped socket.
     Check(WinHttpSetTimeouts(session.value, 8000, 8000, 8000, 8000));
@@ -323,12 +386,15 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
 #endif
     const auto host = Wide(route.host);
     Internet connection{WinHttpConnect(session.value, host.c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0)};
-    if (!connection.value) Fail();
+    if (!connection.value)
+        Fail();
     const auto path = Wide(std::string_view(request.url).substr(8 + route.host.size()));
     const auto method = Wide(request.method);
-    Internet handle{WinHttpOpenRequest(connection.value, method.c_str(), path.c_str(), nullptr,
-        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE | WINHTTP_FLAG_ESCAPE_DISABLE)};
-    if (!handle.value) Fail();
+    Internet handle{WinHttpOpenRequest(connection.value, method.c_str(), path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                       WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                       WINHTTP_FLAG_SECURE | WINHTTP_FLAG_ESCAPE_DISABLE)};
+    if (!handle.value)
+        Fail();
     DWORD disable = WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
     Check(WinHttpSetOption(handle.value, WINHTTP_OPTION_DISABLE_FEATURE, &disable, sizeof(disable)));
     DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
@@ -341,9 +407,12 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     Check(WinHttpSetOption(handle.value, WINHTTP_OPTION_AUTOLOGON_POLICY, &autoLogon, sizeof(autoLogon)));
     auto state = std::make_shared<Pending>();
     state->body = request.body;
-    for (const auto& [key, value] : request.headers) state->headers += Wide(key) + L": " + Wide(value) + L"\r\n";
+    for (const auto& [key, value] : request.headers)
+        state->headers += Wide(key) + L": " + Wide(value) + L"\r\n";
     if (WinHttpSetStatusCallback(handle.value, Status,
-        WINHTTP_CALLBACK_FLAG_ALL_COMPLETIONS | WINHTTP_CALLBACK_FLAG_HANDLES, 0) == WINHTTP_INVALID_STATUS_CALLBACK) Fail();
+                                 WINHTTP_CALLBACK_FLAG_ALL_COMPLETIONS | WINHTTP_CALLBACK_FLAG_HANDLES,
+                                 0) == WINHTTP_INVALID_STATUS_CALLBACK)
+        Fail();
     // WinHTTP owns this reference until HANDLE_CLOSING, including after cancellation.
     auto owner = std::make_unique<Context>(state);
     DWORD_PTR context = reinterpret_cast<DWORD_PTR>(owner.get());
@@ -351,8 +420,8 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     owner.release();
     CheckTime(cancelled, deadline);
     Check(WinHttpSendRequest(handle.value, state->headers.c_str(), static_cast<DWORD>(state->headers.size()),
-        state->body.empty() ? WINHTTP_NO_REQUEST_DATA : state->body.data(),
-        static_cast<DWORD>(state->body.size()), static_cast<DWORD>(state->body.size()), context));
+                             state->body.empty() ? WINHTTP_NO_REQUEST_DATA : state->body.data(),
+                             static_cast<DWORD>(state->body.size()), static_cast<DWORD>(state->body.size()), context));
     Await(state, WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE, cancelled, deadline);
     CheckTime(cancelled, deadline);
     Check(WinHttpReceiveResponse(handle.value, nullptr));
@@ -360,7 +429,7 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     HttpResponse response;
     DWORD status = 0, bytes = sizeof(status);
     Check(WinHttpQueryHeaders(handle.value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-        WINHTTP_HEADER_NAME_BY_INDEX, &status, &bytes, WINHTTP_NO_HEADER_INDEX));
+                              WINHTTP_HEADER_NAME_BY_INDEX, &status, &bytes, WINHTTP_NO_HEADER_INDEX));
     response.status = status;
     std::size_t budget = MaxHeaders;
     response.contentType = Header(handle.value, WINHTTP_QUERY_CONTENT_TYPE, nullptr, budget);
@@ -369,16 +438,20 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     for (;;) {
         CheckTime(cancelled, deadline);
         auto cookie = Header(handle.value, WINHTTP_QUERY_SET_COOKIE, &index, budget);
-        if (cookie.empty()) break;
-        if (response.cookies.size() == 64) Invalid();
+        if (cookie.empty())
+            break;
+        if (response.cookies.size() == 64)
+            Invalid();
         response.cookies.push_back(std::move(cookie));
     }
     for (;;) {
         CheckTime(cancelled, deadline);
         Check(WinHttpReadData(handle.value, state->buffer.data(), static_cast<DWORD>(state->buffer.size()), nullptr));
         const auto count = Await(state, WINHTTP_CALLBACK_STATUS_READ_COMPLETE, cancelled, deadline);
-        if (!count) break;
-        if (count > state->buffer.size() || count > request.maxResponse - response.body.size()) Invalid();
+        if (!count)
+            break;
+        if (count > state->buffer.size() || count > request.maxResponse - response.body.size())
+            Invalid();
         response.body.append(state->buffer.data(), count);
     }
     CheckTime(cancelled, deadline);
@@ -387,11 +460,15 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
 Reply ExecuteProvider(Provider provider, Operation operation, Json& secrets, const Cancelled& cancelled) {
     CheckCancelled(cancelled);
     switch (provider) {
-    case Provider::Netease: return RunNetease(operation, secrets, cancelled, SendHttp);
-    case Provider::QQ: return RunQQ(operation, secrets, cancelled, SendHttp);
-    case Provider::Kugou: return RunKugou(operation, secrets, cancelled, SendHttp);
-    default: break;
+    case Provider::Netease:
+        return RunNetease(operation, secrets, cancelled, SendHttp);
+    case Provider::QQ:
+        return RunQQ(operation, secrets, cancelled, SendHttp);
+    case Provider::Kugou:
+        return RunKugou(operation, secrets, cancelled, SendHttp);
+    default:
+        break;
     }
     Invalid();
 }
-}  // namespace kongdesktop::music::auth
+} // namespace kongdesktop::music::auth

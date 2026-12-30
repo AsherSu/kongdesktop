@@ -4,13 +4,18 @@
 namespace kongdesktop::platform::windows {
 // Worker-owned event listener. No timers or polling; Stop releases both hooks.
 class TaskbarWatch final {
-public:
-    enum class Change { None, Appearance, Environment };
+  public:
+    enum class Change {
+        None,
+        Appearance,
+        Environment
+    };
     ~TaskbarWatch();
     bool Start();
     void Stop();
     Change Consume();
-private:
+
+  private:
     static LRESULT CALLBACK WindowProc(HWND, UINT, WPARAM, LPARAM);
     static void CALLBACK EventProc(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
     HWND window_ = nullptr;
@@ -19,4 +24,4 @@ private:
     Change change_ = Change::None;
     static thread_local TaskbarWatch* current_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

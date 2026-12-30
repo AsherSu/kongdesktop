@@ -14,12 +14,14 @@ namespace kongdesktop::shell {
 // or a title and date of the user's own. The event and the style are kept
 // beside the window preferences in "<path>.event".
 class CountdownSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
     // Opens the editor for a title and date over owner; save is called with
     // what the user confirmed and answers whether it could be kept.
-    using Editor=std::function<void(HWND owner,const countdown::Event& current,std::function<bool(std::string title,int date)> save)>;
-    CountdownSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,settings::IFileStore* files=nullptr);
+    using Editor = std::function<void(HWND owner, const countdown::Event& current,
+                                      std::function<bool(std::string title, int date)> save)>;
+    CountdownSession(HINSTANCE, std::string path, Notify, std::function<void()> settings,
+                     settings::IFileStore* files = nullptr);
     ~CountdownSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);
@@ -27,17 +29,18 @@ public:
     void SetGlassScope(uint32_t scope);
     void SetEditor(Editor);
     // owner: the window the colour pickers and the editor open over.
-    std::optional<std::wstring> HandlePage(ui::PageCommand,HWND owner);
-    std::wstring State()const;
+    std::optional<std::wstring> HandlePage(ui::PageCommand, HWND owner);
+    std::wstring State() const;
     void Shutdown();
-    bool Running()const;
-    HWND Handle()const;
-    const widget::Preferences& Snapshot()const;
-    const countdown::Event& Event()const;
+    bool Running() const;
+    HWND Handle() const;
+    const widget::Preferences& Snapshot() const;
+    const countdown::Event& Event() const;
     // Verification: the day the widget takes as today.
     void SetTodayForTest(std::function<calendar::Date()>);
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

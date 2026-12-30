@@ -17,7 +17,7 @@
 #include <vector>
 
 namespace {
-void Require(bool ok, const char *message) {
+void Require(bool ok, const char* message) {
     if (!ok) {
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
@@ -45,7 +45,10 @@ LRESULT CALLBACK PatternProc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         for (int y = 0; y < client.bottom; y += 64)
             for (int x = 0; x < client.right; x += 64) {
                 const RECT tile{x, y, std::min<LONG>(x + 64, client.right), std::min<LONG>(y + 64, client.bottom)};
-                FillRect(dc, &tile, GetWindowLongPtrW(window, GWLP_USERDATA) ? blue : ((x + y) / 64) % 2 ? orange : blue);
+                FillRect(dc, &tile,
+                         GetWindowLongPtrW(window, GWLP_USERDATA) ? blue
+                         : ((x + y) / 64) % 2                     ? orange
+                                                                  : blue);
             }
         DeleteObject(orange);
         DeleteObject(blue);
@@ -67,10 +70,10 @@ HWND CreatePatternWindow() {
     const RECT area = monitor.rcWork;
     const int width = area.right - area.left;
     const int height = area.bottom - area.top;
-    HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, type.lpszClassName, L"Preview pattern",
-                                  WS_POPUP, area.left + (area.right - area.left - width) / 2,
-                                  area.top + (area.bottom - area.top - height) / 2, width, height,
-                                  nullptr, nullptr, type.hInstance, nullptr);
+    HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, type.lpszClassName,
+                                  L"Preview pattern", WS_POPUP, area.left + (area.right - area.left - width) / 2,
+                                  area.top + (area.bottom - area.top - height) / 2, width, height, nullptr, nullptr,
+                                  type.hInstance, nullptr);
     Require(window != nullptr, "pattern window created");
     ShowWindow(window, SW_SHOWNOACTIVATE);
     return window;
@@ -79,32 +82,33 @@ struct Frame {
     int width = 0, height = 0;
     std::vector<unsigned char> pixels;
 };
-Frame Capture(HWND window, const std::filesystem::path &path) {
+Frame Capture(HWND window, const std::filesystem::path& path) {
     RECT r{};
     GetWindowRect(window, &r);
     const int w = r.right - r.left, h = r.bottom - r.top;
     HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
     BITMAPINFO info{};
     info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
-    void *bits = nullptr;
+    void* bits = nullptr;
     HBITMAP bitmap = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
     auto old = SelectObject(memory, bitmap);
     BitBlt(memory, 0, 0, w, h, screen, r.left, r.top, SRCCOPY | CAPTUREBLT);
-    BITMAPFILEHEADER file{0x4d42, static_cast<DWORD>(sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) + w * h * 4), 0, 0,
-                          sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER)};
+    BITMAPFILEHEADER file{0x4d42, static_cast<DWORD>(sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) + w * h * 4),
+                          0, 0, sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER)};
     std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char *>(&file), sizeof(file));
-    out.write(reinterpret_cast<const char *>(&info.bmiHeader), sizeof(info.bmiHeader));
-    out.write(static_cast<const char *>(bits), static_cast<std::streamsize>(w) * h * 4);
-    Frame result{w, h, std::vector<unsigned char>(static_cast<const unsigned char *>(bits),
-                                              static_cast<const unsigned char *>(bits) + w * h * 4)};
+    out.write(reinterpret_cast<const char*>(&file), sizeof(file));
+    out.write(reinterpret_cast<const char*>(&info.bmiHeader), sizeof(info.bmiHeader));
+    out.write(static_cast<const char*>(bits), static_cast<std::streamsize>(w) * h * 4);
+    Frame result{w, h,
+                 std::vector<unsigned char>(static_cast<const unsigned char*>(bits),
+                                            static_cast<const unsigned char*>(bits) + w * h * 4)};
     SelectObject(memory, old);
     DeleteObject(bitmap);
     DeleteDC(memory);
     ReleaseDC(nullptr, screen);
     return result;
 }
-double EmptyAreaDifference(const Frame &a, const Frame &b) {
+double EmptyAreaDifference(const Frame& a, const Frame& b) {
     Require(a.width == b.width && a.height == b.height, "stable capture dimensions");
     double total = 0;
     unsigned count = 0;
@@ -117,7 +121,7 @@ double EmptyAreaDifference(const Frame &a, const Frame &b) {
             }
     return total / count;
 }
-unsigned RedLevels(const Frame &frame) {
+unsigned RedLevels(const Frame& frame) {
     std::array<bool, 256> used{};
     const int y = frame.height * 8 / 10;
     for (int x = frame.width * 6 / 10; x < frame.width * 9 / 10; ++x)
@@ -125,30 +129,39 @@ unsigned RedLevels(const Frame &frame) {
     return static_cast<unsigned>(std::count(used.begin(), used.end(), true));
 }
 HWND FindMaterialSurface(HWND owner) {
-    struct Context { HWND owner, found = nullptr; } context{owner};
-    EnumWindows([](HWND window, LPARAM value) -> BOOL {
-        auto &data = *reinterpret_cast<Context *>(value);
-        if (reinterpret_cast<HWND>(GetPropW(window, L"KongdesktopGlassSurfaceOwner")) == data.owner) {
-            data.found = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&context));
+    struct Context {
+        HWND owner, found = nullptr;
+    } context{owner};
+    EnumWindows(
+        [](HWND window, LPARAM value) -> BOOL {
+            auto& data = *reinterpret_cast<Context*>(value);
+            if (reinterpret_cast<HWND>(GetPropW(window, L"KongdesktopGlassSurfaceOwner")) == data.owner) {
+                data.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&context));
     return context.found;
 }
 HWND FindAcrylicSurface(HWND owner) {
-    struct Context { HWND owner, found = nullptr; } context{owner};
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
-        auto &data = *reinterpret_cast<Context *>(value);
-        if (GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp) == data.owner) {
-            data.found = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&context));
+    struct Context {
+        HWND owner, found = nullptr;
+    } context{owner};
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM value) -> BOOL {
+            auto& data = *reinterpret_cast<Context*>(value);
+            if (GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp) == data.owner) {
+                data.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&context));
     return context.found;
 }
-void ExerciseAcrylic(const std::filesystem::path &output) {
+void ExerciseAcrylic(const std::filesystem::path& output) {
     using namespace kongdesktop::platform::windows;
     const auto instance = GetModuleHandleW(nullptr);
     NotesPageWindow page;
@@ -157,9 +170,14 @@ void ExerciseAcrylic(const std::filesystem::path &output) {
     options.preferences = kongdesktop::widget::Defaults(kongdesktop::notes::DesktopLimits);
     options.preferences.acrylic = true;
     bool ready = false;
-    Require(page.Open(instance, [&](const std::wstring &message) {
-        if (message.find(L"\"scope\":\"notes\"") != std::wstring::npos) ready = true;
-    }, {}, (output / L"webview").wstring(), options), "acrylic sticky note opens");
+    Require(page.Open(
+                instance,
+                [&](const std::wstring& message) {
+                    if (message.find(L"\"scope\":\"notes\"") != std::wstring::npos)
+                        ready = true;
+                },
+                {}, (output / L"webview").wstring(), options),
+            "acrylic sticky note opens");
     const auto window = page.Handle();
     HWND material = nullptr;
     for (int i = 0; i < 80 && !(material && IsWindowVisible(material) && ready); ++i) {
@@ -168,14 +186,15 @@ void ExerciseAcrylic(const std::filesystem::path &output) {
     }
     Require(ready, "notes WebView delivered its actual page query");
     Require(material && IsWindowVisible(material) && GetWindow(window, GW_HWNDNEXT) == material,
-        "acrylic is visible directly behind the notes WebView");
+            "acrylic is visible directly behind the notes WebView");
     RECT foreground{}, backdrop{};
     GetWindowRect(window, &foreground);
     GetWindowRect(material, &backdrop);
     Require(EqualRect(&foreground, &backdrop), "acrylic fits the notes content");
-    Require(!FindMaterialSurface(window) && !GetModuleHandleW(L"KongdesktopGlass.dll"), "acrylic opens without glass capture");
-    SetWindowPos(window, nullptr, foreground.left + 10, foreground.top + 10,
-        foreground.right - foreground.left + 20, foreground.bottom - foreground.top + 10, SWP_NOZORDER | SWP_NOACTIVATE);
+    Require(!FindMaterialSurface(window) && !GetModuleHandleW(L"KongdesktopGlass.dll"),
+            "acrylic opens without glass capture");
+    SetWindowPos(window, nullptr, foreground.left + 10, foreground.top + 10, foreground.right - foreground.left + 20,
+                 foreground.bottom - foreground.top + 10, SWP_NOZORDER | SWP_NOACTIVATE);
     Pump(300);
     GetWindowRect(window, &foreground);
     GetWindowRect(material, &backdrop);
@@ -186,77 +205,109 @@ void ExerciseAcrylic(const std::filesystem::path &output) {
 }
 HWND FindNotesWindow() {
     HWND found = nullptr;
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
-        wchar_t name[64]{};
-        GetClassNameW(window, name, static_cast<int>(std::size(name)));
-        if (std::wstring(name) == L"KongdesktopNotesWindow") {
-            *reinterpret_cast<HWND *>(value) = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&found));
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM value) -> BOOL {
+            wchar_t name[64]{};
+            GetClassNameW(window, name, static_cast<int>(std::size(name)));
+            if (std::wstring(name) == L"KongdesktopNotesWindow") {
+                *reinterpret_cast<HWND*>(value) = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&found));
     return found;
 }
 std::vector<HWND> StickyWindows() {
     std::vector<HWND> result;
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
-        wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (std::wstring(name) == L"KongdesktopStickyNoteWindow") reinterpret_cast<std::vector<HWND> *>(value)->push_back(window);
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&result));
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM value) -> BOOL {
+            wchar_t name[64]{};
+            GetClassNameW(window, name, 64);
+            if (std::wstring(name) == L"KongdesktopStickyNoteWindow")
+                reinterpret_cast<std::vector<HWND>*>(value)->push_back(window);
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&result));
     return result;
 }
 void Key(WORD key, bool up = false) {
-    INPUT input{}; input.type = INPUT_KEYBOARD; input.ki.wVk = key; input.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
-    Require(SendInput(1, &input, sizeof input) == 1, "isolated key input"); Pump(50);
+    INPUT input{};
+    input.type = INPUT_KEYBOARD;
+    input.ki.wVk = key;
+    input.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+    Require(SendInput(1, &input, sizeof input) == 1, "isolated key input");
+    Pump(50);
 }
 void ClickAt(HWND window, int x, int y, unsigned count = 1) {
-    POINT point{MulDiv(x, static_cast<int>(GetDpiForWindow(window)), 96), MulDiv(y, static_cast<int>(GetDpiForWindow(window)), 96)};
-    ClientToScreen(window, &point); SetCursorPos(point.x, point.y);
+    POINT point{MulDiv(x, static_cast<int>(GetDpiForWindow(window)), 96),
+                MulDiv(y, static_cast<int>(GetDpiForWindow(window)), 96)};
+    ClientToScreen(window, &point);
+    SetCursorPos(point.x, point.y);
     for (unsigned i = 0; i < count; ++i) {
-        INPUT inputs[2]{}; inputs[0].type = inputs[1].type = INPUT_MOUSE;
-        inputs[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN; inputs[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
-        Require(SendInput(2, inputs, sizeof(INPUT)) == 2, "isolated note click"); Pump(70);
+        INPUT inputs[2]{};
+        inputs[0].type = inputs[1].type = INPUT_MOUSE;
+        inputs[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+        inputs[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+        Require(SendInput(2, inputs, sizeof(INPUT)) == 2, "isolated note click");
+        Pump(70);
     }
 }
-void TypeText(const std::wstring &value) {
+void TypeText(const std::wstring& value) {
     for (wchar_t ch : value) {
-        INPUT inputs[2]{}; inputs[0].type = inputs[1].type = INPUT_KEYBOARD;
+        INPUT inputs[2]{};
+        inputs[0].type = inputs[1].type = INPUT_KEYBOARD;
         inputs[0].ki.wScan = inputs[1].ki.wScan = ch;
-        inputs[0].ki.dwFlags = KEYEVENTF_UNICODE; inputs[1].ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
-        Require(SendInput(2, inputs, sizeof(INPUT)) == 2, "isolated text input"); Pump(25);
+        inputs[0].ki.dwFlags = KEYEVENTF_UNICODE;
+        inputs[1].ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
+        Require(SendInput(2, inputs, sizeof(INPUT)) == 2, "isolated text input");
+        Pump(25);
     }
     Pump(100);
 }
 unsigned menuSelection = 0;
 bool menuDriven = false;
 void CALLBACK SelectNoteMenu(HWND, UINT, UINT_PTR, DWORD) {
-    if (menuDriven) return;
+    if (menuDriven)
+        return;
     HWND menu = nullptr;
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
-        wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (std::wstring(name) == L"KongdesktopWidgetMenuWindow" && IsWindowVisible(window)) {
-            *reinterpret_cast<HWND *>(value) = window; return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&menu));
-    if (!menu) return;
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM value) -> BOOL {
+            wchar_t name[64]{};
+            GetClassNameW(window, name, 64);
+            if (std::wstring(name) == L"KongdesktopWidgetMenuWindow" && IsWindowVisible(window)) {
+                *reinterpret_cast<HWND*>(value) = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&menu));
+    if (!menu)
+        return;
     menuDriven = true;
     PostMessageW(menu, WM_KEYDOWN, VK_HOME, 0);
-    for (unsigned i = 0; i < menuSelection; ++i) PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
+    for (unsigned i = 0; i < menuSelection; ++i)
+        PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
     PostMessageW(menu, WM_KEYDOWN, VK_RETURN, 0);
 }
 void ChooseNoteMenu(HWND window, unsigned item) {
     SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    SetForegroundWindow(window); Pump(300);
+    SetForegroundWindow(window);
+    Pump(300);
     ClickAt(window, 90, 140);
-    menuSelection = item; menuDriven = false;
+    menuSelection = item;
+    menuDriven = false;
     const auto timer = SetTimer(nullptr, 0, 150, SelectNoteMenu);
-    Key(VK_APPS); Key(VK_APPS, true); Pump(800);
+    Key(VK_APPS);
+    Key(VK_APPS, true);
+    Pump(800);
     KillTimer(nullptr, timer);
     Require(menuDriven, "compact context menu opens through WebView");
 }
-template<class Function> Function Resolve(HMODULE module, const char *name) {
+template <class Function> Function Resolve(HMODULE module, const char* name) {
     const auto address = GetProcAddress(module, name);
     Function function = nullptr;
     static_assert(sizeof(function) == sizeof(address));
@@ -293,11 +344,13 @@ void ExerciseNativeInteraction(HWND window, bool resize) {
     interactionWindow = window;
     interactionStep = 0;
     const int dpi = static_cast<int>(GetDpiForWindow(window));
-    interactionStart = resize ? POINT{before.right - 3, (before.top + before.bottom) / 2} :
-                               POINT{before.left + (before.right - before.left) * 7 / 10, before.top + MulDiv(26, dpi, 96)};
+    interactionStart =
+        resize ? POINT{before.right - 3, (before.top + before.bottom) / 2}
+               : POINT{before.left + (before.right - before.left) * 7 / 10, before.top + MulDiv(26, dpi, 96)};
     Require(!(GetAsyncKeyState(VK_LBUTTON) & 0x8000), "test does not move the pointer during a user drag");
     SetCursorPos(interactionStart.x, interactionStart.y);
-    Require(GetAncestor(WindowFromPoint(interactionStart), GA_ROOT) == window && !(GetAsyncKeyState(VK_LBUTTON) & 0x8000),
+    Require(GetAncestor(WindowFromPoint(interactionStart), GA_ROOT) == window &&
+                !(GetAsyncKeyState(VK_LBUTTON) & 0x8000),
             "test pointer is over its isolated notes window");
     const auto timer = SetTimer(nullptr, 0, 100, DrivePointerInteraction);
     Require(timer != 0, "native interaction timer");
@@ -312,18 +365,20 @@ void ExerciseNativeInteraction(HWND window, bool resize) {
     SetCursorPos(cursor.x, cursor.y);
     Require(GetWindowRect(window, &after) != FALSE, "native interaction final geometry");
     const auto change = resize ? (after.right - after.left) - (before.right - before.left) : after.left - before.left;
-    std::cout << (resize ? "resize_delta=" : "drag_delta=") << change << " interaction_steps=" << interactionStep << '\n';
-    Require(change > 0, resize ? "component resize changes its real window bounds" : "component drag changes its real window position");
+    std::cout << (resize ? "resize_delta=" : "drag_delta=") << change << " interaction_steps=" << interactionStep
+              << '\n';
+    Require(change > 0, resize ? "component resize changes its real window bounds"
+                               : "component drag changes its real window position");
     SetWindowPos(window, nullptr, before.left, before.top, before.right - before.left, before.bottom - before.top,
                  SWP_NOZORDER | SWP_NOACTIVATE);
     Pump(200);
 }
 } // namespace
 
-int wmain(int argc, wchar_t **argv) {
+int wmain(int argc, wchar_t** argv) {
     const auto mode = argc == 3 ? std::wstring_view(argv[2]) : std::wstring_view{};
     Require((argc == 2) || (argc == 3 && (mode == L"--fallback" || mode == L"--acrylic")),
-        "output directory [--fallback|--acrylic]");
+            "output directory [--fallback|--acrylic]");
     const bool fallback = mode == L"--fallback";
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     Require(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM");
@@ -339,10 +394,11 @@ int wmain(int argc, wchar_t **argv) {
     const auto notesFile = (data / L"notes.json").u8string();
     {
         std::ofstream sample(data / L"notes.json", std::ios::binary);
-        sample << u8R"({"version":1,"pinnedId":"","notes":[)"
-               << u8R"({"id":"n-1","title":"治愈心情","body":"1.我从没觉得孤独，说的浪漫些，我完全自由\n\n2.夕阳总会落在你身上，你也会快乐一场。\n\n3.路过全世界，只为走向你。\n\n4.于千万人中获你惊鸿，从此连生命也愿笑奉。","createdAt":1780000000000,"updatedAt":1790000000000},)"
-               << u8R"({"id":"n-2","title":"Markdown 示例","body":"# 标题\n\n**粗体** 与 *斜体*\n\n- [x] 已完成\n- [ ] 待办","createdAt":1780000000000,"updatedAt":1789000000000},)"
-               << u8R"({"id":"n-3","title":"keyi","body":"keyi","createdAt":1780000000000,"updatedAt":1788000000000}]})";
+        sample
+            << u8R"({"version":1,"pinnedId":"","notes":[)"
+            << u8R"({"id":"n-1","title":"治愈心情","body":"1.我从没觉得孤独，说的浪漫些，我完全自由\n\n2.夕阳总会落在你身上，你也会快乐一场。\n\n3.路过全世界，只为走向你。\n\n4.于千万人中获你惊鸿，从此连生命也愿笑奉。","createdAt":1780000000000,"updatedAt":1790000000000},)"
+            << u8R"({"id":"n-2","title":"Markdown 示例","body":"# 标题\n\n**粗体** 与 *斜体*\n\n- [x] 已完成\n- [ ] 待办","createdAt":1780000000000,"updatedAt":1789000000000},)"
+            << u8R"({"id":"n-3","title":"keyi","body":"keyi","createdAt":1780000000000,"updatedAt":1788000000000}]})";
     }
     kongdesktop::platform::windows::LocalSettingsFileStore files;
     kongdesktop::shell::NotesSessionOptions options;
@@ -352,13 +408,16 @@ int wmain(int argc, wchar_t **argv) {
     options.webviewProfile = (output / L"webview").wstring();
     const auto module = fallback ? nullptr : LoadLibraryW(L"KongdesktopGlass.dll");
     Require(fallback || module, "production material module");
-    const auto statistics = module ? Resolve<KongdesktopMaterialStatisticsFn>(module, "KongdesktopMaterialStatistics") : nullptr;
+    const auto statistics =
+        module ? Resolve<KongdesktopMaterialStatisticsFn>(module, "KongdesktopMaterialStatistics") : nullptr;
     Require(fallback || statistics, "material statistics export");
     const auto assertReleased = [&] {
-        if (!statistics) return;
+        if (!statistics)
+            return;
         KongdesktopMaterialStatisticsData stats{};
         stats.size = sizeof(stats);
-        Require(statistics(&stats) && !stats.users && !stats.devices && !stats.captures, "closed notes release all material resources");
+        Require(statistics(&stats) && !stats.users && !stats.devices && !stats.captures,
+                "closed notes release all material resources");
     };
     assertReleased();
     HWND pattern = CreatePatternWindow();
@@ -375,15 +434,18 @@ int wmain(int argc, wchar_t **argv) {
         Require(session.Active(), "window stays open");
         window = FindNotesWindow();
         Require(window != nullptr, "notes window exists");
-        Require((GetWindowLongPtrW(window, GWL_STYLE) & WS_CAPTION) == 0, "notes window has no system caption or buttons");
+        Require((GetWindowLongPtrW(window, GWL_STYLE) & WS_CAPTION) == 0,
+                "notes window has no system caption or buttons");
         const auto extendedStyle = GetWindowLongPtrW(window, GWL_EXSTYLE);
         Require((extendedStyle & WS_EX_TOOLWINDOW) != 0 && (extendedStyle & WS_EX_APPWINDOW) == 0,
                 "notes uses the component window style without a taskbar item");
         RECT bounds{};
         GetWindowRect(window, &bounds);
-        Require(SendMessageW(window, WM_NCHITTEST, 0, MAKELPARAM(bounds.left + 2, (bounds.top + bounds.bottom) / 2)) == HTLEFT,
+        Require(SendMessageW(window, WM_NCHITTEST, 0, MAKELPARAM(bounds.left + 2, (bounds.top + bounds.bottom) / 2)) ==
+                    HTLEFT,
                 "component left edge retains native resizing");
-        Require((GetPropW(window, L"KongdesktopGlassOwner") != nullptr) == !fallback, "notes window material ownership matches availability");
+        Require((GetPropW(window, L"KongdesktopGlassOwner") != nullptr) == !fallback,
+                "notes window material ownership matches availability");
         Require((FindMaterialSurface(window) != nullptr) == !fallback, "notes material surface matches availability");
         SetForegroundWindow(window);
         Pump(800);
@@ -395,7 +457,8 @@ int wmain(int argc, wchar_t **argv) {
         const auto difference = EmptyAreaDifference(patterned, solid);
         const auto levels = RedLevels(patterned);
         std::cout << "material_visible_difference=" << difference << " red_levels=" << levels << '\n';
-        Require(fallback ? difference < 1 : difference > 8, "page pixels respond to captured background only when glass is ready");
+        Require(fallback ? difference < 1 : difference > 8,
+                "page pixels respond to captured background only when glass is ready");
         Require(fallback ? levels < 4 : levels > 8, "frosted glass smooths hard checker boundaries");
         ExerciseNativeInteraction(window, false);
         ExerciseNativeInteraction(window, true);
@@ -421,41 +484,59 @@ int wmain(int argc, wchar_t **argv) {
             Pump(10);
         Require(!session.Active(), "reopened window closes through handshake");
         assertReleased();
-        Require(session.HandleMessage(L"{\"version\":1,\"scope\":\"notes\",\"action\":\"pin\",\"id\":\"n-1\",\"value\":true}").has_value(), "pin opens compact note");
+        Require(
+            session
+                .HandleMessage(L"{\"version\":1,\"scope\":\"notes\",\"action\":\"pin\",\"id\":\"n-1\",\"value\":true}")
+                .has_value(),
+            "pin opens compact note");
         Pump(2500);
         auto sticky = StickyWindows();
         Require(sticky.size() == 1 && !FindNotesWindow(), "pin only opens a stickyWindow note");
         const HWND stickyWindow = sticky.front();
-        RECT smallBefore{}, smallAfter{}; GetWindowRect(stickyWindow, &smallBefore);
+        RECT smallBefore{}, smallAfter{};
+        GetWindowRect(stickyWindow, &smallBefore);
         const auto dpi = static_cast<int>(GetDpiForWindow(stickyWindow));
         Require(MulDiv(smallBefore.right - smallBefore.left, 96, dpi) == 280, "compact default width retained");
         SetWindowPos(stickyWindow, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-        SetForegroundWindow(stickyWindow); Pump(400);
+        SetForegroundWindow(stickyWindow);
+        Pump(400);
         Capture(stickyWindow, output / L"sticky-read.bmp");
         ClickAt(stickyWindow, 70, 150, 2);
         Pump(500);
         Capture(stickyWindow, output / L"sticky-editing.bmp");
-        Key(VK_CONTROL); Key('A'); Key('A', true); Key(VK_CONTROL, true);
+        Key(VK_CONTROL);
+        Key('A');
+        Key('A', true);
+        Key(VK_CONTROL, true);
         TypeText(L"Edited directly in the desktop note");
         Capture(stickyWindow, output / L"sticky-typed.bmp");
-        Key(VK_CONTROL); Key(VK_RETURN); Key(VK_RETURN, true); Key(VK_CONTROL, true);
+        Key(VK_CONTROL);
+        Key(VK_RETURN);
+        Key(VK_RETURN, true);
+        Key(VK_CONTROL, true);
         Pump(1200);
         std::cout << "compact_body=" << kongdesktop::notes::Find(session.Snapshot(), "n-1")->body << '\n';
-        Require(kongdesktop::notes::Find(session.Snapshot(), "n-1")->body == "Edited directly in the desktop note", "double click edits and persists within the compact window");
+        Require(kongdesktop::notes::Find(session.Snapshot(), "n-1")->body == "Edited directly in the desktop note",
+                "double click edits and persists within the compact window");
         GetWindowRect(stickyWindow, &smallAfter);
-        Require(EqualRect(&smallBefore, &smallAfter) && !FindNotesWindow(), "editing preserves HWND bounds without opening manager");
+        Require(EqualRect(&smallBefore, &smallAfter) && !FindNotesWindow(),
+                "editing preserves HWND bounds without opening manager");
         Capture(stickyWindow, output / L"sticky-edited.bmp");
-        Require((GetPropW(stickyWindow, L"KongdesktopGlassOwner") != nullptr) == !fallback, "compact note uses production glass material");
+        Require((GetPropW(stickyWindow, L"KongdesktopGlassOwner") != nullptr) == !fallback,
+                "compact note uses production glass material");
         ChooseNoteMenu(stickyWindow, 0);
         Pump(2000);
         Require(StickyWindows().size() == 2 && !FindNotesWindow(), "new desktop note coexists with the existing note");
         ChooseNoteMenu(stickyWindow, 2);
         Pump(1200);
         Require(FindNotesWindow() && StickyWindows().size() == 2, "settings does not replace compact windows");
-        SendMessageW(FindNotesWindow(), WM_CLOSE, 0, 0); Pump(800);
-        SendMessageW(stickyWindow, WM_CLOSE, 0, 0); Pump(800);
+        SendMessageW(FindNotesWindow(), WM_CLOSE, 0, 0);
+        Pump(800);
+        SendMessageW(stickyWindow, WM_CLOSE, 0, 0);
+        Pump(800);
         Require(StickyWindows().size() == 1 && session.Snapshot().notes.size() == 4 &&
-                session.Snapshot().desktopNotes.size() == 1, "closing a compact note hides only itself and preserves text");
+                    session.Snapshot().desktopNotes.size() == 1,
+                "closing a compact note hides only itself and preserves text");
         session.Shutdown();
         Pump(300);
         assertReleased();

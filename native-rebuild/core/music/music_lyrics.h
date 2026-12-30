@@ -41,4 +41,4 @@ bool ValidLyricText(std::string_view text) noexcept;
 // Overlapping lines/words and zero-duration words are valid provider data.
 bool ValidateLyrics(const std::vector<LyricLine>& lines) noexcept;
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

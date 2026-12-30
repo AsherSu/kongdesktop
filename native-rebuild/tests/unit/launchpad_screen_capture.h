@@ -11,15 +11,16 @@
 #include <vector>
 
 struct ScreenFrame {
-    double ms = 0;  // QPC present time, milliseconds
+    double ms = 0; // QPC present time, milliseconds
     std::vector<std::uint8_t> luma;
 };
 
 class ScreenCapture {
-public:
+  public:
     bool Start(RECT area) {
         IDXGIFactory1* factory = nullptr;
-        if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) return false;
+        if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory))))
+            return false;
         const POINT centre{(area.left + area.right) / 2, (area.top + area.bottom) / 2};
         IDXGIAdapter1* adapter = nullptr;
         for (UINT a = 0; !output && factory->EnumAdapters1(a, &adapter) != DXGI_ERROR_NOT_FOUND; ++a) {
@@ -36,12 +37,14 @@ public:
                 o->Release();
             }
             if (output) {
-                D3D11CreateDevice(adapter, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &device, nullptr, &context);
+                D3D11CreateDevice(adapter, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &device,
+                                  nullptr, &context);
             }
             adapter->Release();
         }
         factory->Release();
-        if (!output || !device || FAILED(output->DuplicateOutput(device, &duplication))) return false;
+        if (!output || !device || FAILED(output->DuplicateOutput(device, &duplication)))
+            return false;
         rect = area;
         OffsetRect(&rect, -desc.DesktopCoordinates.left, -desc.DesktopCoordinates.top);
         running = true;
@@ -50,19 +53,33 @@ public:
     }
     std::vector<ScreenFrame> Stop() {
         running = false;
-        if (worker.joinable()) worker.join();
-        if (duplication) duplication->Release();
-        if (staging) staging->Release();
-        if (context) context->Release();
-        if (device) device->Release();
-        if (output) output->Release();
-        duplication = nullptr; staging = nullptr; context = nullptr; device = nullptr; output = nullptr;
+        if (worker.joinable())
+            worker.join();
+        if (duplication)
+            duplication->Release();
+        if (staging)
+            staging->Release();
+        if (context)
+            context->Release();
+        if (device)
+            device->Release();
+        if (output)
+            output->Release();
+        duplication = nullptr;
+        staging = nullptr;
+        context = nullptr;
+        device = nullptr;
+        output = nullptr;
         return std::move(frames);
     }
-    int Width() const { return rect.right - rect.left; }
-    int Height() const { return rect.bottom - rect.top; }
+    int Width() const {
+        return rect.right - rect.left;
+    }
+    int Height() const {
+        return rect.bottom - rect.top;
+    }
 
-private:
+  private:
     void Run() {
         LARGE_INTEGER frequency{};
         QueryPerformanceFrequency(&frequency);
@@ -70,13 +87,17 @@ private:
             DXGI_OUTDUPL_FRAME_INFO info{};
             IDXGIResource* resource = nullptr;
             const HRESULT hr = duplication->AcquireNextFrame(50, &info, &resource);
-            if (hr == DXGI_ERROR_WAIT_TIMEOUT) continue;
-            if (FAILED(hr)) break;
+            if (hr == DXGI_ERROR_WAIT_TIMEOUT)
+                continue;
+            if (FAILED(hr))
+                break;
             if (info.LastPresentTime.QuadPart && info.AccumulatedFrames) {
                 ID3D11Texture2D* texture = nullptr;
                 resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&texture));
-                if (texture && Copy(texture)) frames.back().ms = info.LastPresentTime.QuadPart * 1000.0 / frequency.QuadPart;
-                if (texture) texture->Release();
+                if (texture && Copy(texture))
+                    frames.back().ms = info.LastPresentTime.QuadPart * 1000.0 / frequency.QuadPart;
+                if (texture)
+                    texture->Release();
             }
             resource->Release();
             duplication->ReleaseFrame();
@@ -86,16 +107,22 @@ private:
         if (!staging) {
             D3D11_TEXTURE2D_DESC d{};
             texture->GetDesc(&d);
-            d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d.MiscFlags = 0;
-            if (FAILED(device->CreateTexture2D(&d, nullptr, &staging))) return false;
+            d.Usage = D3D11_USAGE_STAGING;
+            d.BindFlags = 0;
+            d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+            d.MiscFlags = 0;
+            if (FAILED(device->CreateTexture2D(&d, nullptr, &staging)))
+                return false;
         }
         context->CopyResource(staging, texture);
         D3D11_MAPPED_SUBRESOURCE map{};
-        if (FAILED(context->Map(staging, 0, D3D11_MAP_READ, 0, &map))) return false;
+        if (FAILED(context->Map(staging, 0, D3D11_MAP_READ, 0, &map)))
+            return false;
         ScreenFrame frame;
         frame.luma.resize(static_cast<std::size_t>(Width()) * Height());
         for (int y = 0; y < Height(); ++y) {
-            const auto* row = static_cast<const std::uint8_t*>(map.pData) + static_cast<std::size_t>(rect.top + y) * map.RowPitch + rect.left * 4;
+            const auto* row = static_cast<const std::uint8_t*>(map.pData) +
+                              static_cast<std::size_t>(rect.top + y) * map.RowPitch + rect.left * 4;
             for (int x = 0; x < Width(); ++x)
                 frame.luma[static_cast<std::size_t>(y) * Width() + x] =
                     static_cast<std::uint8_t>((row[x * 4] * 29 + row[x * 4 + 1] * 150 + row[x * 4 + 2] * 77) >> 8);

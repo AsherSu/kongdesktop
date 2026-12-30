@@ -8,10 +8,9 @@
 #include <string>
 
 namespace kongdesktop::platform::windows {
-constexpr std::uint64_t TaskbarPackageVersion(std::uint16_t major, std::uint16_t minor,
-                                             std::uint16_t build, std::uint16_t revision) {
-    return (static_cast<std::uint64_t>(major) << 48) |
-           (static_cast<std::uint64_t>(minor) << 32) |
+constexpr std::uint64_t TaskbarPackageVersion(std::uint16_t major, std::uint16_t minor, std::uint16_t build,
+                                              std::uint16_t revision) {
+    return (static_cast<std::uint64_t>(major) << 48) | (static_cast<std::uint64_t>(minor) << 32) |
            (static_cast<std::uint64_t>(build) << 16) | revision;
 }
 inline constexpr auto TaskbarVCLibsMinimum = TaskbarPackageVersion(14, 0, 33519, 0);
@@ -27,14 +26,19 @@ struct TaskbarFrameworksStatus {
         return hresult >= 0 && vclibsVersion >= TaskbarVCLibsMinimum && winuiVersion >= TaskbarWinUIMinimum;
     }
 };
-enum class TaskbarFrameworkDeploymentState { Pending, Succeeded, Failed, Cancelled };
+enum class TaskbarFrameworkDeploymentState {
+    Pending,
+    Succeeded,
+    Failed,
+    Cancelled
+};
 struct TaskbarFrameworkDeploymentResult {
     TaskbarFrameworkDeploymentState state = TaskbarFrameworkDeploymentState::Pending;
     std::int32_t hresult = 0;
     std::string detail;
 };
 class TaskbarFrameworkDeployment {
-public:
+  public:
     virtual ~TaskbarFrameworkDeployment() = default;
     virtual TaskbarFrameworkDeploymentResult Poll() = 0;
     virtual void Cancel() = 0;
@@ -55,7 +59,7 @@ TaskbarFrameworksStatus QueryTaskbarFrameworks(bool arm64);
 // Run on the taskbar worker, after verifying these payload files against pinned
 // hashes: VCLibs.appx and Microsoft.UI.Xaml.2.8.appx. Never downgrades packages,
 // never changes all-user registration, and never launches PowerShell/installers.
-taskbar::Error EnsureTaskbarFrameworks(const std::filesystem::path& frameworkDirectory,
-                                     bool arm64, const std::atomic_bool& cancel,
-                                     TaskbarFrameworkTimings = {}, TaskbarFrameworkApi = {});
-}  // namespace kongdesktop::platform::windows
+taskbar::Error EnsureTaskbarFrameworks(const std::filesystem::path& frameworkDirectory, bool arm64,
+                                       const std::atomic_bool& cancel, TaskbarFrameworkTimings = {},
+                                       TaskbarFrameworkApi = {});
+} // namespace kongdesktop::platform::windows

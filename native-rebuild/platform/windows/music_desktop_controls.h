@@ -21,27 +21,27 @@ struct MusicDesktopState {
 };
 
 MusicDesktopState ProjectMusicDesktopState(const music::MusicSnapshot&);
-std::optional<ui::MusicPageCommand> MusicDesktopCommand(
-    const MusicDesktopState&, ui::MusicAction, double position = 0);
+std::optional<ui::MusicPageCommand> MusicDesktopCommand(const MusicDesktopState&, ui::MusicAction, double position = 0);
 
 // Resolves a track's cover (online URL or embedded local artwork) into a
 // data URL on a background worker, for surfaces that only draw data URLs.
 // UI-thread object; `wake` runs on the worker when a cover becomes ready.
 class MusicCoverResolver final {
-public:
+  public:
     explicit MusicCoverResolver(std::function<void()> wake);
     ~MusicCoverResolver();
     MusicCoverResolver(const MusicCoverResolver&) = delete;
     MusicCoverResolver& operator=(const MusicCoverResolver&) = delete;
     // Returns the cover as a data URL, or empty while it is being fetched.
     std::string Resolve(const music::Track&);
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
 class MusicDesktopControls final {
-public:
+  public:
     using CommandHandler = std::function<void(const ui::MusicPageCommand&)>;
     using WidgetHandler = std::function<void(WidgetAction, const widget::Preferences&)>;
     using MaterialHandler = std::function<void(WidgetAction, HWND source)>;
@@ -98,7 +98,7 @@ public:
     // Production painter, also usable on an offscreen WidgetCanvas.
     void Draw(WidgetCanvas&, float width, float height);
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

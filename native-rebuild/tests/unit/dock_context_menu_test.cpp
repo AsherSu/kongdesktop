@@ -24,51 +24,94 @@
 #include <iterator>
 
 namespace {
-using kongdesktop::shell::DockSession;
 using kongdesktop::platform::windows::DockWindow;
+using kongdesktop::shell::DockSession;
 using kongdesktop::ui::PageCommand;
 void Check(bool ok, const char* why) {
-    if (!ok) { std::fprintf(stderr, "FAIL: %s\n", why); std::exit(1); }
+    if (!ok) {
+        std::fprintf(stderr, "FAIL: %s\n", why);
+        std::exit(1);
+    }
 }
 struct Files final : kongdesktop::settings::IFileStore {
     std::map<std::string, std::string> values;
     bool failWrites = false;
     bool Read(const std::string& path, std::string& out) const override {
         const auto found = values.find(path);
-        if (found == values.end()) return false;
-        out = found->second; return true;
+        if (found == values.end())
+            return false;
+        out = found->second;
+        return true;
     }
-    bool Exists(const std::string& path) const override { return values.count(path) != 0; }
+    bool Exists(const std::string& path) const override {
+        return values.count(path) != 0;
+    }
     bool Write(const std::string& path, const std::string& value) override {
-        if (failWrites) return false;
-        values[path] = value; return true;
+        if (failWrites)
+            return false;
+        values[path] = value;
+        return true;
     }
     bool Rename(const std::string& from, const std::string& to) override {
         const auto found = values.find(from);
-        if (found == values.end()) return false;
-        values[to] = found->second; values.erase(found); return true;
+        if (found == values.end())
+            return false;
+        values[to] = found->second;
+        values.erase(found);
+        return true;
     }
-    bool Remove(const std::string& path) override { values.erase(path); return true; }
+    bool Remove(const std::string& path) override {
+        values.erase(path);
+        return true;
+    }
 };
 HWND Find(const wchar_t* name, HWND owner = nullptr) {
-    struct Search { const wchar_t* name; HWND owner; HWND result = nullptr; } search{name, owner};
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND hwnd, LPARAM data) -> BOOL {
-        auto& state = *reinterpret_cast<Search*>(data);
-        wchar_t name[64]{}; GetClassNameW(hwnd, name, 64);
-        if (_wcsicmp(name, state.name) != 0) return TRUE;
-        if (state.owner && GetWindow(hwnd, GW_OWNER) != state.owner) return TRUE;
-        state.result = hwnd; return FALSE;
-    }, reinterpret_cast<LPARAM>(&search));
+    struct Search {
+        const wchar_t* name;
+        HWND owner;
+        HWND result = nullptr;
+    } search{name, owner};
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND hwnd, LPARAM data) -> BOOL {
+            auto& state = *reinterpret_cast<Search*>(data);
+            wchar_t name[64]{};
+            GetClassNameW(hwnd, name, 64);
+            if (_wcsicmp(name, state.name) != 0)
+                return TRUE;
+            if (state.owner && GetWindow(hwnd, GW_OWNER) != state.owner)
+                return TRUE;
+            state.result = hwnd;
+            return FALSE;
+        },
+        reinterpret_cast<LPARAM>(&search));
     return search.result;
 }
-enum class Action { Cancel, Settings, UnpinAfterRefresh, DisableWhileOpen, NewCollection, Rename, Delete, PinKongdesktop, AddStart, MaterialLiquid };
-struct Drive { DockSession* session; Action action; unsigned opened = 0; HWND rootMenu = nullptr; };
+enum class Action {
+    Cancel,
+    Settings,
+    UnpinAfterRefresh,
+    DisableWhileOpen,
+    NewCollection,
+    Rename,
+    Delete,
+    PinKongdesktop,
+    AddStart,
+    MaterialLiquid
+};
+struct Drive {
+    DockSession* session;
+    Action action;
+    unsigned opened = 0;
+    HWND rootMenu = nullptr;
+};
 Drive* drive = nullptr;
 void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
     if (drive->action == Action::MaterialLiquid) {
         if (!drive->rootMenu) {
             const HWND root = Find(L"KongdesktopWidgetMenuWindow");
-            if (!root) return;
+            if (!root)
+                return;
             drive->rootMenu = root;
             ++drive->opened;
             PostMessageW(root, WM_KEYDOWN, VK_HOME, 0);
@@ -77,14 +120,16 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
             return;
         }
         const HWND child = Find(L"KongdesktopWidgetMenuWindow", drive->rootMenu);
-        if (!child) return;
+        if (!child)
+            return;
         KillTimer(nullptr, timer);
         PostMessageW(child, WM_KEYDOWN, VK_HOME, 0); // Liquid is first in Dock's material submenu.
         PostMessageW(child, WM_KEYDOWN, VK_RETURN, 0);
         return;
     }
     const HWND menu = Find(L"KongdesktopWidgetMenuWindow");
-    if (!menu) return;
+    if (!menu)
+        return;
     KillTimer(nullptr, timer);
     ++drive->opened;
     switch (drive->action) {
@@ -98,7 +143,8 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
             PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
             PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
         }
-        if (drive->action == Action::Delete) PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
+        if (drive->action == Action::Delete)
+            PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
         PostMessageW(menu, WM_KEYDOWN, VK_RETURN, 0);
         break;
     case Action::UnpinAfterRefresh:
@@ -106,7 +152,7 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
         // and replaces the session's items vector before the command returns.
         Check(drive->session->HandlePage(PageCommand::DockReflectionOn).has_value(), "refresh during menu");
         PostMessageW(menu, WM_KEYDOWN, VK_END, 0);
-        PostMessageW(menu, WM_KEYDOWN, VK_UP, 0);  // 移除图标, immediately above 关闭 Dock
+        PostMessageW(menu, WM_KEYDOWN, VK_UP, 0); // 移除图标, immediately above 关闭 Dock
         PostMessageW(menu, WM_KEYDOWN, VK_RETURN, 0);
         break;
     case Action::Settings:
@@ -117,30 +163,37 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
     case Action::DisableWhileOpen:
         Check(drive->session->HandlePage(PageCommand::DockDisable).has_value(), "disable while menu open");
         break;
-    default: PostMessageW(menu, WM_KEYDOWN, VK_ESCAPE, 0); break;
+    default:
+        PostMessageW(menu, WM_KEYDOWN, VK_ESCAPE, 0);
+        break;
     }
 }
 LPARAM At(DockSession& session, float x, float y) {
     RECT bar{}, icons{};
-    Check(GetWindowRect(Find(L"KongdesktopNativeDesktopDockBar"), &bar) &&
-          GetWindowRect(session.Handle(), &icons), "find Dock layers");
+    Check(GetWindowRect(Find(L"KongdesktopNativeDesktopDockBar"), &bar) && GetWindowRect(session.Handle(), &icons),
+          "find Dock layers");
     const double scale = GetDpiForWindow(session.Handle()) / 96.0;
     return MAKELPARAM(bar.left - icons.left + static_cast<int>(std::lround(x * scale)),
-                     bar.top - icons.top + static_cast<int>(std::lround(y * scale)));
+                      bar.top - icons.top + static_cast<int>(std::lround(y * scale)));
 }
 void RightClick(DockSession& session, float x, float y, Action action = Action::Cancel) {
-    Drive current{&session, action}; drive = &current;
+    Drive current{&session, action};
+    drive = &current;
     const auto timer = SetTimer(nullptr, 0, 20, MenuTimer);
     Check(timer != 0, "start modal menu driver");
     SendMessageW(session.Handle(), WM_RBUTTONUP, 0, At(session, x, y));
-    KillTimer(nullptr, timer); drive = nullptr;
+    KillTimer(nullptr, timer);
+    drive = nullptr;
     Check(current.opened == 1 && !Find(L"KongdesktopWidgetMenuWindow"), "one real menu opens and closes");
 }
 void Pump(DWORD ms) {
     const auto end = GetTickCount64() + ms;
     do {
         MSG message{};
-        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&message); DispatchMessageW(&message); }
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
         Sleep(2);
     } while (GetTickCount64() < end);
 }
@@ -159,7 +212,8 @@ void ToggleLatencyProbe(bool animation = false) {
     for (const auto& relative : {L"explorer.exe", L"System32\\notepad.exe", L"System32\\Taskmgr.exe"})
         prefs.pinned.push_back((root / relative).u8string());
     Check(dock::Encode(prefs, files.values["toggle-latency.json"]), "encode toggle fixture preferences");
-    DockSession session(GetModuleHandleW(nullptr), {"toggle-latency.json", true}, {}, {}, {}, [] { return false; }, &files);
+    DockSession session(
+        GetModuleHandleW(nullptr), {"toggle-latency.json", true}, {}, {}, {}, [] { return false; }, &files);
     Check(session.Restore() && !session.Running(), "restore disabled toggle fixture");
     for (unsigned cycle = 0; cycle < 4; ++cycle) {
         const auto start = platform::windows::ui_stall::Now();
@@ -167,8 +221,9 @@ void ToggleLatencyProbe(bool animation = false) {
         const auto enabledMs = platform::windows::ui_stall::Now() - start;
         Check(response && session.Running(), "enable real native Dock");
         const auto initial = nlohmann::json::parse(*response);
-        if (cycle) Check(initial.value("missingIcons", 0u) == 0,
-                         "reenabled Dock paints its pinned icons in the first native frame");
+        if (cycle)
+            Check(initial.value("missingIcons", 0u) == 0,
+                  "reenabled Dock paints its pinned icons in the first native frame");
         const auto deadline = GetTickCount64() + 5000;
         auto state = initial;
         while (state.value("missingIcons", 0u) && GetTickCount64() < deadline) {
@@ -183,7 +238,8 @@ void ToggleLatencyProbe(bool animation = false) {
         Check(disabled && !session.Running(), "disable real native Dock");
         Check(nlohmann::json::parse(session.State()).value("iconCachePaths", 0u) >= prefs.pinned.size(),
               "disable retains completed bounded icon cache without a worker");
-        std::printf("dock-toggle animation=%u cycle=%u enable_ms=%.2f ready_ms=%.2f disable_ms=%.2f first_missing=%u cache=%u\n",
+        std::printf("dock-toggle animation=%u cycle=%u enable_ms=%.2f ready_ms=%.2f disable_ms=%.2f first_missing=%u "
+                    "cache=%u\n",
                     animation, cycle, enabledMs, readyMs, disabledMs, initial.value("missingIcons", 0u),
                     nlohmann::json::parse(session.State()).value("iconCachePaths", 0u));
         Pump(20);
@@ -196,10 +252,12 @@ void Drag(HWND window, LPARAM from, LPARAM to) {
     for (int i = 1; i <= 24; ++i) {
         const int x = GET_X_LPARAM(from) + (GET_X_LPARAM(to) - GET_X_LPARAM(from)) * i / 24;
         const int y = GET_Y_LPARAM(from) + (GET_Y_LPARAM(to) - GET_Y_LPARAM(from)) * i / 24;
-        SendMessageW(window, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(x, y)); Pump(4);
+        SendMessageW(window, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(x, y));
+        Pump(4);
     }
     SendMessageW(window, WM_LBUTTONUP, 0, to);
-    SendMessageW(window, WM_MOUSELEAVE, 0, 0); Pump(650);
+    SendMessageW(window, WM_MOUSELEAVE, 0, 0);
+    Pump(650);
 }
 LPARAM PanelAt(HWND window, float x, float y) {
     const auto dpi = GetDpiForWindow(window);
@@ -212,14 +270,15 @@ void RunningAreaScenario() {
     Check(on == PageCommand::DockShowRunningOn && off == PageCommand::DockShowRunningOff,
           "running-area commands map exact boolean values to typed intents");
     for (const auto* invalid : {L"v1|dock|showRunning|1", L"v1|dock|showRunning|False",
-                               L"v1|dock|showRunning|true|extra", L"v1|dock|showRunning"}) {
+                                L"v1|dock|showRunning|true|extra", L"v1|dock|showRunning"}) {
         Check(ui::ParsePageCommand(invalid) == PageCommand::Invalid, "invalid running-area command is rejected");
     }
     Files files;
     dock::Preferences prefs;
     prefs.enabled = prefs.transparent = true;
     prefs.controlCenter = prefs.kongdesktopVisible = true;
-    prefs.pinned = {"C:\\KongdesktopContextFixture\\running-area-first.exe", "C:\\KongdesktopContextFixture\\running-area-second.exe"};
+    prefs.pinned = {"C:\\KongdesktopContextFixture\\running-area-first.exe",
+                    "C:\\KongdesktopContextFixture\\running-area-second.exe"};
     Check(dock::Encode(prefs, files.values["running-area.json"]), "encode running-area fixture");
     auto legacy = nlohmann::json::parse(files.values["running-area.json"]);
     legacy.erase("showRunning");
@@ -232,9 +291,13 @@ void RunningAreaScenario() {
     unsigned managerActivations = 0, trayActivations = 0;
     POINT trayAnchor{};
     shell::DockSessionOptions options{"running-area.json", true};
-    options.openNotificationAreaForTest = [&](POINT p) { ++trayActivations; trayAnchor = p; };
-    DockSession session(GetModuleHandleW(nullptr), std::move(options), {},
-                        [&] { ++managerActivations; }, {}, [] { return true; }, &files);
+    options.openNotificationAreaForTest = [&](POINT p) {
+        ++trayActivations;
+        trayAnchor = p;
+    };
+    DockSession session(
+        GetModuleHandleW(nullptr), std::move(options), {}, [&] { ++managerActivations; }, {}, [] { return true; },
+        &files);
     Check(session.Snapshot().showRunning, "old configuration without showRunning defaults to enabled");
     Check(session.Restore() && session.Running(), "restore running-area session");
     const auto initial = nlohmann::json::parse(session.State());
@@ -246,8 +309,9 @@ void RunningAreaScenario() {
         const auto command = ui::ParsePageCommand(std::wstring(L"v1|dock|edge|") + edge);
         const auto response = session.HandlePage(command);
         Check(response && nlohmann::json::parse(*response).value("saved", false) &&
-              nlohmann::json::parse(*response).value("edge", "") == platform::windows::OrganizerUtf8(edge) &&
-              session.Running(), "edge changes are applied and saved by the native session");
+                  nlohmann::json::parse(*response).value("edge", "") == platform::windows::OrganizerUtf8(edge) &&
+                  session.Running(),
+              "edge changes are applied and saved by the native session");
     }
     Check(initial.value("launchpadEnabled", false), "older files enable the launchpad by default");
     const auto acrylic = session.HandlePage(ui::ParsePageCommand(L"v1|dock|material|acrylic"));
@@ -255,7 +319,7 @@ void RunningAreaScenario() {
           "Dock selects and saves acrylic through its native command");
     dock::Preferences acrylicSaved;
     Check(dock::Decode(files.values["running-area.json"], acrylicSaved, platform::windows::dock_sources::PathKey) &&
-          acrylicSaved.acrylic && acrylicSaved.pinned == prefs.pinned,
+              acrylicSaved.acrylic && acrylicSaved.pinned == prefs.pinned,
           "Acrylic round-trips without changing pinned apps");
     Check(session.ToggleLaunchpad(), "Dock opens its launchpad while using Acrylic");
     session.ToggleLaunchpad();
@@ -267,15 +331,18 @@ void RunningAreaScenario() {
     Check(padOff && nlohmann::json::parse(*padOff).value("saved", false) && !session.ToggleLaunchpad(),
           "disabled launchpad cannot open");
     dock::Preferences restored;
-    Check(dock::Decode(files.values["running-area.json"], restored, platform::windows::dock_sources::PathKey) && !restored.launchpadEnabled &&
-          restored.launchpadScale == 83 && restored.launchpadIconScale == 77, "disabling preserves both sizes on disk");
+    Check(dock::Decode(files.values["running-area.json"], restored, platform::windows::dock_sources::PathKey) &&
+              !restored.launchpadEnabled && restored.launchpadScale == 83 && restored.launchpadIconScale == 77,
+          "disabling preserves both sizes on disk");
     const auto withoutPad = dock::DockItemsFor(restored, {}, {}, platform::windows::dock_sources::PathKey);
     Check(!withoutPad.empty() && withoutPad.front().kind == dock::Kind::StartMenu &&
-          std::none_of(withoutPad.begin(), withoutPad.end(), [](const auto& item){return item.kind == dock::Kind::Launchpad;}),
+              std::none_of(withoutPad.begin(), withoutPad.end(),
+                           [](const auto& item) { return item.kind == dock::Kind::Launchpad; }),
           "Start stays first when the launchpad is hidden");
     session.HandlePage(ui::ParsePageCommand(L"v1|dock|launchpadEnabled|true"));
     Check(session.Snapshot().launchpadEnabled && session.Snapshot().launchpadScale == 83 &&
-          session.Snapshot().launchpadIconScale == 77, "re-enabling restores the saved sizes");
+              session.Snapshot().launchpadIconScale == 77,
+          "re-enabling restores the saved sizes");
     const auto startOff = session.HandlePage(ui::ParsePageCommand(L"v1|dock|showStartMenu|false"));
     Check(startOff && nlohmann::json::parse(*startOff).value("saved", false) && !session.Snapshot().showStartMenu,
           "Start visibility can be saved independently");
@@ -285,33 +352,40 @@ void RunningAreaScenario() {
     Check(!initial.value("runningPreview", true), "existing configurations keep app icons");
     const auto preview = session.HandlePage(ui::ParsePageCommand(L"v1|dock|runningPreview|true"));
     Check(preview && nlohmann::json::parse(*preview).value("runningPreview", false) &&
-          session.Snapshot().runningPreview, "preview mode is applied by the native session");
+              session.Snapshot().runningPreview,
+          "preview mode is applied by the native session");
     const auto reply = session.HandlePage(off);
     Check(reply.has_value(), "running-area switch is accepted by the real session");
     const auto disabled = nlohmann::json::parse(*reply);
-    Check(disabled.value("saved", false) && !disabled.value("showRunning", true) &&
-          !session.Snapshot().showRunning && session.Running(), "turning off saves and retains the Dock runtime");
+    Check(disabled.value("saved", false) && !disabled.value("showRunning", true) && !session.Snapshot().showRunning &&
+              session.Running(),
+          "turning off saves and retains the Dock runtime");
     Check(!nlohmann::json::parse(files.values["running-area.json"]).value("showRunning", true),
           "running-area setting is written to preferences");
-    wchar_t module[32768]{}; GetModuleFileNameW(nullptr, module, 32768);
+    wchar_t module[32768]{};
+    GetModuleFileNameW(nullptr, module, 32768);
     const auto kongdesktopPath = platform::windows::OrganizerUtf8(module);
     const std::vector<dock::RunningApp> apps{{"C:\\KongdesktopContextFixture\\other-running.exe", "Other running app"}};
     const auto hidden = dock::DockItemsFor(session.Snapshot(), prefs.pinned, apps,
-        platform::windows::dock_sources::PathKey, kongdesktopPath, true);
-    Check(std::none_of(hidden.begin(), hidden.end(), [](const auto& item) {
-        return item.kind == dock::Kind::Running || item.kind == dock::Kind::Window;
-    }) && std::count_if(hidden.begin(), hidden.end(), [](const auto& item) {
-        return item.kind == dock::Kind::Separator;
-    }) == 1, "disabled running area removes running items and retains only the control-center separator");
-    Check(std::count_if(hidden.begin(), hidden.end(), [](const auto& item) { return item.kind == dock::Kind::Pinned; }) == 2 &&
-          std::count_if(hidden.begin(), hidden.end(), [](const auto& item) { return item.kind == dock::Kind::Kongdesktop; }) == 1 &&
-          hidden.front().kind == dock::Kind::Launchpad && hidden.back().kind == dock::Kind::SystemTray,
+                                           platform::windows::dock_sources::PathKey, kongdesktopPath, true);
+    Check(std::none_of(
+              hidden.begin(), hidden.end(),
+              [](const auto& item) { return item.kind == dock::Kind::Running || item.kind == dock::Kind::Window; }) &&
+              std::count_if(hidden.begin(), hidden.end(),
+                            [](const auto& item) { return item.kind == dock::Kind::Separator; }) == 1,
+          "disabled running area removes running items and retains only the control-center separator");
+    Check(std::count_if(hidden.begin(), hidden.end(),
+                        [](const auto& item) { return item.kind == dock::Kind::Pinned; }) == 2 &&
+              std::count_if(hidden.begin(), hidden.end(),
+                            [](const auto& item) { return item.kind == dock::Kind::Kongdesktop; }) == 1 &&
+              hidden.front().kind == dock::Kind::Launchpad && hidden.back().kind == dock::Kind::SystemTray,
           "fixed applications, fixed Kongdesktop, launchpad and control center stay visible");
     Check(disabled.value("visibleItems", std::size_t{0}) == hidden.size() &&
-          initial.value("visibleItems", std::size_t{0}) > hidden.size(),
+              initial.value("visibleItems", std::size_t{0}) > hidden.size(),
           "real Dock item projection removes the manager running entry immediately");
     const auto clickSystem = [&](const std::vector<dock::Item>& projection, dock::Kind kind) {
-        const auto item = std::find_if(projection.begin(), projection.end(), [=](const auto& i) { return i.kind == kind; });
+        const auto item =
+            std::find_if(projection.begin(), projection.end(), [=](const auto& i) { return i.kind == kind; });
         Check(item != projection.end(), "expected system icon is visible");
         SendMessageW(session.Handle(), WM_MOUSELEAVE, 0, 0);
         const auto slot = DockWindow::Slot(projection, item - projection.begin());
@@ -326,19 +400,23 @@ void RunningAreaScenario() {
     RECT dockBounds{};
     Check(trayActivations == 1, "only the separate tray icon opens the tray");
     Check(GetWindowRect(Find(L"KongdesktopNativeDesktopDockBar"), &dockBounds) && trayAnchor.y < dockBounds.top &&
-          trayAnchor.x > dockBounds.left && trayAnchor.x < dockBounds.right, "notification overflow is anchored above the Dock bar");
+              trayAnchor.x > dockBounds.left && trayAnchor.x < dockBounds.right,
+          "notification overflow is anchored above the Dock bar");
     const auto trayOff = session.HandlePage(ui::ParsePageCommand(L"v1|dock|showNotificationArea|false"));
-    Check(trayOff && !nlohmann::json::parse(*trayOff).value("showNotificationArea", true) && session.Snapshot().controlCenter,
+    Check(trayOff && !nlohmann::json::parse(*trayOff).value("showNotificationArea", true) &&
+              session.Snapshot().controlCenter,
           "the tray setting hides only the tray, not Control Center");
     const auto trayOn = session.HandlePage(ui::ParsePageCommand(L"v1|dock|showNotificationArea|true"));
-    Check(trayOn && nlohmann::json::parse(*trayOn).value("showNotificationArea", false), "restore the separate tray icon");
+    Check(trayOn && nlohmann::json::parse(*trayOn).value("showNotificationArea", false),
+          "restore the separate tray icon");
 
     const auto stored = files.values["running-area.json"];
     files.failWrites = true;
     const auto failed = session.HandlePage(on);
     Check(failed.has_value() && !nlohmann::json::parse(*failed).value("saved", true) &&
-          !nlohmann::json::parse(*failed).value("showRunning", true) && !session.Snapshot().showRunning &&
-          files.values["running-area.json"] == stored, "failed running-area save restores the prior state and file");
+              !nlohmann::json::parse(*failed).value("showRunning", true) && !session.Snapshot().showRunning &&
+              files.values["running-area.json"] == stored,
+          "failed running-area save restores the prior state and file");
     Check(nlohmann::json::parse(session.State()).value("visibleItems", std::size_t{0}) == hidden.size(),
           "failed save also restores the actual visible item projection");
     files.failWrites = false;
@@ -346,15 +424,19 @@ void RunningAreaScenario() {
     Check(!session.Snapshot().showRunning && session.Snapshot().pinned == prefs.pinned,
           "background refresh preserves the disabled section and pinned order");
     session.Shutdown();
-    DockSession reopened(GetModuleHandleW(nullptr), {"running-area.json", true}, {}, {}, {}, [] { return true; }, &files);
-    Check(reopened.Snapshot().runningPreview && !reopened.Snapshot().showRunning && reopened.Restore() && reopened.Running(),
+    DockSession reopened(
+        GetModuleHandleW(nullptr), {"running-area.json", true}, {}, {}, {}, [] { return true; }, &files);
+    Check(reopened.Snapshot().runningPreview && !reopened.Snapshot().showRunning && reopened.Restore() &&
+              reopened.Running(),
           "disabled running area survives session destruction and reopening");
     const auto reset = reopened.HandlePage(PageCommand::DockReset);
     Check(reset.has_value() && nlohmann::json::parse(*reset).value("saved", false) &&
-          reopened.Snapshot().animationDuration == 400 && reopened.Snapshot().runningPreview && reopened.Snapshot().showRunning && reopened.Snapshot().pinned == prefs.pinned && reopened.Snapshot().controlCenter,
+              reopened.Snapshot().animationDuration == 400 && reopened.Snapshot().runningPreview &&
+              reopened.Snapshot().showRunning && reopened.Snapshot().pinned == prefs.pinned &&
+              reopened.Snapshot().controlCenter,
           "restore defaults enables the running area and preserves previews, fixed apps and control center");
-    const auto resetPreferences=nlohmann::json::parse(files.values["running-area.json"]);
-    Check(resetPreferences.value("showRunning", false)&&resetPreferences.value("runningPreview", false),
+    const auto resetPreferences = nlohmann::json::parse(files.values["running-area.json"]);
+    Check(resetPreferences.value("showRunning", false) && resetPreferences.value("runningPreview", false),
           "restore defaults persists the enabled running area and selected preview layout");
     Check(managerActivations == 0, "configuration changes never launch or activate an application");
     reopened.Shutdown();
@@ -373,8 +455,8 @@ void SummonEdgeScenario() {
           "the work-area boundary above a taskbar selects the negative-coordinate monitor");
     Check(!edge.Move({10, 856}, monitors, Edge::Bottom), "crossing aligned work-area edges does not resummon");
     Check(DockSummonEdge::AtEdge({10, 856}, primary, Edge::Bottom) &&
-          !DockSummonEdge::AtEdge({10, 855}, primary, Edge::Bottom) &&
-          !DockSummonEdge::AtEdge({10, 860}, primary, Edge::Bottom),
+              !DockSummonEdge::AtEdge({10, 855}, primary, Edge::Bottom) &&
+              !DockSummonEdge::AtEdge({10, 860}, primary, Edge::Bottom),
           "moving into the taskbar or past the narrow trigger cancels a pending dwell");
     const DisplayMonitor clearPrimary{primary.device, primary.bounds, primary.bounds, true};
     const DisplayMonitor clearSecondary{secondary.device, secondary.bounds, secondary.bounds, false};
@@ -384,114 +466,133 @@ void SummonEdgeScenario() {
     Check(!edge.Move({-400, 859}, clearMonitors, Edge::Bottom), "an unobstructed side uses the physical screen edge");
     Check(edge.Move({-400, 899}, clearMonitors, Edge::Bottom) == std::size_t{1},
           "entering the bottom physical edge selects the negative-coordinate monitor");
-    Check(!edge.Move({10, 899}, clearMonitors, Edge::Bottom), "crossing aligned bottom edges does not repeatedly summon");
+    Check(!edge.Move({10, 899}, clearMonitors, Edge::Bottom),
+          "crossing aligned bottom edges does not repeatedly summon");
     Check(!edge.Move({10, 898}, clearMonitors, Edge::Bottom) &&
-          edge.Move({10, 899}, clearMonitors, Edge::Bottom) == std::size_t{0},
+              edge.Move({10, 899}, clearMonitors, Edge::Bottom) == std::size_t{0},
           "leaving the edge re-arms a new summon on the primary monitor");
 
     const std::vector<DisplayMonitor> primaryOnly{primary};
     edge.Reset(POINT{10, 898}, primaryOnly, Edge::Bottom);
     Check(!edge.Move({-400, 899}, primaryOnly, Edge::Bottom), "edges on unconfigured monitors do not summon Dock");
-    Check(!edge.Move({1440, 899}, primaryOnly, Edge::Bottom) &&
-          !edge.Move({10, 900}, primaryOnly, Edge::Bottom), "monitor bounds exclude the right and bottom endpoints");
+    Check(!edge.Move({1440, 899}, primaryOnly, Edge::Bottom) && !edge.Move({10, 900}, primaryOnly, Edge::Bottom),
+          "monitor bounds exclude the right and bottom endpoints");
 
-    struct EdgeSample { Edge side; POINT inside, atEdge; };
-    for (const auto& sample : {EdgeSample{Edge::Top, {-400, -179}, {-400, -180}},
-                               EdgeSample{Edge::Left, {-1439, 300}, {-1440, 300}},
-                               EdgeSample{Edge::Right, {-2, 300}, {-1, 300}}}) {
+    struct EdgeSample {
+        Edge side;
+        POINT inside, atEdge;
+    };
+    for (const auto& sample :
+         {EdgeSample{Edge::Top, {-400, -179}, {-400, -180}}, EdgeSample{Edge::Left, {-1439, 300}, {-1440, 300}},
+          EdgeSample{Edge::Right, {-2, 300}, {-1, 300}}}) {
         edge.Reset(sample.inside, monitors, sample.side);
         Check(edge.Move(sample.atEdge, monitors, sample.side) == std::size_t{1},
               "top, left and right Dock edges respect the selected monitor bounds");
     }
     const DisplayMonitor inset{secondary.device, secondary.bounds, {-1400, -140, -40, 860}, false};
-    for (const auto& sample : {EdgeSample{Edge::Top, {-400, -144}, {-400, -140}},
-                               EdgeSample{Edge::Left, {-1404, 300}, {-1400, 300}},
-                               EdgeSample{Edge::Right, {-37, 300}, {-41, 300}}}) {
+    for (const auto& sample :
+         {EdgeSample{Edge::Top, {-400, -144}, {-400, -140}}, EdgeSample{Edge::Left, {-1404, 300}, {-1400, 300}},
+          EdgeSample{Edge::Right, {-37, 300}, {-41, 300}}}) {
         Check(DockSummonEdge::Occupied(inset, sample.side) &&
-              !DockSummonEdge::AtEdge(sample.inside, inset, sample.side) &&
-              DockSummonEdge::AtEdge(sample.atEdge, inset, sample.side),
+                  !DockSummonEdge::AtEdge(sample.inside, inset, sample.side) &&
+                  DockSummonEdge::AtEdge(sample.atEdge, inset, sample.side),
               "occupied top, left and right require a point inside the work area");
     }
 }
 void DisplayScenario() {
     using namespace kongdesktop::platform::windows;
-    const DisplayMonitor primary{L"DISPLAY1", {0,0,1440,900}, {0,0,1440,860}, true, L"A", L"First panel"};
-    const DisplayMonitor secondary{L"DISPLAY2", {-1440,0,0,900}, {-1440,0,0,860}, false, L"B", L"Second panel"};
-    std::vector<DisplayMonitor> monitors{primary,secondary};
+    const DisplayMonitor primary{L"DISPLAY1", {0, 0, 1440, 900}, {0, 0, 1440, 860}, true, L"A", L"First panel"};
+    const DisplayMonitor secondary{L"DISPLAY2", {-1440, 0, 0, 900}, {-1440, 0, 0, 860}, false, L"B", L"Second panel"};
+    std::vector<DisplayMonitor> monitors{primary, secondary};
     Files files;
     kongdesktop::dock::Preferences prefs;
     prefs.enabled = prefs.transparent = true;
     Check(kongdesktop::dock::Encode(prefs, files.values["screens"]), "encode screen fixture");
-    DockSession session(GetModuleHandleW(nullptr), {"screens",true,{},[&]{return monitors;}}, {}, {}, {}, {}, &files);
+    DockSession session(GetModuleHandleW(nullptr), {"screens", true, {}, [&] { return monitors; }}, {}, {}, {}, {},
+                        &files);
     auto choose = [&](int screen) {
-        const auto result = session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|screen|" + std::to_wstring(screen)));
-        return result && nlohmann::json::parse(*result).value("saved",false);
+        const auto result =
+            session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|screen|" + std::to_wstring(screen)));
+        return result && nlohmann::json::parse(*result).value("saved", false);
     };
     auto bars = [] {
         std::vector<bool> onPrimary;
-        EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
-            wchar_t name[128]{}; GetClassNameW(window,name,128);
-            RECT rect{};
-            if (std::wstring(name) == kongdesktop::window_ids::DockIconsClass && IsWindowVisible(window) && GetWindowRect(window,&rect))
-                reinterpret_cast<std::vector<bool>*>(data)->push_back((rect.left+rect.right)/2 >= 0);
-            return TRUE;
-        }, reinterpret_cast<LPARAM>(&onPrimary));
-        std::sort(onPrimary.begin(),onPrimary.end());
+        EnumThreadWindows(
+            GetCurrentThreadId(),
+            [](HWND window, LPARAM data) -> BOOL {
+                wchar_t name[128]{};
+                GetClassNameW(window, name, 128);
+                RECT rect{};
+                if (std::wstring(name) == kongdesktop::window_ids::DockIconsClass && IsWindowVisible(window) &&
+                    GetWindowRect(window, &rect))
+                    reinterpret_cast<std::vector<bool>*>(data)->push_back((rect.left + rect.right) / 2 >= 0);
+                return TRUE;
+            },
+            reinterpret_cast<LPARAM>(&onPrimary));
+        std::sort(onPrimary.begin(), onPrimary.end());
         return onPrimary;
     };
-    Check(session.Restore() && bars()==std::vector<bool>{true}, "default Dock stays on primary");
-    Check(choose(0) && bars()==std::vector<bool>{false,true}, "all displays have separate Dock windows");
-    Check(choose(2) && bars()==std::vector<bool>{false}, "single secondary Dock at negative coordinates");
+    Check(session.Restore() && bars() == std::vector<bool>{true}, "default Dock stays on primary");
+    Check(choose(0) && bars() == std::vector<bool>{false, true}, "all displays have separate Dock windows");
+    Check(choose(2) && bars() == std::vector<bool>{false}, "single secondary Dock at negative coordinates");
     const auto saved = files.values.at("screens");
-    Check(nlohmann::json::parse(saved)["screenIdentity"]=="B", "Dock saves the selected physical screen");
-    files.failWrites=true;
-    Check(!choose(0) && bars()==std::vector<bool>{false}, "failed save restores single-screen projection");
-    files.failWrites=false;
-    monitors={primary};
-    Check(session.Restore() && bars()==std::vector<bool>{true} && session.Snapshot().screen==2, "disconnected screen falls back without overwriting preference");
+    Check(nlohmann::json::parse(saved)["screenIdentity"] == "B", "Dock saves the selected physical screen");
+    files.failWrites = true;
+    Check(!choose(0) && bars() == std::vector<bool>{false}, "failed save restores single-screen projection");
+    files.failWrites = false;
+    monitors = {primary};
+    Check(session.Restore() && bars() == std::vector<bool>{true} && session.Snapshot().screen == 2,
+          "disconnected screen falls back without overwriting preference");
     Check(!choose(2), "stale screen choice is rejected");
     auto replacement = secondary;
     replacement.identity = L"C";
     monitors.push_back(replacement);
-    Check(session.Restore() && bars()==std::vector<bool>{true} && nlohmann::json::parse(session.State())["screen"]>2,
+    Check(session.Restore() && bars() == std::vector<bool>{true} &&
+              nlohmann::json::parse(session.State())["screen"] > 2,
           "a replacement in the same slot stays unselected");
-    monitors={secondary,primary};
-    std::swap(monitors[0].device,monitors[1].device);
-    Check(!choose(2) && files.values.at("screens")==saved, "a pending click cannot bind to a different monitor");
-    const auto reordered=nlohmann::json::parse(session.State());
-    Check(bars()==std::vector<bool>{false} && reordered["screen"]==1 &&
-          reordered["screenNames"]==nlohmann::json({"Second panel","First panel"}), "Dock and labels follow the returning monitor");
+    monitors = {secondary, primary};
+    std::swap(monitors[0].device, monitors[1].device);
+    Check(!choose(2) && files.values.at("screens") == saved, "a pending click cannot bind to a different monitor");
+    const auto reordered = nlohmann::json::parse(session.State());
+    Check(bars() == std::vector<bool>{false} && reordered["screen"] == 1 &&
+              reordered["screenNames"] == nlohmann::json({"Second panel", "First panel"}),
+          "Dock and labels follow the returning monitor");
     session.Shutdown();
-    DockSession reopened(GetModuleHandleW(nullptr), {"screens",true,{},[&]{return monitors;}}, {}, {}, {}, {}, &files);
-    Check(reopened.Restore() && bars()==std::vector<bool>{false} && nlohmann::json::parse(reopened.State())["screen"]==1,
+    DockSession reopened(GetModuleHandleW(nullptr), {"screens", true, {}, [&] { return monitors; }}, {}, {}, {}, {},
+                         &files);
+    Check(reopened.Restore() && bars() == std::vector<bool>{false} &&
+              nlohmann::json::parse(reopened.State())["screen"] == 1,
           "saved Dock binding survives restart with different device numbers");
     reopened.Shutdown();
-    prefs.screen=2;
+    prefs.screen = 2;
     Check(kongdesktop::dock::Encode(prefs, files.values["screens"]), "encode legacy screen choice");
-    monitors={primary};
-    DockSession legacy(GetModuleHandleW(nullptr), {"screens",true,{},[&]{return monitors;}}, {}, {}, {}, {}, &files);
-    Check(legacy.Restore() && bars()==std::vector<bool>{true} && legacy.Snapshot().screenIdentity.empty(),
+    monitors = {primary};
+    DockSession legacy(GetModuleHandleW(nullptr), {"screens", true, {}, [&] { return monitors; }}, {}, {}, {}, {},
+                       &files);
+    Check(legacy.Restore() && bars() == std::vector<bool>{true} && legacy.Snapshot().screenIdentity.empty(),
           "a missing legacy slot cannot bind to the fallback");
     monitors.push_back(secondary);
-    Check(legacy.Restore() && bars()==std::vector<bool>{false} && legacy.Snapshot().screenIdentity=="B", "reconnected legacy screen restored");
+    Check(legacy.Restore() && bars() == std::vector<bool>{false} && legacy.Snapshot().screenIdentity == "B",
+          "reconnected legacy screen restored");
     legacy.Shutdown();
     const auto live = ConnectedDisplayMonitors();
     if (live.size() >= 2) {
-        DockSession actual(GetModuleHandleW(nullptr), {"screens",true}, {}, {}, {}, {}, &files);
+        DockSession actual(GetModuleHandleW(nullptr), {"screens", true}, {}, {}, {}, {}, &files);
         RECT rect{};
-        Check(actual.Restore() && GetWindowRect(Find(kongdesktop::window_ids::DockIconsClass), &rect), "read physical Dock position");
-        const POINT center{(rect.left+rect.right)/2,(rect.top+rect.bottom)/2};
-        Check(PtInRect(&live[1].bounds,center) && nlohmann::json::parse(actual.State())["screen"]==2,
+        Check(actual.Restore() && GetWindowRect(Find(kongdesktop::window_ids::DockIconsClass), &rect),
+              "read physical Dock position");
+        const POINT center{(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
+        Check(PtInRect(&live[1].bounds, center) && nlohmann::json::parse(actual.State())["screen"] == 2,
               "legacy screen 2 places Dock on the second wallpaper display");
-        std::printf("Dock screen 2 %s center=(%ld,%ld) id=%llu\n",OrganizerUtf8(live[1].friendlyName).c_str(),
-                    center.x,center.y,live[1].id);
+        std::printf("Dock screen 2 %s center=(%ld,%ld) id=%llu\n", OrganizerUtf8(live[1].friendlyName).c_str(),
+                    center.x, center.y, live[1].id);
         actual.Shutdown();
     }
 }
 void StartupRecoveryScenario() {
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize startup recovery fixture COM");
     using kongdesktop::platform::windows::DisplayMonitor;
-    const DisplayMonitor primary{L"DISPLAY1", {0,0,1440,900}, {0,0,1440,860}, true};
+    const DisplayMonitor primary{L"DISPLAY1", {0, 0, 1440, 900}, {0, 0, 1440, 860}, true};
     for (const bool disableBeforeRetry : {false, true}) {
         Files files;
         kongdesktop::dock::Preferences prefs;
@@ -504,14 +605,21 @@ void StartupRecoveryScenario() {
         unsigned inventoryReads = 0, notifications = 0;
         nlohmann::json notifiedState;
         bool notifiedAttention = true;
-        DockSession session(GetModuleHandleW(nullptr), {path, true, {}, [&] {
-            ++inventoryReads;
-            return monitors;
-        }}, [&](const std::wstring& state, bool attention) {
-            ++notifications;
-            notifiedState = nlohmann::json::parse(state);
-            notifiedAttention = attention;
-        }, {}, {}, {}, &files);
+        DockSession session(
+            GetModuleHandleW(nullptr),
+            {path,
+             true,
+             {},
+             [&] {
+                 ++inventoryReads;
+                 return monitors;
+             }},
+            [&](const std::wstring& state, bool attention) {
+                ++notifications;
+                notifiedState = nlohmann::json::parse(state);
+                notifiedAttention = attention;
+            },
+            {}, {}, {}, &files);
 
         Check(!session.Restore() && !session.Running() && session.Snapshot().enabled,
               "missing startup monitor prevents Dock creation without disabling the saved setting");
@@ -524,15 +632,17 @@ void StartupRecoveryScenario() {
             monitors.push_back(primary);
             Pump(1800);
             Check(!session.Running() && !session.Handle() && inventoryReads == readsAtDisable &&
-                  notifications == notificationsAtDisable, "user disable prevents pending Dock startup recovery");
+                      notifications == notificationsAtDisable,
+                  "user disable prevents pending Dock startup recovery");
         } else {
             monitors.push_back(primary);
             const auto deadline = GetTickCount64() + 5000;
-            while (!session.Running() && GetTickCount64() < deadline) Pump(20);
+            while (!session.Running() && GetTickCount64() < deadline)
+                Pump(20);
             Check(session.Running() && session.Handle() && IsWindowVisible(session.Handle()),
                   "Dock automatically creates a visible window once the startup monitor is available");
             Check(notifications == 1 && !notifiedAttention && notifiedState.value("running", false) &&
-                  notifiedState.value("error", std::string("missing")).empty(),
+                      notifiedState.value("error", std::string("missing")).empty(),
                   "successful Dock startup recovery publishes running state and clears the error");
             Check(files.values.at(path) == savedBeforeRestore, "startup recovery leaves saved Dock settings intact");
         }
@@ -553,12 +663,14 @@ LRESULT CALLBACK InspectNativeMenu(HWND hwnd, UINT message, WPARAM w, LPARAM l) 
         wchar_t label[40]{};
         GetMenuStringW(menu, 0, label, ARRAYSIZE(label), MF_BYPOSITION);
         ++nativeMenu->opened;
-        nativeMenu->wrapped = GetMenuItemCount(menu) == 1 && wcscmp(label, L"Kongdesktop") == 0 &&
-                              submenu && GetMenuItemCount(submenu) > 0;
+        nativeMenu->wrapped = GetMenuItemCount(menu) == 1 && wcscmp(label, L"Kongdesktop") == 0 && submenu &&
+                              GetMenuItemCount(submenu) > 0;
     }
     return CallWindowProcW(nativeMenu->previous, hwnd, message, w, l);
 }
-void CALLBACK DismissNativeMenu(HWND, UINT, UINT_PTR, DWORD) { EndMenu(); }
+void CALLBACK DismissNativeMenu(HWND, UINT, UINT_PTR, DWORD) {
+    EndMenu();
+}
 void ShellMenuScenario() {
     using namespace kongdesktop::platform::windows;
     using kongdesktop::dock::Kind;
@@ -588,13 +700,18 @@ void ShellMenuScenario() {
         Check(PostMessageW(reply, DockShellMenuResultMessage, token, static_cast<LPARAM>(action)) != FALSE,
               "post asynchronous system menu action");
     };
-    options.shellContextMenu = [&](HWND parent, POINT where, const std::wstring& path,
-                                   DockShellMenuOptions menu, HWND resultWindow, UINT_PTR resultToken) {
+    options.shellContextMenu = [&](HWND parent, POINT where, const std::wstring& path, DockShellMenuOptions menu,
+                                   HWND resultWindow, UINT_PTR resultToken) {
         ++requests;
-        owner = parent; anchor = where; target = path; projected = menu;
-        reply = resultWindow; token = resultToken;
+        owner = parent;
+        anchor = where;
+        target = path;
+        projected = menu;
+        reply = resultWindow;
+        token = resultToken;
         Check(IsWindow(reply) && token, "system menu has a live reply window and request token");
-        if (submit && action != DockShellMenuAction::Unpin) respond();
+        if (submit && action != DockShellMenuAction::Unpin)
+            respond();
         return submit;
     };
     DockSession session(module, std::move(options), {}, {}, [&] { ++settings; }, {}, &files);
@@ -610,8 +727,8 @@ void ShellMenuScenario() {
         const HWND window = session.Handle();
         NativeMenuDrive inspection;
         nativeMenu = &inspection;
-        inspection.previous = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
-            window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(InspectNativeMenu)));
+        inspection.previous = reinterpret_cast<WNDPROC>(
+            SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(InspectNativeMenu)));
         Check(inspection.previous != nullptr, "observe the native popup menu on its owner window");
         const auto timer = SetTimer(nullptr, 0, 20, DismissNativeMenu);
         Check(timer != 0, "start Shell menu fallback driver");
@@ -637,28 +754,36 @@ void ShellMenuScenario() {
     settings = 0;
     const auto first = click(1);
     Check(requests == 1 && owner == session.Handle() && anchor.x == first.x && anchor.y == first.y &&
-          dock_sources::PathKey(OrganizerUtf8(target)) == dock_sources::PathKey(prefs.pinned[0]) &&
-          (projected.actions & DockShellMenuBit(DockShellMenuAction::Unpin)) &&
-          !(projected.actions & DockShellMenuBit(DockShellMenuAction::CloseWindow)) &&
-          session.Snapshot().pinned == prefs.pinned,
+              dock_sources::PathKey(OrganizerUtf8(target)) == dock_sources::PathKey(prefs.pinned[0]) &&
+              (projected.actions & DockShellMenuBit(DockShellMenuAction::Unpin)) &&
+              !(projected.actions & DockShellMenuBit(DockShellMenuAction::CloseWindow)) &&
+              session.Snapshot().pinned == prefs.pinned,
           "a pinned folder delegates to Shell at the clicked point; dismissing changes nothing");
 
-    submit = false; click(2, true);
+    submit = false;
+    click(2, true);
     Check(requests == 2 && session.Snapshot().pinned == prefs.pinned, "submission failure leaves Dock state unchanged");
-    submit = true; action = DockShellMenuAction::Unavailable; click(2, true);
-    Check(requests == 3 && session.Snapshot().pinned == prefs.pinned, "asynchronous menu failure leaves Dock state unchanged");
+    submit = true;
+    action = DockShellMenuAction::Unavailable;
+    click(2, true);
+    Check(requests == 3 && session.Snapshot().pinned == prefs.pinned,
+          "asynchronous menu failure leaves Dock state unchanged");
 
-    action = DockShellMenuAction::Settings; click(2);
-    respond(); Pump(60);
+    action = DockShellMenuAction::Settings;
+    click(2);
+    respond();
+    Pump(60);
     Check(requests == 4 && settings == 1, "settings choice reaches Dock once even if its result is repeated");
-    action = DockShellMenuAction::Unpin; click(2);
+    action = DockShellMenuAction::Unpin;
+    click(2);
     Check(session.Snapshot().pinned == prefs.pinned, "unpin waits for the system menu selection");
     session.Refresh();
-    respond(); Pump(80);
+    respond();
+    Pump(80);
     kongdesktop::dock::Preferences persisted;
     Check(requests == 5 && session.Snapshot().pinned == std::vector<std::string>{prefs.pinned.front()} &&
-          kongdesktop::dock::Decode(files.values["shell-menu.json"], persisted, dock_sources::PathKey) &&
-          persisted.pinned == session.Snapshot().pinned,
+              kongdesktop::dock::Decode(files.values["shell-menu.json"], persisted, dock_sources::PathKey) &&
+              persisted.pinned == session.Snapshot().pinned,
           "system menu unpins and saves the clicked target after the Dock item list refreshes");
     session.Shutdown();
 }
@@ -672,7 +797,8 @@ void Scenario() {
         prefs.showStartMenu = false;
         prefs.summonEnabled = true;
         prefs.summonShortcutCode = 7 * 256 + VK_F24; // Ctrl+Alt+Shift+F24 on the isolated desktop.
-        prefs.pinned = {"C:\\KongdesktopContextFixture\\first-application.exe", "C:\\KongdesktopContextFixture\\second-application.exe",
+        prefs.pinned = {"C:\\KongdesktopContextFixture\\first-application.exe",
+                        "C:\\KongdesktopContextFixture\\second-application.exe",
                         "C:\\KongdesktopContextFixture\\third-application.exe"};
         Check(kongdesktop::dock::Encode(prefs, files.values["dock.json"]), "encode in-memory preferences");
         unsigned settings = 0;
@@ -685,11 +811,12 @@ void Scenario() {
             }
             return count;
         };
-        DockSession session(GetModuleHandleW(nullptr), std::move(options), {}, {}, [&] { ++settings; }, [] { return false; }, &files);
+        DockSession session(
+            GetModuleHandleW(nullptr), std::move(options), {}, {}, [&] { ++settings; }, [] { return false; }, &files);
         Check(session.Restore() && session.Running(), "restore real Dock session");
         const HWND helper = FindWindowExW(HWND_MESSAGE, nullptr, L"KongdesktopDockSession", nullptr);
         Check(helper && GetWindowThreadProcessId(helper, nullptr) == GetCurrentThreadId() &&
-              nlohmann::json::parse(session.State()).value("summonHotkeyRegistered", false),
+                  nlohmann::json::parse(session.State()).value("summonHotkeyRegistered", false),
               "find the session helper with the registered summon hotkey");
         const HWND icons = session.Handle(), bar = Find(kongdesktop::window_ids::DockBarClass);
         Check(icons && bar, "find both Dock layers for the summon test");
@@ -712,24 +839,25 @@ void Scenario() {
         Check(topmost(icons) && topmost(bar), "raise Dock before changing modes");
         const auto edgeState = changeSummonMode(PageCommand::DockSummonEdgeMode);
         Check(edgeState.value("summonEnabled", false) && edgeState.value("summonMode", "") == "edge" &&
-              !edgeState.value("summonHotkeyRegistered", true),
+                  !edgeState.value("summonHotkeyRegistered", true),
               "edge mode stays enabled with the old shortcut unregistered");
         Check(!topmost(icons) && !topmost(bar), "switching modes restores both layers to the desktop band");
         summon();
         Check(!topmost(icons) && !topmost(bar), "a stale hotkey message cannot raise Dock in edge mode");
         const auto shortcutState = changeSummonMode(PageCommand::DockSummonShortcutMode);
-        Check(shortcutState.value("summonMode", "") == "shortcut" && shortcutState.value("summonHotkeyRegistered", false) &&
-              session.Snapshot().summonShortcutCode == prefs.summonShortcutCode,
+        Check(shortcutState.value("summonMode", "") == "shortcut" &&
+                  shortcutState.value("summonHotkeyRegistered", false) &&
+                  session.Snapshot().summonShortcutCode == prefs.summonShortcutCode,
               "switching back to shortcut mode re-registers the same custom shortcut");
         summon();
         Check(topmost(icons) && topmost(bar), "the restored shortcut raises Dock again");
         summon();
         const auto items = kongdesktop::dock::DockItems(prefs.pinned, prefs.pinned, {},
-            kongdesktop::platform::windows::dock_sources::PathKey);
+                                                        kongdesktop::platform::windows::dock_sources::PathKey);
         for (int i = 0; i < 10; ++i) {
-            RightClick(session, 2, 50);  // padding: no Item exists
+            RightClick(session, 2, 50); // padding: no Item exists
             RightClick(session, DockWindow::Width(items) - 2, 50);
-            RightClick(session, 30, 3);  // above the icon hit area
+            RightClick(session, 30, 3); // above the icon hit area
         }
         RightClick(session, 2, 50, Action::Settings);
         Check(settings == 1 && session.Running(), "background menu routes to settings without exiting");
@@ -740,28 +868,37 @@ void Scenario() {
             const auto before = session.Snapshot();
             const auto stored = files.values["dock.json"];
             session.SetMaterialSelectionHandler([&](PageCommand command, HWND owner) {
-                ++requests; selected = command; source = owner;
+                ++requests;
+                selected = command;
+                source = owner;
             });
             RightClick(session, 2, 50, Action::MaterialLiquid);
             Check(requests == 1 && selected == PageCommand::DockLiquidGlass && source == session.Handle(),
                   "real Dock material submenu sends one typed intent with its source window");
-            Check(session.Snapshot().frosted == before.frosted && session.Snapshot().transparent == before.transparent &&
-                  files.values["dock.json"] == stored, "material intent waits for host replay without applying or saving preferences");
+            Check(session.Snapshot().frosted == before.frosted &&
+                      session.Snapshot().transparent == before.transparent && files.values["dock.json"] == stored,
+                  "material intent waits for host replay without applying or saving preferences");
             Check(session.HandlePage(selected).has_value() && !session.Snapshot().frosted &&
-                  !session.Snapshot().transparent && requests == 1, "host material replay applies once without requesting recursively");
+                      !session.Snapshot().transparent && requests == 1,
+                  "host material replay applies once without requesting recursively");
             session.SetMaterialSelectionHandler({});
             Check(session.HandlePage(PageCommand::DockNoMaterial).has_value() && session.Snapshot().transparent,
                   "clearing the host material port preserves isolated session handling");
         }
-        for(const auto& value:{std::pair{L"v1|dock|launchpadScale|83",83},std::pair{L"v1|dock|launchpadIconScale|50",50}}){
-            const auto command=kongdesktop::ui::ParsePageCommand(value.first);
-            Check(command!=PageCommand::Invalid&&session.HandlePage(command).has_value(),"launchpad size applies through session");
+        for (const auto& value :
+             {std::pair{L"v1|dock|launchpadScale|83", 83}, std::pair{L"v1|dock|launchpadIconScale|50", 50}}) {
+            const auto command = kongdesktop::ui::ParsePageCommand(value.first);
+            Check(command != PageCommand::Invalid && session.HandlePage(command).has_value(),
+                  "launchpad size applies through session");
         }
-        Check(session.Snapshot().launchpadScale==83&&session.Snapshot().launchpadIconScale==50,"session owns independent launchpad preferences");
-        const auto stored=files.values["dock.json"];files.failWrites=true;
+        Check(session.Snapshot().launchpadScale == 83 && session.Snapshot().launchpadIconScale == 50,
+              "session owns independent launchpad preferences");
+        const auto stored = files.values["dock.json"];
+        files.failWrites = true;
         session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|120"));
-        Check(session.Snapshot().launchpadIconScale==50&&files.values["dock.json"]==stored,"failed scale save restores previous runtime and file");
-        files.failWrites=false;
+        Check(session.Snapshot().launchpadIconScale == 50 && files.values["dock.json"] == stored,
+              "failed scale save restores previous runtime and file");
+        files.failWrites = false;
         session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|launchpadScale|100"));
         session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|100"));
         for (const std::size_t index : {0u, 1u, 2u, 3u}) {
@@ -772,67 +909,86 @@ void Scenario() {
         RightClick(session, pinned.x + pinned.width / 2, 50, Action::UnpinAfterRefresh);
         Check(session.Snapshot().pinned == std::vector<std::string>{prefs.pinned[1], prefs.pinned[2]},
               "menu command keeps the original item after list replacement");
-        RightClick(session, 2, 50, Action::AddStart); Pump(600);
+        RightClick(session, 2, 50, Action::AddStart);
+        Pump(600);
         Check(session.Snapshot().showStartMenu, "background menu pins the Start menu");
-        const auto startSlot = DockWindow::Slot({{kongdesktop::dock::Kind::Launchpad}, {kongdesktop::dock::Kind::StartMenu}}, 1);
+        const auto startSlot =
+            DockWindow::Slot({{kongdesktop::dock::Kind::Launchpad}, {kongdesktop::dock::Kind::StartMenu}}, 1);
         const auto startPoint = At(session, startSlot.x + startSlot.width / 2, 42);
         const auto beforeStart = files.values["dock.json"];
         SendMessageW(session.Handle(), WM_RBUTTONUP, 0, startPoint);
-        Check(startEvents == std::vector<int>{VK_LWIN, 'X', -'X', -VK_LWIN} &&
-              files.values["dock.json"] == beforeStart, "Start right-click requests Windows Quick Link without changing the pin");
+        Check(startEvents == std::vector<int>{VK_LWIN, 'X', -'X', -VK_LWIN} && files.values["dock.json"] == beforeStart,
+              "Start right-click requests Windows Quick Link without changing the pin");
         startEvents.clear();
         SendMessageW(session.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, startPoint);
         SendMessageW(session.Handle(), WM_LBUTTONUP, 0, startPoint);
         Check(startEvents == std::vector<int>{VK_LWIN, -VK_LWIN}, "Start left-click still opens Windows Start");
-        Drag(session.Handle(), startPoint,
-             MAKELPARAM(GET_X_LPARAM(startPoint), GET_Y_LPARAM(startPoint) - 155));
+        Drag(session.Handle(), startPoint, MAKELPARAM(GET_X_LPARAM(startPoint), GET_Y_LPARAM(startPoint) - 155));
         Check(!session.Snapshot().showStartMenu, "dragging Start out of Dock unpins it");
         kongdesktop::dock::Preferences savedStart;
-        Check(kongdesktop::dock::Decode(files.values["dock.json"], savedStart, kongdesktop::platform::windows::dock_sources::PathKey) &&
-              !savedStart.showStartMenu, "Start removal survives decoding settings");
-        RightClick(session, 2, 50, Action::NewCollection); Pump(600);
+        Check(kongdesktop::dock::Decode(files.values["dock.json"], savedStart,
+                                        kongdesktop::platform::windows::dock_sources::PathKey) &&
+                  !savedStart.showStartMenu,
+              "Start removal survives decoding settings");
+        RightClick(session, 2, 50, Action::NewCollection);
+        Pump(600);
         Check(session.Snapshot().dockCollections.size() == 1, "background right click creates Dock collection");
         const auto id = session.Snapshot().dockCollections[0];
-        const auto currentItems = kongdesktop::dock::DockItemsFor(session.Snapshot(), session.Snapshot().pinned, {},
-            kongdesktop::platform::windows::dock_sources::PathKey);
+        const auto currentItems = kongdesktop::dock::DockItemsFor(
+            session.Snapshot(), session.Snapshot().pinned, {}, kongdesktop::platform::windows::dock_sources::PathKey);
         Check(currentItems[1].kind == kongdesktop::dock::Kind::Collection, "collection initially next to launchpad");
         const auto groupSlot = DockWindow::Slot(currentItems, 1), source = DockWindow::Slot(currentItems, 3);
         files.failWrites = true;
-        Drag(session.Handle(), At(session, source.x + source.width / 2, 50), At(session, groupSlot.x + groupSlot.width / 2, 50));
-        Check(session.Snapshot().pinned.size() == 2 && kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths.empty(),
+        Drag(session.Handle(), At(session, source.x + source.width / 2, 50),
+             At(session, groupSlot.x + groupSlot.width / 2, 50));
+        Check(session.Snapshot().pinned.size() == 2 &&
+                  kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths.empty(),
               "save failure retains source icon and empty collection");
         files.failWrites = false;
         for (int i = 0; i < 2; ++i) {
-            Drag(session.Handle(), At(session, source.x + source.width / 2, 50), At(session, groupSlot.x + groupSlot.width / 2, 50));
+            Drag(session.Handle(), At(session, source.x + source.width / 2, 50),
+                 At(session, groupSlot.x + groupSlot.width / 2, 50));
         }
         Check(session.Snapshot().pinned.empty() && kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths ==
-              std::vector<std::string>{prefs.pinned[1], prefs.pinned[2]}, "real Dock drags move icons into collection");
+                                                       std::vector<std::string>{prefs.pinned[1], prefs.pinned[2]},
+              "real Dock drags move icons into collection");
         const auto groupAt = At(session, groupSlot.x + groupSlot.width / 2, 50);
         SendMessageW(session.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, groupAt);
-        SendMessageW(session.Handle(), WM_LBUTTONUP, 0, groupAt); Pump(600);
+        SendMessageW(session.Handle(), WM_LBUTTONUP, 0, groupAt);
+        Pump(600);
         const HWND popup = Find(L"KongdesktopDockCollectionPopup");
         RECT client{};
         Check(popup && IsWindowVisible(popup) && GetClientRect(popup, &client), "collection opens a separate popup");
         const float dpi = GetDpiForWindow(popup) / 96.f;
-        Check(client.right / dpi < 430 && client.bottom / dpi < 450 && !IsWindowVisible(Find(L"KongdesktopDockLaunchpad")),
+        Check(client.right / dpi < 430 && client.bottom / dpi < 450 &&
+                  !IsWindowVisible(Find(L"KongdesktopDockLaunchpad")),
               "small popup does not open or depend on the large launchpad");
         RightClick(session, groupSlot.x + groupSlot.width / 2, 50, Action::Rename);
         const HWND edit = Find(L"EDIT", popup);
         Check(edit && IsWindowVisible(edit), "Dock collection rename opens native edit");
-        SetWindowTextW(edit, L"我的 Dock 收纳"); SendMessageW(edit, WM_KEYDOWN, VK_RETURN, 0); Pump(60);
-        Check(kongdesktop::dock::FindCollection(session.Snapshot(), id)->title == "我的 Dock 收纳" && !IsWindowVisible(edit),
+        SetWindowTextW(edit, L"我的 Dock 收纳");
+        SendMessageW(edit, WM_KEYDOWN, VK_RETURN, 0);
+        Pump(60);
+        Check(kongdesktop::dock::FindCollection(session.Snapshot(), id)->title == "我的 Dock 收纳" &&
+                  !IsWindowVisible(edit),
               "rename saves and restores popup title without a search state");
-        const auto layout = kongdesktop::platform::windows::LaunchpadWindow::PopupLayoutFor(client.right / dpi, client.bottom / dpi);
+        const auto layout =
+            kongdesktop::platform::windows::LaunchpadWindow::PopupLayoutFor(client.right / dpi, client.bottom / dpi);
         const auto cell0 = kongdesktop::platform::windows::LaunchpadWindow::Cell(layout, 0);
         const auto cell1 = kongdesktop::platform::windows::LaunchpadWindow::Cell(layout, 1);
         Drag(popup, PanelAt(popup, cell0.x + cell0.width / 2, cell0.y + cell0.height / 2),
              PanelAt(popup, cell1.x + cell1.width / 2, cell1.y + cell1.height / 2));
-        Check(kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths[0] == prefs.pinned[2], "popup native drag saves member ordering");
-        POINT outside{GET_X_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50)), GET_Y_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50))};
-        ClientToScreen(session.Handle(), &outside); ScreenToClient(popup, &outside);
-        Drag(popup, PanelAt(popup, cell0.x + cell0.width / 2, cell0.y + cell0.height / 2), MAKELPARAM(outside.x, outside.y));
+        Check(kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths[0] == prefs.pinned[2],
+              "popup native drag saves member ordering");
+        POINT outside{GET_X_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50)),
+                      GET_Y_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50))};
+        ClientToScreen(session.Handle(), &outside);
+        ScreenToClient(popup, &outside);
+        Drag(popup, PanelAt(popup, cell0.x + cell0.width / 2, cell0.y + cell0.height / 2),
+             MAKELPARAM(outside.x, outside.y));
         Check(session.Snapshot().pinned == std::vector<std::string>{prefs.pinned[2]} &&
-              kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths == std::vector<std::string>{prefs.pinned[1]},
+                  kongdesktop::dock::FindCollection(session.Snapshot(), id)->paths ==
+                      std::vector<std::string>{prefs.pinned[1]},
               "dragging member from popup back to Dock is atomic");
         session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|launchpadScale|83"));
         session.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|57"));
@@ -843,17 +999,20 @@ void Scenario() {
         session.Shutdown();
         DockSession restarted(GetModuleHandleW(nullptr), {"dock.json", true}, {}, {}, {}, [] { return false; }, &files);
         Check(restarted.Snapshot().launchpadScale == 83 && restarted.Snapshot().launchpadIconScale == 57 &&
-              restarted.Snapshot().iconScale == 73 && !restarted.Snapshot().reflection &&
-              restarted.Snapshot().reflectionRatio == 80 && restarted.Snapshot().reflectionTransparency == 50,
+                  restarted.Snapshot().iconScale == 73 && !restarted.Snapshot().reflection &&
+                  restarted.Snapshot().reflectionRatio == 80 && restarted.Snapshot().reflectionTransparency == 50,
               "nondefault Dock scales, disabled reflection and its percentages survive restart");
         Check(restarted.Restore() && restarted.Snapshot().dockCollections == std::vector<std::string>{id} &&
-              kongdesktop::dock::FindCollection(restarted.Snapshot(), id)->title == "我的 Dock 收纳" && restarted.Snapshot().pinned.size() == 1,
+                  kongdesktop::dock::FindCollection(restarted.Snapshot(), id)->title == "我的 Dock 收纳" &&
+                  restarted.Snapshot().pinned.size() == 1,
               "collection binding title members and Dock items persist after restart");
         restarted.HandlePage(kongdesktop::ui::ParsePageCommand(L"v1|dock|iconScale|100"));
         Pump(400);
-        RightClick(restarted, groupSlot.x + groupSlot.width / 2, 50, Action::Delete); Pump(300);
+        RightClick(restarted, groupSlot.x + groupSlot.width / 2, 50, Action::Delete);
+        Pump(300);
         Check(restarted.Snapshot().dockCollections.empty() && restarted.Snapshot().collections.empty() &&
-              restarted.Snapshot().pinned.size() == 2, "delete collection returns members to Dock without deleting files");
+                  restarted.Snapshot().pinned.size() == 2,
+              "delete collection returns members to Dock without deleting files");
         RightClick(restarted, 2, 50, Action::DisableWhileOpen);
         Check(!restarted.Running() && !restarted.Snapshot().enabled, "closing owner unwinds modal menu safely");
         restarted.Shutdown();
@@ -868,15 +1027,17 @@ void Scenario() {
         Check(kongdesktop::dock::Encode(prefs, files.values["self.json"]), "encode hidden Kongdesktop fixture");
         bool managerOpen = false;
         unsigned activations = 0;
-        DockSession session(GetModuleHandleW(nullptr), {"self.json", true}, {}, [&] { ++activations; }, {},
-                            [&] { return managerOpen; }, &files);
+        DockSession session(
+            GetModuleHandleW(nullptr), {"self.json", true}, {}, [&] { ++activations; }, {}, [&] { return managerOpen; },
+            &files);
         Check(session.Restore(), "restore Dock with hidden Kongdesktop pin");
         wchar_t module[32768]{};
         GetModuleFileNameW(nullptr, module, 32768);
         const auto path = kongdesktop::platform::windows::OrganizerUtf8(module);
         const auto currentItems = [&] {
             return kongdesktop::dock::DockItemsFor(session.Snapshot(), prefs.pinned, {},
-                kongdesktop::platform::windows::dock_sources::PathKey, path, managerOpen);
+                                                   kongdesktop::platform::windows::dock_sources::PathKey, path,
+                                                   managerOpen);
         };
         const auto checkWidth = [&] {
             Pump(400);
@@ -894,8 +1055,8 @@ void Scenario() {
         // entry by identity so this tests its real activation and pin actions.
         const auto self = std::find_if(items.begin(), items.end(), [&](const auto& item) {
             return item.kind == kongdesktop::dock::Kind::Running &&
-                kongdesktop::platform::windows::dock_sources::PathKey(item.path) ==
-                kongdesktop::platform::windows::dock_sources::PathKey(path);
+                   kongdesktop::platform::windows::dock_sources::PathKey(item.path) ==
+                       kongdesktop::platform::windows::dock_sources::PathKey(path);
         });
         Check(self != items.end(), "open manager supplies a running Kongdesktop entry with its pin hidden");
         const auto slot = DockWindow::Slot(items, static_cast<std::size_t>(std::distance(items.begin(), self)));
@@ -905,11 +1066,15 @@ void Scenario() {
         Check(activations == 1, "running Kongdesktop activates the existing manager callback");
         RightClick(session, slot.x + slot.width / 2, 50, Action::PinKongdesktop);
         Check(session.Snapshot().kongdesktopVisible && session.Snapshot().kongdesktopPosition == 1 &&
-              session.Snapshot().pinned == prefs.pinned, "pinning running Kongdesktop restores its saved slot without a duplicate executable");
+                  session.Snapshot().pinned == prefs.pinned,
+              "pinning running Kongdesktop restores its saved slot without a duplicate executable");
         checkWidth();
         const auto withPin = currentItems();
-        const auto pinnedKongdesktop = std::find_if(withPin.begin(), withPin.end(), [](const auto& item) { return item.kind == kongdesktop::dock::Kind::Kongdesktop; });
-        const auto pinnedSlot = DockWindow::Slot(withPin, static_cast<std::size_t>(pinnedKongdesktop - withPin.begin()));
+        const auto pinnedKongdesktop = std::find_if(withPin.begin(), withPin.end(), [](const auto& item) {
+            return item.kind == kongdesktop::dock::Kind::Kongdesktop;
+        });
+        const auto pinnedSlot =
+            DockWindow::Slot(withPin, static_cast<std::size_t>(pinnedKongdesktop - withPin.begin()));
         RightClick(session, pinnedSlot.x + pinnedSlot.width / 2, 50, Action::UnpinAfterRefresh);
         checkWidth();
         const auto start = At(session, slot.x + slot.width / 2, 50);
@@ -919,13 +1084,15 @@ void Scenario() {
         SendMessageW(session.Handle(), WM_LBUTTONUP, 0, front);
         SendMessageW(session.Handle(), WM_MOUSELEAVE, 0, 0);
         const auto stored = nlohmann::json::parse(files.values.at("self.json"));
-        Check(stored.at("kongdesktopVisible") == true && stored.at("kongdesktopPosition") == 0 && stored.at("pinned") == prefs.pinned,
+        Check(stored.at("kongdesktopVisible") == true && stored.at("kongdesktopPosition") == 0 &&
+                  stored.at("pinned") == prefs.pinned,
               "dropping running Kongdesktop in the app section persists the chosen slot without pinning its exe twice");
         checkWidth();
         managerOpen = false;
         session.Refresh();
         checkWidth();
-        Check(activations == 1 && session.Running(), "closing manager retains the resident Dock and fixed Kongdesktop pin");
+        Check(activations == 1 && session.Running(),
+              "closing manager retains the resident Dock and fixed Kongdesktop pin");
         session.Shutdown();
     }
     RunningAreaScenario();
@@ -934,59 +1101,84 @@ void Scenario() {
 }
 LRESULT CALLBACK PreviewBackground(HWND window, UINT message, WPARAM w, LPARAM l) {
     if (message == WM_PAINT) {
-        PAINTSTRUCT paint{}; const HDC dc = BeginPaint(window, &paint);
-        RECT r{}; GetClientRect(window, &r);
+        PAINTSTRUCT paint{};
+        const HDC dc = BeginPaint(window, &paint);
+        RECT r{};
+        GetClientRect(window, &r);
         for (int y = 0; y < r.bottom; y += 8) {
             const auto brush = CreateSolidBrush(RGB(25 + y / 18, 48 + y / 10, 78 + y / 7));
-            const RECT stripe{0, y, r.right, y + 8}; FillRect(dc, &stripe, brush); DeleteObject(brush);
+            const RECT stripe{0, y, r.right, y + 8};
+            FillRect(dc, &stripe, brush);
+            DeleteObject(brush);
         }
-        const auto brush = CreateSolidBrush(RGB(170, 194, 188)); const auto old = SelectObject(dc, brush);
-        Ellipse(dc, 240, 60, 520, 340); SelectObject(dc, old); DeleteObject(brush);
-        EndPaint(window, &paint); return 0;
+        const auto brush = CreateSolidBrush(RGB(170, 194, 188));
+        const auto old = SelectObject(dc, brush);
+        Ellipse(dc, 240, 60, 520, 340);
+        SelectObject(dc, old);
+        DeleteObject(brush);
+        EndPaint(window, &paint);
+        return 0;
     }
     return DefWindowProcW(window, message, w, l);
 }
 void SavePopup(HWND window, const std::filesystem::path& path) {
-    RECT r{}; GetWindowRect(window, &r); const int width = r.right - r.left, height = r.bottom - r.top;
+    RECT r{};
+    GetWindowRect(window, &r);
+    const int width = r.right - r.left, height = r.bottom - r.top;
     const HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
-    BITMAPINFO info{}; info.bmiHeader = {sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB};
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB};
     void* pixels = nullptr;
     const HBITMAP bitmap = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
-    Check(bitmap && memory, "create preview pixels"); const auto old = SelectObject(memory, bitmap);
-    Check(BitBlt(memory, 0, 0, width, height, screen, r.left, r.top, SRCCOPY | CAPTUREBLT) != FALSE, "capture own popup");
-    BITMAPFILEHEADER header{}; header.bfType = 0x4d42; header.bfOffBits = sizeof(header) + sizeof(BITMAPINFOHEADER);
+    Check(bitmap && memory, "create preview pixels");
+    const auto old = SelectObject(memory, bitmap);
+    Check(BitBlt(memory, 0, 0, width, height, screen, r.left, r.top, SRCCOPY | CAPTUREBLT) != FALSE,
+          "capture own popup");
+    BITMAPFILEHEADER header{};
+    header.bfType = 0x4d42;
+    header.bfOffBits = sizeof(header) + sizeof(BITMAPINFOHEADER);
     header.bfSize = header.bfOffBits + width * height * 4;
     std::ofstream out(path, std::ios::binary);
     out.write(reinterpret_cast<const char*>(&header), sizeof(header));
     out.write(reinterpret_cast<const char*>(&info.bmiHeader), sizeof(info.bmiHeader));
     out.write(static_cast<const char*>(pixels), static_cast<std::streamsize>(width) * height * 4);
     Check(out.good(), "save preview bitmap");
-    SelectObject(memory, old); DeleteObject(bitmap); DeleteDC(memory); ReleaseDC(nullptr, screen);
+    SelectObject(memory, old);
+    DeleteObject(bitmap);
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
 }
 void PopupProbe(bool preview) {
     using namespace kongdesktop::platform::windows;
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize popup COM");
     const HWND previous = GetForegroundWindow();
     HWND background = nullptr;
-    MONITORINFO monitor{}; monitor.cbSize = sizeof(monitor);
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
     Check(GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor) != FALSE, "read popup monitor");
     const int middle = (monitor.rcWork.left + monitor.rcWork.right) / 2;
     const RECT anchor{middle - 30, monitor.rcWork.bottom - 110, middle + 30, monitor.rcWork.bottom - 50};
     if (preview) {
-        WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = PreviewBackground;
-        type.lpszClassName = L"KongdesktopCollectionPreviewBackdrop"; RegisterClassW(&type);
-        background = CreateWindowExW(WS_EX_TOOLWINDOW, type.lpszClassName, L"Kongdesktop collection preview", WS_POPUP | WS_VISIBLE,
-            middle - 400, anchor.top - 620, 800, 640, nullptr, nullptr, type.hInstance, nullptr);
+        WNDCLASSW type{};
+        type.hInstance = GetModuleHandleW(nullptr);
+        type.lpfnWndProc = PreviewBackground;
+        type.lpszClassName = L"KongdesktopCollectionPreviewBackdrop";
+        RegisterClassW(&type);
+        background = CreateWindowExW(WS_EX_TOOLWINDOW, type.lpszClassName, L"Kongdesktop collection preview",
+                                     WS_POPUP | WS_VISIBLE, middle - 400, anchor.top - 620, 800, 640, nullptr, nullptr,
+                                     type.hInstance, nullptr);
         Check(background != nullptr, "create own preview backdrop");
     }
     {
         std::vector<kongdesktop::dock::Entry> entries;
         std::map<std::string, std::shared_ptr<const WidgetBitmap>> icons;
-        const wchar_t* names[]{L"浏览器", L"文件夹", L"编辑器", L"音乐", L"图片", L"工具", L"文档", L"日历", L"游戏", L"更多", L"终端", L"项目"};
+        const wchar_t* names[]{L"浏览器", L"文件夹", L"编辑器", L"音乐", L"图片", L"工具",
+                               L"文档",   L"日历",   L"游戏",   L"更多", L"终端", L"项目"};
         for (int i = 0; i < 12; ++i) {
             const auto path = "C:\\PopupFixture\\app" + std::to_string(i) + ".exe";
             entries.push_back({path, kongdesktop::platform::windows::OrganizerUtf8(names[i]), true});
-            WidgetCanvas icon; WidgetBitmap pixels;
+            WidgetCanvas icon;
+            WidgetBitmap pixels;
             Check(icon.Begin(64, 64, 96), "begin fixture icon");
             icon.Rounded({1, 1, 62, 62}, 14, 0x279bccu + static_cast<unsigned>(i) * 0x071501u, 1);
             icon.Text(std::to_wstring(i + 1), {0, 10, 64, 44}, 28, 0xffffff, 1, true, WidgetTextAlign::Center);
@@ -1001,29 +1193,40 @@ void PopupProbe(bool preview) {
         ports.open = [&](const kongdesktop::dock::Entry&) { ++opened; };
         ports.backgroundContext = [&](POINT) { ++contexts; };
         ports.back = [&] { pointer->Hide(); };
-        LaunchpadWindow popup(GetModuleHandleW(nullptr), std::move(ports), LaunchpadWindow::Presentation::CollectionPopup);
+        LaunchpadWindow popup(GetModuleHandleW(nullptr), std::move(ports),
+                              LaunchpadWindow::Presentation::CollectionPopup);
         pointer = &popup;
         popup.SetCollection("fixture", "工作与工具");
-        Check(popup.Show(anchor, false), "show standalone compact collection"); Pump(180); popup.Settle();
+        Check(popup.Show(anchor, false), "show standalone compact collection");
+        Pump(180);
+        popup.Settle();
         Check(popup.Pages() == 2 && popup.PageEntries().size() == 9, "compact collection pages by nine");
-        popup.Turn(1); popup.Settle();
+        popup.Turn(1);
+        popup.Settle();
         Check(popup.PageEntries().size() == 3, "second compact page contains remaining members");
-        popup.Turn(-1); popup.Settle();
+        popup.Turn(-1);
+        popup.Settle();
         SendMessageW(popup.Handle(), WM_RBUTTONUP, 0, PanelAt(popup.Handle(), 195, 25));
         Check(contexts == 1 && popup.Visible(), "popup header supports collection context without closing");
         if (preview) {
             wchar_t directory[32768]{};
-            Check(GetEnvironmentVariableW(L"KONGDESKTOP_DOCK_COLLECTION_PREVIEW", directory, 32768) != 0, "preview output supplied");
+            Check(GetEnvironmentVariableW(L"KONGDESKTOP_DOCK_COLLECTION_PREVIEW", directory, 32768) != 0,
+                  "preview output supplied");
             std::filesystem::create_directories(directory);
-            Pump(450); SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-liquid.bmp");
-            popup.SetFrosted(true); Pump(300); SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-frosted.bmp");
+            Pump(450);
+            SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-liquid.bmp");
+            popup.SetFrosted(true);
+            Pump(300);
+            SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-frosted.bmp");
             std::printf("preview material state=%d\n", static_cast<int>(popup.MaterialState()));
         }
         SendMessageW(popup.Handle(), WM_ACTIVATE, WA_INACTIVE, reinterpret_cast<LPARAM>(background));
         Check(!popup.Visible(), "clicking outside compact popup dismisses it without a deferred reopen");
         popup.SetCollection("fixture", "工作与工具");
-        Check(popup.Show(anchor, false), "reopen after outside activation"); popup.Settle();
-        RECT frame{}; GetClientRect(popup.Handle(), &frame);
+        Check(popup.Show(anchor, false), "reopen after outside activation");
+        popup.Settle();
+        RECT frame{};
+        GetClientRect(popup.Handle(), &frame);
         const float dpi = GetDpiForWindow(popup.Handle()) / 96.f;
         const auto layout = LaunchpadWindow::PopupLayoutFor(frame.right / dpi, frame.bottom / dpi);
         const auto cell = LaunchpadWindow::Cell(layout, 0);
@@ -1031,14 +1234,19 @@ void PopupProbe(bool preview) {
         SendMessageW(popup.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, at);
         SendMessageW(popup.Handle(), WM_LBUTTONUP, 0, at);
         Check(opened == 1 && !popup.Visible(), "member click hides popup and invokes launch port once");
-        popup.SetCollection("fixture", "空收纳"); entries.clear();
-        Check(popup.Show(anchor, true), "reopen empty compact collection"); popup.Settle();
+        popup.SetCollection("fixture", "空收纳");
+        entries.clear();
+        Check(popup.Show(anchor, true), "reopen empty compact collection");
+        popup.Settle();
         Check(popup.PageEntries().empty() && popup.Pages() == 1, "empty collection keeps a usable panel");
-        SendMessageW(popup.Handle(), WM_KEYDOWN, VK_ESCAPE, 0); Check(!popup.Visible(), "Escape closes compact collection");
+        SendMessageW(popup.Handle(), WM_KEYDOWN, VK_ESCAPE, 0);
+        Check(!popup.Visible(), "Escape closes compact collection");
         popup.Stop();
     }
-    if (background) DestroyWindow(background);
-    if (preview && previous) SetForegroundWindow(previous);
+    if (background)
+        DestroyWindow(background);
+    if (preview && previous)
+        SetForegroundWindow(previous);
     CoUninitialize();
 }
 // A dragged launchpad item leaves the panel in its own topmost window: the old
@@ -1051,7 +1259,8 @@ void DragGhostProbe(bool acrylic = false) {
     std::map<std::string, std::shared_ptr<const WidgetBitmap>> icons;
     for (int i = 0; i < 92; ++i) {
         const auto path = "C:\\DragGhostFixture\\item" + std::to_string(i) + ".exe";
-        entries.push_back({path, kongdesktop::platform::windows::OrganizerUtf8(L"Item" + std::to_wstring(i + 1)), true});
+        entries.push_back(
+            {path, kongdesktop::platform::windows::OrganizerUtf8(L"Item" + std::to_wstring(i + 1)), true});
         WidgetCanvas icon;
         WidgetBitmap pixels;
         Check(icon.Begin(64, 64, 96), "begin drag fixture icon");
@@ -1066,17 +1275,25 @@ void DragGhostProbe(bool acrylic = false) {
     ports.entries = [&] { return entries; };
     ports.icon = [&](const std::string& path) { return icons.at(path); };
     ports.dragOutside = [](POINT) { return true; };
-    ports.dropOutside = [&](const kongdesktop::dock::Entry& entry, POINT) { dropped = entry.path; ++drops; return true; };
+    ports.dropOutside = [&](const kongdesktop::dock::Entry& entry, POINT) {
+        dropped = entry.path;
+        ++drops;
+        return true;
+    };
     ports.leaveOutside = [&] { ++leaves; };
     ports.arrange = [&](std::vector<std::string> order) { arranged = std::move(order); };
     LaunchpadWindow pad(GetModuleHandleW(nullptr), std::move(ports));
-    Check(pad.Show(anchor, false, kongdesktop::dock::Edge::Bottom, false, acrylic), "show the launchpad with fixture entries");
+    Check(pad.Show(anchor, false, kongdesktop::dock::Edge::Bottom, false, acrylic),
+          "show the launchpad with fixture entries");
     Pump(200);
     pad.Settle();
-    if(acrylic) Check(pad.MaterialState()==kongdesktop::platform::windows::WidgetMaterialState::Detached, "acrylic launchpad does not attach a capture material");
+    if (acrylic)
+        Check(pad.MaterialState() == kongdesktop::platform::windows::WidgetMaterialState::Detached,
+              "acrylic launchpad does not attach a capture material");
     wchar_t temp[MAX_PATH]{};
     Check(GetTempPathW(MAX_PATH, temp) != 0, "locate isolated trace folder");
-    const auto traceFolder = std::filesystem::path(temp) / (L"kongdesktop-drag-diagnostics-" + std::to_wstring(GetCurrentProcessId()));
+    const auto traceFolder =
+        std::filesystem::path(temp) / (L"kongdesktop-drag-diagnostics-" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(traceFolder);
     const auto traceFile = traceFolder / L"launchpad-frames.log";
     const auto priorLog = ui_stall::logPath;
@@ -1098,12 +1315,13 @@ void DragGhostProbe(bool acrylic = false) {
     SendMessageW(pad.Handle(), WM_MOUSEMOVE, MK_LBUTTON,
                  PanelAt(pad.Handle(), target.x + target.width / 2, target.y + target.height / 2));
     Pump(45);
-    Check(!std::filesystem::exists(traceFile), "pointer and frame messages perform no diagnostic disk writes during a drag");
+    Check(!std::filesystem::exists(traceFile),
+          "pointer and frame messages perform no diagnostic disk writes during a drag");
     const HWND ghost = Find(L"KongdesktopLaunchpadDragIcon");
     Check(ghost != nullptr, "a drag creates the pointer window");
     Check(IsWindowVisible(ghost) != FALSE, "the pointer window is visible during the drag");
-    Check(!(GetWindowLongW(ghost,GWL_EXSTYLE)&WS_EX_TOPMOST)&&
-          kongdesktop::platform::windows::desktop_level::Above(ghost,pad.Handle()),
+    Check(!(GetWindowLongW(ghost, GWL_EXSTYLE) & WS_EX_TOPMOST) &&
+              kongdesktop::platform::windows::desktop_level::Above(ghost, pad.Handle()),
           "the pointer window stays above its launchpad within the non-topmost application band");
     RECT startGhost{};
     GetWindowRect(ghost, &startGhost);
@@ -1120,7 +1338,7 @@ void DragGhostProbe(bool acrylic = false) {
     // the pointer's movement instead of centring it under the cursor.
     const auto lastInside = PanelAt(pad.Handle(), target.x + target.width / 2, target.y + target.height / 2);
     Check(std::abs((ghostRect.left - startGhost.left) - (outsideX - GET_X_LPARAM(lastInside))) <= 2 &&
-          std::abs((ghostRect.top - startGhost.top) - (outsideY - GET_Y_LPARAM(lastInside))) <= 2,
+              std::abs((ghostRect.top - startGhost.top) - (outsideY - GET_Y_LPARAM(lastInside))) <= 2,
           "the dragged icon follows the pointer");
     Check(leaves == 0, "the panel keeps the drop while the pointer is outside");
     SendMessageW(pad.Handle(), WM_LBUTTONUP, 0, MAKELPARAM(outsideX, outsideY));
@@ -1128,8 +1346,8 @@ void DragGhostProbe(bool acrylic = false) {
     Check(IsWindowVisible(ghost) == FALSE, "the pointer window disappears after the drop");
     const auto trace = readTrace();
     Check(trace.find("launchpad-drag") != std::string::npos && trace.find("outcome=dock-drop") != std::string::npos &&
-          trace.find("items=92 ") != std::string::npos && trace.find("pointer_moves=3 ") != std::string::npos &&
-          trace.find("pointer_releases=1 ") != std::string::npos && trace.find("ghost=1 ") != std::string::npos,
+              trace.find("items=92 ") != std::string::npos && trace.find("pointer_moves=3 ") != std::string::npos &&
+              trace.find("pointer_releases=1 ") != std::string::npos && trace.find("ghost=1 ") != std::string::npos,
           "real 92-item drag emits one complete gesture summary");
     const auto metric = [&](const char* key) {
         const auto offset = trace.find(std::string(key) + "=");
@@ -1137,11 +1355,12 @@ void DragGhostProbe(bool acrylic = false) {
         return std::stod(trace.substr(offset + std::strlen(key) + 1));
     };
     Check(metric("frames") > 0 && metric("paints") > 0 && metric("drop_changes") > 0 &&
-          metric("preview_source_items") >= 92 && metric("preview_ms") > 0 &&
-          metric("paint_max_ms") > 0 && metric("ghost_moves") >= 3,
+              metric("preview_source_items") >= 92 && metric("preview_ms") > 0 && metric("paint_max_ms") > 0 &&
+              metric("ghost_moves") >= 3,
           "summary measures actual animation, painting, preview copies and pointer movement");
     Check(trace.find("DragGhostFixture") == std::string::npos && trace.find("Item1") == std::string::npos &&
-          std::count(trace.begin(), trace.end(), '\n') == 1, "gesture log contains no item paths/names and only one summary");
+              std::count(trace.begin(), trace.end(), '\n') == 1,
+          "gesture log contains no item paths/names and only one summary");
     const auto beginAgain = [&] {
         SendMessageW(pad.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, press);
         SendMessageW(pad.Handle(), WM_MOUSEMOVE, MK_LBUTTON,
@@ -1152,28 +1371,32 @@ void DragGhostProbe(bool acrylic = false) {
     Pump(30);
     SendMessageW(pad.Handle(), WM_LBUTTONUP, 0, lastInside);
     Check(arranged.size() == entries.size() && arranged[2] == entries[0].path &&
-          readTrace().find("drag=2 outcome=commit") != std::string::npos,
+              readTrace().find("drag=2 outcome=commit") != std::string::npos,
           "diagnostics preserves the committed reorder and includes its release timing");
     beginAgain();
     ReleaseCapture();
-    Check(readTrace().find("drag=3 outcome=capture-lost") != std::string::npos, "capture loss retains cancelled drag data");
+    Check(readTrace().find("drag=3 outcome=capture-lost") != std::string::npos,
+          "capture loss retains cancelled drag data");
     beginAgain();
     pad.Hide();
-    Check(readTrace().find("drag=4 outcome=hidden") != std::string::npos, "hiding the panel retains an interrupted drag");
+    Check(readTrace().find("drag=4 outcome=hidden") != std::string::npos,
+          "hiding the panel retains an interrupted drag");
     Check(pad.Show(anchor, false, kongdesktop::dock::Edge::Bottom, false, acrylic), "reopen after cancelled drag");
     pad.Settle();
     beginAgain();
     pad.Stop();
     const auto allTraces = readTrace();
     Check(allTraces.find("drag=5 outcome=stopped") != std::string::npos, "panel teardown retains an interrupted drag");
-    Check(std::count(allTraces.begin(), allTraces.end(), '\n') == 5, "each completed or cancelled gesture writes exactly one line");
+    Check(std::count(allTraces.begin(), allTraces.end(), '\n') == 5,
+          "each completed or cancelled gesture writes exactly one line");
     Check(Find(L"KongdesktopLaunchpadDragIcon") == nullptr, "stopping the panel destroys the pointer window");
     ui_stall::SetLogPath(priorLog);
-    if (GetEnvironmentVariableW(L"KONGDESKTOP_KEEP_DRAG_TRACE", nullptr, 0)) std::printf("%s", allTraces.c_str());
+    if (GetEnvironmentVariableW(L"KONGDESKTOP_KEEP_DRAG_TRACE", nullptr, 0))
+        std::printf("%s", allTraces.c_str());
     std::filesystem::remove_all(traceFolder);
     CoUninitialize();
 }
-}  // namespace
+} // namespace
 int wmain(int argc, wchar_t** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -1187,7 +1410,10 @@ int wmain(int argc, wchar_t** argv) {
         std::puts("PASS isolated animated Dock repeated toggle latency and first-frame icons");
         return 0;
     }
-    if (argc > 1 && wcscmp(argv[1], L"--preview") == 0) { PopupProbe(true); return 0; }
+    if (argc > 1 && wcscmp(argv[1], L"--preview") == 0) {
+        PopupProbe(true);
+        return 0;
+    }
     if (argc > 1 && wcscmp(argv[1], L"--startup-recovery-scenario") == 0) {
         StartupRecoveryScenario();
         std::puts("PASS isolated Dock startup recovery and cancellation after user disable");
@@ -1200,37 +1426,55 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (argc > 1 && wcscmp(argv[1], L"--scenario") == 0) {
         StartupRecoveryScenario();
-        SummonEdgeScenario(); Scenario(); PopupProbe(false); DragGhostProbe();
-        std::puts("PASS Dock collection lifecycle, transactional dragging, popup paging and launch, menu crash regressions and the launchpad drag pointer window");
+        SummonEdgeScenario();
+        Scenario();
+        PopupProbe(false);
+        DragGhostProbe();
+        std::puts("PASS Dock collection lifecycle, transactional dragging, popup paging and launch, menu crash "
+                  "regressions and the launchpad drag pointer window");
         return 0;
     }
     const auto name = L"KongdesktopDockContextTest-" + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
-    wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);
+    wchar_t executable[32768]{};
+    GetModuleFileNameW(nullptr, executable, 32768);
     const bool diagnosticOnly = argc > 1 && wcscmp(argv[1], L"--drag-diagnostics") == 0;
     const bool toggleOnly = argc > 1 && wcscmp(argv[1], L"--toggle-latency") == 0;
     const bool animationToggleOnly = argc > 1 && wcscmp(argv[1], L"--toggle-animation-latency") == 0;
     const bool recoveryOnly = argc > 1 && wcscmp(argv[1], L"--startup-recovery") == 0;
-    auto command = std::wstring(L"\"") + executable + (animationToggleOnly ? L"\" --toggle-animation-latency-scenario" :
-        toggleOnly ? L"\" --toggle-latency-scenario" :
-        recoveryOnly ? L"\" --startup-recovery-scenario" :
-        diagnosticOnly ? L"\" --drag-diagnostics-scenario" : L"\" --scenario");
+    auto command = std::wstring(L"\"") + executable +
+                   (animationToggleOnly ? L"\" --toggle-animation-latency-scenario"
+                    : toggleOnly        ? L"\" --toggle-latency-scenario"
+                    : recoveryOnly      ? L"\" --startup-recovery-scenario"
+                    : diagnosticOnly    ? L"\" --drag-diagnostics-scenario"
+                                        : L"\" --scenario");
     auto location = std::wstring(L"WinSta0\\") + name;
-    STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.lpDesktop = location.data();
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.lpDesktop = location.data();
     startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE); startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE); startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
     PROCESS_INFORMATION child{};
     const HANDLE job = CreateJobObjectW(nullptr, nullptr);
     Check(job != nullptr, "create bounded fixture job");
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{}; limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    Check(SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits)) != FALSE, "set fixture lifetime");
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    Check(SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits)) != FALSE,
+          "set fixture lifetime");
     Check(CreateProcessW(executable, command.data(), nullptr, nullptr, TRUE, CREATE_SUSPENDED | CREATE_NO_WINDOW,
-          nullptr, nullptr, &startup, &child) != FALSE, "start isolated scenario");
-    Check(AssignProcessToJobObject(job, child.hProcess) != FALSE, "bound scenario process"); ResumeThread(child.hThread);
+                         nullptr, nullptr, &startup, &child) != FALSE,
+          "start isolated scenario");
+    Check(AssignProcessToJobObject(job, child.hProcess) != FALSE, "bound scenario process");
+    ResumeThread(child.hThread);
     Check(WaitForSingleObject(child.hProcess, 25000) == WAIT_OBJECT_0, "scenario completes in time");
-    DWORD code = 1; Check(GetExitCodeProcess(child.hProcess, &code) != FALSE, "read scenario result");
-    CloseHandle(child.hThread); CloseHandle(child.hProcess); CloseHandle(job);
+    DWORD code = 1;
+    Check(GetExitCodeProcess(child.hProcess, &code) != FALSE, "read scenario result");
+    CloseHandle(child.hThread);
+    CloseHandle(child.hProcess);
+    CloseHandle(job);
     Check(CloseDesktop(desktop) != FALSE, "release isolated desktop");
     return static_cast<int>(code);
 }

@@ -1,0 +1,3 @@
+native-rebuild/core/ui/page_bridge.cpp
+native-rebuild/core/dock/dock_model.cpp
+native-rebuild/core/dynamic_island/expanded_widgets.h

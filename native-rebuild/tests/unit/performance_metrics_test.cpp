@@ -7,7 +7,10 @@
 using namespace kongdesktop::performance;
 namespace {
 void Expect(bool value, const char* message) {
-    if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
 }
 bool Near(std::optional<double> value, double expected) {
     return value && std::abs(*value - expected) < 0.0001;
@@ -20,14 +23,14 @@ RawSample Sample(std::uint64_t time, std::uint64_t idle, std::uint64_t total) {
     sample.freeMemory = 4ull * 1024 * 1024 * 1024;
     return sample;
 }
-}
+} // namespace
 int main() {
     auto first = Sample(1000, 100, 200);
     auto initial = CreateSnapshot(first);
     Expect(!initial.cpu && !initial.download && !initial.upload && !initial.gpu,
-        "first sample is unavailable rather than fabricated zero");
+           "first sample is unavailable rather than fabricated zero");
     Expect(Near(initial.memory, 75) && initial.usedMemory == 12ull * 1024 * 1024 * 1024,
-        "memory available on first sample with exact byte totals");
+           "memory available on first sample with exact byte totals");
     auto next = Sample(2500, 130, 300);
     auto snapshot = CreateSnapshot(next, &first);
     Expect(Near(snapshot.cpu, 70), "CPU includes kernel idle exactly once");
@@ -50,7 +53,7 @@ int main() {
     next.interfaces = std::vector<NetworkCounters>{{7, 4000, 1600}, {11, 1000000, 50000}};
     snapshot = CreateSnapshot(next, &first);
     Expect(Near(snapshot.download, 2000) && Near(snapshot.upload, 1000),
-        "rates use elapsed seconds and stable interface identity, ignore new/removed adapters");
+           "rates use elapsed seconds and stable interface identity, ignore new/removed adapters");
     next.interfaces = std::vector<NetworkCounters>{{7, 10, 50}};
     snapshot = CreateSnapshot(next, &first);
     Expect(Near(snapshot.download, 0) && Near(snapshot.upload, 0), "network counter resets do not spike");
@@ -64,8 +67,7 @@ int main() {
         {L"pid_1_luid_0x0_0x20_phys_0_eng_0_engtype_3D", 45},
         {L"not_an_engine", 100},
         {L"pid_3_luid_0x0_0x10_phys_0_eng_0_engtype_3D", -4},
-        {L"pid_4_luid_0x0_0x10_phys_0_eng_0_engtype_3D", std::numeric_limits<double>::quiet_NaN()}
-    };
+        {L"pid_4_luid_0x0_0x10_phys_0_eng_0_engtype_3D", std::numeric_limits<double>::quiet_NaN()}};
     Expect(Near(GpuUsage(engines), 55), "GPU aggregates processes per hardware engine then takes busiest");
     engines.push_back({engines[0].name, 80});
     Expect(Near(GpuUsage(engines), 100), "GPU percentage saturates at 100");

@@ -20,23 +20,24 @@ void* AsPointer(HANDLE value) {
 
 std::wstring PipeName() {
     return L"\\\\.\\pipe\\KongdesktopMusic." + std::to_wstring(GetCurrentProcessId()) + L"." +
-        std::to_wstring(GetTickCount64());
+           std::to_wstring(GetTickCount64());
 }
 
-bool WaitOverlapped(HANDLE handle, OVERLAPPED& overlapped,
-                    std::chrono::steady_clock::time_point deadline,
+bool WaitOverlapped(HANDLE handle, OVERLAPPED& overlapped, std::chrono::steady_clock::time_point deadline,
                     const std::function<bool()>& cancelled = {}) {
     for (;;) {
         const auto now = std::chrono::steady_clock::now();
-        if ((cancelled && cancelled()) || now >= deadline) break;
+        if ((cancelled && cancelled()) || now >= deadline)
+            break;
         const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
-        const auto result = WaitForSingleObject(overlapped.hEvent,
-            static_cast<DWORD>(std::clamp<std::int64_t>(remaining, 1, 25)));
+        const auto result =
+            WaitForSingleObject(overlapped.hEvent, static_cast<DWORD>(std::clamp<std::int64_t>(remaining, 1, 25)));
         if (result == WAIT_OBJECT_0) {
             DWORD transferred = 0;
             return GetOverlappedResult(handle, &overlapped, &transferred, FALSE) != FALSE;
         }
-        if (result != WAIT_TIMEOUT) break;
+        if (result != WAIT_TIMEOUT)
+            break;
     }
     CancelIoEx(handle, &overlapped);
     // Local named-pipe cancellation must complete before stack OVERLAPPED and
@@ -46,7 +47,7 @@ bool WaitOverlapped(HANDLE handle, OVERLAPPED& overlapped,
     return false;
 }
 
-}  // namespace
+} // namespace
 
 MusicHostClient::MusicHostClient(MusicHostClientOptions options) : options_(std::move(options)) {}
 
@@ -58,26 +59,32 @@ bool MusicHostClient::Connect() {
     const HANDLE pipe = AsHandle(pipe_);
     OVERLAPPED overlapped{};
     overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!overlapped.hEvent) return false;
+    if (!overlapped.hEvent)
+        return false;
     const BOOL connected = ConnectNamedPipe(pipe, &overlapped);
     bool result = connected != FALSE;
     const auto error = result ? ERROR_SUCCESS : GetLastError();
-    if (!result && error == ERROR_PIPE_CONNECTED) result = true;
-    else if (!result && error == ERROR_IO_PENDING) result = WaitOverlapped(pipe, overlapped,
-        std::chrono::steady_clock::now() + std::chrono::milliseconds(options_.timeoutMs));
+    if (!result && error == ERROR_PIPE_CONNECTED)
+        result = true;
+    else if (!result && error == ERROR_IO_PENDING)
+        result = WaitOverlapped(pipe, overlapped,
+                                std::chrono::steady_clock::now() + std::chrono::milliseconds(options_.timeoutMs));
     CloseHandle(overlapped.hEvent);
     return result;
 }
 
 bool MusicHostClient::Start(EventHandler handler) {
     if (Running() || options_.executable.empty() ||
-        GetFileAttributesW(options_.executable.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+        GetFileAttributesW(options_.executable.c_str()) == INVALID_FILE_ATTRIBUTES)
+        return false;
 
     const auto name = PipeName();
     const HANDLE pipe = CreateNamedPipeW(name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
-        PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1, static_cast<DWORD>(kMaxMusicHostFrameBytes),
-        static_cast<DWORD>(kMaxMusicHostFrameBytes), options_.timeoutMs, nullptr);
-    if (pipe == INVALID_HANDLE_VALUE) return false;
+                                         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1,
+                                         static_cast<DWORD>(kMaxMusicHostFrameBytes),
+                                         static_cast<DWORD>(kMaxMusicHostFrameBytes), options_.timeoutMs, nullptr);
+    if (pipe == INVALID_HANDLE_VALUE)
+        return false;
     pipe_ = AsPointer(pipe);
 
     std::wstring command = L"\"" + options_.executable + L"\" --pipe \"" + name + L"\"";
@@ -86,8 +93,8 @@ bool MusicHostClient::Start(EventHandler handler) {
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION processInfo{};
-    if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-        nullptr, nullptr, &startup, &processInfo)) {
+    if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
+                        &startup, &processInfo)) {
         Stop();
         return false;
     }
@@ -102,25 +109,29 @@ bool MusicHostClient::Start(EventHandler handler) {
 }
 
 bool MusicHostClient::Transfer(bool write, void* buffer, std::uint32_t bytes,
-                               std::chrono::steady_clock::time_point deadline,
-                               const std::function<bool()>& cancelled) {
-    if (!Running() || !bytes) return bytes == 0;
+                               std::chrono::steady_clock::time_point deadline, const std::function<bool()>& cancelled) {
+    if (!Running() || !bytes)
+        return bytes == 0;
     HANDLE pipe = AsHandle(pipe_);
     auto* cursor = static_cast<std::uint8_t*>(buffer);
     while (bytes > 0) {
-        if ((cancelled && cancelled()) || std::chrono::steady_clock::now() >= deadline) return false;
+        if ((cancelled && cancelled()) || std::chrono::steady_clock::now() >= deadline)
+            return false;
         OVERLAPPED overlapped{};
         overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        if (!overlapped.hEvent) return false;
+        if (!overlapped.hEvent)
+            return false;
         DWORD completed = 0;
-        const BOOL ok = write
-            ? WriteFile(pipe, cursor, bytes, &completed, &overlapped)
-            : ReadFile(pipe, cursor, bytes, &completed, &overlapped);
+        const BOOL ok = write ? WriteFile(pipe, cursor, bytes, &completed, &overlapped)
+                              : ReadFile(pipe, cursor, bytes, &completed, &overlapped);
         bool success = ok != FALSE;
-        if (!success && GetLastError() == ERROR_IO_PENDING) success = WaitOverlapped(pipe, overlapped, deadline, cancelled);
-        if (success && !completed) success = GetOverlappedResult(pipe, &overlapped, &completed, FALSE) != FALSE;
+        if (!success && GetLastError() == ERROR_IO_PENDING)
+            success = WaitOverlapped(pipe, overlapped, deadline, cancelled);
+        if (success && !completed)
+            success = GetOverlappedResult(pipe, &overlapped, &completed, FALSE) != FALSE;
         CloseHandle(overlapped.hEvent);
-        if (!success || !completed) return false;
+        if (!success || !completed)
+            return false;
         cursor += completed;
         bytes -= completed;
     }
@@ -132,7 +143,8 @@ bool MusicHostClient::Send(std::string frame) {
 }
 
 bool MusicHostClient::Send(std::string frame, const std::function<bool()>& cancelled) {
-    if (!Running() || frame.empty() || frame.size() > kMaxMusicHostFrameBytes) return false;
+    if (!Running() || frame.empty() || frame.size() > kMaxMusicHostFrameBytes)
+        return false;
     const auto command = DecodeHostCommand(frame);
     const auto timeout = command && command->action == "load" ? options_.loadTimeoutMs : options_.timeoutMs;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout);
@@ -150,12 +162,13 @@ bool MusicHostClient::Send(std::string frame, const std::function<bool()>& cance
         return false;
     }
     std::string response(responseSize, '\0');
-    if (!Transfer(false, response.data(), responseSize, deadline, cancelled) ||
-        (cancelled && cancelled()) || std::chrono::steady_clock::now() >= deadline) {
+    if (!Transfer(false, response.data(), responseSize, deadline, cancelled) || (cancelled && cancelled()) ||
+        std::chrono::steady_clock::now() >= deadline) {
         Stop();
         return false;
     }
-    if (handler_) handler_(std::move(response));
+    if (handler_)
+        handler_(std::move(response));
     return true;
 }
 
@@ -183,7 +196,7 @@ void MusicHostClient::Stop() {
 
 bool MusicHostClient::Running() const noexcept {
     return pipe_ != reinterpret_cast<void*>(-1) && process_ != nullptr &&
-        WaitForSingleObject(AsHandle(process_), 0) == WAIT_TIMEOUT;
+           WaitForSingleObject(AsHandle(process_), 0) == WAIT_TIMEOUT;
 }
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$Output = '',
-    [ValidateSet('auto','nvenc','libx264')][string]$Encoder = 'auto',
-    [ValidateRange(1,3)][int]$Workers = 3,
+    [ValidateSet('auto', 'nvenc', 'libx264')][string]$Encoder = 'auto',
+    [ValidateRange(1, 3)][int]$Workers = 3,
     [int]$Limit = 0,
     [string]$Python = '',
     [string]$Ffmpeg = ''
@@ -33,7 +33,8 @@ if ($Encoder -eq 'auto') {
         $ErrorActionPreference = 'Continue'
         & $Ffmpeg -nostdin -hide_banner -v error -f lavfi -i 'color=size=320x180:rate=24' -t 0.1 -an -c:v h264_nvenc -f null - 2>$null
         $Encoder = if ($LASTEXITCODE -eq 0) { 'nvenc' } else { 'libx264' }
-    } finally { $ErrorActionPreference = $savedErrorPreference }
+    }
+    finally { $ErrorActionPreference = $savedErrorPreference }
 }
 $manifest = Join-Path $Output 'source\official-manifest.json'
 $manifestPending = $manifest + '.pending'

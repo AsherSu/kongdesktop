@@ -8,7 +8,7 @@
 namespace kongdesktop::music {
 
 class WindowsAudioEngine final : public IAudioEngine {
-public:
+  public:
     WindowsAudioEngine();
     ~WindowsAudioEngine() override;
 
@@ -26,9 +26,9 @@ public:
     bool SetMuted(bool muted) override;
     AudioAnalysis Analysis() const override;
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

@@ -35,7 +35,7 @@ void TestClockSettingsAreUpdatedAndTracked() {
     Expect(model.Snapshot().clockEnabled && model.Snapshot().clockStyle == kongdesktop::ui::ClockStyle::InsideDream,
            "persisted settings can be loaded without marking dirty");
 }
-}
+} // namespace
 
 int main() {
     TestNavigationKeepsThePagePathExplicit();

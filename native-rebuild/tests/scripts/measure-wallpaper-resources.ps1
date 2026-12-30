@@ -22,7 +22,8 @@ $scriptHome = [IO.Path]::GetFullPath($PSScriptRoot)
 if (Test-Path -LiteralPath (Join-Path $scriptHome '..\unit\wallpaper_session_playback_test.cpp') -PathType Leaf) {
     $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $scriptHome '..\..\..'))
     $runtimeRoot = Join-Path $repositoryRoot 'build-artifacts\native-rebuild\wallpaper-runtime'
-} else {
+}
+else {
     $runtimeRoot = $scriptHome
 }
 $nativeRoot = Split-Path $runtimeRoot -Parent
@@ -228,7 +229,8 @@ function Get-Phase {
             return [pscustomobject]@{ Name = [string]$object.phase; TickMs = $tick; Complete = $true; Error = '' }
         }
         return [pscustomobject]@{ Name = 'phase-unavailable'; TickMs = 0L; Complete = $false; Error = 'no-complete-phase-object' }
-    } catch {
+    }
+    catch {
         return [pscustomobject]@{ Name = 'phase-unavailable'; TickMs = 0L; Complete = $false; Error = $_.Exception.Message }
     }
 }
@@ -240,15 +242,16 @@ if ($ValidateOnly) {
     try {
         Start-Sleep -Milliseconds 300
         $validation = [ordered]@{
-            memory = $memory
-            snapshotCount = @([KongdesktopWallpaperResourceProbe.Native]::Snapshot()).Count
-            gpu = if ($gpu) { $gpu.Read(@($PID)) } else { $null }
+            memory           = $memory
+            snapshotCount    = @([KongdesktopWallpaperResourceProbe.Native]::Snapshot()).Count
+            gpu              = if ($gpu) { $gpu.Read(@($PID)) } else { $null }
             noPlayerLaunched = $true
         }
         $validation | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'probe-validation.json') -Encoding utf8
         $validation | ConvertTo-Json -Depth 10
         if (-not $memory.Complete) { throw "Native memory query failed: $($memory.Error)" }
-    } finally { if ($gpu) { $gpu.Dispose() } }
+    }
+    finally { if ($gpu) { $gpu.Dispose() } }
     return
 }
 
@@ -263,53 +266,55 @@ if (-not $MpvExecutable.StartsWith($runtimeRoot + '\', [StringComparison]::Ordin
 }
 if ($TestArguments.Count -eq 0) {
     $TestArguments = @($MpvExecutable, $Fixture, $OutputDirectory, [string]$PhaseSeconds)
-} else {
+}
+else {
     $TestArguments = @($TestArguments | ForEach-Object {
-        $_.Replace('{output}', $OutputDirectory).Replace('{mpv}', $MpvExecutable).
+            $_.Replace('{output}', $OutputDirectory).Replace('{mpv}', $MpvExecutable).
             Replace('{fixture}', $Fixture).Replace('{seconds}', [string]$PhaseSeconds).
             Replace('{phases}', $PhaseFile)
-    })
+        })
 }
 foreach ($argument in $TestArguments) {
     if ($argument.Contains('"')) { throw 'An argument contains a double quote; supply a literal Windows path or ordinary test flag.' }
 }
 $quotedArguments = @($TestArguments | ForEach-Object {
-    '"' + ($_ -replace '(\\+)$', '$1$1') + '"'
-})
+        '"' + ($_ -replace '(\\+)$', '$1$1') + '"'
+    })
 $stdout = Join-Path $OutputDirectory 'test.stdout.log'
 $stderr = Join-Path $OutputDirectory 'test.stderr.log'
 $samplePath = Join-Path $OutputDirectory 'resource-samples.jsonl'
 $fixtureFiles = if (Test-Path -LiteralPath $Fixture -PathType Leaf) {
     @([pscustomobject]@{ relativePath = [IO.Path]::GetFileName($Fixture); sha256 = (Get-FileHash -LiteralPath $Fixture -Algorithm SHA256).Hash })
-} else {
+}
+else {
     @(Get-ChildItem -LiteralPath $Fixture -Recurse -File | ForEach-Object {
-        [pscustomobject]@{ relativePath = $_.FullName.Substring($Fixture.TrimEnd('\').Length + 1); sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
-    })
+            [pscustomobject]@{ relativePath = $_.FullName.Substring($Fixture.TrimEnd('\').Length + 1); sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+        })
 }
 $manifest = [ordered]@{
-    verificationOnly = $true
-    executable = $TestExecutable
-    executableSha256 = (Get-FileHash -LiteralPath $TestExecutable -Algorithm SHA256).Hash
-    mpv = $MpvExecutable
-    mpvSha256 = (Get-FileHash -LiteralPath $MpvExecutable -Algorithm SHA256).Hash
-    fixture = $Fixture
-    fixtureKind = if (Test-Path -LiteralPath $Fixture -PathType Leaf) { 'file' } else { 'directory' }
-    fixtureFiles = $fixtureFiles
-    arguments = $TestArguments
-    phaseFile = $PhaseFile
-    intervalMilliseconds = $IntervalMilliseconds
-    steadyPhases = $SteadyPhases
+    verificationOnly        = $true
+    executable              = $TestExecutable
+    executableSha256        = (Get-FileHash -LiteralPath $TestExecutable -Algorithm SHA256).Hash
+    mpv                     = $MpvExecutable
+    mpvSha256               = (Get-FileHash -LiteralPath $MpvExecutable -Algorithm SHA256).Hash
+    fixture                 = $Fixture
+    fixtureKind             = if (Test-Path -LiteralPath $Fixture -PathType Leaf) { 'file' } else { 'directory' }
+    fixtureFiles            = $fixtureFiles
+    arguments               = $TestArguments
+    phaseFile               = $PhaseFile
+    intervalMilliseconds    = $IntervalMilliseconds
+    steadyPhases            = $SteadyPhases
     phaseWindowMilliseconds = $PhaseWindowMilliseconds
-    warmupMilliseconds = $WarmupMilliseconds
-    logicalProcessors = [Environment]::ProcessorCount
-    startedAt = (Get-Date).ToUniversalTime().ToString('o')
-    metricDefinitions = @{
-        privateCommitBytes = 'GetProcessMemoryInfo PROCESS_MEMORY_COUNTERS_EX.PrivateUsage'
+    warmupMilliseconds      = $WarmupMilliseconds
+    logicalProcessors       = [Environment]::ProcessorCount
+    startedAt               = (Get-Date).ToUniversalTime().ToString('o')
+    metricDefinitions       = @{
+        privateCommitBytes     = 'GetProcessMemoryInfo PROCESS_MEMORY_COUNTERS_EX.PrivateUsage'
         privateWorkingSetBytes = 'QueryWorkingSet resident entries whose Shared bit is zero, multiplied by system page size'
-        cpuMachinePct = 'delta process kernel+user CPU ticks / delta wall time / logical processor count * 100'
-        gpu = 'PDH English GPU Engine and GPU Process Memory counters; raw instances retained; unavailable values remain null'
+        cpuMachinePct          = 'delta process kernel+user CPU ticks / delta wall time / logical processor count * 100'
+        gpu                    = 'PDH English GPU Engine and GPU Process Memory counters; raw instances retained; unavailable values remain null'
     }
-    limitations = @(
+    limitations             = @(
         'Only this newly launched test process and recursively observed descendants are included; installed applications are excluded.',
         'Short lived descendants entirely between snapshots can be missed; test evidence independently checks its owned job/container cleanup.',
         'Memory snapshots are sequential and do not trim working sets. Sampler overhead is in a separate PowerShell process.',
@@ -351,7 +356,8 @@ try {
                         $known[$entry.Id] = $observed
                         $null = $live.Add($entry.Id)
                         $changed = $true
-                    } catch { }
+                    }
+                    catch { }
                 }
             }
         }
@@ -360,9 +366,9 @@ try {
         if ($phase -ne $lastPhase) { $lastPhase = $phase; $phaseStarted = $sampleStart }
         $phaseElapsed = if ($phaseMarker.TickMs -gt 0) { [Environment]::TickCount64 - $phaseMarker.TickMs } else { $sampleStart - $phaseStarted }
         $phaseAccepted = $phaseMarker.Complete -and ($SteadyPhases.Count -eq 0 -or $phase -in $SteadyPhases) -and
-            $phase -notin @('starting', 'phase-unavailable', 'transition', 'tray-exit', 'all-exited')
+        $phase -notin @('starting', 'phase-unavailable', 'transition', 'tray-exit', 'all-exited')
         $steadyWindow = $phaseAccepted -and $phaseElapsed -ge $WarmupMilliseconds -and
-            ($PhaseWindowMilliseconds -eq 0 -or $phaseElapsed -lt $PhaseWindowMilliseconds)
+        ($PhaseWindowMilliseconds -eq 0 -or $phaseElapsed -lt $PhaseWindowMilliseconds)
         $processSamples = [Collections.Generic.List[object]]::new()
         foreach ($processId in $live) {
             $process = $known[$processId]
@@ -378,14 +384,15 @@ try {
                 $previousCpu[$identity] = @{ ticks = $memory.ProcessorTicks; wallMs = $sampleStart }
                 $identities[$identity] = @{ pid = $processId; createdAt = $process.StartTime.ToUniversalTime().ToString('o'); name = $process.ProcessName }
                 $processSamples.Add([pscustomobject][ordered]@{
-                    pid = $processId; identity = $identity; name = $process.ProcessName
-                    isRoot = $processId -eq $launched.Id; complete = $memory.Complete; error = $memory.Error
-                    privateCommitBytes = $memory.PrivateCommitBytes
-                    privateWorkingSetBytes = if ($memory.Complete) { $memory.PrivateWorkingSetBytes } else { $null }
-                    workingSetBytes = $memory.WorkingSetBytes
-                    cpuMachinePct = $cpu
-                })
-            } catch {
+                        pid = $processId; identity = $identity; name = $process.ProcessName
+                        isRoot = $processId -eq $launched.Id; complete = $memory.Complete; error = $memory.Error
+                        privateCommitBytes     = $memory.PrivateCommitBytes
+                        privateWorkingSetBytes = if ($memory.Complete) { $memory.PrivateWorkingSetBytes } else { $null }
+                        workingSetBytes        = $memory.WorkingSetBytes
+                        cpuMachinePct          = $cpu
+                    })
+            }
+            catch {
                 if (-not $process.HasExited) { $processSamples.Add([pscustomobject]@{ pid = $processId; complete = $false; error = $_.Exception.Message }) }
             }
         }
@@ -408,16 +415,16 @@ try {
             utc = (Get-Date).ToUniversalTime().ToString('o'); elapsedMs = $sampleStart
             phase = $phase; phaseElapsedMs = $phaseElapsed
             phaseMarkerTickMs = $phaseMarker.TickMs; phaseReadComplete = $phaseMarker.Complete; phaseReadError = $phaseMarker.Error
-            acceptedSteadyWindow = $steadyWindow
-            collectionMs = $timer.Elapsed.TotalMilliseconds - $sampleStart
+            acceptedSteadyWindow        = $steadyWindow
+            collectionMs                = $timer.Elapsed.TotalMilliseconds - $sampleStart
             processCount = $processSamples.Count; complete = $complete; cpuComplete = $cpuComplete
-            privateCommitBytes = ($processSamples | Measure-Object -Property privateCommitBytes -Sum).Sum
-            privateWorkingSetBytes = if ($complete) { ($processSamples | Measure-Object -Property privateWorkingSetBytes -Sum).Sum } else { $null }
-            cpuMachinePct = if ($cpuComplete) { ($processSamples | Measure-Object -Property cpuMachinePct -Sum).Sum } else { $null }
-            gpuEngineCountersComplete = $gpuEngineValid
+            privateCommitBytes          = ($processSamples | Measure-Object -Property privateCommitBytes -Sum).Sum
+            privateWorkingSetBytes      = if ($complete) { ($processSamples | Measure-Object -Property privateWorkingSetBytes -Sum).Sum } else { $null }
+            cpuMachinePct               = if ($cpuComplete) { ($processSamples | Measure-Object -Property cpuMachinePct -Sum).Sum } else { $null }
+            gpuEngineCountersComplete   = $gpuEngineValid
             gpuBusiestPhysicalEnginePct = if ($gpuEngineValid) { ($physicalEngines.Values | Measure-Object -Maximum).Maximum } else { $null }
-            gpuDedicatedBytes = if ($gpuMemoryValid) { ($gpuMemory | Where-Object { $_.Kind -eq 'dedicated_bytes' } | Measure-Object -Property Value -Sum).Sum } else { $null }
-            gpuSharedBytes = if ($gpuMemoryValid) { ($gpuMemory | Where-Object { $_.Kind -eq 'shared_bytes' } | Measure-Object -Property Value -Sum).Sum } else { $null }
+            gpuDedicatedBytes           = if ($gpuMemoryValid) { ($gpuMemory | Where-Object { $_.Kind -eq 'dedicated_bytes' } | Measure-Object -Property Value -Sum).Sum } else { $null }
+            gpuSharedBytes              = if ($gpuMemoryValid) { ($gpuMemory | Where-Object { $_.Kind -eq 'shared_bytes' } | Measure-Object -Property Value -Sum).Sum } else { $null }
             processes = @($processSamples.ToArray()); gpu = $gpuSample
         }
         $samples.Add($row)
@@ -439,42 +446,43 @@ try {
         $roles = @()
         foreach ($role in (@($steady | ForEach-Object { $_.processes }) | Group-Object -Property name)) {
             $roles += [pscustomobject][ordered]@{
-                processName = $role.Name
-                observedPids = @($role.Group.pid | Sort-Object -Unique)
-                meanPerProcessPrivateCommitMiB = [math]::Round(($role.Group | Measure-Object -Property privateCommitBytes -Average).Average / 1MB, 3)
+                processName                        = $role.Name
+                observedPids                       = @($role.Group.pid | Sort-Object -Unique)
+                meanPerProcessPrivateCommitMiB     = [math]::Round(($role.Group | Measure-Object -Property privateCommitBytes -Average).Average / 1MB, 3)
                 meanPerProcessPrivateWorkingSetMiB = [math]::Round(($role.Group | Measure-Object -Property privateWorkingSetBytes -Average).Average / 1MB, 3)
             }
         }
         $phaseSummary += [pscustomobject][ordered]@{
             phase = $group.Name; totalSamples = $group.Count; steadySamples = $steady.Count
-            phaseMarkerReadFailures = @($group.Group | Where-Object { -not $_.phaseReadComplete }).Count
-            privateCommitMiB = if ($steady.Count) { [math]::Round(($steady | Measure-Object -Property privateCommitBytes -Average).Average / 1MB, 3) } else { $null }
-            privateWorkingSetMiB = if ($steady.Count) { [math]::Round(($steady | Measure-Object -Property privateWorkingSetBytes -Average).Average / 1MB, 3) } else { $null }
-            cpuMachinePct = if ($cpuSteady.Count) { [math]::Round(($cpuSteady | Measure-Object -Property cpuMachinePct -Average).Average, 4) } else { $null }
+            phaseMarkerReadFailures     = @($group.Group | Where-Object { -not $_.phaseReadComplete }).Count
+            privateCommitMiB            = if ($steady.Count) { [math]::Round(($steady | Measure-Object -Property privateCommitBytes -Average).Average / 1MB, 3) } else { $null }
+            privateWorkingSetMiB        = if ($steady.Count) { [math]::Round(($steady | Measure-Object -Property privateWorkingSetBytes -Average).Average / 1MB, 3) } else { $null }
+            cpuMachinePct               = if ($cpuSteady.Count) { [math]::Round(($cpuSteady | Measure-Object -Property cpuMachinePct -Average).Average, 4) } else { $null }
             gpuBusiestPhysicalEnginePct = if ($gpuSteady.Count) { [math]::Round(($gpuSteady | Measure-Object -Property gpuBusiestPhysicalEnginePct -Average).Average, 4) } else { $null }
-            gpuDedicatedMiB = if ($gpuMemorySteady.Count) { [math]::Round(($gpuMemorySteady | Measure-Object -Property gpuDedicatedBytes -Average).Average / 1MB, 3) } else { $null }
-            gpuSharedMiB = if ($gpuMemorySteady.Count) { [math]::Round(($gpuMemorySteady | Measure-Object -Property gpuSharedBytes -Average).Average / 1MB, 3) } else { $null }
-            minimumProcessCount = if ($steady.Count) { ($steady | Measure-Object -Property processCount -Minimum).Minimum } else { $null }
-            maximumProcessCount = if ($steady.Count) { ($steady | Measure-Object -Property processCount -Maximum).Maximum } else { $null }
-            processRoles = $roles
+            gpuDedicatedMiB             = if ($gpuMemorySteady.Count) { [math]::Round(($gpuMemorySteady | Measure-Object -Property gpuDedicatedBytes -Average).Average / 1MB, 3) } else { $null }
+            gpuSharedMiB                = if ($gpuMemorySteady.Count) { [math]::Round(($gpuMemorySteady | Measure-Object -Property gpuSharedBytes -Average).Average / 1MB, 3) } else { $null }
+            minimumProcessCount         = if ($steady.Count) { ($steady | Measure-Object -Property processCount -Minimum).Minimum } else { $null }
+            maximumProcessCount         = if ($steady.Count) { ($steady | Measure-Object -Property processCount -Maximum).Maximum } else { $null }
+            processRoles                = $roles
         }
     }
     $summary = [ordered]@{
         verificationOnly = $true; rootPid = $launched.Id; timedOut = $timedOut
-        testExitCode = if ($launched.HasExited) { $launched.ExitCode } else { $null }
-        durationSeconds = $timer.Elapsed.TotalSeconds
-        warmupMilliseconds = $WarmupMilliseconds
-        phaseAverages = $phaseSummary
+        testExitCode                 = if ($launched.HasExited) { $launched.ExitCode } else { $null }
+        durationSeconds              = $timer.Elapsed.TotalSeconds
+        warmupMilliseconds           = $WarmupMilliseconds
+        phaseAverages                = $phaseSummary
         phaseAveragesAfterTwoSeconds = if ($WarmupMilliseconds -eq 2000) { $phaseSummary } else { $null }
-        observedProcessIdentities = @($identities.Values)
-        residualBeforeCleanup = $finalResidual
-        rawSamples = $samplePath
+        observedProcessIdentities    = @($identities.Values)
+        residualBeforeCleanup        = $finalResidual
+        rawSamples                   = $samplePath
     }
     $summary | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'resource-summary.json') -Encoding utf8
     $phaseSummary | Format-Table -AutoSize
     Write-Output ('Evidence: ' + $OutputDirectory)
     if ($timedOut -or $finalResidual.Count -gt 0 -or $launched.ExitCode -ne 0) { throw "Isolated test failed, timed out, or left descendants; inspect resource-summary.json and test.stdout.log." }
-} finally {
+}
+finally {
     # Process objects retain handles/identity; these are only children discovered
     # below this newly launched test. Never kill by executable name.
     foreach ($entry in @($known.GetEnumerator())) {

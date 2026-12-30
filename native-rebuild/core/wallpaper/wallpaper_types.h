@@ -5,8 +5,16 @@
 
 namespace kongdesktop::wallpaper {
 
-enum class MpvCommand { Pause, Resume };
-enum class WallpaperState { Stopped, Playing, Paused, Failed };
+enum class MpvCommand {
+    Pause,
+    Resume
+};
+enum class WallpaperState {
+    Stopped,
+    Playing,
+    Paused,
+    Failed
+};
 
 struct DisplayWallpaper {
     std::uint64_t displayId = 0;
@@ -15,7 +23,7 @@ struct DisplayWallpaper {
 };
 
 class IMpvController {
-public:
+  public:
     virtual ~IMpvController() = default;
     virtual bool Start(std::uint64_t displayId, const std::string& mediaPath) = 0;
     virtual bool Command(std::uint64_t displayId, MpvCommand command) = 0;
@@ -23,4 +31,4 @@ public:
     virtual bool Recover(std::uint64_t displayId) = 0;
 };
 
-}  // namespace kongdesktop::wallpaper
+} // namespace kongdesktop::wallpaper

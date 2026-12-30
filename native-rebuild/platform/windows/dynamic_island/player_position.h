@@ -13,8 +13,10 @@ namespace kongdesktop::platform::windows {
 // 250 ms; the moment the seconds digit changes fixes the fraction, so the
 // result is accurate to the sampling interval. Nothing is clicked or changed.
 class PlayerPosition final {
-public:
-    struct Reading { double position = 0, duration = 0; };
+  public:
+    struct Reading {
+        double position = 0, duration = 0;
+    };
     PlayerPosition();
     ~PlayerPosition();
     PlayerPosition(const PlayerPosition&) = delete;
@@ -23,10 +25,11 @@ public:
     // one this reads and its window shows the times; starts reading on demand
     // and stops when not asked for a few seconds.
     std::optional<Reading> Read(const std::string& app, const std::wstring& title, bool playing);
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
     std::thread worker_;
 };
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

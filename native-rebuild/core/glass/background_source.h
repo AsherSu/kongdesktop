@@ -5,7 +5,7 @@
 namespace kongdesktop::glass {
 
 class IBackgroundSource {
-public:
+  public:
     virtual ~IBackgroundSource() = default;
     virtual bool Start() = 0;
     virtual void Stop() = 0;
@@ -13,4 +13,4 @@ public:
     virtual BackgroundToken Token() const noexcept = 0;
 };
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

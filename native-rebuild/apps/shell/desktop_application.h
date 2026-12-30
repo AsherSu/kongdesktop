@@ -23,7 +23,31 @@
 #include <string>
 
 namespace kongdesktop::shell {
-enum class ManagerPage { Home,Clock,Calendar,Performance,Almanac,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments,About };
+enum class ManagerPage {
+    Home,
+    Clock,
+    Calendar,
+    Performance,
+    Almanac,
+    Weather,
+    Organizer,
+    Icons,
+    Taskbar,
+    MinimizeAnimation,
+    ApplicationSettings,
+    Account,
+    Music,
+    MusicDesktop,
+    Radial,
+    Dock,
+    TodayTodo,
+    DynamicIsland,
+    Spectrum,
+    Pomodoro,
+    Countdown,
+    Moments,
+    About
+};
 struct DesktopApplicationOptions {
     // Explicit paths are required. Production resolves them in RunDesktopApplication;
     // same-process verification supplies paths below its own build-artifacts folder.
@@ -59,32 +83,32 @@ struct DesktopApplicationOptions {
     MusicDesktopSessionOptions musicDesktop;
     MusicFontAssetSessionOptions musicFonts;
     // The local notes document and the desktop note widget preferences.
-    std::string notesPath,notesWidgetPath;
+    std::string notesPath, notesWidgetPath;
     // Production can temporarily hide these unfinished features without
     // changing their saved preferences or notes document.
-    bool radialVisible=true,notesVisible=true,minimizeVisible=true;
-    bool startHidden=false;
+    bool radialVisible = true, notesVisible = true, minimizeVisible = true;
+    bool startHidden = false;
     // Used only when verification=true; production always discovers actual Explorer desktops.
     platform::windows::DesktopIconsRuntime::Discover verificationDesktopIcons;
     platform::windows::TaskbarRuntime::PortFactory verificationTaskbar;
     platform::windows::MinimizeAnimationScope verificationMinimizeScope;
     // Test-only; ignored unless verification is enabled.
     std::function<bool()> verificationReminderAllowed;
-    bool verification=false;
+    bool verification = false;
     // Keep the retired player available only to its isolated legacy fixtures.
-    bool verificationBuiltInMusic=false;
+    bool verificationBuiltInMusic = false;
     std::wstring readyScript;
     std::function<void(const std::wstring&)> onMessage;
 };
 class DesktopApplication final {
-public:
-    DesktopApplication(HINSTANCE instance,DesktopApplicationOptions options);
+  public:
+    DesktopApplication(HINSTANCE instance, DesktopApplicationOptions options);
     ~DesktopApplication();
-    DesktopApplication(const DesktopApplication&)=delete;
-    DesktopApplication& operator=(const DesktopApplication&)=delete;
+    DesktopApplication(const DesktopApplication&) = delete;
+    DesktopApplication& operator=(const DesktopApplication&) = delete;
     int Run();
     void Dispatch(ui::PageCommand command);
-    void Open(ManagerPage page=ManagerPage::Home);
+    void Open(ManagerPage page = ManagerPage::Home);
     void CloseManager();
     void Exit();
     void OnTray(platform::windows::TrayAction action);
@@ -93,9 +117,10 @@ public:
     HWND CalendarHandle() const;
     HWND ManagerHandle() const;
     bool ManagerReady() const;
-private:
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
-}
+} // namespace kongdesktop::shell
 int RunDesktopApplication(HINSTANCE instance);

@@ -19,13 +19,19 @@ namespace kongdesktop::platform::windows::wallpaper_pipe {
 constexpr char Magic[4] = {'L', 'W', 'P', '1'};
 constexpr std::uint32_t MaxPath = 512, MaxRead = 1u << 20;
 #pragma pack(push, 1)
-struct Request { std::uint64_t offset; std::uint32_t length; };
+struct Request {
+    std::uint64_t offset;
+    std::uint32_t length;
+};
 #pragma pack(pop)
-inline std::wstring Name(unsigned port) { return L"\\\\.\\pipe\\kongdesktop-wallpaper-" + std::to_wstring(port); }
+inline std::wstring Name(unsigned port) {
+    return L"\\\\.\\pipe\\kongdesktop-wallpaper-" + std::to_wstring(port);
+}
 // The mpv URL for a media server URL; empty when it is not one.
 inline std::string PlayerUrl(const std::string& url) {
     constexpr char origin[] = "http://127.0.0.1:";
-    if (url.compare(0, sizeof(origin) - 1, origin) != 0) return {};
+    if (url.compare(0, sizeof(origin) - 1, origin) != 0)
+        return {};
     return "kongdesktop://" + url.substr(sizeof(origin) - 1);
 }
-}  // namespace kongdesktop::platform::windows::wallpaper_pipe
+} // namespace kongdesktop::platform::windows::wallpaper_pipe

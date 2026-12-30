@@ -1,11 +1,11 @@
-import {Converter} from './vendor/opencc-js.js';
+import { Converter } from './vendor/opencc-js.js';
 
-let language = "zh-CN";
-const convertTraditional = Converter({from:"cn",to:"tw"});
+let language = 'zh-CN';
+const convertTraditional = Converter({ from: 'cn', to: 'tw' });
 const traditionalCache = new Map();
 
 export function localizeChinese(value, locale = language) {
-  if (locale !== "zh-TW" || typeof value !== "string" || !value) return value;
+  if (locale !== 'zh-TW' || typeof value !== 'string' || !value) return value;
   if (traditionalCache.has(value)) return traditionalCache.get(value);
   const converted = convertTraditional(value);
   if (traditionalCache.size >= 512) traditionalCache.delete(traditionalCache.keys().next().value);
@@ -15,7 +15,7 @@ export function localizeChinese(value, locale = language) {
 
 // Persistence and rendering belong to the caller; only explicit UI copy is translated.
 export function setLanguage(value) {
-  language = value === "en" || value === "zh-TW" ? value : "zh-CN";
+  language = value === 'en' || value === 'zh-TW' ? value : 'zh-CN';
   return language;
 }
 
@@ -24,5 +24,5 @@ export function getLanguage() {
 }
 
 export function t(chinese, english = chinese) {
-  return language === "en" ? english : localizeChinese(chinese);
+  return language === 'en' ? english : localizeChinese(chinese);
 }

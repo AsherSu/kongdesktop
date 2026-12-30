@@ -10,7 +10,15 @@
 #include <vector>
 
 namespace kongdesktop::shell {
-enum class IslandReminderKind { Water, Stand, Sleep, SevereWeather, Rain, TemperatureDrop, OffWork };
+enum class IslandReminderKind {
+    Water,
+    Stand,
+    Sleep,
+    SevereWeather,
+    Rain,
+    TemperatureDrop,
+    OffWork
+};
 struct IslandReminderNotice {
     std::string id;
     std::wstring title, body;
@@ -18,8 +26,8 @@ struct IslandReminderNotice {
     std::string style = "default";
 };
 struct IslandReminderTick {
-    std::uint64_t nowMs = 0;       // monotonic, e.g. GetTickCount64()
-    std::int64_t localDay = 0;     // consecutive civil days, never YYYYMMDD
+    std::uint64_t nowMs = 0;   // monotonic, e.g. GetTickCount64()
+    std::int64_t localDay = 0; // consecutive civil days, never YYYYMMDD
     int minuteOfDay = 0;
     std::uint64_t idleMs = 0;
     bool locked = false, english = false;
@@ -33,15 +41,23 @@ struct IslandReminderTick {
 // Pure policy: no timers, I/O, permissions, weather requests or window ownership.
 // Call on the UI timer and immediately after confirmed preference changes.
 class IslandReminderScheduler final {
-public:
+  public:
     static constexpr std::uint64_t IdleBreakMillis = 5 * 60 * 1000;
     static constexpr std::uint64_t MaxTickGapMillis = 2 * 60 * 1000;
     static constexpr std::uint64_t MaxWeatherAgeMillis = 90 * 60 * 1000;
     static constexpr std::size_t MaxNoticesPerTick = 7;
     std::vector<IslandReminderNotice> Tick(const IslandNotificationSettings&, const IslandReminderTick&);
-private:
-    struct Interval { bool active = false; int minutes = 0; std::uint64_t elapsed = 0; };
-    struct WeatherAlert { std::wstring key; std::optional<std::uint64_t> lastAt; };
+
+  private:
+    struct Interval {
+        bool active = false;
+        int minutes = 0;
+        std::uint64_t elapsed = 0;
+    };
+    struct WeatherAlert {
+        std::wstring key;
+        std::optional<std::uint64_t> lastAt;
+    };
     bool initialized_ = false;
     std::uint64_t lastTick_ = 0;
     std::optional<std::int64_t> waterDay_, sleepMinute_, sleepBedDay_;

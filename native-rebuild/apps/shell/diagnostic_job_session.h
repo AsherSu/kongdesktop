@@ -8,7 +8,12 @@
 #include <thread>
 
 namespace kongdesktop::shell {
-enum class DiagnosticJob { Report, Copy, Check, StartupCheck };
+enum class DiagnosticJob {
+    Report,
+    Copy,
+    Check,
+    StartupCheck
+};
 struct DiagnosticJobResult {
     DiagnosticJob kind = DiagnosticJob::Report;
     DiagnosticReportResult report;
@@ -20,7 +25,7 @@ struct DiagnosticJobResult {
 // own only input and a shared result slot; no DesktopApplication state crosses
 // this boundary. Shutdown retires wakeup/results before joining the worker.
 class DiagnosticJobSession final {
-public:
+  public:
     struct Ports {
         std::function<DiagnosticJobResult(DiagnosticJob, const DiagnosticReportInput&)> execute;
         // A numeric UI thread id, never an owner/window pointer. Production
@@ -28,7 +33,12 @@ public:
         std::function<void(DWORD)> wake;
         std::function<std::thread(std::function<void()>)> launch;
     };
-    enum class StartResult { Started, Busy, ThreadFailed, Stopped };
+    enum class StartResult {
+        Started,
+        Busy,
+        ThreadFailed,
+        Stopped
+    };
 
     DiagnosticJobSession();
     explicit DiagnosticJobSession(Ports);
@@ -43,8 +53,9 @@ public:
     std::optional<DiagnosticJobResult> Drain();
     // Final, idempotent: no new jobs/results are accepted after shutdown.
     void Shutdown();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

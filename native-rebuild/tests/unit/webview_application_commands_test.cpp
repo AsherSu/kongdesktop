@@ -8,9 +8,10 @@ bool timedOut = false;
 void CALLBACK Deadline(HWND, UINT, UINT_PTR timer, DWORD) {
     KillTimer(nullptr, timer);
     timedOut = true;
-    if (active) active->RequestClose();
+    if (active)
+        active->RequestClose();
 }
-}
+} // namespace
 
 int main() {
     using namespace kongdesktop;
@@ -23,20 +24,22 @@ int main() {
         const auto scope = json.value("scope", "");
         const auto action = json.value("action", "");
         // The real page asks for its initial settings and account state at startup.
-        if (action == "snapshot" && (scope == "app-settings" || scope == "account")) return;
+        if (action == "snapshot" && (scope == "app-settings" || scope == "account"))
+            return;
         if (scope == "app-settings") {
             valid = valid && action == "language" && json.value("value", "") == "en";
             ++settings;
         } else if (scope == "account") {
             valid = valid && action == "login" && !json.contains("value");
             ++account;
-        } else valid = false;
-        if (settings == 1 && account == 1) window.RequestClose();
+        } else
+            valid = false;
+        if (settings == 1 && account == 1)
+            window.RequestClose();
     });
     const auto timer = SetTimer(nullptr, 0, 12000, Deadline);
-    const auto result = window.Run(GetModuleHandleW(nullptr), [](ui::PageCommand) {
-        return std::wstring{};
-    }, true, LR"JS(
+    const auto result =
+        window.Run(GetModuleHandleW(nullptr), [](ui::PageCommand) { return std::wstring{}; }, true, LR"JS(
         chrome.webview.postMessage({version:1,scope:"account",action:"login",value:"x".repeat(9000)});
         chrome.webview.postMessage({version:1,scope:"app-settings",action:"language",value:"en"});
         chrome.webview.postMessage({version:1,scope:"account",action:"login"});

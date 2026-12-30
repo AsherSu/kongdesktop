@@ -4,7 +4,11 @@
 #include <optional>
 #include <filesystem>
 namespace kongdesktop::platform::windows {
-enum class WeatherCacheKind { Display, Provider, Location };
+enum class WeatherCacheKind {
+    Display,
+    Provider,
+    Location
+};
 struct WeatherCachePort {
     std::function<std::optional<std::string>(WeatherCacheKind, std::size_t)> read;
     std::function<bool(WeatherCacheKind, std::string_view)> write;
@@ -26,4 +30,4 @@ struct WeatherBackendOptions {
 // Empty transport/clock/local use real WinHTTP, system UTC and Windows ICU.
 // Construct this factory's result on WeatherWorker, never on the UI thread.
 std::unique_ptr<IWeatherBackend> CreateWeatherBackend(WeatherBackendOptions = {});
-}
+} // namespace kongdesktop::platform::windows

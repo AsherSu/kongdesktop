@@ -7,12 +7,30 @@ from pathlib import Path
 
 from PIL import Image
 
-
 NAMES = (
-    "shape", "arrow", "pen", "marker", "mosaic", "text", "eraser",
-    "undo", "redo", "close", "pin", "save", "copy", "size", "position",
-    "color", "lock", "center", "refresh", "create", "material",
-    "settings", "reset",
+    "shape",
+    "arrow",
+    "pen",
+    "marker",
+    "mosaic",
+    "text",
+    "eraser",
+    "undo",
+    "redo",
+    "close",
+    "pin",
+    "save",
+    "copy",
+    "size",
+    "position",
+    "color",
+    "lock",
+    "center",
+    "refresh",
+    "create",
+    "material",
+    "settings",
+    "reset",
 )
 SIDE = 96
 ROOT = Path(__file__).resolve().parent
@@ -56,7 +74,7 @@ def render_header() -> str:
         "inline constexpr std::uint16_t Runs[] = {",
     ]
     for offset in range(0, len(packed), 32):
-        lines.append("  " + ",".join(map(str, packed[offset:offset + 32])) + ",")
+        lines.append("  " + ",".join(map(str, packed[offset : offset + 32])) + ",")
     lines += ["};", "}"]
     return "\n".join(lines) + "\n"
 

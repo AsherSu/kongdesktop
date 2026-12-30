@@ -20,27 +20,28 @@ void WarmOrganizerShellContextMenuHost();
 void StopOrganizerShellContextMenuHost();
 // Runs the Windows Shell context menu outside KongdesktopShell so third-party
 // context-menu extensions cannot block or crash the application.
-bool ShowOrganizerShellContextMenu(HWND owner,POINT screenPoint,const std::vector<std::wstring>& paths);
+bool ShowOrganizerShellContextMenu(HWND owner, POINT screenPoint, const std::vector<std::wstring>& paths);
 // Posts DockShellMenuResultMessage to reply with the request token and selected action.
-bool ShowDockShellContextMenu(HWND owner,POINT screenPoint,const std::wstring& path,
-                             DockShellMenuOptions options,HWND reply,UINT_PTR token);
+bool ShowDockShellContextMenu(HWND owner, POINT screenPoint, const std::wstring& path, DockShellMenuOptions options,
+                              HWND reply, UINT_PTR token);
 
 // A finite extraction batch owns one helper. A blocked third-party Shell
 // extension can only block that disposable process, never the application.
 class OrganizerIconExtractor final {
-public:
-    explicit OrganizerIconExtractor(std::wstring executable={},unsigned timeoutMs=2500);
+  public:
+    explicit OrganizerIconExtractor(std::wstring executable = {}, unsigned timeoutMs = 2500);
     ~OrganizerIconExtractor();
-    OrganizerIconExtractor(const OrganizerIconExtractor&)=delete;
-    OrganizerIconExtractor& operator=(const OrganizerIconExtractor&)=delete;
-    std::shared_ptr<const WidgetBitmap> Read(const std::wstring&,const std::atomic_bool&,unsigned pixelSize=64);
+    OrganizerIconExtractor(const OrganizerIconExtractor&) = delete;
+    OrganizerIconExtractor& operator=(const OrganizerIconExtractor&) = delete;
+    std::shared_ptr<const WidgetBitmap> Read(const std::wstring&, const std::atomic_bool&, unsigned pixelSize = 64);
     // False retains observable cleanup ownership; it never means "released".
     bool Stop();
-    unsigned ProcessId()const;
+    unsigned ProcessId() const;
     static unsigned ActiveHosts();
     static unsigned PendingCleanup();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::platform::windows

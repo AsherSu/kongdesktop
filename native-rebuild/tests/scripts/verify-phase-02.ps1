@@ -34,7 +34,8 @@ try {
     Invoke-Checked 'cmake' @('--preset', 'windows-release')
     Invoke-Checked 'cmake' @('--build', '--preset', 'windows-release')
     Invoke-Checked 'ctest' @('--preset', 'windows-release', '--output-on-failure')
-} finally {
+}
+finally {
     Pop-Location
 }
 

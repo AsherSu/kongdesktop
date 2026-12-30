@@ -9,7 +9,11 @@
 
 namespace kongdesktop::platform::windows {
 struct OrganizerDropFeedback {
-    enum class Phase { Enter, Over, Leave };
+    enum class Phase {
+        Enter,
+        Over,
+        Leave
+    };
     Phase phase;
     POINT point;
     std::size_t count;
@@ -20,7 +24,7 @@ struct OrganizerDropFeedback {
 // Attach、Detach 和析构必须在 HWND 所属线程执行；回调也在此线程执行。
 // point 为客户区物理像素，路径为 UTF-8；这里只导入引用，不操作文件。
 class OrganizerDropTarget final {
-public:
+  public:
     using Feedback = std::function<void(const OrganizerDropFeedback&)>;
     using Drop = std::function<bool(const std::vector<std::string>&, POINT)>;
     OrganizerDropTarget();
@@ -35,7 +39,8 @@ public:
     // callback used by OLE. Only Organizer targets on this thread qualify.
     static HWND ShelfAt(POINT screen);
     static bool DropOnShelf(HWND shelf, POINT screen, const std::vector<std::string>& paths);
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
@@ -47,4 +52,4 @@ std::optional<std::string> ShellLocationShortcut(const std::wstring& parsingName
 // These app-owned links represent system locations; never offer file actions
 // that would move, recycle, or reveal the shared backing link.
 bool IsManagedShellLocationShortcut(const std::string& path);
-}
+} // namespace kongdesktop::platform::windows

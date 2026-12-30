@@ -3,7 +3,7 @@
 (() => {
   const bridge = window.chrome?.webview;
   if (!bridge) return;
-  bridge.addEventListener('message', ({data}) => {
+  bridge.addEventListener('message', ({ data }) => {
     if (data?.type === 'hub-system-frame' && data.version === 1) {
       document.documentElement.setAttribute('data-system-frame', '');
       return;
@@ -15,7 +15,7 @@
     ['https://www.lumedesktop.com/bugs.html', 'help'],
   ]);
   const documents = new Set(['LICENSE', 'THIRD-PARTY.md', 'README.md']);
-  document.addEventListener('click', async event => {
+  document.addEventListener('click', async (event) => {
     const a = event.target.closest('a[target="_blank"]');
     if (!a) return;
     const url = new URL(a.href);
@@ -29,9 +29,10 @@
     event.preventDefault();
     const panel = document.createElement('dialog');
     panel.setAttribute('aria-label', name);
-    panel.innerHTML = '<button type="button" autofocus>关闭</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto"></pre>';
+    panel.innerHTML =
+      '<button type="button" autofocus>关闭</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto"></pre>';
     panel.querySelector('button').onclick = () => panel.close();
-    panel.addEventListener('close', () => panel.remove(), {once:true});
+    panel.addEventListener('close', () => panel.remove(), { once: true });
     document.body.append(panel);
     panel.showModal();
     const text = panel.querySelector('pre');
@@ -43,12 +44,14 @@
       text.textContent = '文档加载失败，请检查本地资源。';
     }
   });
-  import('../hub/native-local.js').then(({attach})=>{
-    attach(bridge);
-    bridge.postMessage('v1|ready');
-  }).catch(error=>{
-    console.error(error);
-    document.querySelector('main').textContent='本地管理模块加载失败，请检查客户端文件。';
-    bridge.postMessage('v1|ready');
-  });
+  import('../hub/native-local.js')
+    .then(({ attach }) => {
+      attach(bridge);
+      bridge.postMessage('v1|ready');
+    })
+    .catch((error) => {
+      console.error(error);
+      document.querySelector('main').textContent = '本地管理模块加载失败，请检查客户端文件。';
+      bridge.postMessage('v1|ready');
+    });
 })();

@@ -10,9 +10,10 @@ inline const std::wstring& WindowsSettingsImage() {
     static const auto path = [] {
         wchar_t directory[MAX_PATH]{};
         const auto count = GetWindowsDirectoryW(directory, ARRAYSIZE(directory));
-        return count && count < ARRAYSIZE(directory) ?
-            std::wstring(directory) + L"\\ImmersiveControlPanel\\SystemSettings.exe" : std::wstring{};
+        return count && count < ARRAYSIZE(directory)
+                   ? std::wstring(directory) + L"\\ImmersiveControlPanel\\SystemSettings.exe"
+                   : std::wstring{};
     }();
     return path;
 }
-}
+} // namespace kongdesktop::platform::windows

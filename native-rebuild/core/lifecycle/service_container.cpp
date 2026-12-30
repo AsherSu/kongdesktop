@@ -104,4 +104,4 @@ void ServiceContainer::Dispose() {
     state_ = State::Disposed;
 }
 
-}  // namespace kongdesktop
+} // namespace kongdesktop

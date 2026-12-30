@@ -36,4 +36,4 @@ struct Snapshot {
 // Pure original-source statistics; missing or first-sample deltas remain absent.
 std::optional<double> GpuUsage(const std::optional<std::vector<GpuEngine>>&);
 Snapshot CreateSnapshot(const RawSample&, const RawSample* previous = nullptr);
-}
+} // namespace kongdesktop::performance

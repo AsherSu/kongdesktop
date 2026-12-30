@@ -25,4 +25,4 @@ void InstallCrashHandler();
 void StartHangWatch(HWND window);
 // "0xC0000005 (access violation)" style text for a process exit code.
 std::string ExitCodeText(unsigned long code);
-}  // namespace kongdesktop::platform::windows::diag
+} // namespace kongdesktop::platform::windows::diag

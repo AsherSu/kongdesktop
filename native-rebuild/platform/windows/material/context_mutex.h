@@ -9,36 +9,52 @@
 
 namespace kongdesktop::material {
 class ContextMutex {
- public:
-  ContextMutex() : handle_(CreateMutexW(nullptr, FALSE, nullptr)) {}
-  ~ContextMutex() { if (handle_) CloseHandle(handle_); }
-  ContextMutex(const ContextMutex&) = delete;
-  ContextMutex& operator=(const ContextMutex&) = delete;
-  void lock() { WaitForSingleObject(handle_, INFINITE); }
-  bool try_lock() { return WaitForSingleObject(handle_, 0) == WAIT_OBJECT_0; }
-  void unlock() { ReleaseMutex(handle_); }
-  HANDLE Handle() const { return handle_; }
- private:
-  HANDLE handle_;
+  public:
+    ContextMutex() : handle_(CreateMutexW(nullptr, FALSE, nullptr)) {}
+    ~ContextMutex() {
+        if (handle_)
+            CloseHandle(handle_);
+    }
+    ContextMutex(const ContextMutex&) = delete;
+    ContextMutex& operator=(const ContextMutex&) = delete;
+    void lock() {
+        WaitForSingleObject(handle_, INFINITE);
+    }
+    bool try_lock() {
+        return WaitForSingleObject(handle_, 0) == WAIT_OBJECT_0;
+    }
+    void unlock() {
+        ReleaseMutex(handle_);
+    }
+    HANDLE Handle() const {
+        return handle_;
+    }
+
+  private:
+    HANDLE handle_;
 };
 
 // Dispatches the queued messages with this id, for any window of the thread.
 inline void DispatchQueued(UINT message) {
-  MSG pending{};
-  while (PeekMessageW(&pending, nullptr, message, message, PM_REMOVE)) DispatchMessageW(&pending);
+    MSG pending{};
+    while (PeekMessageW(&pending, nullptr, message, message, PM_REMOVE))
+        DispatchMessageW(&pending);
 }
 
 // Locks, dispatching `message` whenever it arrives during the wait.
 inline void LockDispatching(std::unique_lock<ContextMutex>& lock, UINT message) {
-  const HANDLE handle = lock.mutex()->Handle();
-  for (;;) {
-    const DWORD wait = MsgWaitForMultipleObjectsEx(1, &handle, INFINITE, QS_POSTMESSAGE, 0);
-    if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED_0) {
-      lock = std::unique_lock<ContextMutex>(*lock.mutex(), std::adopt_lock);
-      return;
+    const HANDLE handle = lock.mutex()->Handle();
+    for (;;) {
+        const DWORD wait = MsgWaitForMultipleObjectsEx(1, &handle, INFINITE, QS_POSTMESSAGE, 0);
+        if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED_0) {
+            lock = std::unique_lock<ContextMutex>(*lock.mutex(), std::adopt_lock);
+            return;
+        }
+        if (wait != WAIT_OBJECT_0 + 1) {
+            lock.lock();
+            return;
+        }
+        DispatchQueued(message);
     }
-    if (wait != WAIT_OBJECT_0 + 1) { lock.lock(); return; }
-    DispatchQueued(message);
-  }
 }
-}  // namespace kongdesktop::material
+} // namespace kongdesktop::material

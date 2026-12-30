@@ -37,7 +37,8 @@ Push-Location $ctestRoot
 try {
     ctest --output-on-failure
     if ($LASTEXITCODE -ne 0) { throw "CTest failed with exit code $LASTEXITCODE" }
-} finally {
+}
+finally {
     Pop-Location
 }
 

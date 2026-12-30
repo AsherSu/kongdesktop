@@ -19,8 +19,9 @@ struct MusicOnlineOptions {
     using Lease = MusicProviderCredentialLease;
     std::function<std::optional<Lease>(music::auth::Provider)> acquire;
     std::function<bool(const Lease&)> current;
-    std::function<music::auth::Json(music::auth::Provider, std::string_view,
-        const music::auth::Json&, const music::auth::Json&, const music::auth::Cancelled&)> execute;
+    std::function<music::auth::Json(music::auth::Provider, std::string_view, const music::auth::Json&,
+                                    const music::auth::Json&, const music::auth::Cancelled&)>
+        execute;
     std::function<void(std::vector<music::Track>, std::string, std::string)> play;
     std::function<void()> wake;
     bool verification = false;
@@ -28,7 +29,7 @@ struct MusicOnlineOptions {
 };
 
 class MusicOnlineSession final {
-public:
+  public:
     explicit MusicOnlineSession(MusicOnlineOptions);
     ~MusicOnlineSession();
     MusicOnlineSession(const MusicOnlineSession&) = delete;
@@ -37,13 +38,14 @@ public:
     std::optional<std::wstring> DrainNotification();
     std::string ResolveSource(const music::Track&, const music::auth::Cancelled&);
     music::ResolvedAudioSource ResolveAudioSource(const music::Track&, std::string_view quality,
-        const music::auth::Cancelled&);
+                                                  const music::auth::Cancelled&);
     music::LocalLyricsResult LoadLyrics(const music::Track&, const music::auth::Cancelled&);
     void AccountsChanged();
     void Cancel();
     void Shutdown();
     bool HasWork() const;
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };

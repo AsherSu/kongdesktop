@@ -11,8 +11,8 @@ namespace kongdesktop::dock {
 // The control center at the Dock's right end (Kind::SystemTray), shown while
 // Preferences::controlCenter is on. Paired with systemTrayAvailable in ui/dock.js.
 inline constexpr bool SystemTrayAvailable = true;
-inline constexpr std::size_t MaxPinned = 32, MaxAdded = 200, MaxOrder = 1000,
-                                 MaxPreferencesBytes = 512 * 1024, MaxCollections = 32;
+inline constexpr std::size_t MaxPinned = 32, MaxAdded = 200, MaxOrder = 1000, MaxPreferencesBytes = 512 * 1024,
+                             MaxCollections = 32;
 inline constexpr int Columns = 7, Rows = 3, PageSize = Columns * Rows;
 
 // Paths are normalized UTF-8 local paths (organizer::NormalizeLocalPath).
@@ -24,26 +24,42 @@ inline constexpr int DefaultReflectionRatio = 50, DefaultReflectionTransparency 
 inline constexpr int MinPosition = 0, MaxPosition = 100, DefaultPosition = 50;
 inline constexpr int MinBottomOffset = 0, MaxBottomOffset = 160, DefaultBottomOffset = 0;
 inline constexpr int MinIconSpacing = 4, MaxIconSpacing = 24, DefaultIconSpacing = 10;
-inline constexpr int MinLaunchpadScale=60,MaxLaunchpadScale=140,DefaultLaunchpadScale=100;
-inline constexpr int MinLaunchpadIconScale=50,MaxLaunchpadIconScale=120,DefaultLaunchpadIconScale=100;
-inline constexpr unsigned DefaultSummonShortcutCode=2093; // Win+Insert
-inline constexpr int PositionCenter=0,PositionLeft=1,PositionRight=2;
-enum class Edge { Bottom, Top, Left, Right };
-enum class SummonMode { Shortcut, Edge };
+inline constexpr int MinLaunchpadScale = 60, MaxLaunchpadScale = 140, DefaultLaunchpadScale = 100;
+inline constexpr int MinLaunchpadIconScale = 50, MaxLaunchpadIconScale = 120, DefaultLaunchpadIconScale = 100;
+inline constexpr unsigned DefaultSummonShortcutCode = 2093; // Win+Insert
+inline constexpr int PositionCenter = 0, PositionLeft = 1, PositionRight = 2;
+enum class Edge {
+    Bottom,
+    Top,
+    Left,
+    Right
+};
+enum class SummonMode {
+    Shortcut,
+    Edge
+};
 constexpr const char* SummonModeName(SummonMode mode) {
     return mode == SummonMode::Edge ? "edge" : "shortcut";
 }
-constexpr bool Vertical(Edge edge) { return edge == Edge::Left || edge == Edge::Right; }
-constexpr bool ValidEdge(Edge edge) { return edge >= Edge::Bottom && edge <= Edge::Right; }
+constexpr bool Vertical(Edge edge) {
+    return edge == Edge::Left || edge == Edge::Right;
+}
+constexpr bool ValidEdge(Edge edge) {
+    return edge >= Edge::Bottom && edge <= Edge::Right;
+}
 inline constexpr const char* EdgeName(Edge edge) {
     switch (edge) {
-    case Edge::Top: return "top";
-    case Edge::Left: return "left";
-    case Edge::Right: return "right";
-    default: return "bottom";
+    case Edge::Top:
+        return "top";
+    case Edge::Left:
+        return "left";
+    case Edge::Right:
+        return "right";
+    default:
+        return "bottom";
     }
 }
-inline constexpr int MinPositionOffset=0,MaxPositionOffset=50,DefaultPositionOffset=0;
+inline constexpr int MinPositionOffset = 0, MaxPositionOffset = 50, DefaultPositionOffset = 0;
 bool ValidPosition(int);
 bool ValidPositionMode(int);
 bool ValidPositionOffset(int);
@@ -53,20 +69,20 @@ bool ValidSummonShortcut(unsigned) noexcept;
 bool ValidKongdesktopPosition(int, std::size_t pinnedCount);
 struct Collection {
     std::string id, title;
-    std::vector<std::string> paths;  // normalized local paths; hidden from the flat launchpad
+    std::vector<std::string> paths; // normalized local paths; hidden from the flat launchpad
 };
 struct Preferences {
     bool enabled = false;
     bool frosted = false;
     bool acrylic = false;
-    bool transparent = false;  // no material: a fully transparent bar ("无")
-    bool reflection = false;   // mirrored icons below the row
+    bool transparent = false; // no material: a fully transparent bar ("无")
+    bool reflection = false;  // mirrored icons below the row
     int reflectionRatio = DefaultReflectionRatio;
     int reflectionTransparency = DefaultReflectionTransparency;
     bool systemTray = false;   // retired status strip; kept only so old files round-trip
     bool controlCenter = true; // Kongdesktop control center at the right edge
     bool showNotificationArea = true;
-    bool showRunning = true;   // separate running-app section; pinned running state is retained
+    bool showRunning = true; // separate running-app section; pinned running state is retained
     bool runningPreview = false;
     bool animation = false, animateRestore = true, animateLaunch = true, animateClose = true;
     int animationDuration = DefaultAnimationDurationMs;
@@ -79,22 +95,22 @@ struct Preferences {
     SummonMode summonMode = SummonMode::Shortcut;
     unsigned summonShortcutCode = DefaultSummonShortcutCode;
     int iconScale = DefaultIconScale;
-    int position = DefaultPosition;  // horizontal percentage of available desktop space
-    int positionMode = PositionCenter; // center, left or right
+    int position = DefaultPosition;             // horizontal percentage of available desktop space
+    int positionMode = PositionCenter;          // center, left or right
     int positionOffset = DefaultPositionOffset; // percentage of the half-width toward center
-    int bottomOffset = DefaultBottomOffset;  // extra distance above the default bottom margin, in DIPs
-    int iconSpacing = DefaultIconSpacing;  // DIPs before iconScale is applied
-    int launchpadScale=DefaultLaunchpadScale;
-    int launchpadIconScale=DefaultLaunchpadIconScale;
-    bool launchpadMaximized = false;      // the launchpad fills the work area above the Dock
-    bool kongdesktopVisible = true;              // whether the Kongdesktop manager icon is shown
-    int kongdesktopPosition = 0;                 // insertion slot among pinned items (0 = first)
-    std::vector<std::string> pinned;  // Dock order around the optional Kongdesktop item.
-    std::vector<std::string> added;   // Launchpad items besides the desktop.
-    std::vector<std::string> order;   // Launchpad arrangement; unlisted items follow by name.
-    std::vector<std::string> removed; // Desktop paths the user removed from the launchpad.
-    std::vector<Collection> collections;  // launchpad folders; their paths are hidden from the flat grid
-    std::vector<std::string> dockCollections;  // collection ids, immediately after the launchpad
+    int bottomOffset = DefaultBottomOffset;     // extra distance above the default bottom margin, in DIPs
+    int iconSpacing = DefaultIconSpacing;       // DIPs before iconScale is applied
+    int launchpadScale = DefaultLaunchpadScale;
+    int launchpadIconScale = DefaultLaunchpadIconScale;
+    bool launchpadMaximized = false;          // the launchpad fills the work area above the Dock
+    bool kongdesktopVisible = true;           // whether the Kongdesktop manager icon is shown
+    int kongdesktopPosition = 0;              // insertion slot among pinned items (0 = first)
+    std::vector<std::string> pinned;          // Dock order around the optional Kongdesktop item.
+    std::vector<std::string> added;           // Launchpad items besides the desktop.
+    std::vector<std::string> order;           // Launchpad arrangement; unlisted items follow by name.
+    std::vector<std::string> removed;         // Desktop paths the user removed from the launchpad.
+    std::vector<Collection> collections;      // launchpad folders; their paths are hidden from the flat grid
+    std::vector<std::string> dockCollections; // collection ids, immediately after the launchpad
 };
 using TextKey = organizer::TextKey;
 bool Valid(const Preferences&, const TextKey& pathKey);
@@ -106,7 +122,7 @@ struct Entry {
     bool added = false;
     bool collection = false;
     std::string collectionId{};
-    std::vector<std::string> previewPaths{};  // Display only: first four members in saved order.
+    std::vector<std::string> previewPaths{}; // Display only: first four members in saved order.
 };
 std::string EntryName(std::string_view normalizedPath);
 std::string CollectionKey(std::string_view id);
@@ -116,8 +132,8 @@ const Collection* FindCollection(const Preferences&, std::string_view id);
 // by display name; an added path that is also on the desktop stays "added".
 // Paths contained in a collection are replaced by one collection entry.
 std::vector<Entry> LaunchpadItems(const std::vector<std::string>& desktop, const std::vector<std::string>& added,
-                                  const std::vector<std::string>& order, const TextKey& pathKey, const TextKey& searchKey,
-                                  const std::vector<Collection>& collections = {},
+                                  const std::vector<std::string>& order, const TextKey& pathKey,
+                                  const TextKey& searchKey, const std::vector<Collection>& collections = {},
                                   const std::vector<std::string>& removed = {});
 // Current contents of one collection, in stored order.
 std::vector<Entry> CollectionItems(const Collection&, const TextKey& pathKey);
@@ -128,10 +144,22 @@ std::vector<Entry> Filter(const std::vector<Entry>&, std::string_view query, con
 int PageCount(std::size_t items);
 std::vector<Entry> PageItems(const std::vector<Entry>&, int page);
 
-enum class Kind { Launchpad, Kongdesktop, Pinned, Running, Separator, Collection, Window, SystemTray, StartMenu, NotificationArea, Plugin };
+enum class Kind {
+    Launchpad,
+    Kongdesktop,
+    Pinned,
+    Running,
+    Separator,
+    Collection,
+    Window,
+    SystemTray,
+    StartMenu,
+    NotificationArea,
+    Plugin
+};
 struct RunningApp {
     std::string executable, name;
-    bool asWindows = false;  // shown as its window thumbnails instead of a running icon
+    bool asWindows = false; // shown as its window thumbnails instead of a running icon
     std::uint64_t frontWindow = 0;
     std::vector<std::uint64_t> windows{};
 };
@@ -151,13 +179,13 @@ struct Item {
     // activation and drag commits independent of the visible item index.
     std::size_t orderIndex = static_cast<std::size_t>(-1);
     std::vector<std::string> previewPaths{};
-    std::uint64_t window = 0;  // Window item or representative window in running-app preview mode.
-    std::string target{};      // the program a pinned shortcut starts; empty when path is the program
+    std::uint64_t window = 0; // Window item or representative window in running-app preview mode.
+    std::string target{};     // the program a pinned shortcut starts; empty when path is the program
     // Pinned: a running program from the pinned program's install folder that
     // stands for it (a launcher whose UI runs as another executable).
     std::string runningProgram{};
     std::vector<std::uint64_t> animationWindows{};
-    std::vector<std::string> collectionPrograms{};  // resolved targets, including apps that have not started yet
+    std::vector<std::string> collectionPrograms{}; // resolved targets, including apps that have not started yet
 };
 // Items the user can drag to a new place, and drag off the Dock to remove.
 bool Movable(const Item&);
@@ -178,11 +206,16 @@ std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::v
                             std::string_view kongdesktopPath = {}, bool systemTray = false, bool showRunning = true,
                             bool runningPreview = false);
 std::vector<Item> DockItemsFor(const Preferences&, const std::vector<std::string>& targets,
-                            const std::vector<RunningApp>& running, const TextKey& pathKey,
-                            std::string_view kongdesktopPath = {}, bool managerOpen = false,
-                            const std::map<std::string, std::vector<std::string>>& collectionTargets = {});
+                               const std::vector<RunningApp>& running, const TextKey& pathKey,
+                               std::string_view kongdesktopPath = {}, bool managerOpen = false,
+                               const std::map<std::string, std::vector<std::string>>& collectionTargets = {});
 
-enum class Change { Invalid, Unchanged, Changed, Limit };
+enum class Change {
+    Invalid,
+    Unchanged,
+    Changed,
+    Limit
+};
 Change Pin(Preferences&, std::string_view path, const TextKey& pathKey);
 Change Unpin(Preferences&, std::string_view path, const TextKey& pathKey);
 bool IsPinned(const Preferences&, std::string_view path, const TextKey& pathKey);
@@ -202,12 +235,14 @@ Change RenameCollection(Preferences&, std::string_view id, std::string_view titl
 // Removes only the collection; its paths stay alive in `added` and become
 // visible in the flat launchpad again.
 Change DeleteCollection(Preferences&, std::string_view id);
-Change AddToCollection(Preferences&, std::string_view id, const std::vector<std::string>& paths, const TextKey& pathKey);
+Change AddToCollection(Preferences&, std::string_view id, const std::vector<std::string>& paths,
+                       const TextKey& pathKey);
 Change RemoveFromCollection(Preferences&, std::string_view id, std::string_view path, const TextKey& pathKey);
 Change ArrangeCollection(Preferences&, std::string_view id, std::vector<std::string> paths, const TextKey& pathKey);
 Change PinCollection(Preferences&, std::string_view id, const TextKey& pathKey);
 // Transactional moves: failure leaves both the group and pinned list intact.
-Change MoveToDockCollection(Preferences&, std::string_view id, const std::vector<std::string>& paths, const TextKey& pathKey);
-Change MoveFromDockCollection(Preferences&, std::string_view id, std::string_view path,
-                              std::size_t slot, const TextKey& pathKey);
-}  // namespace kongdesktop::dock
+Change MoveToDockCollection(Preferences&, std::string_view id, const std::vector<std::string>& paths,
+                            const TextKey& pathKey);
+Change MoveFromDockCollection(Preferences&, std::string_view id, std::string_view path, std::size_t slot,
+                              const TextKey& pathKey);
+} // namespace kongdesktop::dock

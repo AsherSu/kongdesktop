@@ -11,16 +11,26 @@
 using namespace kongdesktop::platform::windows;
 namespace {
 void CheckAt(bool condition, int line) {
-    if (!condition) { std::cerr << "notification receiver invariant failed at line " << line << '\n'; throw std::runtime_error("notification receiver invariant failed"); }
+    if (!condition) {
+        std::cerr << "notification receiver invariant failed at line " << line << '\n';
+        throw std::runtime_error("notification receiver invariant failed");
+    }
 }
 #define Check(condition) CheckAt((condition), __LINE__)
 void PumpMessages() {
     MSG message{};
-    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&message); DispatchMessageW(&message); }
+    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
 }
-template<class Predicate> void EventuallyAt(Predicate predicate, int line, ULONGLONG timeout = 4000) {
+template <class Predicate> void EventuallyAt(Predicate predicate, int line, ULONGLONG timeout = 4000) {
     const auto deadline = GetTickCount64() + timeout;
-    while (!predicate()) { CheckAt(GetTickCount64() < deadline, line); PumpMessages(); Sleep(10); }
+    while (!predicate()) {
+        CheckAt(GetTickCount64() < deadline, line);
+        PumpMessages();
+        Sleep(10);
+    }
 }
 #define Eventually(predicate) EventuallyAt((predicate), __LINE__)
 constexpr UINT ReceiverWakeMessage = WM_APP + 0x390;
@@ -36,47 +46,73 @@ struct WakeProbe {
             SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if (self && message == ReceiverWakeMessage) {
-            ++self->count; self->cookie = wparam; self->valid = self->valid && lparam == 0;
+            ++self->count;
+            self->cookie = wparam;
+            self->valid = self->valid && lparam == 0;
             return 0;
         }
         return DefWindowProcW(window, message, wparam, lparam);
     }
     WakeProbe() {
-        WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = Proc;
+        WNDCLASSW type{};
+        type.hInstance = GetModuleHandleW(nullptr);
+        type.lpfnWndProc = Proc;
         type.lpszClassName = L"KongdesktopNotificationWakeProbe";
         Check(RegisterClassW(&type) || GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
-        window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"", WS_POPUP,
-                                  0, 0, 0, 0, nullptr, nullptr, type.hInstance, this);
+        window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0,
+                                 nullptr, nullptr, type.hInstance, this);
         Check(window != nullptr);
     }
-    ~WakeProbe() { if (window) DestroyWindow(window); }
+    ~WakeProbe() {
+        if (window)
+            DestroyWindow(window);
+    }
 };
 HWND FindWindowForProcess(DWORD processId, const wchar_t* className) {
-    struct Search { DWORD processId; const wchar_t* className; HWND found = nullptr; } search{processId, className};
-    EnumWindows([](HWND window, LPARAM parameter) -> BOOL {
-        auto& context = *reinterpret_cast<Search*>(parameter);
-        DWORD process = 0; GetWindowThreadProcessId(window, &process);
-        wchar_t name[128]{};
-        if (process == context.processId && GetClassNameW(window, name, 128) && std::wcscmp(name, context.className) == 0) {
-            context.found = window; return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&search));
+    struct Search {
+        DWORD processId;
+        const wchar_t* className;
+        HWND found = nullptr;
+    } search{processId, className};
+    EnumWindows(
+        [](HWND window, LPARAM parameter) -> BOOL {
+            auto& context = *reinterpret_cast<Search*>(parameter);
+            DWORD process = 0;
+            GetWindowThreadProcessId(window, &process);
+            wchar_t name[128]{};
+            if (process == context.processId && GetClassNameW(window, name, 128) &&
+                std::wcscmp(name, context.className) == 0) {
+                context.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&search));
     return search.found;
 }
 LRESULT CALLBACK FixtureProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
-    if (message == WM_DESTROY) { PostQuitMessage(0); return 0; }
+    if (message == WM_DESTROY) {
+        PostQuitMessage(0);
+        return 0;
+    }
     return DefWindowProcW(window, message, wparam, lparam);
 }
 int FixtureMain() {
-    WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = FixtureProc;
+    WNDCLASSW type{};
+    type.hInstance = GetModuleHandleW(nullptr);
+    type.lpfnWndProc = FixtureProc;
     type.lpszClassName = L"KongdesktopNotificationAttentionFixture";
-    if (!RegisterClassW(&type)) return 2;
+    if (!RegisterClassW(&type))
+        return 2;
     const auto window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"",
-                                       WS_OVERLAPPEDWINDOW, 0, 0, 10, 10, nullptr, nullptr, type.hInstance, nullptr);
-    if (!window) return 3;
+                                        WS_OVERLAPPEDWINDOW, 0, 0, 10, 10, nullptr, nullptr, type.hInstance, nullptr);
+    if (!window)
+        return 3;
     MSG message{};
-    while (GetMessageW(&message, nullptr, 0, 0) > 0) { TranslateMessage(&message); DispatchMessageW(&message); }
+    while (GetMessageW(&message, nullptr, 0, 0) > 0) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
     return 0;
 }
 struct AttentionFixture {
@@ -84,27 +120,42 @@ struct AttentionFixture {
     PROCESS_INFORMATION process{};
     HWND window = nullptr;
     ~AttentionFixture() {
-        if (window) PostMessageW(window, WM_CLOSE, 0, 0);
+        if (window)
+            PostMessageW(window, WM_CLOSE, 0, 0);
         if (process.hProcess) {
-            if (WaitForSingleObject(process.hProcess, 1000) == WAIT_TIMEOUT) { TerminateProcess(process.hProcess, 5); WaitForSingleObject(process.hProcess, 1000); }
+            if (WaitForSingleObject(process.hProcess, 1000) == WAIT_TIMEOUT) {
+                TerminateProcess(process.hProcess, 5);
+                WaitForSingleObject(process.hProcess, 1000);
+            }
             CloseHandle(process.hProcess);
         }
-        if (process.hThread) CloseHandle(process.hThread);
-        if (!executable.empty()) DeleteFileW(executable.c_str());
-        if (!directory.empty()) RemoveDirectoryW(directory.c_str());
+        if (process.hThread)
+            CloseHandle(process.hThread);
+        if (!executable.empty())
+            DeleteFileW(executable.c_str());
+        if (!directory.empty())
+            RemoveDirectoryW(directory.c_str());
     }
     void Start(const wchar_t* name = L"QQ.exe") {
         wchar_t temporary[MAX_PATH]{}, source[32768]{};
         Check(GetTempPathW(MAX_PATH, temporary) != 0);
         Check(GetModuleFileNameW(nullptr, source, static_cast<DWORD>(std::size(source))) != 0);
-        directory = std::wstring(temporary) + L"KongdesktopAttentionTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+        directory = std::wstring(temporary) + L"KongdesktopAttentionTest-" + std::to_wstring(GetCurrentProcessId()) +
+                    L"-" + std::to_wstring(GetTickCount64());
         Check(CreateDirectoryW(directory.c_str(), nullptr) != FALSE);
         executable = directory + L"\\" + name;
         Check(CopyFileW(source, executable.c_str(), TRUE) != FALSE);
         auto command = L"\"" + executable + L"\" --attention-fixture";
-        STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.dwFlags = STARTF_USESHOWWINDOW; startup.wShowWindow = SW_HIDE;
-        Check(CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, directory.c_str(), &startup, &process) != FALSE);
-        Eventually([&] { window = FindWindowForProcess(process.dwProcessId, L"KongdesktopNotificationAttentionFixture"); return window != nullptr; });
+        STARTUPINFOW startup{};
+        startup.cb = sizeof(startup);
+        startup.dwFlags = STARTF_USESHOWWINDOW;
+        startup.wShowWindow = SW_HIDE;
+        Check(CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+                             directory.c_str(), &startup, &process) != FALSE);
+        Eventually([&] {
+            window = FindWindowForProcess(process.dwProcessId, L"KongdesktopNotificationAttentionFixture");
+            return window != nullptr;
+        });
     }
 };
 void SendAttention(HWND receiver, HWND source) {
@@ -112,9 +163,10 @@ void SendAttention(HWND receiver, HWND source) {
     Check(SendMessageTimeoutW(receiver, RegisterWindowMessageW(L"SHELLHOOK"), HSHELL_FLASH,
                               reinterpret_cast<LPARAM>(source), SMTO_ABORTIFHUNG, 1000, &result) != 0);
 }
-}
+} // namespace
 int main(int argc, char** argv) {
-    if (argc == 2 && std::strcmp(argv[1], "--attention-fixture") == 0) return FixtureMain();
+    if (argc == 2 && std::strcmp(argv[1], "--attention-fixture") == 0)
+        return FixtureMain();
     {
         const auto a = wechat::Parse(L"session_item_群聊", L"群聊\n[1条] 小明：第一行\n第二行\n12:00\n");
         const auto b = wechat::Parse(L"session_item_A", L"A\n[2条]你好\n12:01\n");
@@ -148,7 +200,8 @@ int main(int argc, char** argv) {
     Check(!MatchesInstalledNotificationApp("wechat", L"D:\\Other\\Weixin.exe", L"D:\\Apps\\Weixin\\Weixin.exe"));
     for (const auto* path : {L"", L"C:\\QQMusic.exe", L"C:\\NotQQ.exe", L"C:\\QQ.exe.bak", L"C:\\QQ.exe\\Other.exe"})
         Check(!IsQQExecutablePath(path));
-    using A = QQNotificationAccess; using C = QQNotificationChannel;
+    using A = QQNotificationAccess;
+    using C = QQNotificationChannel;
     Check(SelectQQNotificationChannel(true, false, A::Allowed, true) == C::System);
     Check(SelectQQNotificationChannel(true, true, A::Allowed, true) == C::System);
     Check(SelectQQNotificationChannel(true, false, A::Denied, false) == C::Attention);
@@ -163,22 +216,22 @@ int main(int argc, char** argv) {
     {
         QQNotificationDeduplicator seen;
         seen.Reset(1000);
-        Check(!seen.Accept(10, 999));  // Initial baseline does not replay history.
+        Check(!seen.Accept(10, 999)); // Initial baseline does not replay history.
         Check(seen.CanAccept(10, 1000));
         Check(seen.CanAccept(10, 1000)); // Failed payload construction does not consume a key.
-        Check(seen.Accept(10, 1000));  // An event during baseline loading survives.
-        Check(!seen.Accept(10, 1000)); // Event then full snapshot is one delivery.
-        Check(seen.Accept(11, 1001));  // Full snapshot then event also deduplicates.
+        Check(seen.Accept(10, 1000));    // An event during baseline loading survives.
+        Check(!seen.Accept(10, 1000));   // Event then full snapshot is one delivery.
+        Check(seen.Accept(11, 1001));    // Full snapshot then event also deduplicates.
         Check(!seen.Accept(11, 1001));
         Check(seen.Accept(10, 1002));  // Windows numeric IDs may be reused.
         Check(!seen.Accept(10, 1000)); // Removal never forgets the old delivery.
-        seen.Reset(2000);             // Disable/re-enable establishes a new baseline.
+        seen.Reset(2000);              // Disable/re-enable establishes a new baseline.
         Check(!seen.Accept(10, 1002));
         Check(seen.Accept(10, 2000));
         seen.Reset(1000);
         for (std::uint32_t id = 0; id < QQNotificationDeduplicator::Capacity + 4; ++id)
             Check(seen.Accept(id, 1000 + id));
-        Check(!seen.Accept(0, 1000));  // Evicted keys cannot be replayed by snapshots.
+        Check(!seen.Accept(0, 1000)); // Evicted keys cannot be replayed by snapshots.
         Check(seen.Accept(9000, 9999));
     }
     Check(IsWeChatExecutablePath(L"C:\\Program Files\\Tencent\\WeChat\\WeChat.exe"));
@@ -201,12 +254,17 @@ int main(int argc, char** argv) {
     Check(!receiver.OpenApp("qq"));
     UINT32 packageLength = 0;
     if (GetCurrentPackageFullName(&packageLength, nullptr) == APPMODEL_ERROR_NO_PACKAGE) {
-        AttentionFixture fixture; fixture.Start();
+        AttentionFixture fixture;
+        fixture.Start();
         receiver.Configure({true, true, false, false});
         Check(!receiver.RequestAccess());
         // The real listener can spend up to ten seconds waiting for the initial Windows snapshot.
-        EventuallyAt([&] { const auto value = receiver.Snapshot().qq; return value != "access-required" && value != "requesting"; },
-                     __LINE__, 12000);
+        EventuallyAt(
+            [&] {
+                const auto value = receiver.Snapshot().qq;
+                return value != "access-required" && value != "requesting";
+            },
+            __LINE__, 12000);
         Check(receiver.Snapshot().wechat == "disabled");
         if (receiver.Snapshot().qq == "attention") {
             const auto hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
@@ -218,7 +276,8 @@ int main(int argc, char** argv) {
             Check(first.size() == 1 && first[0].source == "qq" && first[0].title.empty() && first[0].body.empty());
             SendAttention(hook, fixture.window);
             Check(receiver.Drain().empty());
-        } else Check(receiver.Snapshot().qq == "connected" || receiver.Snapshot().qq == "package-required");
+        } else
+            Check(receiver.Snapshot().qq == "connected" || receiver.Snapshot().qq == "package-required");
         receiver.Configure({true, false, true, false});
         Eventually([&] { return receiver.Snapshot().wechat == "listening"; });
         Check(receiver.Snapshot().qq == "disabled");
@@ -228,13 +287,16 @@ int main(int argc, char** argv) {
         SendAttention(hook, fixture.window);
         Check(receiver.Drain().empty());
         receiver.Configure({});
-        Eventually([&] { return FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver") == nullptr; });
+        Eventually([&] {
+            return FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver") == nullptr;
+        });
         Check(receiver.Snapshot().qq == "disabled" && receiver.Snapshot().wechat == "disabled");
     }
     {
         // The application source is an isolated, hidden test child. No real
         // chat content, Windows permission prompt or user application is used.
-        AttentionFixture fixture; fixture.Start(L"WeChat.exe");
+        AttentionFixture fixture;
+        fixture.Start(L"WeChat.exe");
         WakeProbe probe;
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 17);
         receiver.Configure({true, false, true, false});
@@ -246,9 +308,11 @@ int main(int argc, char** argv) {
         Check(probe.cookie == 17 && probe.valid);
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 17);
         SendAttention(hook, fixture.window);
-        PumpMessages(); Check(probe.count == 1);
+        PumpMessages();
+        Check(probe.count == 1);
         const auto pending = receiver.Drain();
-        Check(pending.size() == 1 && pending[0].source == "wechat" && pending[0].title.empty() && pending[0].body.empty());
+        Check(pending.size() == 1 && pending[0].source == "wechat" && pending[0].title.empty() &&
+              pending[0].body.empty());
 
         receiver.SetWakeTarget(nullptr, 0, 0);
         receiver.Configure({});
@@ -257,7 +321,8 @@ int main(int argc, char** argv) {
         hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
         Check(hook != nullptr);
         SendAttention(hook, fixture.window);
-        PumpMessages(); Check(probe.count == 1);
+        PumpMessages();
+        Check(probe.count == 1);
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 29);
         Eventually([&] { return probe.count == 2; });
         Check(probe.cookie == 29 && probe.valid);
@@ -265,14 +330,16 @@ int main(int argc, char** argv) {
 
         receiver.Configure({});
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 31);
-        PumpMessages(); Check(probe.count == 2);
+        PumpMessages();
+        Check(probe.count == 2);
         receiver.SetWakeTarget(nullptr, 0, 0);
         const auto shutdown = std::chrono::steady_clock::now();
         receiver.Shutdown();
         Check(std::chrono::steady_clock::now() - shutdown < std::chrono::seconds(2));
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 41);
         receiver.Configure({true, false, true, false});
-        PumpMessages(); Check(probe.count == 2);
+        PumpMessages();
+        Check(probe.count == 2);
         Check(FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver") == nullptr);
     }
     receiver.Shutdown();

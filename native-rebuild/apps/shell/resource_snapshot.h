@@ -69,4 +69,4 @@ std::wstring EncodeResourceSnapshot(const ResourceSnapshot& snapshot);
 const wchar_t* ResourceRoleName(ResourceRole role) noexcept;
 const wchar_t* CoverageName(Coverage coverage) noexcept;
 
-}  // namespace kongdesktop::shell::resources
+} // namespace kongdesktop::shell::resources

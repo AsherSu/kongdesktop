@@ -32,42 +32,61 @@ struct MaterialCapturePermissionSession::Impl {
         return sourceToken && IsWindow(source) && GetPropW(source, SourceProperty) == sourceToken.get();
     }
     void ReleaseSource() noexcept {
-        if (SourceAlive()) RemovePropW(source, SourceProperty);
-        sourceToken.reset(); source = nullptr; target = nullptr;
+        if (SourceAlive())
+            RemovePropW(source, SourceProperty);
+        sourceToken.reset();
+        source = nullptr;
+        target = nullptr;
     }
     bool BindSource(HWND window, HWND selected) {
         ReleaseSource();
-        if (!IsWindow(window)) return false;
+        if (!IsWindow(window))
+            return false;
         auto token = std::make_unique<char>();
-        if (!SetPropW(window, SourceProperty, token.get())) return false;
-        source = window; target = selected; sourceToken = std::move(token);
+        if (!SetPropW(window, SourceProperty, token.get()))
+            return false;
+        source = window;
+        target = selected;
+        sourceToken = std::move(token);
         return true;
     }
 
     void Cancel() noexcept {
-        if (choice) platform::windows::diag::Log("material-permission", "pending request cancelled");
-        if (pending) pending->wakeThread.store(0);
+        if (choice)
+            platform::windows::diag::Log("material-permission", "pending request cancelled");
+        if (pending)
+            pending->wakeThread.store(0);
         choice.reset();
         // Retire ownership before cancellation, which may invoke a completion.
         auto stop = std::move(cancel);
-        pending.reset(); ReleaseSource();
-        try { if (stop) stop(); } catch (...) {}
+        pending.reset();
+        ReleaseSource();
+        try {
+            if (stop)
+                stop();
+        } catch (...) {}
     }
-    bool Defer(Selection selection, bool material, bool glass, HWND window, DWORD wakeThread, bool verification, HWND selected) {
+    bool Defer(Selection selection, bool material, bool glass, HWND window, DWORD wakeThread, bool verification,
+               HWND selected) {
         try {
             if (choice && material) {
                 choice = std::move(selection);
-                if (!BindSource(window, selected)) Cancel();
+                if (!BindSource(window, selected))
+                    Cancel();
                 return true;
             }
-            if (verification || !wakeThread || !IsWindow(window) || !glass) return false;
+            if (verification || !wakeThread || !IsWindow(window) || !glass)
+                return false;
             const auto access = ports.readAccess ? ports.readAccess() : std::nullopt;
-            if (!access || *access != MaterialCaptureAccessPromptRequired || !ports.request) return false;
+            if (!access || *access != MaterialCaptureAccessPromptRequired || !ports.request)
+                return false;
             platform::windows::diag::Log("material-permission", "request borderless access=" + std::to_string(*access));
-            if (!BindSource(window, selected)) return false;
+            if (!BindSource(window, selected))
+                return false;
             auto result = std::make_shared<Pending>();
             result->wakeThread = wakeThread;
-            choice = std::move(selection); pending = result;
+            choice = std::move(selection);
+            pending = result;
             cancel = ports.request([result](int access) {
                 result->access.store(access, std::memory_order_relaxed);
                 result->completed.store(true, std::memory_order_release);
@@ -76,12 +95,12 @@ struct MaterialCapturePermissionSession::Impl {
             });
             return true;
         } catch (...) {
-            platform::windows::diag::Log("material-permission", "request failed hr=" +
-                std::to_string(static_cast<long>(winrt::to_hresult())));
-            Cancel(); return false;
+            platform::windows::diag::Log("material-permission",
+                                         "request failed hr=" + std::to_string(static_cast<long>(winrt::to_hresult())));
+            Cancel();
+            return false;
         }
     }
-
 };
 
 MaterialCapturePermissionSession::MaterialCapturePermissionSession()
@@ -89,10 +108,14 @@ MaterialCapturePermissionSession::MaterialCapturePermissionSession()
     : MaterialCapturePermissionSession(Ports{}) {}
 MaterialCapturePermissionSession::MaterialCapturePermissionSession(Ports ports)
     : impl_(std::make_unique<Impl>(std::move(ports))) {}
-MaterialCapturePermissionSession::~MaterialCapturePermissionSession() { Cancel(); }
+MaterialCapturePermissionSession::~MaterialCapturePermissionSession() {
+    Cancel();
+}
 
-bool MaterialCapturePermissionSession::Defer(ui::PageCommand command, HWND source, DWORD wakeThread, bool verification, HWND target) {
-    return impl_->Defer(command, IsMaterialSelection(command), IsGlassMaterialSelection(command), source, wakeThread, verification, target);
+bool MaterialCapturePermissionSession::Defer(ui::PageCommand command, HWND source, DWORD wakeThread, bool verification,
+                                             HWND target) {
+    return impl_->Defer(command, IsMaterialSelection(command), IsGlassMaterialSelection(command), source, wakeThread,
+                        verification, target);
 }
 bool MaterialCapturePermissionSession::Defer(NativeMaterialRequest request, DWORD wakeThread, bool verification) {
     const auto source = request.source;
@@ -103,20 +126,26 @@ bool MaterialCapturePermissionSession::Defer(NativeMaterialRequest request, DWOR
 std::optional<MaterialCapturePermissionSession::Result> MaterialCapturePermissionSession::Drain() {
     auto& state = *impl_;
     const auto pending = state.pending;
-    if (!pending || !pending->completed.load(std::memory_order_acquire)) return std::nullopt;
+    if (!pending || !pending->completed.load(std::memory_order_acquire))
+        return std::nullopt;
     const auto access = pending->access.load(std::memory_order_relaxed);
     platform::windows::diag::Log("material-permission", "completed access=" + std::to_string(access));
     pending->wakeThread.store(0);
-    state.cancel = {}; state.pending.reset();
+    state.cancel = {};
+    state.pending.reset();
     const bool sourceAlive = state.SourceAlive();
     const auto source = state.source;
     const auto target = state.target;
     state.ReleaseSource();
     auto choice = std::exchange(state.choice, std::nullopt);
-    if (!choice || !sourceAlive) return std::nullopt;
+    if (!choice || !sourceAlive)
+        return std::nullopt;
     if (const auto command = std::get_if<ui::PageCommand>(&*choice))
         return Result{*command, access, source, target, std::nullopt};
-    return Result{ui::PageCommand::Invalid, access, source, target, std::get<NativeMaterialRequest>(std::move(*choice))};
+    return Result{ui::PageCommand::Invalid, access, source, target,
+                  std::get<NativeMaterialRequest>(std::move(*choice))};
 }
-void MaterialCapturePermissionSession::Cancel() noexcept { impl_->Cancel(); }
+void MaterialCapturePermissionSession::Cancel() noexcept {
+    impl_->Cancel();
 }
+} // namespace kongdesktop::shell

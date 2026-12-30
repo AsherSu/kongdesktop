@@ -9,10 +9,10 @@ class NotesWidgetView {
   public:
     // UTF-16 text; an empty title with an empty body draws the empty hint.
     void Set(std::wstring title, std::wstring body, std::wstring date, bool any);
-    void Draw(WidgetCanvas &, float width, float height);
+    void Draw(WidgetCanvas&, float width, float height);
     // Greedy wrap by measured width, never splitting a surrogate pair. Explicit
     // newlines start new lines; at most maxLines, the last one ellipsized.
-    static std::vector<std::wstring> Wrap(WidgetCanvas &, const std::wstring &text, float width, float size,
+    static std::vector<std::wstring> Wrap(WidgetCanvas&, const std::wstring& text, float width, float size,
                                           std::size_t maxLines);
 
   private:

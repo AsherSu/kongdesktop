@@ -63,7 +63,7 @@ New-Item -ItemType Directory -Path $out, $stage | Out-Null
 $runtime = "$stage/wallpaper-runtime"
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $runtime)
 $pinned = @{
-    'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
+    'mpv.exe'            = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
     'd3dcompiler_43.dll' = '4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345'
 }
 foreach ($file in $pinned.Keys) {
@@ -75,8 +75,8 @@ Copy-Item "$vendor/VALIDATION-ONLY.txt" $runtime
 $identity = "$stage/notification-identity"
 New-Item -ItemType Directory -Path "$identity/Assets" | Out-Null
 foreach ($file in 'AppxManifest.xml', 'identity-config.json', 'README.md', 'Identity-Common.ps1',
-        'Register-NotificationIdentity.ps1', 'Remove-NotificationIdentity.ps1',
-        'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png', 'Assets/StoreLogo.png') {
+    'Register-NotificationIdentity.ps1', 'Remove-NotificationIdentity.ps1',
+    'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png', 'Assets/StoreLogo.png') {
     Copy-Item -LiteralPath "$build/notification-identity/$file" -Destination "$identity/$file"
 }
 . "$identity/Identity-Common.ps1"
@@ -90,7 +90,8 @@ if (!$DebugPortable) {
     $url = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4bc20d94-f9f6-4fe1-bc75-0d3a6987e74e/MicrosoftEdgeWebview2Setup.exe'
     if ($BootstrapperFile) {
         Copy-Item -LiteralPath $BootstrapperFile -Destination $bootstrapper
-    } else {
+    }
+    else {
         Invoke-WebRequest -Uri $url -OutFile $bootstrapper -MaximumRetryCount 3
     }
     $signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
@@ -109,10 +110,10 @@ foreach ($file in $products) {
     Copy-Item -LiteralPath "$build/$file" -Destination $destination
 }
 foreach ($file in @(
-    'KongdesktopCodexBridge.exe', 'Set-CodexIslandHooks.ps1', 'KongdesktopGlass.NOTICE',
-    'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
-    'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md', 'taskbar-runtime'
-)) {
+        'KongdesktopCodexBridge.exe', 'Set-CodexIslandHooks.ps1', 'KongdesktopGlass.NOTICE',
+        'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
+        'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md', 'taskbar-runtime'
+    )) {
     Copy-Item -LiteralPath "$build/$file" -Destination $stage -Recurse
 }
 $description = if ($DebugPortable) { "Kongdesktop $version (Debug, Windows x64)" } else { "Kongdesktop $version (Windows x64)" }
@@ -159,7 +160,8 @@ if ($DebugPortable) {
                 throw "Debug ZIP entry hash mismatch: $relative"
             }
         }
-    } finally { $zip.Dispose() }
+    }
+    finally { $zip.Dispose() }
     $sum = "$((Get-FileHash -LiteralPath $zipPath).Hash.ToLowerInvariant())  $name.zip"
     [IO.File]::WriteAllText("$out/SHA256SUMS.txt", "$sum`n")
     Write-Host "Verified Debug portable package: $zipPath"
@@ -172,10 +174,10 @@ if ($DebugPortable) {
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$out/$name.zip", 'Optimal', $true)
 $verifyArgs = @{
-    Stage = $stage
-    Installer = "$out/KongdesktopSetup-$version.exe"
-    Portable = "$out/$name.zip"
-    Bootstrapper = $bootstrapper
+    Stage          = $stage
+    Installer      = "$out/KongdesktopSetup-$version.exe"
+    Portable       = "$out/$name.zip"
+    Bootstrapper   = $bootstrapper
     ShutdownHelper = "$build/KongdesktopSetupShutdown.exe"
 }
 if ($UnpackerArchive) { $verifyArgs.UnpackerArchive = $UnpackerArchive }

@@ -9,7 +9,7 @@
 namespace kongdesktop::window {
 
 class Win32WindowBackend final : public IWindowBackend {
-public:
+  public:
     Win32WindowBackend() = default;
     ~Win32WindowBackend() override;
 
@@ -22,7 +22,7 @@ public:
     void SetClickThrough(WindowId id, bool clickThrough) override;
     void Destroy(WindowId id) override;
 
-private:
+  private:
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     HWND Find(WindowId id) const noexcept;
     bool IsClickThrough(HWND window) const noexcept;
@@ -33,4 +33,4 @@ private:
     std::unordered_map<HWND, bool> clickThrough_;
 };
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

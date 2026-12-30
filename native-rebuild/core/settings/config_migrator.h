@@ -5,8 +5,8 @@
 namespace kongdesktop::settings {
 
 class ConfigMigrator final {
-public:
+  public:
     static SettingsSnapshot Migrate(SettingsSnapshot value);
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

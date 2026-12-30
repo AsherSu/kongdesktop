@@ -27,7 +27,7 @@ struct MusicFontAssetSessionOptions {
 // UI-thread owner: choose may pump messages. Cancel/Shutdown close its modal
 // picker and invalidate reentrant chooser results. No font installation/cache.
 class MusicFontAssetSession final {
-public:
+  public:
     explicit MusicFontAssetSession(MusicFontAssetSessionOptions);
     ~MusicFontAssetSession();
     MusicFontAssetSession(const MusicFontAssetSession&) = delete;
@@ -47,9 +47,9 @@ public:
     void Cancel() noexcept;
     void Shutdown() noexcept;
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

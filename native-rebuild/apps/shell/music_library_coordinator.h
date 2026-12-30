@@ -11,7 +11,7 @@ namespace kongdesktop::shell {
 // worker keeps file authorization and generations; this coordinator owns the
 // restoration gate and the monotonic, sanitized page projection.
 class MusicLibraryCoordinator final {
-public:
+  public:
     struct LibraryPort {
         std::function<void(bool)> setVisible;
         std::function<bool(std::size_t, std::size_t)> page;
@@ -35,9 +35,14 @@ public:
     void Process(std::vector<MusicLibraryWorkerResult>);
     // Call after desktop/island consumers, and before worker shutdown, as before.
     void SaveQueue(const music::MusicSnapshot&);
-    bool Restored() const noexcept { return restored_; }
-    const nlohmann::json& Snapshot() const noexcept { return state_; }
-private:
+    bool Restored() const noexcept {
+        return restored_;
+    }
+    const nlohmann::json& Snapshot() const noexcept {
+        return state_;
+    }
+
+  private:
     void Publish(const std::wstring&);
     bool available_;
     LibraryPort library_;
@@ -45,7 +50,9 @@ private:
     Post post_;
     std::uint64_t revision_ = 0;
     bool restored_ = false;
-    nlohmann::json state_ = {{"version",1},{"type","music-library-state"},{"loaded",false},
-        {"error",""},{"total",0},{"offset",0},{"limit",100},{"tracks",nlohmann::json::array()}};
+    nlohmann::json state_ = {{"version", 1},    {"type", "music-library-state"},
+                             {"loaded", false}, {"error", ""},
+                             {"total", 0},      {"offset", 0},
+                             {"limit", 100},    {"tracks", nlohmann::json::array()}};
 };
-}
+} // namespace kongdesktop::shell

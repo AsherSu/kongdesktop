@@ -6,11 +6,11 @@
 #include <windows.h>
 namespace kongdesktop::shell {
 class WeatherSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    WeatherSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
-        settings::IFileStore* files=nullptr,platform::windows::WeatherBackendFactory={},
-        weather::Clock={});
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    WeatherSession(HINSTANCE, std::string path, Notify, std::function<void()> settings,
+                   settings::IFileStore* files = nullptr, platform::windows::WeatherBackendFactory = {},
+                   weather::Clock = {});
     ~WeatherSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);
@@ -21,14 +21,15 @@ public:
     // Whose glass settings and corner radius this widget uses (glass_scope.h).
     void SetGlassScope(uint32_t scope);
     std::optional<std::wstring> HandlePage(ui::PageCommand);
-    std::wstring State()const;
+    std::wstring State() const;
     void Shutdown();
-    bool Running()const;
-    HWND Handle()const;
-    const weather::Preferences& Snapshot()const;
-    platform::windows::WeatherReading Reading()const;
-private:
+    bool Running() const;
+    HWND Handle() const;
+    const weather::Preferences& Snapshot() const;
+    platform::windows::WeatherReading Reading() const;
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

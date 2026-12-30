@@ -19,7 +19,11 @@ struct StaticImageSource {
     std::function<bool(std::uint64_t, char*, std::size_t, std::size_t&)> read;
 };
 
-enum class StaticImageLoad { Loaded, Unsupported, Failed };
+enum class StaticImageLoad {
+    Loaded,
+    Unsupported,
+    Failed
+};
 
 struct StaticImage {
     // The fitted bitmap may be smaller than the canvas when using contain.
@@ -35,11 +39,11 @@ struct StaticImage {
 // Unrecognizable data with a built-in raster extension fails as corrupt. An
 // anonymous source without recognizable bytes has no format identity, so WIC's
 // missing-codec result is Unsupported; WebP/AVIF hints retain that fallback.
-StaticImageLoad LoadStaticImage(const std::wstring& localPath,
-    const StaticImageSource* source, int width, int height, bool cover,
-    const std::atomic<bool>* cancellation, StaticImage& output, std::string& error);
+StaticImageLoad LoadStaticImage(const std::wstring& localPath, const StaticImageSource* source, int width, int height,
+                                bool cover, const std::atomic<bool>* cancellation, StaticImage& output,
+                                std::string& error);
 void PaintStaticImage(HDC dc, const RECT& bounds, const StaticImage& image);
 // Writes the fitted bitmap as a JPEG (the still shown at sign-in before Kongdesktop starts).
 bool SaveStaticImageJpeg(const StaticImage& image, const std::wstring& path);
 
-}  // namespace kongdesktop::platform::windows::wallpaper
+} // namespace kongdesktop::platform::windows::wallpaper

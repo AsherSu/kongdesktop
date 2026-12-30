@@ -10,28 +10,29 @@
 namespace kongdesktop::shell {
 struct RadialSessionOptions {
     std::string preferencesPath;
-    bool verification=false;
+    bool verification = false;
     // Test-only ports are ignored in production; tests must never inject global input.
     std::function<bool(POINT)> desktop;
     std::function<bool()> screenshot;
 };
 class RadialSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    RadialSession(HINSTANCE,RadialSessionOptions,Notify,std::function<void(bool)> settings,
-                  settings::IFileStore* files=nullptr);
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    RadialSession(HINSTANCE, RadialSessionOptions, Notify, std::function<void(bool)> settings,
+                  settings::IFileStore* files = nullptr);
     ~RadialSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);
     std::optional<std::wstring> HandlePage(ui::PageCommand);
-    std::wstring State()const;
-    bool Running()const;
-    HWND Handle()const;
-    const radial::Preferences& Snapshot()const;
+    std::wstring State() const;
+    bool Running() const;
+    HWND Handle() const;
+    const radial::Preferences& Snapshot() const;
     void CancelCapture();
     void Shutdown();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

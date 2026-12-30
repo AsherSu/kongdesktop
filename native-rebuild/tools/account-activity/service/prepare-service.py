@@ -8,7 +8,6 @@ from hashlib import sha256
 from pathlib import Path
 import argparse
 
-
 EXPECTED = {
     "server.js": "d05b6521908240b8dee5a15c08cbf713d96fa7ec43b9d34dbad3925a169fd89d",
     "device-session-api.js": "13a8f0dbc728e630363066480ad6bb83d3887566e1b67ec2c03a79237932f0e3",

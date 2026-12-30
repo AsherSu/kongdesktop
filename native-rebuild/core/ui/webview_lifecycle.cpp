@@ -8,17 +8,18 @@ WebViewLifecycle::Action Visibility(bool visible, std::uint32_t generation) {
 WebViewLifecycle::Action Simple(WebViewLifecycle::Action::Type type, std::uint32_t generation) {
     return {type, generation, false};
 }
-}
+} // namespace
 
 std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnReady() noexcept {
-    if (phase_ == Phase::Closed || phase_ != Phase::Cold) return {};
+    if (phase_ == Phase::Closed || phase_ != Phase::Cold)
+        return {};
     phase_ = Phase::Active;
     return {};
 }
 
 std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnHidden() noexcept {
-    if (phase_ == Phase::Closed || phase_ == Phase::Cold ||
-        phase_ == Phase::Cleaning || phase_ == Phase::Hidden) return {};
+    if (phase_ == Phase::Closed || phase_ == Phase::Cold || phase_ == Phase::Cleaning || phase_ == Phase::Hidden)
+        return {};
     ++generation_;
     phase_ = Phase::Cleaning;
     suspendRequested_ = false;
@@ -28,22 +29,24 @@ std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnHidden() noexcept {
 }
 
 std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnVisible() noexcept {
-    if (phase_ == Phase::Closed || phase_ == Phase::Cold || phase_ == Phase::Active) return {};
+    if (phase_ == Phase::Closed || phase_ == Phase::Cold || phase_ == Phase::Active)
+        return {};
     ++generation_;
     phase_ = Phase::Active;
     suspendRequested_ = false;
     cleanupAcknowledged_ = false;
-    return {Simple(Action::Type::Resume, generation_),
-        Visibility(true, generation_), Simple(Action::Type::RequestStateSync, generation_)};
+    return {Simple(Action::Type::Resume, generation_), Visibility(true, generation_),
+            Simple(Action::Type::RequestStateSync, generation_)};
 }
 
-std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnCleanupAcknowledged(
-    std::uint32_t generation) noexcept {
-    if (phase_ != Phase::Cleaning || generation != generation_ || suspendRequested_) return {};
+std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnCleanupAcknowledged(std::uint32_t generation) noexcept {
+    if (phase_ != Phase::Cleaning || generation != generation_ || suspendRequested_)
+        return {};
     cleanupAcknowledged_ = true;
-    if(inFlight_)return {};
+    if (inFlight_)
+        return {};
     suspendRequested_ = true;
-    inFlight_=generation_;
+    inFlight_ = generation_;
     ++suspendAttempts_;
     return {Simple(Action::Type::TrySuspend, generation_)};
 }
@@ -51,18 +54,21 @@ std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnCleanupTimeout() noexc
     return OnCleanupAcknowledged(generation_);
 }
 
-std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnSuspendCompleted(
-    std::uint32_t generation, bool success) noexcept {
-    if(!inFlight_||*inFlight_!=generation)return {};
+std::vector<WebViewLifecycle::Action> WebViewLifecycle::OnSuspendCompleted(std::uint32_t generation,
+                                                                           bool success) noexcept {
+    if (!inFlight_ || *inFlight_ != generation)
+        return {};
     inFlight_.reset();
-    if(phase_==Phase::Active)
-        return success?std::vector<Action>{Simple(Action::Type::Resume,generation_)}:std::vector<Action>{};
-    if(phase_!=Phase::Cleaning)return {};
-    if(generation!=generation_)
-        return cleanupAcknowledged_?OnCleanupAcknowledged(generation_):std::vector<Action>{};
-    if(!suspendRequested_)return {};
-    if(!success&&suspendAttempts_<2){
-        suspendRequested_=false;
+    if (phase_ == Phase::Active)
+        return success ? std::vector<Action>{Simple(Action::Type::Resume, generation_)} : std::vector<Action>{};
+    if (phase_ != Phase::Cleaning)
+        return {};
+    if (generation != generation_)
+        return cleanupAcknowledged_ ? OnCleanupAcknowledged(generation_) : std::vector<Action>{};
+    if (!suspendRequested_)
+        return {};
+    if (!success && suspendAttempts_ < 2) {
+        suspendRequested_ = false;
         return OnCleanupAcknowledged(generation_);
     }
     phase_ = Phase::Hidden;
@@ -78,4 +84,4 @@ void WebViewLifecycle::Close() noexcept {
     inFlight_.reset();
     ++generation_;
 }
-}
+} // namespace kongdesktop::ui

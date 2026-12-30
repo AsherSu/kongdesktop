@@ -11,14 +11,17 @@ std::wstring MusicPreferencesSession::Message(std::uint64_t request) const {
     return ui::EncodeMusicPreferencesPageState({store_.revision(), request, result_, store_.preferences()});
 }
 
-std::wstring MusicPreferencesSession::State() const { return Message(0); }
+std::wstring MusicPreferencesSession::State() const {
+    return Message(0);
+}
 
 std::wstring MusicPreferencesSession::HandlePage(const ui::MusicPreferencesCommand& command) {
     using Action = ui::MusicPreferencesAction;
     using Result = music::MusicPreferencesResult;
     const auto safe = music::kMusicPreferencesMaxSafeInteger;
     if (command.action == Action::Snapshot) {
-        if (command.request != 0 || command.revision != 0 || command.preferences) result_ = Result::Invalid;
+        if (command.request != 0 || command.revision != 0 || command.preferences)
+            result_ = Result::Invalid;
         return State();
     }
     const auto request = command.request <= safe ? command.request : 0;
@@ -29,8 +32,8 @@ std::wstring MusicPreferencesSession::HandlePage(const ui::MusicPreferencesComma
         result_ = Result::Invalid;
         return Message(request);
     }
-    result_ = command.action == Action::Reset ? store_.Reset(command.revision) :
-        store_.Save(*command.preferences, command.revision);
+    result_ = command.action == Action::Reset ? store_.Reset(command.revision)
+                                              : store_.Save(*command.preferences, command.revision);
     return Message(request);
 }
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

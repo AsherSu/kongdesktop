@@ -5,14 +5,15 @@
 namespace kongdesktop::platform::windows {
 // Owns one lazy PDH query. Construct/read/destroy on the sampling thread.
 class PerformanceSampler final {
-public:
+  public:
     PerformanceSampler();
     ~PerformanceSampler();
     PerformanceSampler(const PerformanceSampler&) = delete;
     PerformanceSampler& operator=(const PerformanceSampler&) = delete;
     performance::RawSample Read();
-private:
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
-}
+} // namespace kongdesktop::platform::windows

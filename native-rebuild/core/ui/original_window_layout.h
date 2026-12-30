@@ -24,7 +24,6 @@ double CalculateManagerZoom(int baselineWidthDip, int baselineHeightDip, int per
 // Restore a saved physical-pixel rectangle relative to the current work area,
 // preserving its aspect ratio when a smaller monitor requires it to shrink.
 PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedWorkAreaPixels,
-                                      PageBounds currentWorkAreaPixels, int savedDpi,
-                                      int currentDpi) noexcept;
+                                       PageBounds currentWorkAreaPixels, int savedDpi, int currentDpi) noexcept;
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

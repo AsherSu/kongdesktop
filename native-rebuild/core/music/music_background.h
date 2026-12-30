@@ -15,8 +15,14 @@ inline constexpr std::size_t kMusicBackgroundMaxRecordBytes = 16384;
 inline constexpr std::size_t kMusicBackgroundMaxNameBytes = 512;
 inline constexpr std::uint64_t kMusicBackgroundMaxSafeInteger = 9007199254740991ULL;
 
-enum class MusicBackgroundKind { Image, Video };
-enum class MusicBackgroundStorage { Plain, Protected };
+enum class MusicBackgroundKind {
+    Image,
+    Video
+};
+enum class MusicBackgroundStorage {
+    Plain,
+    Protected
+};
 
 struct MusicBackgroundMedia {
     std::string id;
@@ -33,7 +39,16 @@ bool DecodeMusicBackgroundMedia(const nlohmann::json&, MusicBackgroundMedia&, st
 nlohmann::json EncodeMusicBackgroundMedia(const MusicBackgroundMedia&);
 std::string MusicBackgroundUrl(const MusicBackgroundMedia&);
 
-enum class MusicBackgroundResult { Ready, Busy, Invalid, Load, Save, Conflict, Unsupported, TooLarge };
+enum class MusicBackgroundResult {
+    Ready,
+    Busy,
+    Invalid,
+    Load,
+    Save,
+    Conflict,
+    Unsupported,
+    TooLarge
+};
 
 bool ValidMusicBackgroundSourceId(std::string_view) noexcept;
 
@@ -42,6 +57,6 @@ bool Keys(const nlohmann::json&, std::initializer_list<std::string_view>);
 bool Integer(const nlohmann::json&, std::uint64_t&, bool positive = false);
 nlohmann::json Parse(std::string_view);
 nlohmann::json Parse(std::wstring_view);
-}
+} // namespace background_detail
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

@@ -15,4 +15,4 @@ std::optional<std::wstring> SystemWallpaper(const RECT& monitor, bool* cover = n
 std::optional<std::vector<std::wstring>> SystemWallpaperPaths();
 // cover: fill (crop) like Kongdesktop's cover mode; otherwise fit with bars.
 bool SetSystemWallpaper(const RECT& monitor, const std::wstring& image, bool cover);
-}  // namespace kongdesktop::platform::windows::wallpaper
+} // namespace kongdesktop::platform::windows::wallpaper

@@ -8,7 +8,8 @@ namespace kongdesktop {
 inline bool IsDesktopHost(HWND window) {
     wchar_t name[64]{};
     GetClassNameW(window, name, ARRAYSIZE(name));
-    if (wcscmp(name, L"Progman") != 0 && wcscmp(name, L"WorkerW") != 0) return false;
+    if (wcscmp(name, L"Progman") != 0 && wcscmp(name, L"WorkerW") != 0)
+        return false;
     DWORD shellProcess = 0, windowProcess = 0;
     GetWindowThreadProcessId(GetShellWindow(), &shellProcess);
     GetWindowThreadProcessId(window, &windowProcess);
@@ -20,19 +21,25 @@ inline bool IsDesktopHost(HWND window) {
 inline HWND DesktopInsertAfter(HWND widget) {
     HWND lastApplication = HWND_TOP;
     for (HWND window = GetTopWindow(nullptr); window; window = GetWindow(window, GW_HWNDNEXT)) {
-        if (window == widget || !IsWindowVisible(window)) continue;
-        if (IsDesktopHost(window)) break;
-        if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp) || GetPropW(window, kongdesktop::window_ids::GlassOwnerProp)) continue;
+        if (window == widget || !IsWindowVisible(window))
+            continue;
+        if (IsDesktopHost(window))
+            break;
+        if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp) ||
+            GetPropW(window, kongdesktop::window_ids::GlassOwnerProp))
+            continue;
         wchar_t name[64]{};
         GetClassNameW(window, name, ARRAYSIZE(name));
-        if (wcscmp(name, L"KongdesktopNativeGlassSurfaceV3") == 0) continue;
-        if (!(GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST)) lastApplication = window;
+        if (wcscmp(name, L"KongdesktopNativeGlassSurfaceV3") == 0)
+            continue;
+        if (!(GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST))
+            lastApplication = window;
     }
     return lastApplication;
 }
 
-inline LRESULT CALLBACK DesktopWindowProc(HWND window, UINT message, WPARAM wParam,
-                                          LPARAM lParam, UINT_PTR id, DWORD_PTR) {
+inline LRESULT CALLBACK DesktopWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id,
+                                          DWORD_PTR) {
     if (message == WM_NCDESTROY) {
         RemovePropW(window, kongdesktop::window_ids::DesktopWidgetProp);
         RemoveWindowSubclass(window, DesktopWindowProc, id);
@@ -50,8 +57,10 @@ inline LRESULT CALLBACK DesktopWindowProc(HWND window, UINT message, WPARAM wPar
 }
 
 inline bool ConfigureDesktopWindow(HWND window) {
-    if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp)) return true;
-    if (!SetWindowSubclass(window, DesktopWindowProc, 1, 0)) return false;
+    if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp))
+        return true;
+    if (!SetWindowSubclass(window, DesktopWindowProc, 1, 0))
+        return false;
     if (!SetPropW(window, kongdesktop::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1))) {
         RemoveWindowSubclass(window, DesktopWindowProc, 1);
         return false;

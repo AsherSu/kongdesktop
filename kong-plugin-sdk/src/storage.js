@@ -1,6 +1,9 @@
 // Only JSON values cross the process boundary. The desktop host owns all files.
 const limit = 8192
-let config, data = {}, revision = 0, started = false
+let config,
+  data = {},
+  revision = 0,
+  started = false
 function copy(value) {
   const seen = new Set()
   function check(v, depth) {
@@ -9,8 +12,14 @@ function copy(value) {
     if (typeof v === "number" && Number.isFinite(v)) return
     if (typeof v !== "object" || seen.has(v)) throw Error("State must contain finite JSON values")
     seen.add(v)
-    if (Array.isArray(v)) for (let i=0;i<v.length;i++) if (!Object.hasOwn(v,i)) throw Error("State arrays cannot have holes")
-    if (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)
+    if (Array.isArray(v))
+      for (let i = 0; i < v.length; i++)
+        if (!Object.hasOwn(v, i)) throw Error("State arrays cannot have holes")
+    if (
+      !Array.isArray(v) &&
+      Object.getPrototypeOf(v) !== Object.prototype &&
+      Object.getPrototypeOf(v) !== null
+    )
       throw Error("State must contain plain JSON objects")
     for (const key of Object.keys(v)) {
       if (["__proto__", "constructor", "prototype"].includes(key)) throw Error("Reserved state key")
@@ -39,21 +48,28 @@ export function restoreState(saved) {
     if (typeof config.migrate !== "function") throw Error("State migration required")
     value = copy(config.migrate(value, saved.version))
   }
-  if (!value || Array.isArray(value) || typeof value !== "object") throw Error("State must be an object")
+  if (!value || Array.isArray(value) || typeof value !== "object")
+    throw Error("State must be an object")
   data = value
 }
 export function readState(key, initial) {
   if (!config) throw Error("usePersistentState requires widget state.version")
-  if (typeof key !== "string" || !/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(key) || ["constructor", "prototype"].includes(key))
+  if (
+    typeof key !== "string" ||
+    !/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(key) ||
+    ["constructor", "prototype"].includes(key)
+  )
     throw Error("Invalid persistent state key")
-  return Object.hasOwn(data, key) ? copy(data[key]) : copy(typeof initial === "function" ? initial() : initial)
+  return Object.hasOwn(data, key)
+    ? copy(data[key])
+    : copy(typeof initial === "function" ? initial() : initial)
 }
 export function writeState(key, value) {
-  const next = copy({...data, [key]: value})
+  const next = copy({ ...data, [key]: value })
   data = next
   revision++
   return copy(value)
 }
 export function exportState() {
-  return config ? {version: config.version, data: copy(data), revision} : undefined
+  return config ? { version: config.version, data: copy(data), revision } : undefined
 }

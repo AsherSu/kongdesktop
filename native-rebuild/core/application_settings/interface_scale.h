@@ -8,4 +8,4 @@ inline constexpr int Maximum = 100;
 constexpr bool IsValid(int percent) noexcept {
     return percent >= Minimum && percent <= Maximum;
 }
-}  // namespace kongdesktop::interface_scale
+} // namespace kongdesktop::interface_scale

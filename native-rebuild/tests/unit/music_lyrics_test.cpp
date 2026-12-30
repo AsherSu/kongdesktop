@@ -45,42 +45,39 @@ kongdesktop::music::Track TrackFor(const std::filesystem::path& path) {
 void TestParsesTimelineAndBoundsLastLine() {
     const auto audio = FixturePath(".mp3");
     Write(audio, "audio fixture");
-    Write(std::filesystem::path(audio).replace_extension(".lrc"),
-        "[ar:Fixture]\n"
-        "[00:01.20][00:03.500]First line\n"
-        "[00:05.00]Second line\n");
+    Write(std::filesystem::path(audio).replace_extension(".lrc"), "[ar:Fixture]\n"
+                                                                  "[00:01.20][00:03.500]First line\n"
+                                                                  "[00:05.00]Second line\n");
 
     const auto result = kongdesktop::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.error.empty(), "valid LRC has no error");
     Check(result.lines.size() == 3, "multiple timestamps become timeline lines");
-    if (result.lines.size() != 3) return;
+    if (result.lines.size() != 3)
+        return;
     Check(result.lines[0].startTime == 1.2, "timestamp uses seconds");
     Check(result.lines[0].endTime == 3.5, "line ends at the next timestamp");
     Check(result.lines[1].endTime == 5.0, "duplicate timestamp group ends at next distinct timestamp");
     Check(result.lines[2].endTime == 42.0, "last line ends at track duration");
     Check(result.lines[0].words.empty() && result.lines[0].translation.empty(),
-        "local parser emits no unsupported word or translation data");
+          "local parser emits no unsupported word or translation data");
 }
 
 void TestRejectsFilesOutsideReadLimits() {
     const auto audio = FixturePath("-limits.mp3");
     Write(audio, "audio fixture");
     const auto lyric = std::filesystem::path(audio).replace_extension(".lrc");
-    Write(lyric,
-        std::string(kongdesktop::music::kLyricsMaxLineBytes + 1, 'x') + "\n");
-    Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
-        "overlong line is rejected");
+    Write(lyric, std::string(kongdesktop::music::kLyricsMaxLineBytes + 1, 'x') + "\n");
+    Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(), "overlong line is rejected");
 
     std::string manyLines;
     for (std::size_t index = 0; index <= kongdesktop::music::kLyricsMaxLines; ++index)
         manyLines += "[00:01.00]x\n";
     Write(lyric, manyLines);
-    Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
-        "excessive line count is rejected");
+    Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(), "excessive line count is rejected");
 
     Write(lyric, std::string(kongdesktop::music::kLyricsMaxFileBytes + 1, 'x'));
     Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
-        "oversized file is rejected before parsing");
+          "oversized file is rejected before parsing");
 }
 
 void TestOnlyCurrentImportedLocalTrackCanResolveSidecar() {
@@ -91,80 +88,86 @@ void TestOnlyCurrentImportedLocalTrackCanResolveSidecar() {
     auto providerTrack = TrackFor(audio);
     providerTrack.id = "remote-track";
     Check(kongdesktop::music::LoadLocalLyrics(providerTrack).lines.empty(),
-        "non-local track cannot resolve a local sidecar");
+          "non-local track cannot resolve a local sidecar");
 
     auto arbitraryPath = TrackFor(audio);
     arbitraryPath.source = (audio.parent_path() / "other.mp3").u8string();
     Check(kongdesktop::music::LoadLocalLyrics(arbitraryPath).lines.empty(),
-        "missing current imported source cannot be redirected to another sidecar");
+          "missing current imported source cannot be redirected to another sidecar");
 }
 
 void TestParsingRejectsMalformedAndUnboundedInput() {
     using namespace kongdesktop::music;
     const auto sorted = ParseLrc("\xEF\xBB\xBF[00:05.100]later\r\n[00:01.2]first\n[offset:+100]\n", 10);
-    Check(sorted.lines.size() == 2 && sorted.lines[0].startTime == 1.3 &&
-        sorted.lines[1].startTime == 5.2, "UTF-8 BOM, CRLF, stable sorting and global millisecond offset");
+    Check(sorted.lines.size() == 2 && sorted.lines[0].startTime == 1.3 && sorted.lines[1].startTime == 5.2,
+          "UTF-8 BOM, CRLF, stable sorting and global millisecond offset");
     Check(ParseLrc("[00:61]bad\n[1440:00]too late\n[00:01.xxx]bad\n", 0).lines.empty(),
-        "malformed and out of range timestamps are ignored");
+          "malformed and out of range timestamps are ignored");
     Check(ParseLrc("[00:01]bad\xFF", 10).lines.empty(), "invalid UTF-8 cannot reach JSON encoder");
     const auto negative = ParseLrc("[offset:-2000]\n[00:01]early\n[00:03]late\n", 10);
-    Check(negative.lines.size() == 2 && negative.lines[0].startTime == 0 &&
-        negative.lines[1].startTime == 1, "negative offsets clamp to zero");
+    Check(negative.lines.size() == 2 && negative.lines[0].startTime == 0 && negative.lines[1].startTime == 1,
+          "negative offsets clamp to zero");
     const auto bounded = ParseLrc("[00:01]first\n[00:05]at end\n[00:06]too late\n", 5);
     Check(bounded.lines.size() == 1 && bounded.lines[0].endTime == 5,
-        "timestamps outside a known track duration are omitted");
+          "timestamps outside a known track duration are omitted");
     const auto unknown = ParseLrc("[00:01]last\n", 0);
     Check(unknown.lines.size() == 1 && unknown.lines[0].endTime == 6,
-        "unknown duration uses a bounded five second last line");
+          "unknown duration uses a bounded five second last line");
     Check(LoadLocalLyrics(TrackFor(FixturePath(".mp3")), [] { return true; }).lines.empty(),
-        "cancelled read returns no lyrics");
+          "cancelled read returns no lyrics");
 }
 
 void TestParserExpansionAndProtocolBudgets() {
     using namespace kongdesktop::music;
     Check(kLyricsMaxLines == 2000, "lyrics budget remains at the original 2000 lines");
     std::string physical;
-    for (int index = 0; index < 2000; ++index) physical += "[00:01]x\n";
+    for (int index = 0; index < 2000; ++index)
+        physical += "[00:01]x\n";
     Check(ParseLrc(physical).lines.size() == 1, "exactly 2000 physical lines are accepted");
     Check(ParseLrc(physical + "[00:02]x\n").lines.empty(), "2001 physical lines are rejected");
     kongdesktop::ui::MusicLyricsMessage overBudget{1, "local-test", {}};
     for (int index = 0; index < 2001; ++index)
         overBudget.lines.push_back({double(index), double(index + 1), "x", {}, {}});
     Check(kongdesktop::ui::EncodeMusicLyrics(overBudget).find(L"\"lines\":[]") != std::wstring::npos,
-        "wire encoder enforces 2000 line budget independently");
-    Check(!kongdesktop::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\"}"),
-        "lyric requests require an explicit session");
-    Check(!kongdesktop::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"session\":9007199254740992,\"id\":\"local-test\"}"),
-        "lyric session must be a JS safe integer");
+          "wire encoder enforces 2000 line budget independently");
+    Check(!kongdesktop::ui::ParseMusicPageJson(
+              L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\"}"),
+          "lyric requests require an explicit session");
+    Check(!kongdesktop::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\","
+                                               L"\"session\":9007199254740992,\"id\":\"local-test\"}"),
+          "lyric session must be a JS safe integer");
     const std::string text(2000, 'x');
     std::string expanded;
-    for (int index = 0; index < 200; ++index) expanded += "[00:01]";
+    for (int index = 0; index < 200; ++index)
+        expanded += "[00:01]";
     expanded += text;
     Check(ParseLrc(expanded).lines.empty(), "multi-timestamp expansion cannot exceed total text budget");
     std::string tags;
-    for (std::size_t index = 0; index < kLyricsMaxLines; ++index) tags += "[00:01][00:02]x\n";
+    for (std::size_t index = 0; index < kLyricsMaxLines; ++index)
+        tags += "[00:01][00:02]x\n";
     Check(ParseLrc(tags).lines.empty(), "expanded timestamp count is bounded independently of physical lines");
     const auto duplicate = ParseLrc("[00:01]first\n[00:01]duplicate\n[00:02]\n", 3);
     Check(duplicate.lines.size() == 2 && duplicate.lines[0].fullText == "first" && duplicate.lines[1].fullText.empty(),
-        "duplicate times keep first line and empty timed lines clear the display");
+          "duplicate times keep first line and empty timed lines clear the display");
     const auto late = ParseLrc("[offset:1000]\n[1439:59.500]outside\n", 0);
     Check(late.lines.empty(), "offset cannot push time beyond the one day ceiling");
 
     const auto frame = kongdesktop::ui::EncodeMusicLyrics({7, "local-test", {{1.25, 3.5, "quote: \"", {}, {}}}});
     const auto json = nlohmann::json::parse(frame);
     Check(json.size() == 5 && json["type"] == "music-lyrics" && json["session"] == 7 &&
-        json["trackId"] == "local-test" && json["lines"][0]["startTime"] == 1.25 &&
-        json["lines"][0]["words"].empty() && json["lines"][0]["translation"] == "",
-        "native encoder emits the exact bridge contract");
-    const auto bilingual = kongdesktop::ui::EncodeMusicLyrics({7, "local-test",
-        {{1, 2, "你好", {}, "Hello", "nǐ hǎo"}}});
+              json["trackId"] == "local-test" && json["lines"][0]["startTime"] == 1.25 &&
+              json["lines"][0]["words"].empty() && json["lines"][0]["translation"] == "",
+          "native encoder emits the exact bridge contract");
+    const auto bilingual =
+        kongdesktop::ui::EncodeMusicLyrics({7, "local-test", {{1, 2, "你好", {}, "Hello", "nǐ hǎo"}}});
     const auto bilingualJson = nlohmann::json::parse(bilingual);
-    Check(bilingualJson["lines"][0]["translation"] == "Hello" &&
-        bilingualJson["lines"][0]["romanization"] == "nǐ hǎo", "native encoder preserves both subtitle tracks");
+    Check(bilingualJson["lines"][0]["translation"] == "Hello" && bilingualJson["lines"][0]["romanization"] == "nǐ hǎo",
+          "native encoder preserves both subtitle tracks");
     const auto invalid = kongdesktop::ui::EncodeMusicLyrics({7, "local-test", {{2, 1, "bad", {}, {}}}});
     Check(invalid.find(L"\"lines\":[]") != std::wstring::npos, "encoder fails closed for an invalid timeline");
-    Check(!kongdesktop::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\",\"path\":\"C:/secret.lrc\"}"),
-        "page protocol never accepts a lyrics filesystem path");
+    Check(!kongdesktop::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":"
+                                               L"\"local-test\",\"path\":\"C:/secret.lrc\"}"),
+          "page protocol never accepts a lyrics filesystem path");
 }
 
 void TestSidecarDoesNotFollowSymlinks() {
@@ -173,9 +176,13 @@ void TestSidecarDoesNotFollowSymlinks() {
     const auto outside = FixturePath("-outside.txt");
     Write(audio, "audio fixture");
     Write(outside, "[00:01]outside lyric\n");
-    const bool created = CreateSymbolicLinkW(link.c_str(), outside.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE) != 0;
-    if (created) Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(), "reader rejects reparse-point sidecars");
-    else std::cout << "symlink fixture unavailable on this Windows account\n";
+    const bool created =
+        CreateSymbolicLinkW(link.c_str(), outside.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE) != 0;
+    if (created)
+        Check(kongdesktop::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
+              "reader rejects reparse-point sidecars");
+    else
+        std::cout << "symlink fixture unavailable on this Windows account\n";
     auto remote = TrackFor(audio);
     remote.source = "https://example.invalid/track.mp3";
     Check(kongdesktop::music::LoadLocalLyrics(remote).lines.empty(), "remote source cannot trigger file reads");
@@ -189,13 +196,15 @@ void TestSourceIdentityIsPinnedUntilSidecarReadCompletes() {
     int cancellationChecks = 0;
     bool renamedDuringRead = false;
     const auto result = kongdesktop::music::LoadLocalLyrics(TrackFor(audio), [&] {
-        if (++cancellationChecks == 2) renamedDuringRead = MoveFileW(audio.c_str(), moved.c_str()) != FALSE;
+        if (++cancellationChecks == 2)
+            renamedDuringRead = MoveFileW(audio.c_str(), moved.c_str()) != FALSE;
         return false;
     });
     Check(cancellationChecks >= 2, "fixture attempts source replacement during sidecar read");
     Check(!renamedDuringRead, "source cannot be replaced after path validation while sidecar is being read");
     Check(result.lines.size() == 1, "source pin allows ordinary sidecar reading");
-    if (renamedDuringRead) MoveFileW(moved.c_str(), audio.c_str());
+    if (renamedDuringRead)
+        MoveFileW(moved.c_str(), audio.c_str());
     Check(MoveFileW(audio.c_str(), moved.c_str()) != FALSE, "reader releases its source handle after completing");
     MoveFileW(moved.c_str(), audio.c_str());
 }
@@ -203,8 +212,9 @@ void TestSourceIdentityIsPinnedUntilSidecarReadCompletes() {
 bool Junction(const std::filesystem::path& link, const std::filesystem::path& target) {
     std::filesystem::create_directory(link);
     const auto handle = CreateFileW(link.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
-        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) return false;
+                                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return false;
     struct MountPoint {
         DWORD tag;
         WORD dataLength, reserved;
@@ -219,10 +229,11 @@ bool Junction(const std::filesystem::path& link, const std::filesystem::path& ta
     data.printLength = static_cast<WORD>(print.size() * sizeof(wchar_t));
     data.dataLength = static_cast<WORD>(8 + data.printOffset + data.printLength + sizeof(wchar_t));
     std::memcpy(data.path, substitute.c_str(), data.substituteLength + sizeof(wchar_t));
-    std::memcpy(reinterpret_cast<char*>(data.path) + data.printOffset, print.c_str(), data.printLength + sizeof(wchar_t));
+    std::memcpy(reinterpret_cast<char*>(data.path) + data.printOffset, print.c_str(),
+                data.printLength + sizeof(wchar_t));
     DWORD returned = 0;
-    const bool created = DeviceIoControl(handle, FSCTL_SET_REPARSE_POINT, &data,
-        8 + data.dataLength, nullptr, 0, &returned, nullptr) != FALSE;
+    const bool created = DeviceIoControl(handle, FSCTL_SET_REPARSE_POINT, &data, 8 + data.dataLength, nullptr, 0,
+                                         &returned, nullptr) != FALSE;
     CloseHandle(handle);
     return created;
 }
@@ -241,7 +252,7 @@ void TestReplacedSourceDirectoryCannotRedirectLyrics() {
     Check(created, "directory junction fixture can be created without symlink privileges");
     if (created) {
         Check(kongdesktop::music::LoadLocalLyrics(imported).lines.empty(),
-            "source directory changed to a junction cannot redirect the authorized lyrics read");
+              "source directory changed to a junction cannot redirect the authorized lyrics read");
         Check(RemoveDirectoryW(original.c_str()) != FALSE, "junction fixture is removed without touching its target");
     } else {
         std::filesystem::remove(original);
@@ -249,7 +260,7 @@ void TestReplacedSourceDirectoryCannotRedirectLyrics() {
     std::filesystem::rename(moved, original);
 }
 
-}  // namespace
+} // namespace
 
 void TestDecodesCommonSidecarEncodings() {
     const auto audio = FixturePath("-encoding.mp3");
@@ -259,11 +270,33 @@ void TestDecodesCommonSidecarEncodings() {
     Write(lyric, "[00:01.00]\xb5\xda\xd2\xbb\xbe\xe4\n[00:02:50]\xb5\xda\xb6\xfe\xbe\xe4\n");
     auto result = kongdesktop::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 2 && result.lines[0].fullText == "\xe7\xac\xac\xe4\xb8\x80\xe5\x8f\xa5" &&
-        result.lines[1].startTime == 2.5, "GBK sidecar and [mm:ss:xx] timestamps are read");
-    Write(lyric, std::string("\xFF\xFE[\0" "0\0" "0\0" ":\0" "0\0" "1\0" "]\0" "a\0", 18));
+              result.lines[1].startTime == 2.5,
+          "GBK sidecar and [mm:ss:xx] timestamps are read");
+    Write(lyric, std::string("\xFF\xFE[\0"
+                             "0\0"
+                             "0\0"
+                             ":\0"
+                             "0\0"
+                             "1\0"
+                             "]\0"
+                             "a\0",
+                             18));
     result = kongdesktop::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 1 && result.lines[0].fullText == "a", "UTF-16LE sidecar is read");
-    Write(lyric, std::string("\xFE\xFF\0[" "\0" "0" "\0" "0" "\0:" "\0" "0" "\0" "1" "\0]" "\0" "b", 18));
+    Write(lyric, std::string("\xFE\xFF\0["
+                             "\0"
+                             "0"
+                             "\0"
+                             "0"
+                             "\0:"
+                             "\0"
+                             "0"
+                             "\0"
+                             "1"
+                             "\0]"
+                             "\0"
+                             "b",
+                             18));
     result = kongdesktop::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 1 && result.lines[0].fullText == "b", "UTF-16BE sidecar is read");
 }
@@ -280,7 +313,8 @@ int main() {
     TestReplacedSourceDirectoryCannotRedirectLyrics();
     std::error_code error;
     std::filesystem::remove_all(std::filesystem::temp_directory_path() / "kongdesktop-music-lyrics-test", error);
-    if (!passed) return 1;
+    if (!passed)
+        return 1;
     std::cout << "music lyrics parser behavior passed\n";
     return 0;
 }

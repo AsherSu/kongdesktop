@@ -6,9 +6,29 @@
 
 namespace kongdesktop::ui {
 enum class WallpaperAction {
-    Snapshot, ReloadLocal, Refresh, Import, StopAll, Download, Cancel, Remove, Apply,
-    Pause, Resume, Stop, Fit, Volume, PauseFullscreen, Preview, EndPreview, Like, ApplyAll, Stats, EndStats,
-    RefreshVideos, CancelDownload
+    Snapshot,
+    ReloadLocal,
+    Refresh,
+    Import,
+    StopAll,
+    Download,
+    Cancel,
+    Remove,
+    Apply,
+    Pause,
+    Resume,
+    Stop,
+    Fit,
+    Volume,
+    PauseFullscreen,
+    Preview,
+    EndPreview,
+    Like,
+    ApplyAll,
+    Stats,
+    EndStats,
+    RefreshVideos,
+    CancelDownload
 };
 struct WallpaperPageCommand {
     WallpaperAction action = WallpaperAction::Snapshot;
@@ -19,4 +39,4 @@ struct WallpaperPageCommand {
 };
 bool ValidWallpaperId(std::string_view id) noexcept;
 std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view json) noexcept;
-}
+} // namespace kongdesktop::ui

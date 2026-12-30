@@ -5,26 +5,29 @@ using namespace kongdesktop::weather;
 using kongdesktop::platform::windows::WeatherTimezone;
 namespace {
 void Expect(bool value, const char* reason) {
-    if (!value) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
+    if (!value) {
+        std::cerr << "FAIL: " << reason << '\n';
+        std::exit(1);
+    }
 }
-}
+} // namespace
 int main() {
     WeatherTimezone zone;
-    const auto systemZone=zone.SystemZone();
-    Expect(!systemZone.empty() && zone.Local(*ParseUtc("2026-11-15T00:00:00Z"),systemZone).has_value(),
-        "Windows current timezone maps to a valid IANA identifier");
+    const auto systemZone = zone.SystemZone();
+    Expect(!systemZone.empty() && zone.Local(*ParseUtc("2026-11-15T00:00:00Z"), systemZone).has_value(),
+           "Windows current timezone maps to a valid IANA identifier");
     const auto january = *ParseUtc("2026-01-15T03:35:00Z");
     const auto july = *ParseUtc("2026-07-15T03:35:00Z");
     Expect(zone.Local(january, "Asia/Shanghai") == "2026-01-15T11:35", "named Chinese city timezone");
     Expect(zone.Local(january, "America/New_York") == "2026-01-14T22:35" &&
-        zone.Local(july, "America/New_York") == "2026-07-14T23:35",
-        "weather location follows winter and summer offsets independently from Windows local zone");
+               zone.Local(july, "America/New_York") == "2026-07-14T23:35",
+           "weather location follows winter and summer offsets independently from Windows local zone");
     Expect(zone.Local(*ParseUtc("2026-03-08T06:59:00Z"), "America/New_York") == "2026-03-08T01:59" &&
-        zone.Local(*ParseUtc("2026-03-08T07:00:00Z"), "America/New_York") == "2026-03-08T03:00",
-        "spring DST gap follows actual location");
+               zone.Local(*ParseUtc("2026-03-08T07:00:00Z"), "America/New_York") == "2026-03-08T03:00",
+           "spring DST gap follows actual location");
     Expect(zone.Local(*ParseUtc("2026-11-01T05:59:00Z"), "America/New_York") == "2026-11-01T01:59" &&
-        zone.Local(*ParseUtc("2026-11-01T06:00:00Z"), "America/New_York") == "2026-11-01T01:00",
-        "autumn DST repeated hour is preserved");
+               zone.Local(*ParseUtc("2026-11-01T06:00:00Z"), "America/New_York") == "2026-11-01T01:00",
+           "autumn DST repeated hour is preserved");
     Expect(zone.Local(january, "Asia/Kathmandu") == "2026-01-15T09:20", "quarter hour timezone");
     Expect(zone.Local(july, "UTC") == "2026-07-15T03:35", "explicit UTC fallback supported");
     for (auto name : {"", "Invented/Place", "America/New_York\r\n", "UTCjunk", "../Asia/Shanghai", "GMT+25:00"})

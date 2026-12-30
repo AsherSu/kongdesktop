@@ -78,8 +78,8 @@ struct MusicScoreMessage {
     std::vector<std::uint16_t> pitch;
     double tempo = 0;
     std::vector<double> beats;
-    double start = 0, end = 0;   // audible span in seconds
+    double start = 0, end = 0; // audible span in seconds
 };
 std::wstring EncodeMusicScore(const MusicScoreMessage& score);
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

@@ -17,7 +17,13 @@
   border-radius: 10px;
   background: transparent;
 }
-.kongdesktop-icon-button:hover { background: rgba(255,255,255,.05); }
-.kongdesktop-icon-button[aria-pressed="true"] { background: #26374f; }
+.kongdesktop-icon-button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kongdesktop-icon-button[aria-pressed='true'] {
+  background: #26374f;
+}
 .kongdesktop-icon-button:disabled .kongdesktop-ui-icon,
-.kongdesktop-icon-button[aria-disabled="true"] .kongdesktop-ui-icon { opacity: .38; }
+.kongdesktop-icon-button[aria-disabled='true'] .kongdesktop-ui-icon {
+  opacity: 0.38;
+}

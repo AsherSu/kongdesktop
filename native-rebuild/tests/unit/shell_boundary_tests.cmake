@@ -8,7 +8,8 @@ set_tests_properties(kongdesktop-island-media-adapter-test PROPERTIES TIMEOUT 10
 
 add_executable(kongdesktop-diagnostic-job-session-test diagnostic_job_session_test.cpp)
 target_link_libraries(kongdesktop-diagnostic-job-session-test PRIVATE kongdesktop-diagnostic-job-session)
-target_compile_definitions(kongdesktop-diagnostic-job-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-diagnostic-job-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX)
 set_target_properties(kongdesktop-diagnostic-job-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-diagnostic-job-session-test)
 add_test(NAME kongdesktop-diagnostic-job-session-test COMMAND kongdesktop-diagnostic-job-session-test)
@@ -16,24 +17,29 @@ set_tests_properties(kongdesktop-diagnostic-job-session-test PROPERTIES TIMEOUT 
 
 add_executable(kongdesktop-desktop-service-lifecycle-test desktop_service_lifecycle_test.cpp)
 target_link_libraries(kongdesktop-desktop-service-lifecycle-test PRIVATE kongdesktop-desktop-service-lifecycle)
-set_target_properties(kongdesktop-desktop-service-lifecycle-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-desktop-service-lifecycle-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                            "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-desktop-service-lifecycle-test)
 add_test(NAME kongdesktop-desktop-service-lifecycle-test COMMAND kongdesktop-desktop-service-lifecycle-test)
 set_tests_properties(kongdesktop-desktop-service-lifecycle-test PROPERTIES TIMEOUT 10 LABELS "isolated;shell")
 
 add_executable(kongdesktop-music-library-coordinator-test music_library_coordinator_test.cpp)
 target_link_libraries(kongdesktop-music-library-coordinator-test PRIVATE kongdesktop-music-library-coordinator)
-set_target_properties(kongdesktop-music-library-coordinator-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-music-library-coordinator-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                            "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-music-library-coordinator-test)
 add_test(NAME kongdesktop-music-library-coordinator-test COMMAND kongdesktop-music-library-coordinator-test)
 set_tests_properties(kongdesktop-music-library-coordinator-test PROPERTIES TIMEOUT 10 LABELS "isolated;music")
 
 add_executable(kongdesktop-notes-material-selection-test notes_material_selection_test.cpp
-  ${PROJECT_SOURCE_DIR}/apps/shell/notes_session.cpp)
+                                                         ${PROJECT_SOURCE_DIR}/apps/shell/notes_session.cpp)
 target_include_directories(kongdesktop-notes-material-selection-test PRIVATE ${PROJECT_SOURCE_DIR})
-target_compile_definitions(kongdesktop-notes-material-selection-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-notes-material-selection-test PRIVATE kongdesktop-core kongdesktop-platform-windows user32)
-set_target_properties(kongdesktop-notes-material-selection-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-notes-material-selection-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                             NOMINMAX)
+target_link_libraries(kongdesktop-notes-material-selection-test PRIVATE kongdesktop-core kongdesktop-platform-windows
+                                                                        user32)
+set_target_properties(kongdesktop-notes-material-selection-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                           "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-notes-material-selection-test)
 add_test(NAME kongdesktop-notes-material-selection-test COMMAND kongdesktop-notes-material-selection-test)
 set_tests_properties(kongdesktop-notes-material-selection-test PROPERTIES TIMEOUT 15 LABELS "isolated;material;notes")
@@ -44,13 +50,17 @@ target_link_libraries(kongdesktop-music-material-menu-test PRIVATE kongdesktop-m
 set_target_properties(kongdesktop-music-material-menu-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-music-material-menu-test)
 add_test(NAME kongdesktop-music-material-menu-test COMMAND kongdesktop-music-material-menu-test)
-set_tests_properties(kongdesktop-music-material-menu-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS "isolated;material;music")
+set_tests_properties(kongdesktop-music-material-menu-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS
+                                                                     "isolated;material;music")
 
 add_executable(kongdesktop-desktop-island-notifications-test desktop_island_notifications_test.cpp)
-target_compile_definitions(kongdesktop-desktop-island-notifications-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-island-notifications-test
+                           PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-island-notifications-test PRIVATE kongdesktop-desktop-application)
-set_target_properties(kongdesktop-desktop-island-notifications-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-desktop-island-notifications-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                               "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-desktop-island-notifications-test)
 add_dependencies(kongdesktop-desktop-island-notifications-test kongdesktop-ui-assets)
 add_test(NAME kongdesktop-desktop-island-notifications-test COMMAND kongdesktop-desktop-island-notifications-test)
-set_tests_properties(kongdesktop-desktop-island-notifications-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS "isolated;dynamic-island;notifications")
+set_tests_properties(kongdesktop-desktop-island-notifications-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS
+                                                                              "isolated;dynamic-island;notifications")

@@ -7,7 +7,7 @@
 
 namespace {
 using Json = nlohmann::json;
-void Expect(bool ok, const char *message) {
+void Expect(bool ok, const char* message) {
     if (!ok) {
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
@@ -15,28 +15,30 @@ void Expect(bool ok, const char *message) {
 }
 class Files : public kongdesktop::settings::IFileStore {
   public:
-    bool Read(const std::string &p, std::string &out) const override {
+    bool Read(const std::string& p, std::string& out) const override {
         auto i = values.find(p);
         if (i == values.end())
             return false;
         out = i->second;
         return true;
     }
-    bool Exists(const std::string &p) const override { return values.count(p) != 0; }
-    bool Write(const std::string &p, const std::string &text) override {
+    bool Exists(const std::string& p) const override {
+        return values.count(p) != 0;
+    }
+    bool Write(const std::string& p, const std::string& text) override {
         if (fail)
             return false;
         values[p] = text;
         return true;
     }
-    bool Rename(const std::string &a, const std::string &b) override {
+    bool Rename(const std::string& a, const std::string& b) override {
         if (fail || !values.count(a))
             return false;
         values[b] = values[a];
         values.erase(a);
         return true;
     }
-    bool Remove(const std::string &p) override {
+    bool Remove(const std::string& p) override {
         values.erase(p);
         return true;
     }
@@ -54,9 +56,10 @@ std::wstring Command(Json fields) {
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), count);
     return out;
 }
-Json Parse(const std::wstring &reply) {
+Json Parse(const std::wstring& reply) {
     std::string ascii;
-    for (const auto c : reply) ascii.push_back(static_cast<char>(c));
+    for (const auto c : reply)
+        ascii.push_back(static_cast<char>(c));
     return Json::parse(ascii);
 }
 } // namespace
@@ -74,7 +77,8 @@ int main() {
     Expect(notes::Decode(notes::Encode(sample), decoded) && decoded.notes.size() == 1 &&
                decoded.notes[0].body == sample.notes[0].body && decoded.pinnedId == "n-a",
            "encode and decode round trip");
-    Expect(!notes::Decode(R"({"version":1,"notes":[{"id":"BAD","title":"","body":"","createdAt":0,"updatedAt":0}]})", decoded),
+    Expect(!notes::Decode(R"({"version":1,"notes":[{"id":"BAD","title":"","body":"","createdAt":0,"updatedAt":0}]})",
+                          decoded),
            "invalid ids are rejected");
 
     Expect(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM");
@@ -85,9 +89,12 @@ int main() {
         shell::NotesSession session(GetModuleHandleW(nullptr), options);
         Expect(session.Restore(), "fresh restore");
         auto state = Parse(session.HandleMessage(Command({{"action", "snapshot"}}))->front());
-        Expect(state["type"] == "notes-state" && state["notes"].empty() && state["loadStatus"] == "fresh", "fresh snapshot");
-        Expect(!session.HandleMessage(Command({{"action", "snapshot"}, {"extra", 1}})), "unknown fields are ignored entirely");
-        Expect(!session.HandleMessage(L"{\"version\":1,\"scope\":\"music\",\"action\":\"snapshot\"}"), "other scopes untouched");
+        Expect(state["type"] == "notes-state" && state["notes"].empty() && state["loadStatus"] == "fresh",
+               "fresh snapshot");
+        Expect(!session.HandleMessage(Command({{"action", "snapshot"}, {"extra", 1}})),
+               "unknown fields are ignored entirely");
+        Expect(!session.HandleMessage(L"{\"version\":1,\"scope\":\"music\",\"action\":\"snapshot\"}"),
+               "other scopes untouched");
 
         auto created = *session.HandleMessage(Command({{"action", "create"}}));
         Expect(created.size() == 2, "create replies with the note and the list");
@@ -98,12 +105,20 @@ int main() {
 
         // A two-part save: the first part is acknowledged, the last commits.
         clock += 5000;
-        auto first = *session.HandleMessage(Command({{"action", "save"}, {"id", id}, {"title", u8"治愈心情"},
-                                                     {"part", u8"1. 我从没觉得孤独\n"}, {"index", 0}, {"count", 2}}));
+        auto first = *session.HandleMessage(Command({{"action", "save"},
+                                                     {"id", id},
+                                                     {"title", u8"治愈心情"},
+                                                     {"part", u8"1. 我从没觉得孤独\n"},
+                                                     {"index", 0},
+                                                     {"count", 2}}));
         Expect(Parse(first.front())["type"] == "notes-chunk", "intermediate part acknowledged");
         Expect(session.Snapshot().notes[0].body.empty(), "nothing is written before the last part");
-        auto last = *session.HandleMessage(Command({{"action", "save"}, {"id", id}, {"title", u8"治愈心情"},
-                                                    {"part", u8"2. 夕阳总会落在你身上 😀"}, {"index", 1}, {"count", 2}}));
+        auto last = *session.HandleMessage(Command({{"action", "save"},
+                                                    {"id", id},
+                                                    {"title", u8"治愈心情"},
+                                                    {"part", u8"2. 夕阳总会落在你身上 😀"},
+                                                    {"index", 1},
+                                                    {"count", 2}}));
         auto saved = Parse(last.front());
         Expect(saved["result"] == "saved" && saved["saved"] == true && saved["savedId"] == id, "save committed");
         Expect(session.Snapshot().notes[0].body == u8"1. 我从没觉得孤独\n2. 夕阳总会落在你身上 😀" &&
@@ -114,28 +129,41 @@ int main() {
                    files.values.at("notes.json").find(u8"治愈") != std::string::npos,
                "document stored");
 
-        auto skipped = Parse(session.HandleMessage(Command({{"action", "save"}, {"id", id}, {"title", "x"}, {"part", "y"},
-                                                            {"index", 1}, {"count", 2}}))->front());
+        auto skipped =
+            Parse(session
+                      .HandleMessage(Command(
+                          {{"action", "save"}, {"id", id}, {"title", "x"}, {"part", "y"}, {"index", 1}, {"count", 2}}))
+                      ->front());
         Expect(skipped["saved"] == false && skipped["error"] == "invalid", "out-of-order part rejected");
 
         const auto before = files.values.at("notes.json");
         files.fail = true;
-        auto failed = Parse(session.HandleMessage(Command({{"action", "save"}, {"id", id}, {"title", "new"},
-                                                           {"part", "changed"}, {"index", 0}, {"count", 1}}))->front());
-        Expect(failed["saved"] == false && failed["error"] == "save" && session.Snapshot().notes[0].title == u8"治愈心情" &&
-                   files.values.at("notes.json") == before,
+        auto failed = Parse(session
+                                .HandleMessage(Command({{"action", "save"},
+                                                        {"id", id},
+                                                        {"title", "new"},
+                                                        {"part", "changed"},
+                                                        {"index", 0},
+                                                        {"count", 1}}))
+                                ->front());
+        Expect(failed["saved"] == false && failed["error"] == "save" &&
+                   session.Snapshot().notes[0].title == u8"治愈心情" && files.values.at("notes.json") == before,
                "failed write keeps the committed note and file");
         files.fail = false;
 
         auto opened = Parse(session.HandleMessage(Command({{"action", "open"}, {"id", id}}))->front());
         Expect(opened["type"] == "notes-note" && opened["title"] == u8"治愈心情", "open returns the full note");
         auto pinned = Parse(session.HandleMessage(Command({{"action", "pin"}, {"id", id}, {"value", true}}))->front());
-        Expect(pinned["pinnedId"] == id && pinned["enabled"] == true, "showing a note on the desktop enables the desktop note");
-        auto unpinned = Parse(session.HandleMessage(Command({{"action", "pin"}, {"id", id}, {"value", false}}))->front());
-        Expect(unpinned["pinnedId"] == "" && unpinned["enabled"] == false, "taking it off the desktop hides the desktop note");
+        Expect(pinned["pinnedId"] == id && pinned["enabled"] == true,
+               "showing a note on the desktop enables the desktop note");
+        auto unpinned =
+            Parse(session.HandleMessage(Command({{"action", "pin"}, {"id", id}, {"value", false}}))->front());
+        Expect(unpinned["pinnedId"] == "" && unpinned["enabled"] == false,
+               "taking it off the desktop hides the desktop note");
         auto windowState = Parse(session.HandleMessage(Command({{"action", "openWindow"}}))->front());
         Expect(windowState["windowOpen"] == false && !session.Active(), "verification never opens the notes window");
-        Expect(session.HandleMessage(Command({{"action", "setActive"}, {"value", false}})).has_value(), "card toggle accepted");
+        Expect(session.HandleMessage(Command({{"action", "setActive"}, {"value", false}})).has_value(),
+               "card toggle accepted");
         Expect(!session.Running(), "verification never shows the widget");
         auto removed = Parse(session.HandleMessage(Command({{"action", "delete"}, {"id", id}}))->front());
         Expect(removed["notes"].empty() && removed["pinnedId"] == "", "delete removes the note and its pin");
@@ -151,19 +179,31 @@ int main() {
         const std::string firstId = Parse(created->front())["id"];
         auto second = session.HandleMessage(Command({{"action", "createDesktop"}}));
         const std::string secondId = Parse(second->front())["id"];
-        const auto savePart = [&](const std::string &id, const char *part, int index) {
-            return session.HandleMessage(Command({{"action", "save"}, {"id", id}, {"title", "parallel"},
-                                                  {"part", part}, {"index", index}, {"count", 2}}));
+        const auto savePart = [&](const std::string& id, const char* part, int index) {
+            return session.HandleMessage(Command({{"action", "save"},
+                                                  {"id", id},
+                                                  {"title", "parallel"},
+                                                  {"part", part},
+                                                  {"index", index},
+                                                  {"count", 2}}));
         };
         savePart(firstId, "first-", 0);
         savePart(secondId, "second-", 0);
         Expect(Parse(savePart(firstId, "body", 1)->front())["saved"] == true &&
-               Parse(savePart(secondId, "body", 1)->front())["saved"] == true, "interleaved note chunks both commit");
+                   Parse(savePart(secondId, "body", 1)->front())["saved"] == true,
+               "interleaved note chunks both commit");
         Expect(notes::Find(session.Snapshot(), firstId)->body == "first-body" &&
-               notes::Find(session.Snapshot(), secondId)->body == "second-body", "chunks never cross between notes");
-        auto stale = session.HandleMessage(Command({{"action", "save"}, {"id", firstId}, {"title", "stale"},
-            {"part", "must not overwrite"}, {"index", 0}, {"count", 1}, {"baseUpdatedAt", clock}}));
-        Expect(stale && Parse(stale->back())["error"] == "conflict" && notes::Find(session.Snapshot(), firstId)->body == "first-body",
+                   notes::Find(session.Snapshot(), secondId)->body == "second-body",
+               "chunks never cross between notes");
+        auto stale = session.HandleMessage(Command({{"action", "save"},
+                                                    {"id", firstId},
+                                                    {"title", "stale"},
+                                                    {"part", "must not overwrite"},
+                                                    {"index", 0},
+                                                    {"count", 1},
+                                                    {"baseUpdatedAt", clock}}));
+        Expect(stale && Parse(stale->back())["error"] == "conflict" &&
+                   notes::Find(session.Snapshot(), firstId)->body == "first-body",
                "stale editor cannot silently overwrite another window");
         auto state = Parse(session.State());
         Expect(state["desktopIds"].size() == 2 && state["notes"].size() == 2 && state["windowOpen"] == false,
@@ -173,7 +213,8 @@ int main() {
         Expect(state["desktopIds"].size() == 1 && state["desktopIds"][0] == secondId && state["notes"].size() == 2,
                "hiding one note preserves other window and both documents");
         shell::NotesSession restored(GetModuleHandleW(nullptr), desktopOptions);
-        Expect(restored.Restore() && Parse(restored.State())["desktopIds"] == state["desktopIds"], "desktop membership survives restart");
+        Expect(restored.Restore() && Parse(restored.State())["desktopIds"] == state["desktopIds"],
+               "desktop membership survives restart");
         desktopFiles.fail = true;
         auto failedCreate = session.HandleMessage(Command({{"action", "createDesktop"}}));
         Expect(Parse(failedCreate->back())["saved"] == false && session.Snapshot().notes.size() == 2,
@@ -184,13 +225,19 @@ int main() {
     }
     {
         auto geometry = widget::Defaults(notes::DesktopLimits);
-        geometry.enabled = true; geometry.placed = true; geometry.x = -100; geometry.y = 320;
-        geometry.width = 360; geometry.height = 420; geometry.locked = true; geometry.frosted = false;
+        geometry.enabled = true;
+        geometry.placed = true;
+        geometry.x = -100;
+        geometry.y = 320;
+        geometry.width = 360;
+        geometry.height = 420;
+        geometry.locked = true;
+        geometry.frosted = false;
         sample.desktopLayoutKnown = true;
         sample.desktopNotes.push_back({"n-a", geometry});
         Expect(notes::Decode(notes::Encode(sample), decoded) && decoded.desktopNotes.size() == 1 &&
-               decoded.desktopNotes[0].preferences.x == -100 && decoded.desktopNotes[0].preferences.height == 420 &&
-               decoded.desktopNotes[0].preferences.locked && !decoded.desktopNotes[0].preferences.frosted,
+                   decoded.desktopNotes[0].preferences.x == -100 && decoded.desktopNotes[0].preferences.height == 420 &&
+                   decoded.desktopNotes[0].preferences.locked && !decoded.desktopNotes[0].preferences.frosted,
                "each desktop note retains geometry and material");
         auto invalid = Json::parse(notes::Encode(sample));
         invalid["desktopNotes"].push_back(invalid["desktopNotes"][0]);
@@ -204,10 +251,12 @@ int main() {
         std::string widgetJson;
         widget::Encode(geometry, widgetJson, notes::DesktopLimits);
         legacyFiles.values["notes-widget.json"] = widgetJson;
-        auto legacyOptions = options; legacyOptions.files = &legacyFiles;
+        auto legacyOptions = options;
+        legacyOptions.files = &legacyFiles;
         shell::NotesSession legacy(GetModuleHandleW(nullptr), legacyOptions);
         Expect(legacy.Restore() && legacy.Snapshot().desktopNotes.size() == 1 &&
-               legacy.Snapshot().desktopNotes[0].id == "n-a" && legacy.Snapshot().desktopNotes[0].preferences.locked,
+                   legacy.Snapshot().desktopNotes[0].id == "n-a" &&
+                   legacy.Snapshot().desktopNotes[0].preferences.locked,
                "legacy pinned widget migrates without losing note or position");
     }
     {
@@ -215,7 +264,8 @@ int main() {
         shell::NotesSession session(GetModuleHandleW(nullptr), options);
         Expect(!session.Restore(), "corrupt document reported");
         auto state = Parse(session.HandleMessage(Command({{"action", "create"}}))->back());
-        Expect(state["loadStatus"] == "failed" && state["error"] == "load" && files.values.at("notes.json") == "{broken",
+        Expect(state["loadStatus"] == "failed" && state["error"] == "load" &&
+                   files.values.at("notes.json") == "{broken",
                "an unreadable document is never overwritten");
     }
     std::cout << "NOTES_SESSION_PASS\n";

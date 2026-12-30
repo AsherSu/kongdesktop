@@ -14,7 +14,8 @@ using Json = nlohmann::json;
 constexpr double Pi = 3.14159265358979323846;
 
 void Check(bool value, const std::string& reason) {
-    if (!value) throw std::runtime_error(reason);
+    if (!value)
+        throw std::runtime_error(reason);
 }
 
 bool Near(float value, double expected) {
@@ -22,14 +23,12 @@ bool Near(float value, double expected) {
 }
 
 bool Same(const Preferences& left, const Preferences& right) {
-    return left.enabled == right.enabled && left.frosted == right.frosted &&
-        left.shortcutCode == right.shortcutCode;
+    return left.enabled == right.enabled && left.frosted == right.frosted && left.shortcutCode == right.shortcutCode;
 }
 
 Point Polar(double degrees, double radius = 114.0) {
     const double angle = degrees * Pi / 180.0;
-    return {static_cast<float>(160.0 + radius * std::sin(angle)),
-            static_cast<float>(160.0 - radius * std::cos(angle))};
+    return {static_cast<float>(160.0 + radius * std::sin(angle)), static_cast<float>(160.0 - radius * std::cos(angle))};
 }
 
 unsigned Code(unsigned key, unsigned modifiers) {
@@ -50,7 +49,8 @@ void SlotCenters() {
     for (int slot = 0; slot < 10; ++slot) {
         const auto point = SlotPosition(slot);
         const auto expected = Polar(slot * 36.0);
-        Check(Near(point.x, expected.x) && Near(point.y, expected.y), "equidistant clockwise center " + std::to_string(slot));
+        Check(Near(point.x, expected.x) && Near(point.y, expected.y),
+              "equidistant clockwise center " + std::to_string(slot));
         Check(Near(static_cast<float>(std::hypot(point.x - 160.0, point.y - 160.0)), 114), "slot center radius");
     }
     Check(Near(SlotPosition(0).x, 160) && Near(SlotPosition(0).y, 46), "slot zero starts at top");
@@ -68,7 +68,8 @@ void RingBounds() {
             Check(InRing(160 + direction.x * radius, 160 + direction.y * radius), "inclusive radial boundaries");
         }
         for (const float radius : {0.0f, 75.999f, 152.001f, 160.0f, 1000.0f}) {
-            Check(!InRing(160 + direction.x * radius, 160 + direction.y * radius), "reject inner hole and outer margin");
+            Check(!InRing(160 + direction.x * radius, 160 + direction.y * radius),
+                  "reject inner hole and outer margin");
         }
     }
     Check(!InRing(8, 8) && !InRing(312, 312), "square corners are outside annulus");
@@ -107,26 +108,31 @@ void HitTesting() {
 }
 
 void ShortcutValidation() {
-    for (const unsigned key : {8u, 9u, 13u, 19u, 20u, 32u, 33u, 34u, 35u, 36u, 37u, 38u,
-                               39u, 40u, 44u, 45u, 46u, 144u, 145u, 186u, 187u, 188u,
-                               189u, 190u, 191u, 192u, 219u, 220u, 221u, 222u, 226u}) {
+    for (const unsigned key :
+         {8u,  9u,   13u,  19u,  20u,  32u,  33u,  34u,  35u,  36u,  37u,  38u,  39u,  40u,  44u, 45u,
+          46u, 144u, 145u, 186u, 187u, 188u, 189u, 190u, 191u, 192u, 219u, 220u, 221u, 222u, 226u}) {
         Check(ValidShortcut(key), "supported navigation or punctuation key " + std::to_string(key));
     }
-    for (unsigned key = 48; key <= 57; ++key) Check(ValidShortcut(key), "digits allowed");
-    for (unsigned key = 65; key <= 90; ++key) Check(ValidShortcut(key), "letters allowed");
-    for (unsigned key = 96; key <= 111; ++key) Check(ValidShortcut(key), "numpad allowed");
-    for (unsigned key = 112; key <= 135; ++key) Check(ValidShortcut(key), "F1 through F24 allowed");
+    for (unsigned key = 48; key <= 57; ++key)
+        Check(ValidShortcut(key), "digits allowed");
+    for (unsigned key = 65; key <= 90; ++key)
+        Check(ValidShortcut(key), "letters allowed");
+    for (unsigned key = 96; key <= 111; ++key)
+        Check(ValidShortcut(key), "numpad allowed");
+    for (unsigned key = 112; key <= 135; ++key)
+        Check(ValidShortcut(key), "F1 through F24 allowed");
     for (unsigned modifiers = 0; modifiers < 16; ++modifiers) {
         Check(ValidShortcut(Code(65, modifiers)), "all four modifier bits compose with a key");
-        for (const unsigned key : {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 10u, 16u, 17u, 18u,
-                                   27u, 47u, 58u, 64u, 91u, 92u, 93u, 95u, 136u, 143u,
-                                   160u, 161u, 162u, 163u, 164u, 165u, 185u, 193u, 218u,
-                                   223u, 224u, 225u, 229u, 231u, 255u}) {
+        for (const unsigned key : {0u,   1u,   2u,   3u,   4u,   5u,   6u,   7u,   10u,  16u,  17u,  18u,  27u,
+                                   47u,  58u,  64u,  91u,  92u,  93u,  95u,  136u, 143u, 160u, 161u, 162u, 163u,
+                                   164u, 165u, 185u, 193u, 218u, 223u, 224u, 225u, 229u, 231u, 255u}) {
             Check(!ValidShortcut(Code(key, modifiers)), "unsupported and modifier-only keys rejected");
         }
         Check(!ValidShortcut(Code(9, modifiers)) || (modifiers & 9) == 0, "Alt/Win Tab excluded");
-        if ((modifiers & 9) == 0) Check(ValidShortcut(Code(9, modifiers)), "nonreserved Tab modifiers allowed");
-        Check(ValidShortcut(Code(46, modifiers)) == ((modifiers & 3) != 3), "Ctrl Alt Delete excluded even with extra modifiers");
+        if ((modifiers & 9) == 0)
+            Check(ValidShortcut(Code(9, modifiers)), "nonreserved Tab modifiers allowed");
+        Check(ValidShortcut(Code(46, modifiers)) == ((modifiers & 3) != 3),
+              "Ctrl Alt Delete excluded even with extra modifiers");
         Check(ValidShortcut(Code(76, modifiers)) == ((modifiers & 8) == 0), "Win L excluded even with extra modifiers");
     }
     Check(ValidShortcut(4066), "upper modifier mask with OEM 102 key");
@@ -147,17 +153,40 @@ void ShortcutLabels() {
     Check(ShortcutLabel(48) == L"0" && ShortcutLabel(90) == L"Z", "alphanumeric labels");
     Check(ShortcutLabel(112) == L"F1" && ShortcutLabel(135) == L"F24", "function key labels");
     Check(ShortcutLabel(96) == L"Numpad 0" && ShortcutLabel(111) == L"Numpad /", "numpad labels");
-    for (const auto item : {std::pair<unsigned, const wchar_t*>{8, L"Backspace"}, {13, L"Enter"},
-                            {19, L"Pause"}, {20, L"Caps Lock"}, {33, L"Page Up"}, {34, L"Page Down"},
-                            {35, L"End"}, {36, L"Home"}, {37, L"Left"}, {38, L"Up"}, {39, L"Right"},
-                            {40, L"Down"}, {44, L"Print Screen"}, {45, L"Insert"}, {46, L"Delete"},
-                            {144, L"Num Lock"}, {145, L"Scroll Lock"}, {186, L";"}, {187, L"="},
-                            {188, L","}, {189, L"-"}, {190, L"."}, {191, L"/"}, {192, L"`"},
-                            {219, L"["}, {220, L"\\"}, {221, L"]"}, {222, L"'"}, {226, L"OEM 102"}}) {
+    for (const auto item : {std::pair<unsigned, const wchar_t*>{8, L"Backspace"},
+                            {13, L"Enter"},
+                            {19, L"Pause"},
+                            {20, L"Caps Lock"},
+                            {33, L"Page Up"},
+                            {34, L"Page Down"},
+                            {35, L"End"},
+                            {36, L"Home"},
+                            {37, L"Left"},
+                            {38, L"Up"},
+                            {39, L"Right"},
+                            {40, L"Down"},
+                            {44, L"Print Screen"},
+                            {45, L"Insert"},
+                            {46, L"Delete"},
+                            {144, L"Num Lock"},
+                            {145, L"Scroll Lock"},
+                            {186, L";"},
+                            {187, L"="},
+                            {188, L","},
+                            {189, L"-"},
+                            {190, L"."},
+                            {191, L"/"},
+                            {192, L"`"},
+                            {219, L"["},
+                            {220, L"\\"},
+                            {221, L"]"},
+                            {222, L"'"},
+                            {226, L"OEM 102"}}) {
         Check(ShortcutLabel(item.first) == item.second, "English navigation and punctuation labels");
     }
     for (unsigned code = 0; code < 4096; ++code) {
-        Check(ShortcutLabel(code).empty() != ValidShortcut(code), "every valid shortcut has a label, every invalid one is empty");
+        Check(ShortcutLabel(code).empty() != ValidShortcut(code),
+              "every valid shortcut has a label, every invalid one is empty");
     }
     Check(ShortcutLabel(std::numeric_limits<unsigned>::max()).empty(), "out-of-range label is empty");
 }
@@ -172,15 +201,17 @@ void PreferenceEncoding() {
     for (const bool enabled : {false, true}) {
         for (const bool frosted : {false, true}) {
             for (unsigned code = 1; code < 4096; ++code) {
-                if (!ValidShortcut(code)) continue;
+                if (!ValidShortcut(code))
+                    continue;
                 const Preferences input{enabled, frosted, code};
                 Check(Encode(input, text), "valid preferences encode");
-                Check(Decode(text, output) && Same(input, output), "all valid shortcuts and boolean combinations roundtrip");
+                Check(Decode(text, output) && Same(input, output),
+                      "all valid shortcuts and boolean combinations roundtrip");
             }
         }
     }
-    for (const unsigned code : {0u, Code(9, 1), Code(46, 3), Code(76, 8), 4096u,
-                                std::numeric_limits<unsigned>::max()}) {
+    for (const unsigned code :
+         {0u, Code(9, 1), Code(46, 3), Code(76, 8), 4096u, std::numeric_limits<unsigned>::max()}) {
         text = "untouched";
         Check(!Encode({true, true, code}, text) && text == "untouched", "invalid encode preserves destination");
     }
@@ -190,7 +221,8 @@ void StrictDecode() {
     Preferences output{true, true, Code(70, 2)};
     const auto saved = output;
     const auto reject = [&](const std::string& text) {
-        Check(!Decode(text, output) && Same(output, saved), "invalid decode preserves every destination field: " + text.substr(0, 100));
+        Check(!Decode(text, output) && Same(output, saved),
+              "invalid decode preserves every destination field: " + text.substr(0, 100));
     };
     for (const auto* field : {"version", "enabled", "frosted", "shortcutCode"}) {
         auto value = Document();
@@ -200,7 +232,8 @@ void StrictDecode() {
         value[field] = nullptr;
         reject(value.dump());
     }
-    for (const auto& value : {Json(0), Json(-1), Json(2), Json(1.0), Json(true), Json("1"), Json(18446744073709551615ULL)}) {
+    for (const auto& value :
+         {Json(0), Json(-1), Json(2), Json(1.0), Json(true), Json("1"), Json(18446744073709551615ULL)}) {
         auto document = Document();
         document["version"] = value;
         reject(document.dump());
@@ -212,9 +245,9 @@ void StrictDecode() {
             reject(document.dump());
         }
     }
-    for (const auto& value : {Json(0), Json(-1), Json(9.0), Json(9.5), Json(true), Json("9"), Json(4096),
-                            Json(4294967305ULL), Json(18446744073709551615ULL), Json(Code(9, 1)),
-                            Json(Code(46, 3)), Json(Code(76, 8)), Json(Code(9, 8))}) {
+    for (const auto& value :
+         {Json(0), Json(-1), Json(9.0), Json(9.5), Json(true), Json("9"), Json(4096), Json(4294967305ULL),
+          Json(18446744073709551615ULL), Json(Code(9, 1)), Json(Code(46, 3)), Json(Code(76, 8)), Json(Code(9, 8))}) {
         auto document = Document();
         document["shortcutCode"] = value;
         reject(document.dump());
@@ -231,8 +264,9 @@ void StrictDecode() {
         reject(text);
     }
     reject(R"({"version":1,"enabled":false,"frosted":false,"shortcutCode":9,"enabl\u0065d":true})");
-    for (const auto* text : {"", "{}", "[]", "null", "true", "9", "{", "{\"version\":1,}",
-                             "/* comment */{}", "{\"version\":01}", "{\"version\":+1}"}) reject(text);
+    for (const auto* text : {"", "{}", "[]", "null", "true", "9", "{", "{\"version\":1,}", "/* comment */{}",
+                             "{\"version\":01}", "{\"version\":+1}"})
+        reject(text);
     reject(Document().dump() + "x");
     reject(Document().dump() + Document().dump());
     reject(std::string(4097, ' '));
@@ -248,9 +282,10 @@ void StrictDecode() {
     padded.resize(4096, ' ');
     Check(Decode(padded, output) && Same(output, {}), "bounded whitespace is valid JSON");
     Check(Decode(" \r\n{\"shortcutCode\":577,\"frosted\":true,\"enabled\":true,\"version\":1}\t", output) &&
-          Same(output, {true, true, 577}), "key order and standard whitespace do not matter");
+              Same(output, {true, true, 577}),
+          "key order and standard whitespace do not matter");
 }
-}  // namespace
+} // namespace
 
 int main() {
     unsigned passed = 0;

@@ -11,9 +11,14 @@ using Microsoft::WRL::ComPtr;
 struct ComScope {
     HRESULT result;
     ComScope() : result(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) {}
-    ~ComScope() { if (SUCCEEDED(result)) CoUninitialize(); }
+    ~ComScope() {
+        if (SUCCEEDED(result))
+            CoUninitialize();
+    }
     // RPC_E_CHANGED_MODE: the thread already has COM in another apartment.
-    bool Usable() const { return SUCCEEDED(result) || result == RPC_E_CHANGED_MODE; }
+    bool Usable() const {
+        return SUCCEEDED(result) || result == RPC_E_CHANGED_MODE;
+    }
 };
 std::wstring UserName() {
     wchar_t name[257]{};
@@ -24,16 +29,18 @@ std::wstring QualifiedUser() {
     wchar_t domain[256]{};
     const auto length = GetEnvironmentVariableW(L"USERDOMAIN", domain, 256);
     const auto user = UserName();
-    if (user.empty()) return {};
+    if (user.empty())
+        return {};
     return length && length < 256 ? std::wstring(domain) + L"\\" + user : user;
 }
 bool Connect(ComPtr<ITaskService>& service, ComPtr<ITaskFolder>& root) {
     if (FAILED(CoCreateInstance(CLSID_TaskScheduler, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&service))))
         return false;
-    if (FAILED(service->Connect(_variant_t(), _variant_t(), _variant_t(), _variant_t()))) return false;
+    if (FAILED(service->Connect(_variant_t(), _variant_t(), _variant_t(), _variant_t())))
+        return false;
     return SUCCEEDED(service->GetFolder(_bstr_t(L"\\"), &root));
 }
-}
+} // namespace
 
 std::wstring StartupTaskName() {
     // One task per Windows user: the task namespace is shared by the machine.
@@ -44,14 +51,18 @@ std::wstring StartupTaskName() {
 bool EnsureStartupTask(const std::wstring& executable, const std::wstring& arguments) {
     try {
         const auto name = StartupTaskName(), user = QualifiedUser();
-        if (name.empty() || user.empty() || executable.empty()) return false;
+        if (name.empty() || user.empty() || executable.empty())
+            return false;
         ComScope com;
-        if (!com.Usable()) return false;
+        if (!com.Usable())
+            return false;
         ComPtr<ITaskService> service;
         ComPtr<ITaskFolder> root;
-        if (!Connect(service, root)) return false;
+        if (!Connect(service, root))
+            return false;
         ComPtr<ITaskDefinition> task;
-        if (FAILED(service->NewTask(0, &task))) return false;
+        if (FAILED(service->NewTask(0, &task)))
+            return false;
 
         ComPtr<IRegistrationInfo> info;
         if (SUCCEEDED(task->get_RegistrationInfo(&info))) {
@@ -59,13 +70,14 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
             info->put_Description(_bstr_t(L"Starts Kongdesktop and its wallpaper as soon as you sign in."));
         }
         ComPtr<IPrincipal> principal;
-        if (FAILED(task->get_Principal(&principal)) ||
-            FAILED(principal->put_UserId(_bstr_t(user.c_str()))) ||
+        if (FAILED(task->get_Principal(&principal)) || FAILED(principal->put_UserId(_bstr_t(user.c_str()))) ||
             FAILED(principal->put_LogonType(TASK_LOGON_INTERACTIVE_TOKEN)) ||
-            FAILED(principal->put_RunLevel(TASK_RUNLEVEL_LUA))) return false;
+            FAILED(principal->put_RunLevel(TASK_RUNLEVEL_LUA)))
+            return false;
 
         ComPtr<ITaskSettings> settings;
-        if (FAILED(task->get_Settings(&settings))) return false;
+        if (FAILED(task->get_Settings(&settings)))
+            return false;
         settings->put_StartWhenAvailable(VARIANT_TRUE);
         settings->put_DisallowStartIfOnBatteries(VARIANT_FALSE);
         settings->put_StopIfGoingOnBatteries(VARIANT_FALSE);
@@ -76,41 +88,53 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
         settings->put_MultipleInstances(TASK_INSTANCES_IGNORE_NEW);
         settings->put_AllowHardTerminate(VARIANT_TRUE);
         ComPtr<IIdleSettings> idle;
-        if (SUCCEEDED(settings->get_IdleSettings(&idle))) idle->put_StopOnIdleEnd(VARIANT_FALSE);
+        if (SUCCEEDED(settings->get_IdleSettings(&idle)))
+            idle->put_StopOnIdleEnd(VARIANT_FALSE);
 
         ComPtr<ITriggerCollection> triggers;
         ComPtr<ITrigger> trigger;
         ComPtr<ILogonTrigger> logon;
         if (FAILED(task->get_Triggers(&triggers)) || FAILED(triggers->Create(TASK_TRIGGER_LOGON, &trigger)) ||
-            FAILED(trigger.As(&logon)) || FAILED(logon->put_UserId(_bstr_t(user.c_str())))) return false;
+            FAILED(trigger.As(&logon)) || FAILED(logon->put_UserId(_bstr_t(user.c_str()))))
+            return false;
 
         ComPtr<IActionCollection> actions;
         ComPtr<IAction> action;
         ComPtr<IExecAction> exec;
         if (FAILED(task->get_Actions(&actions)) || FAILED(actions->Create(TASK_ACTION_EXEC, &action)) ||
             FAILED(action.As(&exec)) || FAILED(exec->put_Path(_bstr_t(executable.c_str()))) ||
-            FAILED(exec->put_Arguments(_bstr_t(arguments.c_str())))) return false;
+            FAILED(exec->put_Arguments(_bstr_t(arguments.c_str()))))
+            return false;
         const auto slash = executable.find_last_of(L"\\/");
-        if (slash != std::wstring::npos) exec->put_WorkingDirectory(_bstr_t(executable.substr(0, slash).c_str()));
+        if (slash != std::wstring::npos)
+            exec->put_WorkingDirectory(_bstr_t(executable.substr(0, slash).c_str()));
 
         ComPtr<IRegisteredTask> registered;
         return SUCCEEDED(root->RegisterTaskDefinition(_bstr_t(name.c_str()), task.Get(), TASK_CREATE_OR_UPDATE,
-            _variant_t(user.c_str()), _variant_t(), TASK_LOGON_INTERACTIVE_TOKEN, _variant_t(L""), &registered));
-    } catch (...) { return false; }
+                                                      _variant_t(user.c_str()), _variant_t(),
+                                                      TASK_LOGON_INTERACTIVE_TOKEN, _variant_t(L""), &registered));
+    } catch (...) {
+        return false;
+    }
 }
 
 bool RemoveStartupTask() {
     try {
         const auto name = StartupTaskName();
-        if (name.empty()) return false;
+        if (name.empty())
+            return false;
         ComScope com;
-        if (!com.Usable()) return false;
+        if (!com.Usable())
+            return false;
         ComPtr<ITaskService> service;
         ComPtr<ITaskFolder> root;
-        if (!Connect(service, root)) return false;
+        if (!Connect(service, root))
+            return false;
         const auto deleted = root->DeleteTask(_bstr_t(name.c_str()), 0);
         return SUCCEEDED(deleted) || deleted == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
-    } catch (...) { return false; }
+    } catch (...) {
+        return false;
+    }
 }
 
 bool RunEntryDisabledByUser() {
@@ -118,8 +142,9 @@ bool RunEntryDisabledByUser() {
     // (02) when enabled and odd (03) when turned off.
     HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER,
-            L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
-            0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) return false;
+                      L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", 0,
+                      KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
+        return false;
     BYTE data[16]{};
     DWORD size = sizeof(data), type = 0;
     const bool read = RegQueryValueExW(key, L"Kongdesktop", nullptr, &type, data, &size) == ERROR_SUCCESS &&
@@ -127,4 +152,4 @@ bool RunEntryDisabledByUser() {
     RegCloseKey(key);
     return read && (data[0] & 1) != 0;
 }
-}
+} // namespace kongdesktop::platform::windows

@@ -32,24 +32,28 @@ void Pump(unsigned ms) {
             const double start = Now();
             DispatchMessageW(&m);
             const double spent = Now() - start;
-            if (spent > 8) std::printf("U t=%.2f ms=%.2f msg=0x%x\n", start, spent, m.message);
+            if (spent > 8)
+                std::printf("U t=%.2f ms=%.2f msg=0x%x\n", start, spent, m.message);
         }
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 5, QS_ALLINPUT);
     } while (GetTickCount64() < end);
 }
-}  // namespace
+} // namespace
 int main(int argc, char** argv) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     platform::windows::IslandWindow island(GetModuleHandleW(nullptr), {});
     platform::windows::IslandDisplay display;
     display.material = argc > 1 && !std::strcmp(argv[1], "frosted") ? platform::windows::IslandMaterial::Frosted
-                     : argc > 1 && !std::strcmp(argv[1], "plain") ? platform::windows::IslandMaterial::None
+                       : argc > 1 && !std::strcmp(argv[1], "plain") ? platform::windows::IslandMaterial::None
                                                                     : platform::windows::IslandMaterial::Liquid;
     display.autoHide = false;
     widget::Preferences prefs;
     prefs.enabled = true;
-    if (!island.Start(prefs, display)) { std::cerr << "FAIL: island starts\n"; return 1; }
+    if (!island.Start(prefs, display)) {
+        std::cerr << "FAIL: island starts\n";
+        return 1;
+    }
     std::atomic<bool> sampling{true};
     const HWND window = island.Handle();
     std::thread sampler([&] {
@@ -72,7 +76,10 @@ int main(int argc, char** argv) {
         GetWindowRect(window, &r);
         const int middle = (r.left + r.right) / 2, y = r.top + MulDiv(60, GetDpiForWindow(window), 96);
         row = {middle - 500, y, middle + 500, y + 1};
-        if (!capture.Start(row)) { std::cerr << "capture failed\n"; return 1; }
+        if (!capture.Start(row)) {
+            std::cerr << "capture failed\n";
+            return 1;
+        }
     }
     for (int round = 0; round < 4; ++round) {
         island.Expand(true);
@@ -86,8 +93,13 @@ int main(int argc, char** argv) {
         for (const auto& frame : frames) {
             int left = -1, right = -1;
             for (int x = 0; x < w; ++x)
-                if (std::abs(int(frame.luma[x]) - int(frames.front().luma[x])) > 6) { if (left < 0) left = x; right = x; }
-            std::printf("S t=%.2f left=%d right=%d\n", frame.ms, left < 0 ? -1 : row.left + left, right < 0 ? -1 : row.left + right + 1);
+                if (std::abs(int(frame.luma[x]) - int(frames.front().luma[x])) > 6) {
+                    if (left < 0)
+                        left = x;
+                    right = x;
+                }
+            std::printf("S t=%.2f left=%d right=%d\n", frame.ms, left < 0 ? -1 : row.left + left,
+                        right < 0 ? -1 : row.left + right + 1);
         }
     }
     sampling = false;

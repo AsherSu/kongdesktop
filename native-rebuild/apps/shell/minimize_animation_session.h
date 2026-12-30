@@ -8,11 +8,10 @@
 
 namespace kongdesktop::shell {
 class MinimizeAnimationSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    MinimizeAnimationSession(HINSTANCE,std::string path,Notify,
-        settings::IFileStore* files=nullptr,
-        platform::windows::MinimizeAnimationScope scope={});
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    MinimizeAnimationSession(HINSTANCE, std::string path, Notify, settings::IFileStore* files = nullptr,
+                             platform::windows::MinimizeAnimationScope scope = {});
     ~MinimizeAnimationSession();
     bool Restore();
     bool Apply(const minimize_animation::Preferences&);
@@ -22,8 +21,9 @@ public:
     bool Shutdown();
     const minimize_animation::Preferences& Preferences() const;
     platform::windows::MinimizeAnimationSnapshot Snapshot() const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

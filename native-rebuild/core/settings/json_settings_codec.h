@@ -5,9 +5,9 @@
 namespace kongdesktop::settings {
 
 class JsonSettingsCodec final : public ISettingsCodec {
-public:
+  public:
     bool Decode(const std::string& text, SettingsSnapshot& out) const override;
     bool Encode(const SettingsSnapshot& value, std::string& out) const override;
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

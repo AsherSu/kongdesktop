@@ -5,15 +5,25 @@
 
 namespace kongdesktop::calendar {
 class CalendarModel final {
-public:
+  public:
     explicit CalendarModel(Date today, Theme theme = Theme::Spacious) noexcept;
 
-    Date Today() const noexcept { return today_; }
-    Date Selected() const noexcept { return selected_; }
+    Date Today() const noexcept {
+        return today_;
+    }
+    Date Selected() const noexcept {
+        return selected_;
+    }
     // Initial/followed anchors retain today's day; explicit month navigation uses day 1.
-    Date BrowseAnchor() const noexcept { return browseAnchor_; }
-    Theme CurrentTheme() const noexcept { return theme_; }
-    const std::array<DayCell, 42>& Grid() const noexcept { return grid_; }
+    Date BrowseAnchor() const noexcept {
+        return browseAnchor_;
+    }
+    Theme CurrentTheme() const noexcept {
+        return theme_;
+    }
+    const std::array<DayCell, 42>& Grid() const noexcept {
+        return grid_;
+    }
     Date SummaryDate() const noexcept;
 
     // Accepted month/selection operations return true, including existing values.
@@ -27,7 +37,7 @@ public:
     bool UpdateToday(Date today) noexcept;
     void ReturnToToday() noexcept;
 
-private:
+  private:
     void Refresh() noexcept;
 
     Date today_;
@@ -36,4 +46,4 @@ private:
     Theme theme_;
     std::array<DayCell, 42> grid_{};
 };
-}  // namespace kongdesktop::calendar
+} // namespace kongdesktop::calendar

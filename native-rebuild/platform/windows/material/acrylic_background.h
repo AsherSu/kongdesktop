@@ -17,11 +17,13 @@ inline constexpr UINT KongdesktopAcrylicChangedMessage = WM_APP + 0x6b2;
 
 void SetAcrylicSettings(std::uint32_t scope, const AcrylicSettings* settings);
 AcrylicSettings AcrylicSettingsFor(std::uint32_t scope);
-std::shared_ptr<const WidgetBitmap> PrepareAcrylicImage(HWND window,std::uint32_t scope,WidgetRect bounds,float radius,
-    const POINT* origin=nullptr,float innerRadius=0,unsigned dpi=0,unsigned rasterLimit=0);
-void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
-    WidgetRect bounds, float radius, const POINT* screenOrigin = nullptr, float innerRadius = 0,
-    unsigned dpiOverride = 0, unsigned rasterLimit = 0);
+std::shared_ptr<const WidgetBitmap> PrepareAcrylicImage(HWND window, std::uint32_t scope, WidgetRect bounds,
+                                                        float radius, const POINT* origin = nullptr,
+                                                        float innerRadius = 0, unsigned dpi = 0,
+                                                        unsigned rasterLimit = 0);
+void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope, WidgetRect bounds, float radius,
+                  const POINT* screenOrigin = nullptr, float innerRadius = 0, unsigned dpiOverride = 0,
+                  unsigned rasterLimit = 0);
 void ForgetAcrylicWindow(HWND window);
 void InvalidateAcrylicWallpaper();
 
@@ -30,4 +32,4 @@ struct AcrylicPreviewBackdrop;
 std::shared_ptr<const AcrylicPreviewBackdrop> PrepareAcrylicPreview(const WidgetBitmap& wallpaper);
 WidgetBitmap RenderAcrylicPreview(const AcrylicPreviewBackdrop&, std::uint32_t scope, RECT bounds, float radius);
 
-}
+} // namespace kongdesktop::platform::windows

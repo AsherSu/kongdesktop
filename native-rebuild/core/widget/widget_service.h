@@ -11,7 +11,7 @@
 namespace kongdesktop::widget {
 
 class WidgetService final : public IService {
-public:
+  public:
     explicit WidgetService(const WidgetRegistry& registry) : registry_(&registry) {}
     WidgetService() = default;
     bool Start() override;
@@ -22,11 +22,11 @@ public:
     bool Show(const std::string& id);
     bool Hide(const std::string& id);
 
-private:
+  private:
     const WidgetRegistry* registry_ = nullptr;
     std::unordered_map<std::string, std::unique_ptr<IWidget>> active_;
     std::unordered_set<std::string> runningWidgets_;
     bool running_ = false;
 };
 
-}  // namespace kongdesktop::widget
+} // namespace kongdesktop::widget

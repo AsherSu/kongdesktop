@@ -22,20 +22,24 @@ struct WindowSearch {
 
 HWND FindOwnWindow(const wchar_t* className) {
     WindowSearch search{className};
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM context) -> BOOL {
-        auto& search = *reinterpret_cast<WindowSearch*>(context);
-        wchar_t name[128]{};
-        if (GetClassNameW(window, name, 128) && std::wcscmp(name, search.className) == 0) {
-            search.found = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&search));
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM context) -> BOOL {
+            auto& search = *reinterpret_cast<WindowSearch*>(context);
+            wchar_t name[128]{};
+            if (GetClassNameW(window, name, 128) && std::wcscmp(name, search.className) == 0) {
+                search.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&search));
     return search.found;
 }
 
 bool Expect(bool condition, const char* message) {
-    if (!condition) std::cerr << "FAIL: " << message << '\n';
+    if (!condition)
+        std::cerr << "FAIL: " << message << '\n';
     return condition;
 }
 
@@ -54,7 +58,8 @@ LifecycleProbe* activeProbe = nullptr;
 
 void CALLBACK CheckLifecycle(HWND, UINT, UINT_PTR, DWORD) {
     auto* probe = activeProbe;
-    if (!probe) return;
+    if (!probe)
+        return;
     ++probe->polls;
     if (!probe->controller->Running() || !IsWindow(probe->clockWindow) ||
         FindOwnWindow(L"KongdesktopNativeDesktopClock") != probe->clockWindow) {
@@ -66,14 +71,16 @@ void CALLBACK CheckLifecycle(HWND, UINT, UINT_PTR, DWORD) {
         probe->timedOut = true;
         probe->manager->RequestClose();
     }
-    if (probe->closeAt && now >= probe->closeAt) probe->manager->RequestClose();
+    if (probe->closeAt && now >= probe->closeAt)
+        probe->manager->RequestClose();
 }
 
 int RunLifecycleTest() {
     const auto instance = GetModuleHandleW(nullptr);
     ClockController* actionController = nullptr;
     NativeClockRuntime runtime(instance, [&](kongdesktop::clock::Action action) {
-        if (actionController) actionController->Handle(action);
+        if (actionController)
+            actionController->Handle(action);
     });
     kongdesktop::settings::SettingsSnapshot persisted;
     int saves = 0;
@@ -86,10 +93,12 @@ int RunLifecycleTest() {
     });
     actionController = &controller;
     if (!Expect(controller.Restore(), "restore disabled native runtime") ||
-        !Expect(controller.Handle({kongdesktop::clock::ActionType::Enable, 1}), "enable native clock")) return 1;
+        !Expect(controller.Handle({kongdesktop::clock::ActionType::Enable, 1}), "enable native clock"))
+        return 1;
 
     const HWND clockWindow = FindOwnWindow(L"KongdesktopNativeDesktopClock");
-    if (!Expect(clockWindow && controller.Running(), "native clock HWND exists before manager opens")) return 1;
+    if (!Expect(clockWindow && controller.Running(), "native clock HWND exists before manager opens"))
+        return 1;
     WebViewPageWindow manager;
     LifecycleProbe probe{&controller, &manager, clockWindow, GetTickCount64() + 40000};
     activeProbe = &probe;
@@ -106,41 +115,52 @@ int RunLifecycleTest() {
         int readyCount = 0;
         const int priorPolls = probe.polls;
         probe.closeAt = 0;
-        const int result = manager.Run(instance, [&](kongdesktop::ui::PageCommand command) {
-            if (command == kongdesktop::ui::PageCommand::Ready) {
-                ++readyCount;
-                ++totalReady;
-                probe.continuous = probe.continuous && controller.Running() && IsWindow(clockWindow) &&
-                    FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow;
-                probe.closeAt = GetTickCount64() + 100;
-            }
-            return kongdesktop::ui::ClockPageState(controller);
-        }, true);
-        passed = Expect(result == 0 && readyCount == 1, "each manager opens, reaches ready, and closes cleanly") && passed;
+        const int result = manager.Run(
+            instance,
+            [&](kongdesktop::ui::PageCommand command) {
+                if (command == kongdesktop::ui::PageCommand::Ready) {
+                    ++readyCount;
+                    ++totalReady;
+                    probe.continuous = probe.continuous && controller.Running() && IsWindow(clockWindow) &&
+                                       FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow;
+                    probe.closeAt = GetTickCount64() + 100;
+                }
+                return kongdesktop::ui::ClockPageState(controller);
+            },
+            true);
+        passed =
+            Expect(result == 0 && readyCount == 1, "each manager opens, reaches ready, and closes cleanly") && passed;
         passed = Expect(probe.polls > priorPolls && probe.continuous && !probe.timedOut,
-            "clock remains alive while the manager message loop runs") && passed;
-        passed = Expect(!FindOwnWindow(L"KongdesktopOriginalPageWindow"), "manager HWND is destroyed after close") && passed;
+                        "clock remains alive while the manager message loop runs") &&
+                 passed;
+        passed =
+            Expect(!FindOwnWindow(L"KongdesktopOriginalPageWindow"), "manager HWND is destroyed after close") && passed;
         passed = Expect(controller.Running() && IsWindow(clockWindow) &&
-            FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow,
-            "the same native clock HWND survives manager close") && passed;
+                            FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow,
+                        "the same native clock HWND survives manager close") &&
+                 passed;
     }
     KillTimer(nullptr, timer);
     activeProbe = nullptr;
     passed = Expect(totalReady == 3, "three real WebView ready/close/reopen rounds complete") && passed;
-    passed = Expect(saves == 1 && persisted.clock.enabled, "manager lifetime does not change in-memory preferences") && passed;
+    passed = Expect(saves == 1 && persisted.clock.enabled, "manager lifetime does not change in-memory preferences") &&
+             passed;
     controller.Shutdown();
     actionController = nullptr;
-    passed = Expect(!controller.Running() && !IsWindow(clockWindow) &&
-        !FindOwnWindow(L"KongdesktopNativeDesktopClock"), "shutdown destroys the native clock HWND") && passed;
-    if (passed) std::cout << "Three real WebView lifetimes preserve the native clock; shutdown releases its HWND\n";
+    passed = Expect(!controller.Running() && !IsWindow(clockWindow) && !FindOwnWindow(L"KongdesktopNativeDesktopClock"),
+                    "shutdown destroys the native clock HWND") &&
+             passed;
+    if (passed)
+        std::cout << "Three real WebView lifetimes preserve the native clock; shutdown releases its HWND\n";
     return passed ? 0 : 1;
 }
-}
+} // namespace
 
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (!Expect(SUCCEEDED(initialized), "initialize the shared STA apartment")) return 1;
+    if (!Expect(SUCCEEDED(initialized), "initialize the shared STA apartment"))
+        return 1;
     const int result = RunLifecycleTest();
     CoUninitialize();
     return result;

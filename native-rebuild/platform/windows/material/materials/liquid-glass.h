@@ -202,7 +202,8 @@ float3 sampleLiquid(float2 uv, float2 texel, float2 direction, float amount, flo
   color += sampleKnown(uv - stream * 0.12 - side * amount * 0.56 * texel, fallback) * 0.135;
   return color;
 }
-)" R"(
+)"
+                                           R"(
 float3 toLinear(float3 color) {
   return lerp(color / 12.92, pow(max((color + 0.055) / 1.055, 0.0), 2.4), step(0.04045, color));
 }
@@ -466,9 +467,9 @@ float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
 )";
 
 inline constexpr MaterialDefinition kLiquidGlassMaterial = {
-  "liquid-glass",
-  kLiquidGlassVertexShader,
-  kLiquidGlassPixelShader,
+    "liquid-glass",
+    kLiquidGlassVertexShader,
+    kLiquidGlassPixelShader,
 };
 
-}  // namespace kongdesktop_materials
+} // namespace kongdesktop_materials

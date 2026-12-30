@@ -7,7 +7,7 @@
     [string]$OutputDirectory = 'H:\refactor\project',
     [string]$NotificationIdentityPackage = '',
     [string]$CertificateThumbprint = '',
-    [ValidateSet('CurrentUser','LocalMachine')][string]$CertificateStoreLocation = 'CurrentUser',
+    [ValidateSet('CurrentUser', 'LocalMachine')][string]$CertificateStoreLocation = 'CurrentUser',
     [uri]$TimestampUrl,
     [string]$SignToolPath = '',
     [string]$MakeAppxPath = ''
@@ -28,8 +28,9 @@ if ($codeSigningEnabled) {
     if ($NotificationIdentityPackage) { throw 'Choose automatic certificate signing or an externally signed NotificationIdentityPackage, not both.' }
     $codeSigningContext = New-KongdesktopCodeSigningContext -CertificateThumbprint $CertificateThumbprint `
         -CertificateStoreLocation $CertificateStoreLocation -TimestampUrl $TimestampUrl -SignToolPath $SignToolPath
-} elseif ($PSBoundParameters.ContainsKey('CertificateThumbprint') -or $PSBoundParameters.ContainsKey('TimestampUrl') -or $PSBoundParameters.ContainsKey('CertificateStoreLocation') -or
-        $PSBoundParameters.ContainsKey('SignToolPath') -or $PSBoundParameters.ContainsKey('MakeAppxPath')) {
+}
+elseif ($PSBoundParameters.ContainsKey('CertificateThumbprint') -or $PSBoundParameters.ContainsKey('TimestampUrl') -or $PSBoundParameters.ContainsKey('CertificateStoreLocation') -or
+    $PSBoundParameters.ContainsKey('SignToolPath') -or $PSBoundParameters.ContainsKey('MakeAppxPath')) {
     throw 'Signing options require -CertificateThumbprint; no signing option is silently ignored.'
 }
 $codeSigningRecords = [Collections.Generic.List[object]]::new()
@@ -38,7 +39,7 @@ $phaseWatch = [Diagnostics.Stopwatch]::StartNew()
 $phaseTimings = [Collections.Generic.List[object]]::new()
 function Complete-PackagePhase {
     param([string]$Name)
-    $phaseTimings.Add([ordered]@{phase=$Name; seconds=[math]::Round($phaseWatch.Elapsed.TotalSeconds, 3)})
+    $phaseTimings.Add([ordered]@{phase = $Name; seconds = [math]::Round($phaseWatch.Elapsed.TotalSeconds, 3) })
     $phaseWatch.Restart()
 }
 # Windows PowerShell 5.1 on this build host can return $null from the first
@@ -82,7 +83,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect packaging source state' }
 if ($dirty -and -not $AllowDirtySource) { throw 'Commit reviewed source changes before packaging, or pass -AllowDirtySource for a local acceptance package' }
 $sourceDescription = if ($dirty) {
     "$commit + uncommitted working-tree changes"
-} else {
+}
+else {
     $commit
 }
 if (-not $IncludeWallpaperValidationRuntime) {
@@ -112,7 +114,8 @@ if ($NotificationIdentityPackage) {
         try { $identityReuseManifest = Read-KongdesktopIdentityXml $identityReuseStream } finally { $identityReuseStream.Dispose() }
         $identityReuseVersion = [string]$identityReuseManifest.Package.Identity.Version
         if ($identityReuseVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid reused identity version.' }
-    } finally { $identityReuseArchive.Dispose() }
+    }
+    finally { $identityReuseArchive.Dispose() }
 }
 $identityReuseArgument = '-DKONGDESKTOP_NOTIFICATION_IDENTITY_REUSE_VERSION=' + $identityReuseVersion
 $taskbarSource = Join-Path $repoRoot 'native-rebuild/vendor/taskbar-runtime/2026.1'
@@ -129,7 +132,8 @@ if ($codeSigningEnabled) {
     $taskbarSource = $signedTaskbarSource
     $signedTaskbarArgument += $signedTaskbarSource
     & cmake --preset windows-release -S (Join-Path $repoRoot 'native-rebuild') -C $signingCMakeCache $identityReuseArgument $signedTaskbarArgument *> $configureLog
-} else {
+}
+else {
     & cmake --preset windows-release -S (Join-Path $repoRoot 'native-rebuild') $identityReuseArgument $signedTaskbarArgument *> $configureLog
 }
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $configureLog -Tail 50; throw 'Release configure failed before packaging' }
@@ -150,15 +154,16 @@ if ($codeSigningEnabled) {
                 $codeSigningRecords.Add($record)
             }
         } *> $productSigningLog
-    } catch { Get-Content -LiteralPath $productSigningLog -Tail 25; throw }
+    }
+    catch { Get-Content -LiteralPath $productSigningLog -Tail 25; throw }
     $NotificationIdentityPackage = Join-Path $packageRoot 'Kongdesktop.NotificationIdentity.msix'
     $identitySigningArguments = @{
-        IdentityDirectory = Join-Path $releaseRoot 'notification-identity'
-        OutputPath = $NotificationIdentityPackage
-        CertificateThumbprint = $codeSigningContext.Thumbprint
+        IdentityDirectory        = Join-Path $releaseRoot 'notification-identity'
+        OutputPath               = $NotificationIdentityPackage
+        CertificateThumbprint    = $codeSigningContext.Thumbprint
         CertificateStoreLocation = $codeSigningContext.CertificateStoreLocation
-        TimestampUrl = $codeSigningContext.TimestampUrl
-        SignToolPath = $codeSigningContext.SignToolPath
+        TimestampUrl             = $codeSigningContext.TimestampUrl
+        SignToolPath             = $codeSigningContext.SignToolPath
     }
     if ($MakeAppxPath) { $identitySigningArguments.MakeAppxPath = $MakeAppxPath }
     $identitySigningLog = Join-Path $packageRoot 'signing-notification-identity.log'
@@ -168,7 +173,8 @@ if ($codeSigningEnabled) {
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'notification-identity'
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue 'notification-identity/Kongdesktop.NotificationIdentity.msix'
         $codeSigningRecords.Add($record)
-    } catch { Get-Content -LiteralPath $identitySigningLog -Tail 25; throw }
+    }
+    catch { Get-Content -LiteralPath $identitySigningLog -Tail 25; throw }
     Complete-PackagePhase 'product-and-identity-signing'
 }
 foreach ($path in @((Join-Path $releaseRoot 'ui\index.html'), (Join-Path $releaseRoot 'kongdesktop-webview-page-window-test.exe'))) {
@@ -190,29 +196,29 @@ Complete-PackagePhase 'interactive-animation-build'
 $stageLicenses = Join-Path $repoRoot 'native-rebuild/tools/stage-licenses.ps1'
 & $stageLicenses -CheckInputsOnly
 $focusedReleaseProbes = @(
-  [pscustomobject]@{name='kongdesktop-ui-integrity-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-application-settings-protocol-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-application-settings-file-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-application-settings-session-test'; mode='data-directory-only'},
-  [pscustomobject]@{name='kongdesktop-local-settings-file-store-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-desktop-hub-window-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-control-center-native-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-application-tray-menu-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-desktop-dock-settings-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-dock-context-menu-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-dock-interaction-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-dock-application-layer-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-organizer-drop-target-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-organizer-icons-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-organizer-session-test'; mode='large-collection'},
-  [pscustomobject]@{name='kongdesktop-desktop-icons-session-test'; mode='persistence-only'},
-  [pscustomobject]@{name='kongdesktop-taskbar-runtime-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-taskbar-session-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-taskbar-payload-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-taskbar-frameworks-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-installer-shutdown-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-application-settings-installer-test'; mode=''},
-  [pscustomobject]@{name='kongdesktop-shell-activation-test'; mode=''}
+    [pscustomobject]@{name = 'kongdesktop-ui-integrity-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-application-settings-protocol-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-application-settings-file-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-application-settings-session-test'; mode = 'data-directory-only' },
+    [pscustomobject]@{name = 'kongdesktop-local-settings-file-store-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-desktop-hub-window-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-control-center-native-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-application-tray-menu-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-desktop-dock-settings-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-dock-context-menu-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-dock-interaction-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-dock-application-layer-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-organizer-drop-target-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-organizer-icons-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-organizer-session-test'; mode = 'large-collection' },
+    [pscustomobject]@{name = 'kongdesktop-desktop-icons-session-test'; mode = 'persistence-only' },
+    [pscustomobject]@{name = 'kongdesktop-taskbar-runtime-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-taskbar-session-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-taskbar-payload-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-taskbar-frameworks-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-installer-shutdown-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-application-settings-installer-test'; mode = '' },
+    [pscustomobject]@{name = 'kongdesktop-shell-activation-test'; mode = '' }
 )
 $probeManifestPath = Join-Path $releaseRoot 'acceptance-probes-Release.json'
 $probeManifest = Get-Content -LiteralPath $probeManifestPath -Raw | ConvertFrom-Json
@@ -244,9 +250,9 @@ $outputName = "KongdesktopSetup-$version.exe"
 $output = Join-Path $OutputDirectory $outputName
 New-Item -ItemType Directory -Force -Path $stage, $outputRoot, $extractRoot, (Split-Path $output -Parent) | Out-Null
 $products = @('Set-CodexIslandHooks.ps1', 'KongdesktopCodexBridge.exe', 'KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopIconHost.exe', 'KongPluginHost.exe', 'KongGpuCompiler.exe', 'KongdesktopGlass.dll', 'KongdesktopGlass.NOTICE',
-  'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
-  'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
-  'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md')
+    'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
+    'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
+    'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md')
 foreach ($name in $products) {
     Copy-Item -LiteralPath (Join-Path $releaseRoot $name) -Destination (Join-Path $stage $name)
 }
@@ -287,7 +293,8 @@ if ($NotificationIdentityPackage) {
         throw 'Signed notification identity package changed during staging.'
     }
     $notificationIdentityMode = 'signed-auto-registration'
-} elseif (-not $WallpaperValidationOnly) {
+}
+elseif (-not $WallpaperValidationOnly) {
     throw 'A user-ready notification installer requires -NotificationIdentityPackage <trusted signed MSIX>. Metadata-only output is limited to local validation mode.'
 }
 $webViewRuntimeManifestPath = Join-Path $repoRoot 'native-rebuild\packaging\webview2-runtime.json'
@@ -310,7 +317,8 @@ if (-not (Test-Path -LiteralPath $webViewRuntimeInstaller -PathType Leaf)) {
             throw 'Downloaded WebView2 runtime installer is not signed by Microsoft Corporation'
         }
         Move-Item -LiteralPath $download -Destination $webViewRuntimeInstaller
-    } finally {
+    }
+    finally {
         if (Test-Path -LiteralPath $download -PathType Leaf) { Remove-Item -LiteralPath $download -Force }
     }
 }
@@ -320,7 +328,8 @@ if ((Get-FileHash -LiteralPath $webViewRuntimeInstaller -Algorithm SHA256).Hash 
 Copy-Item -LiteralPath $webViewRuntimeInstaller -Destination (Join-Path $stage $webViewRuntime.installerFile)
 $runtimeRoot = if ($WallpaperRuntimeRoot) {
     [IO.Path]::GetFullPath($WallpaperRuntimeRoot)
-} else {
+}
+else {
     Join-Path $repoRoot 'build-artifacts\native-rebuild\wallpaper-runtime'
 }
 $allowedRuntimeRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot 'build-artifacts\native-rebuild\wallpaper-runtime')).TrimEnd('\', '/')
@@ -329,7 +338,7 @@ if (-not $runtimeRoot.Equals($allowedRuntimeRoot, [StringComparison]::OrdinalIgn
     throw "Wallpaper runtime must remain under the repository validation directory: $runtimeRoot"
 }
 $runtimeExpectedHashes = @{
-    'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
+    'mpv.exe'            = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
     'd3dcompiler_43.dll' = '4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345'
 }
 foreach ($runtimeFile in $runtimeExpectedHashes.Keys) {
@@ -354,7 +363,8 @@ if (@($auditFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $runt
     foreach ($auditFile in $auditFiles) {
         Copy-Item -LiteralPath (Join-Path $runtimeRoot $auditFile) -Destination (Join-Path $auditRoot $auditFile)
     }
-} else {
+}
+else {
     Write-Warning 'Wallpaper runtime audit sidecars are unavailable; pinned payload hashes remain required and formal-release provenance remains pending.'
 }
 $runtimeHash = (Get-FileHash -LiteralPath (Join-Path $stage 'wallpaper-runtime\mpv.exe') -Algorithm SHA256).Hash
@@ -375,9 +385,9 @@ $taskbarFiles = @('LICENSE.md', 'NOTICE.md', 'SOURCE.md', 'lume-taskbar-core.pat
     'FRAMEWORKS-SOURCES.md', 'WINUI-LICENSE.txt')
 foreach ($architecture in @('x64', 'arm64')) {
     foreach ($file in @('LumeTaskbarCore.exe', 'ExplorerHooks.dll', 'ExplorerTAP.dll', 'ProgramLog.dll',
-        'Xaml.dll', 'resources.pri', 'Assets/SplashScreen.jpeg', 'Assets/SplashScreen.scale-400.jpeg',
-        'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
-        'frameworks/VCLibs.appx', 'frameworks/Microsoft.UI.Xaml.2.8.appx')) {
+            'Xaml.dll', 'resources.pri', 'Assets/SplashScreen.jpeg', 'Assets/SplashScreen.scale-400.jpeg',
+            'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
+            'frameworks/VCLibs.appx', 'frameworks/Microsoft.UI.Xaml.2.8.appx')) {
         $taskbarFiles += "$architecture/$file"
     }
     if ($architecture -eq 'x64') { $taskbarFiles += 'x64/vcruntime140_1.dll' }
@@ -411,25 +421,27 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
             throw 'Missing generated index.html integrity hash'
         }
         $expectedHash = $Matches[1]
-    } elseif ($relative -match '^mock-hub/') {
+    }
+    elseif ($relative -match '^mock-hub/') {
         # StageMockHub.cmake generates these files from tracked design and host sources.
         $expectedHash = (Get-FileHash -LiteralPath $builtUi).Hash
-    } else {
+    }
+    else {
         $expectedHash = (Get-FileHash -LiteralPath $sourceUi).Hash
     }
     if (-not (Test-Path -LiteralPath $builtUi -PathType Leaf) -or (Get-FileHash -LiteralPath $builtUi).Hash -ne $expectedHash) { throw "Stale Release UI: $relative" }
     $destination = Join-Path $stage ('ui/' + $relative)
     New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
     Copy-Item -LiteralPath $builtUi -Destination $destination
-    $recoveryDestination=Join-Path $stage ('ui-recovery/' + $relative)
+    $recoveryDestination = Join-Path $stage ('ui-recovery/' + $relative)
     New-Item -ItemType Directory -Force -Path (Split-Path $recoveryDestination -Parent) | Out-Null
     Copy-Item -LiteralPath $builtUi -Destination $recoveryDestination
-    $expectedUiHash=(Get-FileHash -LiteralPath $builtUi -Algorithm SHA256).Hash.ToLowerInvariant()
-    $pascalRelative=$relative.Replace('/', '\').Replace("'", "''")
+    $expectedUiHash = (Get-FileHash -LiteralPath $builtUi -Algorithm SHA256).Hash.ToLowerInvariant()
+    $pascalRelative = $relative.Replace('/', '\').Replace("'", "''")
     $uiInstallChecks.Add("  VerifyInstalledUiFile('ui\$pascalRelative', '$expectedUiHash');")
     $uiInstallChecks.Add("  VerifyInstalledUiFile('ui-recovery\$pascalRelative', '$expectedUiHash');")
 }
-$uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
+$uiIntegrityChecksFile = Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
 'Kongdesktop UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
 & $stageLicenses -Stage $stage
@@ -444,7 +456,8 @@ if ($codeSigningEnabled) {
 if ($notificationIdentityPackageHash) {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("notification-identity-package-sha256=" + $notificationIdentityPackageHash) -Encoding utf8
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '安装器将在启动 Kongdesktop 前，以原登录用户验证并注册受信签名的通知身份包；Windows 通知访问权限仍需用户主动选择。签名包存在不代表已完成实际安装、升级和各用户授权验收。' -Encoding utf8
-} else {
+}
+else {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '本包只有通知身份元数据，未携带受信签名 MSIX，不会自动注册身份。面向普通用户的即时通知部署尚未就绪；本机开发身份实测不能作为所有用户秒接收的证据。现有桌面接收路径继续作为后备。' -Encoding utf8
 }
 if ($WallpaperValidationOnly) {
@@ -473,9 +486,9 @@ if ($codeSigningEnabled) {
     $signingConfigurationPath = Join-Path $packageRoot 'signing-configuration.json'
     $signingConfiguration = [ordered]@{
         Thumbprint=$codeSigningContext.Thumbprint; Subject=$codeSigningContext.Subject
-        CertificateStoreLocation=$codeSigningContext.CertificateStoreLocation
+        CertificateStoreLocation =$codeSigningContext.CertificateStoreLocation
         TimestampUrl=$codeSigningContext.TimestampUrl; SignToolPath=$codeSigningContext.SignToolPath
-        EvidenceDirectory=$callbackEvidence
+        EvidenceDirectory        =$callbackEvidence
     }
     $signingConfiguration | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $signingConfigurationPath -Encoding utf8
     $signingPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -490,7 +503,8 @@ try {
     if ($codeSigningEnabled) { [Environment]::SetEnvironmentVariable('KONGDESKTOP_SIGNING_CONFIGURATION', $signingConfigurationPath, 'Process') }
     & $iscc @isccArguments
     $compilerExitCode = $LASTEXITCODE
-} finally {
+}
+finally {
     [Environment]::SetEnvironmentVariable('KONGDESKTOP_SIGNING_CONFIGURATION', $previousSigningConfiguration, 'Process')
 }
 if ($compilerExitCode -ne 0) { throw "Inno compilation failed: $compilerExitCode" }
@@ -502,12 +516,12 @@ if ($codeSigningEnabled) {
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $outputName
     $codeSigningRecords.Add($record)
     $compilerSigningRecords = @(Get-ChildItem -LiteralPath $callbackEvidence -Filter '*.json' -File | ForEach-Object {
-        Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
-    })
-    $uninstallerPrefix = [IO.Path]::GetFullPath($signedUninstallerDirectory).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+            Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+        })
+    $uninstallerPrefix = [IO.Path]::GetFullPath($signedUninstallerDirectory).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     $uninstallerRecords = @($compilerSigningRecords | Where-Object {
-        ([IO.Path]::GetFullPath([string]$_.path)).StartsWith($uninstallerPrefix, [StringComparison]::OrdinalIgnoreCase)
-    })
+            ([IO.Path]::GetFullPath([string]$_.path)).StartsWith($uninstallerPrefix, [StringComparison]::OrdinalIgnoreCase)
+        })
     if ($uninstallerRecords.Count -eq 0) { throw 'Inno produced no retained, signed uninstaller template evidence.' }
     foreach ($uninstallerRecord in $uninstallerRecords) {
         $record = Assert-KongdesktopRetainedSigningRecord -Record $uninstallerRecord -Context $codeSigningContext -EvidenceDirectory $callbackEvidence
@@ -571,8 +585,9 @@ if ($codeSigningEnabled) {
     Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-notification-identity'
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedIdentityRelative
     $codeSigningRecords.Add($record)
-    [ordered]@{schemaVersion=1;subject=$codeSigningContext.Subject;thumbprint=$codeSigningContext.Thumbprint;
-        timestampUrl=$codeSigningContext.TimestampUrl;products=@($codeSigningRecords.ToArray());compilerCallbacks=$compilerSigningRecords} |
+    [ordered]@{schemaVersion=1; subject=$codeSigningContext.Subject; thumbprint=$codeSigningContext.Thumbprint;
+        timestampUrl=$codeSigningContext.TimestampUrl; products=@($codeSigningRecords.ToArray()); compilerCallbacks=$compilerSigningRecords
+    } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'signing-evidence.json') -Encoding utf8
     Complete-PackagePhase 'extracted-product-and-identity-signature-verification'
 }
@@ -599,7 +614,8 @@ if ($IncludeWallpaperValidationRuntime) {
         ($runtimeStdout.GetAwaiter().GetResult() + $runtimeStderr.GetAwaiter().GetResult()) |
             Set-Content -LiteralPath (Join-Path $packageRoot 'clean-path-wallpaper-runtime.txt') -Encoding utf8
         if ($runtimeProcess.ExitCode -ne 0) { throw 'Packaged wallpaper runtime probe failed' }
-    } finally { $runtimeProcess.Dispose() }
+    }
+    finally { $runtimeProcess.Dispose() }
 }
 Complete-PackagePhase 'wallpaper-runtime-smoke'
 # Test executable is copied only to the verification extraction, never to the installer.
@@ -629,7 +645,8 @@ try {
     $probeOutput = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
     $probeOutput | Set-Content -LiteralPath (Join-Path $packageRoot 'clean-path-page-test.txt') -Encoding utf8
     if ($process.ExitCode -ne 0) { throw "Packaged WebView2 page failed: $probeOutput" }
-} finally {
+}
+finally {
     $process.Dispose()
     $info.Arguments = ''
     $info.EnvironmentVariables.Remove('KONGDESKTOP_CORNER_DIAGNOSTICS')
@@ -641,25 +658,25 @@ Complete-PackagePhase 'webview-startup-smoke'
 $acceptanceRuns = @($focusedReleaseProbes)
 $cacheRoot = Join-Path $repoRoot 'build-artifacts\native-rebuild\package-verification-cache'
 $environment = [ordered]@{
-    os = [Environment]::OSVersion.Version.ToString()
-    user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    runtime = [Environment]::Version.ToString()
-    webview = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
+    os       = [Environment]::OSVersion.Version.ToString()
+    user     = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    runtime  = [Environment]::Version.ToString()
+    webview  = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
     graphics = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object Name, DriverVersion)
-    fonts = @(foreach ($folder in @((Join-Path $env:SystemRoot 'Fonts'), (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'))) {
-        if (Test-Path -LiteralPath $folder) {
-            Get-ChildItem -LiteralPath $folder -File | Sort-Object Name | Select-Object FullName, Length, LastWriteTimeUtc
-        }
-    })
+    fonts    = @(foreach ($folder in @((Join-Path $env:SystemRoot 'Fonts'), (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'))) {
+            if (Test-Path -LiteralPath $folder) {
+                Get-ChildItem -LiteralPath $folder -File | Sort-Object Name | Select-Object FullName, Length, LastWriteTimeUtc
+            }
+        })
 }
 $policyHash = Get-PackageTextHash ((Get-FileHash -LiteralPath $PSCommandPath).Hash +
     (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'package-verification-cache.ps1')).Hash + ($environment | ConvertTo-Json -Compress))
 $uiRoot = Join-Path $stage 'ui'
 $uiPrefix = [IO.Path]::GetFullPath($uiRoot).TrimEnd('\') + '\'
 $runtimeFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
-    -not $_.FullName.StartsWith($uiPrefix, [StringComparison]::OrdinalIgnoreCase) -and
-    $_.Name -notin @('KongdesktopShell.exe', 'AcceptanceNotes.txt')
-})
+        -not $_.FullName.StartsWith($uiPrefix, [StringComparison]::OrdinalIgnoreCase) -and
+        $_.Name -notin @('KongdesktopShell.exe', 'AcceptanceNotes.txt')
+    })
 # KongdesktopShell code is statically linked into the desktop integration probes.
 # Auxiliary executables and DLLs are external inputs and must invalidate them.
 $runtimeHash = Get-PackageTextHash ((Get-PackageFileSetHash $stage $runtimeFiles) + '|' + $probeHashes['kongdesktop-organizer-icon-fixture'])
@@ -695,7 +712,7 @@ foreach ($run in $acceptanceRuns) {
     # install/update probes above still run; the isolated regressions do not.
     if ($VerificationMode -eq 'Quick' -and -not $alwaysRun) {
         ++$skippedProbes
-        $probeResults.Add([ordered]@{name=$logName; status='skipped-quick'})
+        $probeResults.Add([ordered]@{name = $logName; status = 'skipped-quick' })
         continue
     }
     $cached = $null
@@ -709,13 +726,15 @@ foreach ($run in $acceptanceRuns) {
         if ($name -notin @('kongdesktop-installer-shutdown-test', 'kongdesktop-application-settings-installer-test', 'kongdesktop-ui-integrity-test')) {
             $cached = Get-PackageCachedPass $cachePath $cacheKey (Join-Path $repoRoot 'build-artifacts')
         }
-    } elseif ($VerificationMode -eq 'Incremental' -and -not $alwaysRun) {
+    }
+    elseif ($VerificationMode -eq 'Incremental' -and -not $alwaysRun) {
         $cached = Get-PackageCachedPass $cachePath $cacheKey (Join-Path $repoRoot 'build-artifacts')
     }
     if ($null -ne $cached) {
         ++$reusedProbes
         $probeResults.Add([ordered]@{name=$logName; status='reused'; key=$cacheKey;
-            evidence=$cached.logPath; completedAtUtc=$cached.completedAtUtc; seconds=[math]::Round($probeWatch.Elapsed.TotalSeconds, 3)})
+                evidence=$cached.logPath; completedAtUtc=$cached.completedAtUtc; seconds=[math]::Round($probeWatch.Elapsed.TotalSeconds, 3)
+            })
         continue
     }
     # A forced run that fails must invalidate an older success for this key.
@@ -730,34 +749,46 @@ foreach ($run in $acceptanceRuns) {
     $info.FileName = $acceptanceProbe
     $info.Arguments = if ($name -eq 'kongdesktop-native-material-test') {
         '"' + (Join-Path $extractRoot '{app}\KongdesktopGlass.dll') + '"'
-    } elseif ($name -eq 'kongdesktop-calendar-todo-material-test') {
+    }
+    elseif ($name -eq 'kongdesktop-calendar-todo-material-test') {
         $materialArtifacts = Join-Path $packageRoot 'todo-material-artifacts'
         New-Item -ItemType Directory -Force -Path $materialArtifacts | Out-Null
         '"' + $materialArtifacts + '"'
-    } elseif ($name -eq 'kongdesktop-taskbar-payload-test') {
+    }
+    elseif ($name -eq 'kongdesktop-taskbar-payload-test') {
         '"' + (Join-Path $extractRoot '{app}\taskbar-runtime') + '"'
-    } elseif ($name -eq 'minimize-runtime-test32') {
+    }
+    elseif ($name -eq 'minimize-runtime-test32') {
         '--payload-directory "' + (Join-Path $extractRoot '{app}') + '"'
-    } elseif ($name -eq 'kongdesktop-application-settings-file-test') {
+    }
+    elseif ($name -eq 'kongdesktop-application-settings-file-test') {
         '"' + (Join-Path $packageRoot 'settings-fixtures') + '"'
-    } elseif ($name -eq 'kongdesktop-installer-shutdown-test') {
+    }
+    elseif ($name -eq 'kongdesktop-installer-shutdown-test') {
         '"' + $extractedShutdownHelper + '"'
-    } elseif ($name -eq 'kongdesktop-island-notification-audio-test') {
+    }
+    elseif ($name -eq 'kongdesktop-island-notification-audio-test') {
         '"' + (Join-Path $extractRoot '{app}\ui\assets\notifications\off-work-squidward.wav') + '"'
-    } elseif ($name -eq 'kongdesktop-music-desktop_controls-test') {
+    }
+    elseif ($name -eq 'kongdesktop-music-desktop_controls-test') {
         '"' + (Join-Path $packageRoot 'music-desktop-artifacts') + '"'
-    } elseif ($name -eq 'kongdesktop-update-notification-session-test' -or $name -eq 'kongdesktop-desktop-update-notification-test') {
+    }
+    elseif ($name -eq 'kongdesktop-update-notification-session-test' -or $name -eq 'kongdesktop-desktop-update-notification-test') {
         '"' + (Join-Path $packageRoot ($name + '-fixtures')) + '"'
-    } else { '' }
+    }
+    else { '' }
     if ($run.mode -eq 'real-material') {
         $updateMaterialArtifacts = Join-Path $packageRoot 'update-material-artifacts'
         New-Item -ItemType Directory -Force -Path $updateMaterialArtifacts | Out-Null
         $info.Arguments = '--real-material "' + $updateMaterialArtifacts + '"'
-    } elseif ($run.mode -eq 'initialization-regression') {
+    }
+    elseif ($run.mode -eq 'initialization-regression') {
         $info.Arguments = '--initialization-regression'
-    } elseif ($run.mode -eq 'shutdown-regression') {
+    }
+    elseif ($run.mode -eq 'shutdown-regression') {
         $info.Arguments = '--shutdown-regression ' + $info.Arguments
-    } elseif ($run.mode -in @('acrylic-only', 'drag-diagnostics') -or $run.mode -eq 'snap-system-release' -or $run.mode -eq 'editor-material' -or $run.mode -eq 'persistence-only' -or $run.mode -eq 'download-admission-only' -or $run.mode -eq 'large-collection' -or $run.mode -eq 'startup-visibility-only' -or $run.mode -eq 'data-directory-only') {
+    }
+    elseif ($run.mode -in @('acrylic-only', 'drag-diagnostics') -or $run.mode -eq 'snap-system-release' -or $run.mode -eq 'editor-material' -or $run.mode -eq 'persistence-only' -or $run.mode -eq 'download-admission-only' -or $run.mode -eq 'large-collection' -or $run.mode -eq 'startup-visibility-only' -or $run.mode -eq 'data-directory-only') {
         $info.Arguments = '--' + $run.mode
     }
     Set-ProbeEnvironment $info 'KONGDESKTOP_CALENDAR_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-artifacts')
@@ -775,8 +806,10 @@ foreach ($run in $acceptanceRuns) {
         ++$executedProbes
         Save-PackageCachedPass $cachePath $cacheKey $probeLog
         $probeResults.Add([ordered]@{name=$logName; status='executed'; key=$cacheKey;
-            evidence=$probeLog; seconds=[math]::Round($probeWatch.Elapsed.TotalSeconds, 3)})
-    } finally { $process.Dispose() }
+                evidence=$probeLog; seconds=[math]::Round($probeWatch.Elapsed.TotalSeconds, 3)
+            })
+    }
+    finally { $process.Dispose() }
 }
 $uiBrowserProbeLog = Join-Path $packageRoot 'clean-path-focused-ui-browser-tests.txt'
 if ($VerificationMode -eq 'Incremental') {
@@ -794,10 +827,12 @@ if ($VerificationMode -eq 'Incremental') {
                 'tests/interaction-motion-browser.test.js' `
                 'tests/island-tools-entry-browser.test.js' 2>&1
             $browserExitCode = $LASTEXITCODE
-        } finally {
+        }
+        finally {
             Pop-Location
         }
-    } finally {
+    }
+    finally {
         $env:KONGDESKTOP_UI_BROWSER_TESTS = $previousUiBrowserTests
         $env:KONGDESKTOP_UI_PAYLOAD_ROOT = $previousUiPayloadRoot
     }
@@ -805,7 +840,8 @@ if ($VerificationMode -eq 'Incremental') {
     if ($browserExitCode -ne 0) { throw "Focused packaged UI browser probes failed (exit $browserExitCode): $browserOutput" }
     ++$executedProbes
     $probeResults.Add([ordered]@{name='focused-ui-browser-tests'; status='executed';
-        evidence=$uiBrowserProbeLog; seconds=[math]::Round($browserProbeWatch.Elapsed.TotalSeconds, 3)})
+            evidence=$uiBrowserProbeLog; seconds=[math]::Round($browserProbeWatch.Elapsed.TotalSeconds, 3)
+        })
 }
 $probeResults | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $packageRoot 'probe-results.json') -Encoding utf8
 Complete-PackagePhase 'acceptance-probes'
@@ -834,7 +870,8 @@ if ($null -ne $previousHash) {
     # Use the already verified backup path explicitly and verify it again.
     [IO.File]::Replace($pendingOutput, $output, $previous)
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Replaced installer backup hash mismatch' }
-} else {
+}
+else {
     [IO.File]::Move($pendingOutput, $output)
 }
 $hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
@@ -876,13 +913,16 @@ if ($codeSigningEnabled) {
 if ($VerificationMode -eq 'Quick' -and $WallpaperValidationOnly) {
     $verificationLines += 'interactive-acceptance-probes=skipped; quick-mode'
     $verificationLines += 'desktop-state-dependent-component-probes=not-run'
-} elseif ($VerificationMode -eq 'Incremental') {
+}
+elseif ($VerificationMode -eq 'Incremental') {
     $verificationLines += 'interactive-acceptance-probes=focused-release-matrix; see probe-results.json'
     $verificationLines += 'desktop-state-dependent-component-probes=selected-and-run'
-} elseif ($WallpaperValidationOnly) {
+}
+elseif ($WallpaperValidationOnly) {
     $verificationLines += 'interactive-acceptance-probes=package-scope-matrix; see probe-results.json'
     $verificationLines += 'desktop-state-dependent-component-probes=selected-by-package-scope'
-} else {
+}
+else {
     $verificationLines += @(
         'clean-path-shared-material-capture-and-lifecycle=pass',
         'visual-corner-screen-sampling=pass; strict-black-white-composition-and-independent-pixel-area-reference',
@@ -901,7 +941,8 @@ $verificationLines += 'scope=focused-release-matrix; data-directory-dock-tray-or
 $verificationLines | Set-Content -LiteralPath (Join-Path $packageRoot ($outputName + '.sha256.txt')) -Encoding utf8
 Complete-PackagePhase 'delivery'
 [ordered]@{totalSeconds=[math]::Round($totalWatch.Elapsed.TotalSeconds, 3); phases=@($phaseTimings.ToArray());
-    executedProbes=$executedProbes; reusedProbes=$reusedProbes; skippedProbes=$skippedProbes} |
+    executedProbes=$executedProbes; reusedProbes=$reusedProbes; skippedProbes=$skippedProbes
+} |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $packageRoot 'timings.json') -Encoding utf8
 Write-Output "PACKAGE=$output"
 Write-Output "SHA256=$hash"

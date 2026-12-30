@@ -14,21 +14,25 @@ inline constexpr std::size_t kMaxMusicTracks = 512;
 
 // A bounded native authorization scope. No filesystem or provider work lives here.
 class NativeTrackOwner {
-public:
+  public:
     void Replace(std::vector<Track> tracks, bool imported = false);
-    const std::vector<Track>& Tracks() const noexcept { return tracks_; }
+    const std::vector<Track>& Tracks() const noexcept {
+        return tracks_;
+    }
     const Track* Resolve(std::string_view id) const noexcept;
     bool IsImported(const Track& track) const noexcept;
     const Track* Authorize(const Track& track, bool imported = false);
 
-private:
+  private:
     std::vector<Track> tracks_;
     std::unordered_set<std::string> importedIds_;
 };
 
 class MusicModel {
-public:
-    const MusicSnapshot& Snapshot() const noexcept { return snapshot_; }
+  public:
+    const MusicSnapshot& Snapshot() const noexcept {
+        return snapshot_;
+    }
 
     void ReplaceQueue(std::vector<Track> queue);
     bool Enqueue(const Track& track);
@@ -51,8 +55,10 @@ public:
     void SetAnalysis(const AudioAnalysis& analysis);
     void FailPlayback();
 
-private:
-    bool HasCurrent() const noexcept { return snapshot_.current.has_value(); }
+  private:
+    bool HasCurrent() const noexcept {
+        return snapshot_.current.has_value();
+    }
     void SetCurrent(std::size_t index, bool playing);
     void Touch();
     void RefreshCurrent();
@@ -65,4 +71,4 @@ private:
     std::mt19937 random_{std::random_device{}()};
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

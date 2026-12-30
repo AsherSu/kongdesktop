@@ -16,11 +16,11 @@ struct RemoteIslandMessage {
     std::int64_t expiresAt = 0;
 };
 
-std::optional<RemoteIslandMessage> ParseRemoteIslandMessageFeed(
-    std::string_view body, std::int64_t nowSeconds) noexcept;
+std::optional<RemoteIslandMessage> ParseRemoteIslandMessageFeed(std::string_view body,
+                                                                std::int64_t nowSeconds) noexcept;
 
 class RemoteIslandMessageReceiver final {
-public:
+  public:
     RemoteIslandMessageReceiver();
     ~RemoteIslandMessageReceiver();
     RemoteIslandMessageReceiver(const RemoteIslandMessageReceiver&) = delete;
@@ -29,7 +29,8 @@ public:
     void SetWakeTarget(HWND target, UINT message, WPARAM cookie);
     std::vector<RemoteIslandMessage> Drain();
     void Shutdown();
-private:
+
+  private:
     void Run();
     std::mutex mutex_;
     std::condition_variable condition_;
@@ -41,4 +42,4 @@ private:
     std::string lastObservedId_;
     bool enabled_ = false, wakePosted_ = false, stopped_ = false;
 };
-}
+} // namespace kongdesktop::platform::windows

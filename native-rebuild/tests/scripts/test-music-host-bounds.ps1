@@ -31,11 +31,11 @@ Run "music_host_integration_test" @((Join-Path $output "KongdesktopMusicHost.exe
 Run "music_session_test"
 # Short deterministic local fixtures only; no download or credential access.
 $formats = @(
-    @{Name="stereo192.wav"; Rate=192000; Codec="pcm_s16le"; Extra=@()},
-    @{Name="float96.wav"; Rate=96000; Codec="pcm_f32le"; Extra=@()},
-    @{Name="large-block.flac"; Rate=48000; Codec="flac"; Extra=@("-frame_size", "32768")},
-    @{Name="tone.mp3"; Rate=48000; Codec="libmp3lame"; Extra=@()},
-    @{Name="tone.m4a"; Rate=48000; Codec="aac"; Extra=@()}
+    @{Name = "stereo192.wav"; Rate = 192000; Codec = "pcm_s16le"; Extra = @() },
+    @{Name = "float96.wav"; Rate = 96000; Codec = "pcm_f32le"; Extra = @() },
+    @{Name = "large-block.flac"; Rate = 48000; Codec = "flac"; Extra = @("-frame_size", "32768") },
+    @{Name = "tone.mp3"; Rate = 48000; Codec = "libmp3lame"; Extra = @() },
+    @{Name = "tone.m4a"; Rate = 48000; Codec = "aac"; Extra = @() }
 )
 $inputs = @()
 foreach ($format in $formats) {

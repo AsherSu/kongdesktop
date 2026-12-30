@@ -8,7 +8,8 @@ namespace kongdesktop::platform::windows {
 // determines fullscreen protection on the island's target display and checks
 // the input desktop before showing content.
 inline bool AllowIslandNotificationState(QUERY_USER_NOTIFICATION_STATE state, bool protectedOnTarget) {
-    if (protectedOnTarget) return false;
+    if (protectedOnTarget)
+        return false;
     switch (state) {
     case QUNS_ACCEPTS_NOTIFICATIONS:
     case QUNS_BUSY:

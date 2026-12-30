@@ -6,9 +6,23 @@
 
 namespace kongdesktop::ui {
 enum class ApplicationSettingsAction {
-    Snapshot, Language, UiTheme, BalancedMode, PerformanceSettings, Autostart, UpdateReminders,
-    CheckUpdate, DownloadUpdate, InstallUpdate,
-    ChooseWallpaperDirectory, SetWallpaperDirectory, ChooseDataDirectory, InterfaceScale, PreviewInterfaceScale, ChooseGame, RemoveGame
+    Snapshot,
+    Language,
+    UiTheme,
+    BalancedMode,
+    PerformanceSettings,
+    Autostart,
+    UpdateReminders,
+    CheckUpdate,
+    DownloadUpdate,
+    InstallUpdate,
+    ChooseWallpaperDirectory,
+    SetWallpaperDirectory,
+    ChooseDataDirectory,
+    InterfaceScale,
+    PreviewInterfaceScale,
+    ChooseGame,
+    RemoveGame
 };
 struct ApplicationSettingsPageCommand {
     ApplicationSettingsAction action = ApplicationSettingsAction::Snapshot;
@@ -21,6 +35,5 @@ struct ApplicationSettingsPageCommand {
     std::string uiTheme{};
     application_settings::Preferences::PerformanceSettings performanceSettings;
 };
-std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(
-    std::wstring_view json) noexcept;
-}
+std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(std::wstring_view json) noexcept;
+} // namespace kongdesktop::ui

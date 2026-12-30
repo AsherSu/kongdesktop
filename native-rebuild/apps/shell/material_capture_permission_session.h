@@ -10,7 +10,7 @@ namespace kongdesktop::shell {
 // Production has no consent request port and applies selections immediately.
 // Injected ports retain deferred-selection ownership for compatibility tests.
 class MaterialCapturePermissionSession final {
-public:
+  public:
     using Completion = std::function<void(int)>;
     struct Ports {
         std::function<std::optional<int>()> readAccess;
@@ -37,8 +37,9 @@ public:
     bool Defer(NativeMaterialRequest, DWORD wakeThread, bool verification);
     std::optional<Result> Drain();
     void Cancel() noexcept;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

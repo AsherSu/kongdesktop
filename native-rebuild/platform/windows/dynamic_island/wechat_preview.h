@@ -18,10 +18,11 @@ std::optional<std::vector<Preview>> ReadSessions(HWND window);
 
 // Only fingerprints survive the current read. The first snapshot is silent.
 class Changes {
-public:
+  public:
     std::optional<Preview> Update(const std::vector<Preview>& rows, int minute);
-private:
+
+  private:
     bool initialized_ = false;
     std::unordered_set<std::size_t> previous_;
 };
-}
+} // namespace kongdesktop::platform::windows::wechat

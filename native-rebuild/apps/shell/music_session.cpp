@@ -32,14 +32,20 @@ std::string_view TrackProvider(const music::Track& track) {
 }
 
 void LogAudioResolveFailure(std::string_view provider, std::string_view error) noexcept {
-    if (provider != "qq" && provider != "netease" && provider != "kugou" && provider != "qishui") return;
-    if (error == "cancelled") return;
+    if (provider != "qq" && provider != "netease" && provider != "kugou" && provider != "qishui")
+        return;
+    if (error == "cancelled")
+        return;
     // Only report fixed fields. Provider exceptions can contain account data or signed media URLs.
     std::string_view code = "service";
-    for (const std::string_view known : {"network", "timeout", "service", "unavailable", "unsupported",
-             "invalid-response", "expired", "signed-out", "not-found", "not-playable", "protected-audio",
-             "preview-only", "rate-limited", "access-denied", "entitlement"}) {
-        if (error == known) { code = known; break; }
+    for (const std::string_view known :
+         {"network", "timeout", "service", "unavailable", "unsupported", "invalid-response", "expired", "signed-out",
+          "not-found", "not-playable", "protected-audio", "preview-only", "rate-limited", "access-denied",
+          "entitlement"}) {
+        if (error == known) {
+            code = known;
+            break;
+        }
     }
     try {
         std::string detail = "provider=";
@@ -49,33 +55,45 @@ void LogAudioResolveFailure(std::string_view provider, std::string_view error) n
 }
 
 bool SourceCurrent(const std::function<bool()>& current) {
-    try { return !current || current(); }
-    catch (...) { return false; }
+    try {
+        return !current || current();
+    } catch (...) {
+        return false;
+    }
 }
 
 class MusicHostClientAdapter final : public IMusicPlaybackHost {
-public:
-    explicit MusicHostClientAdapter(std::wstring executable)
-        : client_({std::move(executable), 1000}) {}
+  public:
+    explicit MusicHostClientAdapter(std::wstring executable) : client_({std::move(executable), 1000}) {}
 
-    bool Start(EventHandler handler) override { return client_.Start(std::move(handler)); }
-    bool Send(std::string frame) override { return client_.Send(std::move(frame)); }
+    bool Start(EventHandler handler) override {
+        return client_.Start(std::move(handler));
+    }
+    bool Send(std::string frame) override {
+        return client_.Send(std::move(frame));
+    }
     bool Send(std::string frame, const std::function<bool()>& cancelled) override {
         return client_.Send(std::move(frame), cancelled);
     }
-    void Stop() override { client_.Stop(); }
-    bool Running() const noexcept override { return client_.Running(); }
+    void Stop() override {
+        client_.Stop();
+    }
+    bool Running() const noexcept override {
+        return client_.Running();
+    }
 
-private:
+  private:
     music::MusicHostClient client_;
 };
 
-}  // namespace
+} // namespace
 
 struct MusicSession::Impl {
     explicit Impl(MusicSessionOptions options) : options(std::move(options)) {}
 
-    ~Impl() { Shutdown(); }
+    ~Impl() {
+        Shutdown();
+    }
 
     std::optional<std::wstring> HandlePage(const ui::MusicPageCommand& command) {
         bool cancelContent = false;
@@ -87,12 +105,14 @@ struct MusicSession::Impl {
 
         {
             std::lock_guard lock(mutex);
-            if (closed) return {};
+            if (closed)
+                return {};
             // Cleanup revokes page access even when a queue replacement raced
             // with its message. It cannot authorize playback or a new read.
             const bool cleanup = command.action == ui::MusicAction::Close ||
-                (command.action == ui::MusicAction::Visibility && !command.flag);
-            if (!cleanup && command.session != 0 && command.session != model.Snapshot().session) return StateLocked();
+                                 (command.action == ui::MusicAction::Visibility && !command.flag);
+            if (!cleanup && command.session != 0 && command.session != model.Snapshot().session)
+                return StateLocked();
             switch (command.action) {
             case ui::MusicAction::Snapshot:
                 break;
@@ -117,14 +137,17 @@ struct MusicSession::Impl {
                 pendingScore.reset();
                 scoreRequestedId.clear();
                 scoreRunningKey.clear();
-                if (!model.Snapshot().playing && hostActive) QueuePlaybackLocked();
+                if (!model.Snapshot().playing && hostActive)
+                    QueuePlaybackLocked();
                 break;
             case ui::MusicAction::Visibility:
                 pageVisible = pageOpen && command.flag;
                 if (!command.flag) {
                     ++scoreGeneration;
-                    pendingScoreRequest.reset();pendingScore.reset();
-                    scoreRequestedId.clear();scoreRunningKey.clear();
+                    pendingScoreRequest.reset();
+                    pendingScore.reset();
+                    scoreRequestedId.clear();
+                    scoreRunningKey.clear();
                     model.SetAnalysis({});
                     CancelLyricsLocked();
                     cancelContent = pageRequestsActive;
@@ -138,10 +161,11 @@ struct MusicSession::Impl {
                 loadHome = options.content.loadHome;
                 break;
             case ui::MusicAction::LoadLyrics:
-                if (command.session == 0 || command.session > 9007199254740991ull ||
-                    !pageOpen || !pageVisible || !model.Snapshot().current ||
-                    command.id != model.Snapshot().current->id) break;
-                if (lyricsRequested) break;
+                if (command.session == 0 || command.session > 9007199254740991ull || !pageOpen || !pageVisible ||
+                    !model.Snapshot().current || command.id != model.Snapshot().current->id)
+                    break;
+                if (lyricsRequested)
+                    break;
                 lyricsRequested = true;
                 lyricsSession = model.Snapshot().session;
                 lyricsTrackId = model.Snapshot().current->id;
@@ -161,7 +185,8 @@ struct MusicSession::Impl {
             case ui::MusicAction::LoadScore:
                 if (command.session == 0 || command.session > 9007199254740991ull || !options.analyzeScore ||
                     !pageOpen || !pageVisible || !model.Snapshot().current ||
-                    command.id != model.Snapshot().current->id) break;
+                    command.id != model.Snapshot().current->id)
+                    break;
                 scoreRequestedId = command.id;
                 StartScoreLocked();
                 break;
@@ -169,27 +194,33 @@ struct MusicSession::Impl {
             case ui::MusicAction::Logout:
                 break;
             case ui::MusicAction::Play:
-                if (!model.Play()) return StateLocked();
+                if (!model.Play())
+                    return StateLocked();
                 QueuePlaybackLocked();
                 break;
             case ui::MusicAction::Pause:
-                if (!model.Pause()) return StateLocked();
+                if (!model.Pause())
+                    return StateLocked();
                 QueuePlaybackLocked();
                 break;
             case ui::MusicAction::Toggle:
-                if (!model.Toggle()) return StateLocked();
+                if (!model.Toggle())
+                    return StateLocked();
                 QueuePlaybackLocked();
                 break;
             case ui::MusicAction::Previous:
-                if (!model.Previous()) return StateLocked();
+                if (!model.Previous())
+                    return StateLocked();
                 QueuePlaybackLocked(true);
                 break;
             case ui::MusicAction::Next:
-                if (!model.Next()) return StateLocked();
+                if (!model.Next())
+                    return StateLocked();
                 QueuePlaybackLocked(true);
                 break;
             case ui::MusicAction::Seek:
-                if (!model.Seek(command.position)) return StateLocked();
+                if (!model.Seek(command.position))
+                    return StateLocked();
                 model.SetAnalysis({});
                 ++seekGeneration;
                 QueuePlaybackLocked();
@@ -197,8 +228,10 @@ struct MusicSession::Impl {
             case ui::MusicAction::PlayNow:
                 if (command.id.empty() || command.id.size() > 128 || command.id.find('\0') != std::string::npos ||
                     command.index >= model.Snapshot().queue.size() ||
-                    model.Snapshot().queue[command.index].id != command.id) return StateLocked();
-                if (!model.PlayNow(command.index)) return StateLocked();
+                    model.Snapshot().queue[command.index].id != command.id)
+                    return StateLocked();
+                if (!model.PlayNow(command.index))
+                    return StateLocked();
                 QueuePlaybackLocked(true);
                 break;
             case ui::MusicAction::ClearQueue:
@@ -207,14 +240,16 @@ struct MusicSession::Impl {
                 QueuePlaybackLocked(true);
                 break;
             case ui::MusicAction::SetRepeat:
-                model.SetRepeat(command.value == "one" ? music::RepeatMode::One :
-                    command.value == "all" ? music::RepeatMode::All : music::RepeatMode::None);
+                model.SetRepeat(command.value == "one"   ? music::RepeatMode::One
+                                : command.value == "all" ? music::RepeatMode::All
+                                                         : music::RepeatMode::None);
                 break;
             case ui::MusicAction::SetShuffle:
                 model.SetShuffle(command.flag);
                 break;
             case ui::MusicAction::SetVolume:
-                if (!model.SetVolume(command.volume)) return StateLocked();
+                if (!model.SetVolume(command.volume))
+                    return StateLocked();
                 QueuePlaybackLocked();
                 break;
             case ui::MusicAction::SetMuted:
@@ -224,10 +259,12 @@ struct MusicSession::Impl {
             case ui::MusicAction::SetQuality: {
                 if (!music::ValidAudioQuality(command.value) ||
                     (model.Snapshot().current && OnlineTrack(*model.Snapshot().current) &&
-                        !music::ValidAudioQuality(command.value, TrackProvider(*model.Snapshot().current)))) return StateLocked();
+                     !music::ValidAudioQuality(command.value, TrackProvider(*model.Snapshot().current))))
+                    return StateLocked();
                 audioRequested = true;
-                if (command.value == requestedQuality && (audio->switching || audio->quality.empty() ||
-                    command.value == audio->quality)) return StateLocked();
+                if (command.value == requestedQuality &&
+                    (audio->switching || audio->quality.empty() || command.value == audio->quality))
+                    return StateLocked();
                 const bool retry = command.value == requestedQuality;
                 requestedQuality = command.value;
                 audio->requestedQuality = requestedQuality;
@@ -237,35 +274,47 @@ struct MusicSession::Impl {
                 break;
             }
             case ui::MusicAction::InsertNext:
-                if (command.session == 0) return StateLocked();
-                if (const auto* track = tracks.Resolve(command.id)) model.InsertNext(*track);
+                if (command.session == 0)
+                    return StateLocked();
+                if (const auto* track = tracks.Resolve(command.id))
+                    model.InsertNext(*track);
                 break;
             case ui::MusicAction::Enqueue:
-                if (command.session == 0) return StateLocked();
-                if (const auto* track = tracks.Resolve(command.id)) model.Enqueue(*track);
+                if (command.session == 0)
+                    return StateLocked();
+                if (const auto* track = tracks.Resolve(command.id))
+                    model.Enqueue(*track);
                 break;
             case ui::MusicAction::RemoveFromQueue:
-                if (command.session == 0) return StateLocked();
+                if (command.session == 0)
+                    return StateLocked();
                 {
                     const auto current = model.Snapshot().current;
-                    if (!model.RemoveFromQueue(command.id)) return StateLocked();
-                    if (current && current->id == command.id) QueuePlaybackLocked(true);
-                    if (model.Snapshot().queue.empty()) error.clear();
+                    if (!model.RemoveFromQueue(command.id))
+                        return StateLocked();
+                    if (current && current->id == command.id)
+                        QueuePlaybackLocked(true);
+                    if (model.Snapshot().queue.empty())
+                        error.clear();
                 }
                 break;
             }
             InvalidateChangedLyricsLocked();
             state = StateLocked();
         }
-        if (cancelContent && cancel) cancel();
-        if (loadHome) loadHome(request);
-        if (loadLyrics) loadLyrics(request, command.id);
+        if (cancelContent && cancel)
+            cancel();
+        if (loadHome)
+            loadHome(request);
+        if (loadLyrics)
+            loadLyrics(request, command.id);
         return state;
     }
 
     void SetQueue(std::vector<music::Track> queue) {
         std::lock_guard lock(mutex);
-        if (closed) return;
+        if (closed)
+            return;
         tracks.Replace(std::move(queue));
         model.ReplaceQueue(tracks.Tracks());
         QueuePlaybackLocked(true);
@@ -277,13 +326,14 @@ struct MusicSession::Impl {
 
     void RestoreQueue(const music::MusicSnapshot& saved, bool imported) {
         std::lock_guard lock(mutex);
-        if (closed) return;
+        if (closed)
+            return;
         tracks.Replace(saved.queue, imported);
         model.ReplaceQueue(tracks.Tracks());
         if (saved.current) {
             const auto& queue = model.Snapshot().queue;
             const auto selected = std::find_if(queue.begin(), queue.end(),
-                [&](const auto& track) { return track.id == saved.current->id; });
+                                               [&](const auto& track) { return track.id == saved.current->id; });
             if (selected != queue.end()) {
                 model.PlayNow(static_cast<std::size_t>(selected - queue.begin()));
                 model.Pause();
@@ -305,10 +355,12 @@ struct MusicSession::Impl {
         music::NativeTrackOwner replacement;
         replacement.Replace(std::move(queue), imported);
         const auto* selected = replacement.Resolve(id);
-        if (!selected) return false;
+        if (!selected)
+            return false;
         const auto index = static_cast<std::size_t>(selected - replacement.Tracks().data());
         std::lock_guard lock(mutex);
-        if (closed) return false;
+        if (closed)
+            return false;
         tracks = std::move(replacement);
         model.ReplaceQueue(tracks.Tracks());
         model.PlayNow(index);
@@ -322,19 +374,24 @@ struct MusicSession::Impl {
 
     bool EnqueueTracks(std::vector<music::Track> additions, bool insertNext, bool imported) {
         std::lock_guard lock(mutex);
-        if (closed) return false;
-        if (additions.size() > music::kMaxMusicTracks) additions.resize(music::kMaxMusicTracks);
+        if (closed)
+            return false;
+        if (additions.size() > music::kMaxMusicTracks)
+            additions.resize(music::kMaxMusicTracks);
         bool changed = false;
         if (insertNext && !model.Snapshot().current) {
             while (!additions.empty() && !model.Snapshot().current) {
-                if (const auto* track = tracks.Authorize(additions.front(), imported)) changed = model.InsertNext(*track) || changed;
+                if (const auto* track = tracks.Authorize(additions.front(), imported))
+                    changed = model.InsertNext(*track) || changed;
                 additions.erase(additions.begin());
             }
         }
-        if (insertNext) std::reverse(additions.begin(), additions.end());
+        if (insertNext)
+            std::reverse(additions.begin(), additions.end());
         for (const auto& candidate : additions) {
             const auto* track = tracks.Authorize(candidate, imported);
-            if (track) changed = (insertNext ? model.InsertNext(*track) : model.Enqueue(*track)) || changed;
+            if (track)
+                changed = (insertNext ? model.InsertNext(*track) : model.Enqueue(*track)) || changed;
         }
         if (changed) {
             InvalidateChangedLyricsLocked();
@@ -351,7 +408,8 @@ struct MusicSession::Impl {
     void ImportLocalFiles(std::vector<std::wstring> paths) {
         const auto result = music::ImportLocalMusicFiles(paths);
         std::lock_guard lock(mutex);
-        if (closed) return;
+        if (closed)
+            return;
         if (!result.error.empty()) {
             error = "local-import-" + result.error;
             MarkPendingLocked();
@@ -378,7 +436,8 @@ struct MusicSession::Impl {
 
     std::optional<std::wstring> DrainNotification() {
         std::lock_guard lock(mutex);
-        if (closed) return {};
+        if (closed)
+            return {};
         // A finished melody analysis goes out first: it is a one-off message,
         // while playback ticks re-arm the state notification several times a
         // second and would otherwise starve it.
@@ -386,7 +445,8 @@ struct MusicSession::Impl {
             const auto& snapshot = model.Snapshot();
             auto score = std::move(*pendingScore);
             pendingScore.reset();
-            if (pendingNotification && options.wake) options.wake();
+            if (pendingNotification && options.wake)
+                options.wake();
             if (snapshot.current && snapshot.current->id == score.trackId) {
                 score.session = snapshot.session;
                 return ui::EncodeMusicScore(score);
@@ -395,14 +455,17 @@ struct MusicSession::Impl {
         if (pendingNotification && !(pendingLyrics && lyricsNext)) {
             pendingNotification = false;
             lyricsNext = pendingLyrics.has_value();
-            if (pendingLyrics && options.wake) options.wake();
+            if (pendingLyrics && options.wake)
+                options.wake();
             return StateLocked();
         }
-        if (!pendingLyrics || !pageOpen || !pageVisible) return {};
+        if (!pendingLyrics || !pageOpen || !pageVisible)
+            return {};
         auto message = ui::EncodeMusicLyrics(*pendingLyrics);
         pendingLyrics.reset();
         lyricsNext = false;
-        if (pendingNotification && options.wake) options.wake();
+        if (pendingNotification && options.wake)
+            options.wake();
         return message;
     }
 
@@ -410,17 +473,25 @@ struct MusicSession::Impl {
     std::vector<music::LyricLine> CurrentLyrics() {
         std::lock_guard lock(mutex);
         const auto& snapshot = model.Snapshot();
-        if (closed || !snapshot.current) return {};
+        if (closed || !snapshot.current)
+            return {};
         const auto& track = *snapshot.current;
         const auto key = std::to_string(snapshot.session) + "\n" + track.id;
-        if (islandLyricsKey == key) return islandLyrics;
-        if (islandWantedKey == key) return {};
+        if (islandLyricsKey == key)
+            return islandLyrics;
+        if (islandWantedKey == key)
+            return {};
         const bool imported = tracks.IsImported(track);
         const bool online = !imported && OnlineTrack(track) && options.readOnlineLyrics;
         islandWantedKey = key;
-        if (!imported && !online) { islandLyricsKey = key; islandLyrics.clear(); return {}; }
+        if (!imported && !online) {
+            islandLyricsKey = key;
+            islandLyrics.clear();
+            return {};
+        }
         islandRequest = LyricsRequest{++islandGeneration, snapshot.session, track, online};
-        if (islandThread.joinable() && islandWorkerFinished) islandThread.join();
+        if (islandThread.joinable() && islandWorkerFinished)
+            islandThread.join();
         if (!islandThread.joinable()) {
             islandWorkerFinished = false;
             islandThread = std::thread([this] { IslandLyricsLoop(); });
@@ -432,29 +503,40 @@ struct MusicSession::Impl {
             LyricsRequest request;
             {
                 std::lock_guard lock(mutex);
-                if (closed || !islandRequest) { islandWorkerFinished = true; return; }
+                if (closed || !islandRequest) {
+                    islandWorkerFinished = true;
+                    return;
+                }
                 request = std::move(*islandRequest);
                 islandRequest.reset();
             }
             const auto cancelled = [&] { return islandGeneration.load() != request.generation; };
             music::LocalLyricsResult result;
             try {
-                if (request.online) result = options.readOnlineLyrics(request.track, cancelled);
-                else result = options.readLocalLyrics ? options.readLocalLyrics(request.track, cancelled) :
-                    music::LoadLocalLyrics(request.track, cancelled);
-            } catch (...) { result = {{}, "read"}; }
-            if (!result.error.empty() || !music::ValidateLyrics(result.lines)) result.lines.clear();
+                if (request.online)
+                    result = options.readOnlineLyrics(request.track, cancelled);
+                else
+                    result = options.readLocalLyrics ? options.readLocalLyrics(request.track, cancelled)
+                                                     : music::LoadLocalLyrics(request.track, cancelled);
+            } catch (...) {
+                result = {{}, "read"};
+            }
+            if (!result.error.empty() || !music::ValidateLyrics(result.lines))
+                result.lines.clear();
             std::lock_guard lock(mutex);
-            if (closed || cancelled()) continue;
+            if (closed || cancelled())
+                continue;
             islandLyricsKey = std::to_string(request.session) + "\n" + request.track.id;
             islandLyrics = std::move(result.lines);
-            if (options.wake) options.wake();
+            if (options.wake)
+                options.wake();
         }
     }
 
     void Shutdown() {
         std::unique_lock lock(mutex);
-        if (closed) return;
+        if (closed)
+            return;
         closed = true;
         ++islandGeneration;
         islandRequest.reset();
@@ -471,18 +553,22 @@ struct MusicSession::Impl {
         pendingScoreRequest.reset();
         auto scoreWorker = std::move(scoreThread);
         lock.unlock();
-        if (worker.joinable()) worker.join();
-        if (lyricsWorker.joinable()) lyricsWorker.join();
-        if (scoreWorker.joinable()) scoreWorker.join();
-        if (islandWorker.joinable()) islandWorker.join();
+        if (worker.joinable())
+            worker.join();
+        if (lyricsWorker.joinable())
+            lyricsWorker.join();
+        if (scoreWorker.joinable())
+            scoreWorker.join();
+        if (islandWorker.joinable())
+            islandWorker.join();
     }
 
     bool HasWork() const noexcept {
         std::lock_guard lock(mutex);
-        return !closed && (hostActive || !operations.empty() || pendingNotification || pendingLyrics || pendingScore ||
-            (workerThread.joinable() && !workerFinished) ||
-            (lyricsThread.joinable() && !lyricsWorkerFinished) ||
-            (scoreThread.joinable() && !scoreWorkerFinished));
+        return !closed &&
+               (hostActive || !operations.empty() || pendingNotification || pendingLyrics || pendingScore ||
+                (workerThread.joinable() && !workerFinished) || (lyricsThread.joinable() && !lyricsWorkerFinished) ||
+                (scoreThread.joinable() && !scoreWorkerFinished));
     }
 
     // ---- 音符律动 melody analysis ----
@@ -502,18 +588,23 @@ struct MusicSession::Impl {
     void StartScoreLocked() {
         const auto& snapshot = model.Snapshot();
         if (closed || scoreRequestedId.empty() || !snapshot.current || snapshot.current->id != scoreRequestedId ||
-            scoreSourceId != scoreRequestedId || scoreSource.empty()) return;
-        for (const auto& entry : scoreCache) if (entry.trackId == scoreRequestedId && entry.source == scoreSource) {
-            pendingScore = entry.message;
-            scoreRequestedId.clear();
-            if (options.wake) options.wake();
+            scoreSourceId != scoreRequestedId || scoreSource.empty())
             return;
-        }
+        for (const auto& entry : scoreCache)
+            if (entry.trackId == scoreRequestedId && entry.source == scoreSource) {
+                pendingScore = entry.message;
+                scoreRequestedId.clear();
+                if (options.wake)
+                    options.wake();
+                return;
+            }
         const auto key = scoreRequestedId + '\n' + scoreSource;
-        if (key == scoreRunningKey) return;
+        if (key == scoreRunningKey)
+            return;
         scoreRunningKey = key;
         pendingScoreRequest = ScoreRequest{++scoreGeneration, scoreRequestedId, scoreSource};
-        if (scoreThread.joinable() && scoreWorkerFinished) scoreThread.join();
+        if (scoreThread.joinable() && scoreWorkerFinished)
+            scoreThread.join();
         if (!scoreThread.joinable()) {
             scoreWorkerFinished = false;
             scoreThread = std::thread([this] { ScoreWorkerLoop(); });
@@ -529,25 +620,39 @@ struct MusicSession::Impl {
             ScoreRequest request;
             {
                 std::lock_guard lock(mutex);
-                if (closed || !pendingScoreRequest) { scoreWorkerFinished = true; return; }
+                if (closed || !pendingScoreRequest) {
+                    scoreWorkerFinished = true;
+                    return;
+                }
                 request = std::move(*pendingScoreRequest);
                 pendingScoreRequest.reset();
             }
             const auto cancelled = [&] { return scoreGeneration.load() != request.generation; };
             music::MelodyAnalysis analysis;
-            try { analysis = options.analyzeScore(request.source, cancelled); } catch (...) {}
+            try {
+                analysis = options.analyzeScore(request.source, cancelled);
+            } catch (...) {}
             std::lock_guard lock(mutex);
-            if (closed || cancelled()) continue;
+            if (closed || cancelled())
+                continue;
             scoreRunningKey.clear();
-            ui::MusicScoreMessage message{0, request.trackId, analysis.hop, std::move(analysis.pitch),
-                analysis.tempo, std::move(analysis.beats), analysis.start, analysis.end};
+            ui::MusicScoreMessage message{0,
+                                          request.trackId,
+                                          analysis.hop,
+                                          std::move(analysis.pitch),
+                                          analysis.tempo,
+                                          std::move(analysis.beats),
+                                          analysis.start,
+                                          analysis.end};
             scoreCache.push_back({request.trackId, request.source, message});
-            if (scoreCache.size() > 4) scoreCache.pop_front();
+            if (scoreCache.size() > 4)
+                scoreCache.pop_front();
             const auto& snapshot = model.Snapshot();
             if (scoreRequestedId == request.trackId && snapshot.current && snapshot.current->id == request.trackId) {
                 scoreRequestedId.clear();
                 pendingScore = std::move(message);
-                if (options.wake) options.wake();
+                if (options.wake)
+                    options.wake();
             }
         }
     }
@@ -557,7 +662,7 @@ struct MusicSession::Impl {
         return hostActive;
     }
 
-private:
+  private:
     struct PlaybackTarget {
         std::uint64_t generation = 0;
         std::uint64_t selection = 0;
@@ -590,9 +695,9 @@ private:
 
     PlaybackTarget TargetLocked() const {
         const auto& state = model.Snapshot();
-        return {playbackGeneration, selectionGeneration, seekGeneration, state.session,
-            state.current, state.position, state.playing, state.status == music::PlaybackStatus::Paused,
-            state.volume, state.muted, requestedQuality};
+        return {playbackGeneration, selectionGeneration, seekGeneration,  state.session,
+                state.current,      state.position,      state.playing,   state.status == music::PlaybackStatus::Paused,
+                state.volume,       state.muted,         requestedQuality};
     }
 
     void QueuePlaybackLocked(bool select = false, bool retryQuality = false) {
@@ -600,15 +705,22 @@ private:
         if (select) {
             ++selectionGeneration;
             const auto& current = model.Snapshot().current;
-            if (current && OnlineTrack(*current) && !music::ValidAudioQuality(requestedQuality, TrackProvider(*current)))
+            if (current && OnlineTrack(*current) &&
+                !music::ValidAudioQuality(requestedQuality, TrackProvider(*current)))
                 requestedQuality = "standard";
-            if (audio) { audio->requestedQuality = requestedQuality; audio->quality.clear(); audio->bitrate = 0; }
+            if (audio) {
+                audio->requestedQuality = requestedQuality;
+                audio->quality.clear();
+                audio->bitrate = 0;
+            }
         }
-        if (audio) audio->switching = !select && !audio->quality.empty() &&
-            (requestedQuality != resolvedRequestedQuality || retryQuality);
+        if (audio)
+            audio->switching =
+                !select && !audio->quality.empty() && (requestedQuality != resolvedRequestedQuality || retryQuality);
         operations.clear();
         // A native queue replacement alone must keep the playback host lazy.
-        if (!hostActive && !playbackInFlight && !model.Snapshot().playing) return;
+        if (!hostActive && !playbackInFlight && !model.Snapshot().playing)
+            return;
         Operation operation;
         operation.target = TargetLocked();
         operation.target.retryQuality = retryQuality;
@@ -629,7 +741,8 @@ private:
         pendingLyricsRequest = std::move(request);
         // Finished is published after the last read, with no further I/O or
         // mutex acquisition on that thread. Only a retired worker is joined here.
-        if (lyricsThread.joinable() && lyricsWorkerFinished) lyricsThread.join();
+        if (lyricsThread.joinable() && lyricsWorkerFinished)
+            lyricsThread.join();
         if (!lyricsThread.joinable()) {
             lyricsWorkerFinished = false;
             lyricsThread = std::thread([this] { LyricsWorkerLoop(); });
@@ -653,17 +766,20 @@ private:
     }
 
     void PublishEmptyLyricsLocked() {
-        if (!pageOpen || !pageVisible) return;
+        if (!pageOpen || !pageVisible)
+            return;
         const auto& snapshot = model.Snapshot();
         pendingLyrics = ui::MusicLyricsMessage{snapshot.session, snapshot.current ? snapshot.current->id : "", {}};
-        if (options.wake) options.wake();
+        if (options.wake)
+            options.wake();
     }
 
     void InvalidateChangedLyricsLocked() {
         const auto& snapshot = model.Snapshot();
-        if ((lyricsRequested && (lyricsSession != snapshot.session || !snapshot.current || lyricsTrackId != snapshot.current->id)) ||
+        if ((lyricsRequested &&
+             (lyricsSession != snapshot.session || !snapshot.current || lyricsTrackId != snapshot.current->id)) ||
             (pendingLyrics && (pendingLyrics->session != snapshot.session ||
-                pendingLyrics->trackId != (snapshot.current ? snapshot.current->id : "")))) {
+                               pendingLyrics->trackId != (snapshot.current ? snapshot.current->id : "")))) {
             CancelLyricsLocked();
             PublishEmptyLyricsLocked();
         }
@@ -671,22 +787,29 @@ private:
 
     void ReadLyrics(const LyricsRequest& request) {
         const auto cancelled = [&] { return lyricsGeneration.load() != request.generation; };
-        if (cancelled()) return;
+        if (cancelled())
+            return;
         music::LocalLyricsResult result;
         try {
-            if (request.online) result = options.readOnlineLyrics(request.track, cancelled);
-            else result = options.readLocalLyrics ? options.readLocalLyrics(request.track, cancelled) :
-                    music::LoadLocalLyrics(request.track, cancelled);
+            if (request.online)
+                result = options.readOnlineLyrics(request.track, cancelled);
+            else
+                result = options.readLocalLyrics ? options.readLocalLyrics(request.track, cancelled)
+                                                 : music::LoadLocalLyrics(request.track, cancelled);
         } catch (...) {
             result = {{}, "read"};
         }
-        if (!result.error.empty() || !music::ValidateLyrics(result.lines)) result.lines.clear();
+        if (!result.error.empty() || !music::ValidateLyrics(result.lines))
+            result.lines.clear();
         std::lock_guard lock(mutex);
         const auto& snapshot = model.Snapshot();
         if (closed || cancelled() || !pageOpen || !pageVisible || snapshot.session != request.session ||
-            !snapshot.current || snapshot.current->id != request.track.id || snapshot.current->source != request.track.source) return;
+            !snapshot.current || snapshot.current->id != request.track.id ||
+            snapshot.current->source != request.track.source)
+            return;
         pendingLyrics = ui::MusicLyricsMessage{request.session, request.track.id, std::move(result.lines)};
-        if (options.wake) options.wake();
+        if (options.wake)
+            options.wake();
     }
 
     std::wstring StateLocked() const {
@@ -696,12 +819,14 @@ private:
         state.pageVisible = pageVisible;
         state.accountSignedIn = options.accountSignedIn && options.accountSignedIn();
         state.error = error;
-        if (audioRequested) state.audio = audio;
+        if (audioRequested)
+            state.audio = audio;
         return ui::EncodeMusicPageState(state);
     }
 
     void QueueLocked(Operation operation) {
-        if (workerThread.joinable() && workerFinished) workerThread.join();
+        if (workerThread.joinable() && workerFinished)
+            workerThread.join();
         if (!workerThread.joinable()) {
             stopWorker = false;
             workerFinished = false;
@@ -713,15 +838,15 @@ private:
 
     void MarkPendingLocked() {
         pendingNotification = true;
-        if (options.wake) options.wake();
+        if (options.wake)
+            options.wake();
     }
 
     std::string SessionToken() const {
         return std::to_string(GetCurrentProcessId()) + "." + std::to_string(sessionGeneration);
     }
 
-    std::string Frame(std::string action, bool hasValue = false, double value = 0.0,
-                      std::string source = {}) {
+    std::string Frame(std::string action, bool hasValue = false, double value = 0.0, std::string source = {}) {
         music::HostCommand command;
         command.session = hostSession;
         command.sequence = ++sequence;
@@ -730,17 +855,21 @@ private:
         command.value = value;
         command.flag = value != 0.0;
         command.source = std::move(source);
-        command.analysis = command.action == "hello" && (pageOpen && pageVisible ||
-            (options.analysisActive && options.analysisActive()));
+        command.analysis = command.action == "hello" &&
+                           (pageOpen && pageVisible || (options.analysisActive && options.analysisActive()));
         return music::EncodeHostCommand(command);
     }
 
     bool EnsureHost(const PlaybackTarget& target, const std::function<bool()>& current = {}) {
-        if (host && host->Running()) return true;
-        if (host) DropHost();
+        if (host && host->Running())
+            return true;
+        if (host)
+            DropHost();
         std::unique_ptr<IMusicPlaybackHost> created;
-        if (options.createHost) created = options.createHost();
-        else if (!options.executable.empty()) created = std::make_unique<MusicHostClientAdapter>(options.executable);
+        if (options.createHost)
+            created = options.createHost();
+        else if (!options.executable.empty())
+            created = std::make_unique<MusicHostClientAdapter>(options.executable);
         if (!created) {
             SetError("music-host-unavailable", target.generation);
             return false;
@@ -767,7 +896,8 @@ private:
     }
 
     void DropHost() {
-        if (host) host->Stop();
+        if (host)
+            host->Stop();
         host.reset();
         std::lock_guard lock(mutex);
         hostActive = false;
@@ -784,7 +914,11 @@ private:
         resolvedBitrate = 0;
         resolvedCurrent = {};
         sourcePending = false;
-        if (audio) { audio->quality.clear(); audio->bitrate = 0; audio->switching = false; }
+        if (audio) {
+            audio->quality.clear();
+            audio->bitrate = 0;
+            audio->switching = false;
+        }
         appliedVolume = 1.0;
         appliedMuted = false;
         expectedSequence = 0;
@@ -793,16 +927,22 @@ private:
 
     void SetError(std::string value, std::uint64_t generation) {
         std::lock_guard lock(mutex);
-        if (closed || generation != playbackGeneration) return;
+        if (closed || generation != playbackGeneration)
+            return;
         error = std::move(value);
-        if (audio) { audio->quality.clear(); audio->bitrate = 0; audio->switching = false; }
+        if (audio) {
+            audio->quality.clear();
+            audio->bitrate = 0;
+            audio->switching = false;
+        }
         model.FailPlayback();
         MarkPendingLocked();
     }
 
     void SetQualityError(std::string value, std::uint64_t generation) {
         std::lock_guard lock(mutex);
-        if (closed || generation != playbackGeneration) return;
+        if (closed || generation != playbackGeneration)
+            return;
         requestedQuality = resolvedRequestedQuality.empty() ? "standard" : resolvedRequestedQuality;
         audio->requestedQuality = requestedQuality;
         audio->switching = false;
@@ -814,10 +954,14 @@ private:
     // refused) falls back one step instead of failing this and every later
     // track. Surround/master levels fold to lossless or Hi-Res first.
     static std::string LowerQuality(std::string_view quality) {
-        if (quality == "jymaster") return "hires";
-        if (quality == "sky" || quality == "jyeffect" || quality == "hires") return "lossless";
-        if (quality == "lossless") return "high";
-        if (quality == "high") return "standard";
+        if (quality == "jymaster")
+            return "hires";
+        if (quality == "sky" || quality == "jyeffect" || quality == "hires")
+            return "lossless";
+        if (quality == "lossless")
+            return "high";
+        if (quality == "high")
+            return "standard";
         return {};
     }
 
@@ -827,12 +971,19 @@ private:
             return false;
         // Only an unavailable/unsupported level benefits from changing quality.
         // Network failures and provider refusals must not multiply the wait.
-        if (!resolveFailure.empty() && resolveFailure != "unavailable" && resolveFailure != "unsupported") return false;
+        if (!resolveFailure.empty() && resolveFailure != "unavailable" && resolveFailure != "unsupported")
+            return false;
         const auto next = LowerQuality(target.quality);
-        if (next.empty()) return false;
+        if (next.empty())
+            return false;
         requestedQuality = next;
         resolvedRequestedQuality.clear();
-        if (audio) { audio->requestedQuality = requestedQuality; audio->quality.clear(); audio->bitrate = 0; audio->switching = false; }
+        if (audio) {
+            audio->requestedQuality = requestedQuality;
+            audio->quality.clear();
+            audio->bitrate = 0;
+            audio->switching = false;
+        }
         ++playbackGeneration;
         operations.clear();
         Operation operation;
@@ -844,19 +995,30 @@ private:
 
     std::string ResolveError() const {
         std::lock_guard lock(mutex);
-        if (resolveFailure == "expired" || resolveFailure == "signed-out") return "music-source-expired";
-        if (resolveFailure == "network") return "music-source-network";
-        if (resolveFailure == "timeout") return "music-source-timeout";
-        if (resolveFailure == "rate-limited") return "music-source-rate-limited";
-        if (resolveFailure == "not-playable") return "music-source-not-playable";
-        if (resolveFailure == "protected-audio") return "music-source-protected-audio";
-        if (resolveFailure == "preview-only") return "music-source-preview-only";
-        if (resolveFailure == "entitlement") return "music-source-entitlement";
-        if (resolveFailure == "unsupported") return "music-source-unsupported";
-        if (resolveFailure == "service" || resolveFailure == "invalid-response") return "music-source-service";
+        if (resolveFailure == "expired" || resolveFailure == "signed-out")
+            return "music-source-expired";
+        if (resolveFailure == "network")
+            return "music-source-network";
+        if (resolveFailure == "timeout")
+            return "music-source-timeout";
+        if (resolveFailure == "rate-limited")
+            return "music-source-rate-limited";
+        if (resolveFailure == "not-playable")
+            return "music-source-not-playable";
+        if (resolveFailure == "protected-audio")
+            return "music-source-protected-audio";
+        if (resolveFailure == "preview-only")
+            return "music-source-preview-only";
+        if (resolveFailure == "entitlement")
+            return "music-source-entitlement";
+        if (resolveFailure == "unsupported")
+            return "music-source-unsupported";
+        if (resolveFailure == "service" || resolveFailure == "invalid-response")
+            return "music-source-service";
         if (resolveFailure.rfind("netease-code-", 0) == 0) {
             auto code = std::string_view(resolveFailure).substr(13);
-            if (!code.empty() && code.front() == '-') code.remove_prefix(1);
+            if (!code.empty() && code.front() == '-')
+                code.remove_prefix(1);
             if (!code.empty() && code.size() <= 9 && code.find_first_not_of("0123456789") == code.npos)
                 return "music-source-" + resolveFailure;
         }
@@ -868,8 +1030,8 @@ private:
         return !closed && target.generation == playbackGeneration;
     }
 
-    bool SendTarget(const PlaybackTarget& target, const char* action, bool publish = true,
-                    double position = 0.0, const std::function<bool()>& sourceCurrent = {}) {
+    bool SendTarget(const PlaybackTarget& target, const char* action, bool publish = true, double position = 0.0,
+                    const std::function<bool()>& sourceCurrent = {}) {
         if (!SourceCurrent(sourceCurrent)) {
             SetError("music-source-unavailable", target.generation);
             DropHost();
@@ -878,9 +1040,10 @@ private:
         std::string frame;
         {
             std::lock_guard lock(mutex);
-            if (closed || target.generation != playbackGeneration) return false;
-            frame = Frame(action, std::string_view(action) == "seek" || std::string_view(action) == "setVolume", position,
-                std::string_view(action) == "load" ? resolvedSource : "");
+            if (closed || target.generation != playbackGeneration)
+                return false;
+            frame = Frame(action, std::string_view(action) == "seek" || std::string_view(action) == "setVolume",
+                          position, std::string_view(action) == "load" ? resolvedSource : "");
             expectedSequence = sequence;
             expectedGeneration = target.generation;
             response.reset();
@@ -931,7 +1094,8 @@ private:
             if (!SourceCurrent(sourceCurrent)) {
                 SetError("music-source-unavailable", target.generation);
                 DropHost();
-            } else if (IsCurrent(target)) DropHost();
+            } else if (IsCurrent(target))
+                DropHost();
         }
         return applied;
     }
@@ -940,8 +1104,10 @@ private:
                            const std::function<bool()>& sourceCurrent = {}) {
         const auto& event = acknowledgement.event;
         std::lock_guard lock(mutex);
-        if (closed || target.generation != playbackGeneration || !SourceCurrent(sourceCurrent)) return false;
-        if (acknowledgement.action == "hello" && !acknowledgement.publish) return true;
+        if (closed || target.generation != playbackGeneration || !SourceCurrent(sourceCurrent))
+            return false;
+        if (acknowledgement.action == "hello" && !acknowledgement.publish)
+            return true;
         if (target.current && !event.trackId.empty() && event.trackId != resolvedSource) {
             model.FailPlayback();
             error = "music-host-source-mismatch";
@@ -949,7 +1115,8 @@ private:
             return false;
         }
         // Some HTTP/ADTS streams report no duration; keep the provider value.
-        if(event.duration>0)model.SetDuration(event.duration);
+        if (event.duration > 0)
+            model.SetDuration(event.duration);
         if ((acknowledgement.action == "setVolume" && event.volume != target.volume) ||
             (acknowledgement.action == "setMuted" && event.muted != target.muted)) {
             model.FailPlayback();
@@ -960,17 +1127,21 @@ private:
         if (!acknowledgement.publish) {
             if (acknowledgement.action == "load") {
                 error.clear();
-                if (target.current && OnlineTrack(*target.current)) audioRequested = true;
-                if (audio) { audio->quality = resolvedQuality; audio->bitrate = resolvedBitrate; }
+                if (target.current && OnlineTrack(*target.current))
+                    audioRequested = true;
+                if (audio) {
+                    audio->quality = resolvedQuality;
+                    audio->bitrate = resolvedBitrate;
+                }
             }
             MarkPendingLocked();
             return true;
         }
         const bool wasPlaying = model.Snapshot().playing;
-        if (model.Snapshot().current) model.Seek(event.position);
-        const bool eof = (acknowledgement.action == "hello" || acknowledgement.action == "play") &&
-            wasPlaying && !event.playing && event.duration > 0.0 &&
-            event.position >= event.duration - 0.01;
+        if (model.Snapshot().current)
+            model.Seek(event.position);
+        const bool eof = (acknowledgement.action == "hello" || acknowledgement.action == "play") && wasPlaying &&
+                         !event.playing && event.duration > 0.0 && event.position >= event.duration - 0.01;
         if (eof && model.EndOfTrack()) {
             error.clear();
             QueuePlaybackLocked(true);
@@ -981,18 +1152,21 @@ private:
             MarkPendingLocked();
             return false;
         } else {
-            if (event.playing) model.Play();
-            else if (target.paused) model.Pause();
+            if (event.playing)
+                model.Play();
+            else if (target.paused)
+                model.Pause();
             model.SetAnalysis((pageOpen && pageVisible) || (options.analysisActive && options.analysisActive())
-                ? event.analysis : music::AudioAnalysis{});
-            if (acknowledgement.action != "hello") error.clear();
+                                  ? event.analysis
+                                  : music::AudioAnalysis{});
+            if (acknowledgement.action != "hello")
+                error.clear();
         }
         MarkPendingLocked();
         return true;
     }
 
-    music::ResolvedAudioSource ResolveAudio(const PlaybackTarget& target,
-                                          const std::function<bool()>& abort = {}) {
+    music::ResolvedAudioSource ResolveAudio(const PlaybackTarget& target, const std::function<bool()>& abort = {}) {
         music::ResolvedAudioSource source;
         source.url = target.current->source;
         if (OnlineTrack(*target.current)) {
@@ -1007,17 +1181,21 @@ private:
                 else if (target.quality == "standard" && options.resolveSource)
                     source.url = options.resolveSource(*target.current, cancelled);
             } catch (const std::exception& failure) {
-                if (!cancelled()) LogAudioResolveFailure(TrackProvider(*target.current), failure.what());
+                if (!cancelled())
+                    LogAudioResolveFailure(TrackProvider(*target.current), failure.what());
                 // Provider reasons are whitelisted words (expired, network...).
                 std::lock_guard lock(mutex);
                 resolveFailure = failure.what();
-                if (resolveFailure.size() > 32) resolveFailure.clear();
+                if (resolveFailure.size() > 32)
+                    resolveFailure.clear();
                 return {};
             } catch (...) {
-                if (!cancelled()) LogAudioResolveFailure(TrackProvider(*target.current), "service");
+                if (!cancelled())
+                    LogAudioResolveFailure(TrackProvider(*target.current), "service");
                 return {};
             }
-            if (cancelled()) return {};
+            if (cancelled())
+                return {};
             if (!(options.issuedSource && options.issuedSource(source.url)) && source.url.rfind("https://", 0) != 0 &&
                 !(TrackProvider(*target.current) == "kugou" && music::IsKugouHttpAudioUrl(source.url))) {
                 LogAudioResolveFailure(TrackProvider(*target.current), "unavailable");
@@ -1027,7 +1205,8 @@ private:
         if (source.url.empty() || source.url.size() > 4096 || source.url.rfind("online:", 0) == 0 ||
             source.url.find_first_of("\r\n") != std::string::npos || source.url.find('\0') != std::string::npos ||
             (!source.quality.empty() && !music::ValidAudioQuality(source.quality, TrackProvider(*target.current))) ||
-            source.bitrate > 10000000 || !SourceCurrent(source.current)) return {};
+            source.bitrate > 10000000 || !SourceCurrent(source.current))
+            return {};
         return source;
     }
 
@@ -1060,15 +1239,18 @@ private:
         const auto onFrame = [this, replies, token](std::string frame) {
             OnHostFrame(frame);
             const auto event = music::DecodeHostEvent(frame);
-            if (!event || event->session != token) return;
+            if (!event || event->session != token)
+                return;
             std::lock_guard lock(replies->mutex);
-            if (replies->expected && event->sequence == replies->expected && !replies->event) replies->event = *event;
+            if (replies->expected && event->sequence == replies->expected && !replies->event)
+                replies->event = *event;
         };
         std::uint64_t candidateSequence = 0;
         music::HostEvent last;
         std::string failure = "music-host-unavailable";
         const auto send = [&](std::string_view action, double value = 0.0) {
-            if (cancelled() || !SourceCurrent(source.current)) return false;
+            if (cancelled() || !SourceCurrent(source.current))
+                return false;
             music::HostCommand command;
             command.session = token;
             command.sequence = ++candidateSequence;
@@ -1076,14 +1258,15 @@ private:
             command.value = value;
             command.flag = value != 0;
             command.follow = action == "prepare" && target.playing;
-            if (action == "load") command.source = source.url;
+            if (action == "load")
+                command.source = source.url;
             {
                 std::lock_guard lock(replies->mutex);
                 replies->expected = command.sequence;
                 replies->event.reset();
             }
             const bool sent = candidate->Send(music::EncodeHostCommand(command),
-                [&] { return cancelled() || !SourceCurrent(source.current); });
+                                              [&] { return cancelled() || !SourceCurrent(source.current); });
             std::optional<music::HostEvent> reply;
             {
                 std::lock_guard lock(replies->mutex);
@@ -1092,22 +1275,27 @@ private:
                 replies->event.reset();
             }
             failure = sent ? "music-host-unconfirmed" : "music-host-unavailable";
-            if (!sent || !reply || cancelled() || !SourceCurrent(source.current)) return false;
+            if (!sent || !reply || cancelled() || !SourceCurrent(source.current))
+                return false;
             if (!reply->error.empty()) {
-                failure = action == "load" ? "load-failed" : action == "seek" || action == "prepare" ? "seek-failed" :
-                    action == "setVolume" || action == "setMuted" ? "control-failed" : "playback-failed";
+                failure = action == "load"                                ? "load-failed"
+                          : action == "seek" || action == "prepare"       ? "seek-failed"
+                          : action == "setVolume" || action == "setMuted" ? "control-failed"
+                                                                          : "playback-failed";
                 return false;
             }
-            if (action != "hello" && (!reply->canToggle ||
-                (!reply->trackId.empty() && reply->trackId != source.url))) {
-                failure = "music-host-source-mismatch"; return false;
+            if (action != "hello" && (!reply->canToggle || (!reply->trackId.empty() && reply->trackId != source.url))) {
+                failure = "music-host-source-mismatch";
+                return false;
             }
             if ((action == "setVolume" && reply->volume != value) ||
                 (action == "setMuted" && reply->muted != (value != 0))) {
-                failure = "music-control-unconfirmed"; return false;
+                failure = "music-control-unconfirmed";
+                return false;
             }
             if ((action == "play" && !reply->playing) || (action == "pause" && reply->playing)) {
-                failure = "music-playback-stopped"; return false;
+                failure = "music-playback-stopped";
+                return false;
             }
             last = *reply;
             return true;
@@ -1132,19 +1320,25 @@ private:
             preparation = std::thread([&] {
                 try {
                     source = ResolveAudio(target, cancelled);
-                    if (source.url.empty()) failure = "music-source-unavailable";
+                    if (source.url.empty())
+                        failure = "music-source-unavailable";
                     else if (!cancelled()) {
                         unchanged = source.url == liveSource && source.quality == liveQuality &&
-                            SourceCurrent(source.current) && SourceCurrent(liveCurrent);
-                        if (unchanged) ready = true;
+                                    SourceCurrent(source.current) && SourceCurrent(liveCurrent);
+                        if (unchanged)
+                            ready = true;
                         else {
-                            candidate = options.createHost ? options.createHost() :
-                                options.executable.empty() ? nullptr : std::make_unique<MusicHostClientAdapter>(options.executable);
-                            ready = candidate && !cancelled() && candidate->Start(onFrame) &&
-                                send("hello") && send("load") && send("setVolume", target.volume) && send("setMuted", 1.0);
+                            candidate = options.createHost ? options.createHost()
+                                        : options.executable.empty()
+                                            ? nullptr
+                                            : std::make_unique<MusicHostClientAdapter>(options.executable);
+                            ready = candidate && !cancelled() && candidate->Start(onFrame) && send("hello") &&
+                                    send("load") && send("setVolume", target.volume) && send("setMuted", 1.0);
                         }
                     }
-                } catch (...) { ready = false; }
+                } catch (...) {
+                    ready = false;
+                }
                 finished.store(true);
                 condition.notify_all();
             });
@@ -1154,9 +1348,8 @@ private:
         }
         while (!finished.load()) {
             std::unique_lock lock(mutex);
-            condition.wait_for(lock, std::chrono::milliseconds(50), [&] {
-                return finished.load() || closed || playbackGeneration != target.generation;
-            });
+            condition.wait_for(lock, std::chrono::milliseconds(50),
+                               [&] { return finished.load() || closed || playbackGeneration != target.generation; });
             lock.unlock();
             if (cancelled() || (!finished.load() && !SendTarget(target, "hello", true))) {
                 abort.store(true);
@@ -1164,7 +1357,8 @@ private:
             }
         }
         preparation.join();
-        if (std::chrono::steady_clock::now() >= deadline) failure = "music-quality-buffering-timeout";
+        if (std::chrono::steady_clock::now() >= deadline)
+            failure = "music-quality-buffering-timeout";
         ready = ready && !cancelled();
         if (ready && unchanged) {
             std::lock_guard lock(mutex);
@@ -1187,22 +1381,23 @@ private:
                 std::lock_guard lock(mutex);
                 position = model.Snapshot().position;
             }
-            if (ready) ready = send("prepare", position);
+            if (ready)
+                ready = send("prepare", position);
         }
         // A seek ACK only accepts the target. Decode and buffer it before
         // replacing live audio; keep publishing the old host's clock for lyrics.
         while (ready && !last.ready) {
             std::unique_lock lock(mutex);
             condition.wait_for(lock, std::chrono::milliseconds(50),
-                [this, &target] { return closed || playbackGeneration != target.generation; });
+                               [this, &target] { return closed || playbackGeneration != target.generation; });
             lock.unlock();
             if (std::chrono::steady_clock::now() >= deadline) {
                 ready = false;
                 failure = "music-quality-buffering-timeout";
                 break;
             }
-            ready = IsCurrent(target) && SourceCurrent(source.current) &&
-                SendTarget(target, "hello", true) && send("hello");
+            ready = IsCurrent(target) && SourceCurrent(source.current) && SendTarget(target, "hello", true) &&
+                    send("hello");
         }
         // A slow last packet must not rewind the song at handover.
         if (ready && target.playing) {
@@ -1213,9 +1408,11 @@ private:
                 failure = "music-quality-buffering-timeout";
             }
         }
-        if (ready) ready = send(target.playing ? "play" : "pause") && send("setMuted", target.muted ? 1.0 : 0.0);
+        if (ready)
+            ready = send(target.playing ? "play" : "pause") && send("setMuted", target.muted ? 1.0 : 0.0);
         if (!ready || !IsCurrent(target) || !SourceCurrent(source.current)) {
-            if (candidate) candidate->Stop();
+            if (candidate)
+                candidate->Stop();
             SetQualityError(SourceCurrent(source.current) ? failure : "music-source-unavailable", target.generation);
             return;
         }
@@ -1247,10 +1444,13 @@ private:
                 appliedMuted = target.muted;
                 appliedSeek = target.seek;
                 audio = music::AudioQualityState{target.quality, source.quality, source.bitrate};
-                if(last.duration>0)model.SetDuration(last.duration);
+                if (last.duration > 0)
+                    model.SetDuration(last.duration);
                 model.Seek(last.position);
-                if (target.playing) model.Play();
-                else if (target.paused) model.Pause();
+                if (target.playing)
+                    model.Play();
+                else if (target.paused)
+                    model.Pause();
                 model.SetAnalysis({});
                 error.clear();
                 MarkPendingLocked();
@@ -1260,23 +1460,29 @@ private:
             candidate->Stop();
             SetQualityError("music-source-unavailable", target.generation);
         }
-        if (previous) previous->Stop();
+        if (previous)
+            previous->Stop();
     }
 
     void ApplyPlayback(const PlaybackTarget& target) {
-        if (!IsCurrent(target)) return;
-        if (host && !host->Running()) DropHost();
+        if (!IsCurrent(target))
+            return;
+        if (host && !host->Running())
+            DropHost();
         if (!target.current) {
             CloseHost(target.generation);
             return;
         }
         const bool sameSelection = loadedSession == target.session && loadedSelection == target.selection &&
-            loadedId == target.current->id && loadedSource == target.current->source;
-        const bool qualityChanged = OnlineTrack(*target.current) &&
-            (resolvedRequestedQuality != target.quality || target.retryQuality);
-        if (sameSelection && qualityChanged && host) { SwitchQuality(target); return; }
+                                   loadedId == target.current->id && loadedSource == target.current->source;
+        const bool qualityChanged =
+            OnlineTrack(*target.current) && (resolvedRequestedQuality != target.quality || target.retryQuality);
+        if (sameSelection && qualityChanged && host) {
+            SwitchQuality(target);
+            return;
+        }
         const bool load = loadedSession != target.session || loadedSelection != target.selection || qualityChanged ||
-            loadedId != target.current->id || loadedSource != target.current->source;
+                          loadedId != target.current->id || loadedSource != target.current->source;
         if (load) {
             // Never mutate the model track with a resolver result. Only the worker
             // and native host see the signed URL.
@@ -1293,14 +1499,17 @@ private:
                     resolvedQuality = std::move(source.quality);
                     resolvedBitrate = source.bitrate;
                     resolvedCurrent = std::move(source.current);
-                    if (!IsCurrent(target)) { resolvedSource.clear(); return; }
+                    if (!IsCurrent(target)) {
+                        resolvedSource.clear();
+                        return;
+                    }
                 }
-                if (resolvedSource.empty() || resolvedSource.size() > 4096 ||
-                    resolvedSource.rfind("online:", 0) == 0 ||
+                if (resolvedSource.empty() || resolvedSource.size() > 4096 || resolvedSource.rfind("online:", 0) == 0 ||
                     resolvedSource.find_first_of("\r\n") != std::string::npos ||
                     resolvedSource.find('\0') != std::string::npos) {
                     CloseHost(target.generation);
-                    if (DowngradeQuality(target)) return;
+                    if (DowngradeQuality(target))
+                        return;
                     SetError(ResolveError(), target.generation);
                     return;
                 }
@@ -1310,11 +1519,14 @@ private:
             }
         }
         // Keep the lease through superseded controls until playback is confirmed.
-        if (load) sourcePending = true;
+        if (load)
+            sourcePending = true;
         const auto sourceCurrent = sourcePending ? resolvedCurrent : std::function<bool()>{};
-        if (!EnsureHost(target, sourceCurrent) || !IsCurrent(target)) return;
+        if (!EnsureHost(target, sourceCurrent) || !IsCurrent(target))
+            return;
         if (load) {
-            if (!SendTarget(target, "load", false, 0.0, sourceCurrent)) return;
+            if (!SendTarget(target, "load", false, 0.0, sourceCurrent))
+                return;
             loadedSession = target.session;
             loadedSelection = target.selection;
             loadedId = target.current->id;
@@ -1325,29 +1537,37 @@ private:
             }
         }
         if (appliedVolume != target.volume) {
-            if (!SendTarget(target, "setVolume", false, target.volume, sourceCurrent)) return;
+            if (!SendTarget(target, "setVolume", false, target.volume, sourceCurrent))
+                return;
             appliedVolume = target.volume;
         }
         if (appliedMuted != target.muted) {
-            if (!SendTarget(target, "setMuted", false, target.muted ? 1.0 : 0.0, sourceCurrent)) return;
+            if (!SendTarget(target, "setMuted", false, target.muted ? 1.0 : 0.0, sourceCurrent))
+                return;
             appliedMuted = target.muted;
         }
         if ((load && target.position > 0.0) || appliedSeek != target.seek) {
-            if (!SendTarget(target, "seek", false, target.position, sourceCurrent)) return;
+            if (!SendTarget(target, "seek", false, target.position, sourceCurrent))
+                return;
         }
         appliedSeek = target.seek;
         bool confirmed = true;
-        if (target.playing) confirmed = SendTarget(target, "play", true, 0.0, sourceCurrent);
-        else if (target.paused || !load) confirmed = SendTarget(target, "pause", true, 0.0, sourceCurrent);
-        if (confirmed) sourcePending = false;
+        if (target.playing)
+            confirmed = SendTarget(target, "play", true, 0.0, sourceCurrent);
+        else if (target.paused || !load)
+            confirmed = SendTarget(target, "pause", true, 0.0, sourceCurrent);
+        if (confirmed)
+            sourcePending = false;
     }
 
     void OnHostFrame(std::string frame) {
         const auto event = music::DecodeHostEvent(frame);
-        if (!event) return;
+        if (!event)
+            return;
         std::lock_guard lock(mutex);
-        if (closed || event->session != hostSession || expectedSequence == 0 ||
-            event->sequence != expectedSequence || expectedGeneration != playbackGeneration || response) return;
+        if (closed || event->session != hostSession || expectedSequence == 0 || event->sequence != expectedSequence ||
+            expectedGeneration != playbackGeneration || response)
+            return;
         response = *event;
     }
 
@@ -1356,7 +1576,8 @@ private:
             Operation operation{};
             {
                 std::unique_lock lock(mutex);
-                if (stopWorker) break;
+                if (stopWorker)
+                    break;
                 // A superseded target may leave no host or pending playback.
                 if (!host && operations.empty()) {
                     workerFinished = true;
@@ -1364,9 +1585,11 @@ private:
                 }
                 if (host && model.Snapshot().playing) {
                     condition.wait_for(lock, std::chrono::milliseconds(250),
-                        [this] { return stopWorker || !operations.empty(); });
-                } else condition.wait(lock, [this] { return stopWorker || !operations.empty(); });
-                if (stopWorker) break;
+                                       [this] { return stopWorker || !operations.empty(); });
+                } else
+                    condition.wait(lock, [this] { return stopWorker || !operations.empty(); });
+                if (stopWorker)
+                    break;
                 if (operations.empty()) {
                     operation.poll = true;
                     operation.target = TargetLocked();
@@ -1377,17 +1600,19 @@ private:
                 playbackInFlight = true;
             }
             if (operation.poll) {
-                if (host && IsCurrent(operation.target)) SendTarget(operation.target, "hello", true, 0.0,
-                    sourcePending ? resolvedCurrent : std::function<bool()>{});
+                if (host && IsCurrent(operation.target))
+                    SendTarget(operation.target, "hello", true, 0.0,
+                               sourcePending ? resolvedCurrent : std::function<bool()>{});
             } else {
                 ApplyPlayback(operation.target);
                 bool releasePausedHost = false;
                 {
                     std::lock_guard lock(mutex);
-                    releasePausedHost = !closed && operation.target.generation == playbackGeneration &&
-                        pageDismissed && !pageOpen && !model.Snapshot().playing && hostActive;
+                    releasePausedHost = !closed && operation.target.generation == playbackGeneration && pageDismissed &&
+                                        !pageOpen && !model.Snapshot().playing && hostActive;
                 }
-                if (releasePausedHost) CloseHost(operation.target.generation);
+                if (releasePausedHost)
+                    CloseHost(operation.target.generation);
             }
             {
                 std::lock_guard lock(mutex);
@@ -1398,14 +1623,17 @@ private:
     }
 
     void CloseHost(std::optional<std::uint64_t> generation = {}) {
-        if (!host) return;
+        if (!host)
+            return;
         std::string closeFrame;
         {
             std::lock_guard lock(mutex);
-            if (generation && *generation != playbackGeneration) return;
+            if (generation && *generation != playbackGeneration)
+                return;
             expectedSequence = 0;
             response.reset();
-            if (!closeSent) closeFrame = Frame("close");
+            if (!closeSent)
+                closeFrame = Frame("close");
         }
         // Only this worker owns the host. A newer target queued during Stop
         // runs after this host is released, with a fresh session token.
@@ -1489,8 +1717,7 @@ private:
     bool closed = false;
 };
 
-MusicSession::MusicSession(MusicSessionOptions options)
-    : impl_(std::make_unique<Impl>(std::move(options))) {}
+MusicSession::MusicSession(MusicSessionOptions options) : impl_(std::make_unique<Impl>(std::move(options))) {}
 
 MusicSession::~MusicSession() = default;
 
@@ -1498,7 +1725,9 @@ std::optional<std::wstring> MusicSession::HandlePage(const ui::MusicPageCommand&
     return impl_->HandlePage(command);
 }
 
-void MusicSession::SetQueue(std::vector<music::Track> tracks) { impl_->SetQueue(std::move(tracks)); }
+void MusicSession::SetQueue(std::vector<music::Track> tracks) {
+    impl_->SetQueue(std::move(tracks));
+}
 void MusicSession::RestoreQueue(const music::MusicSnapshot& snapshot, bool imported) {
     impl_->RestoreQueue(snapshot, imported);
 }
@@ -1508,14 +1737,32 @@ bool MusicSession::PlayTracks(std::vector<music::Track> tracks, std::string id, 
 bool MusicSession::EnqueueTracks(std::vector<music::Track> tracks, bool insertNext, bool imported) {
     return impl_->EnqueueTracks(std::move(tracks), insertNext, imported);
 }
-music::MusicSnapshot MusicSession::Snapshot() const { return impl_->Snapshot(); }
-std::vector<music::LyricLine> MusicSession::CurrentLyrics() { return impl_->CurrentLyrics(); }
-void MusicSession::ImportLocalFiles(std::vector<std::wstring> paths) { impl_->ImportLocalFiles(std::move(paths)); }
-std::wstring MusicSession::State() const { return impl_->State(); }
-std::wstring MusicSession::WidgetState() const { return impl_->WidgetState(); }
-std::optional<std::wstring> MusicSession::DrainNotification() { return impl_->DrainNotification(); }
-void MusicSession::Shutdown() { impl_->Shutdown(); }
-bool MusicSession::HasWork() const noexcept { return impl_->HasWork(); }
-bool MusicSession::HostRunning() const noexcept { return impl_->HostRunning(); }
+music::MusicSnapshot MusicSession::Snapshot() const {
+    return impl_->Snapshot();
+}
+std::vector<music::LyricLine> MusicSession::CurrentLyrics() {
+    return impl_->CurrentLyrics();
+}
+void MusicSession::ImportLocalFiles(std::vector<std::wstring> paths) {
+    impl_->ImportLocalFiles(std::move(paths));
+}
+std::wstring MusicSession::State() const {
+    return impl_->State();
+}
+std::wstring MusicSession::WidgetState() const {
+    return impl_->WidgetState();
+}
+std::optional<std::wstring> MusicSession::DrainNotification() {
+    return impl_->DrainNotification();
+}
+void MusicSession::Shutdown() {
+    impl_->Shutdown();
+}
+bool MusicSession::HasWork() const noexcept {
+    return impl_->HasWork();
+}
+bool MusicSession::HostRunning() const noexcept {
+    return impl_->HostRunning();
+}
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

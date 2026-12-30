@@ -9,7 +9,7 @@ namespace kongdesktop::music {
 // Playback contract shared by the host runtime and platform implementations.
 // It carries no host process, wire protocol or Windows ownership.
 class IAudioEngine {
-public:
+  public:
     virtual ~IAudioEngine() = default;
     virtual bool Load(const std::string& source) = 0;
     virtual bool Play() = 0;
@@ -28,4 +28,4 @@ public:
     virtual AudioAnalysis Analysis() const = 0;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

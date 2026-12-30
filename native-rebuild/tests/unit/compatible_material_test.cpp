@@ -41,7 +41,7 @@ void CheckCalendarBackground() {
         }
     }
 }
-}
+} // namespace
 
 int main() {
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)), "initialize renderer apartment");

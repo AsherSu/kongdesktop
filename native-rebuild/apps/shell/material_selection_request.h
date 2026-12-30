@@ -8,4 +8,4 @@ namespace kongdesktop::shell {
 // against current preferences; sessions do not own Windows permission requests.
 // An empty handler retains the session's isolated, local command behavior.
 using MaterialSelectionHandler = std::function<void(ui::PageCommand, HWND)>;
-}
+} // namespace kongdesktop::shell

@@ -13,7 +13,8 @@ add_test(NAME kongdesktop-control-center-worker-test COMMAND kongdesktop-control
 set_tests_properties(kongdesktop-control-center-worker-test PROPERTIES TIMEOUT 15)
 add_executable(kongdesktop-control-center-native-test control_center_native_test.cpp)
 target_link_libraries(kongdesktop-control-center-native-test PRIVATE kongdesktop-control-center)
-target_compile_definitions(kongdesktop-control-center-native-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-control-center-native-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 set_target_properties(kongdesktop-control-center-native-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-control-center-native-test)
 add_test(NAME kongdesktop-control-center-native-test COMMAND kongdesktop-control-center-native-test)
@@ -45,7 +46,8 @@ if(MINGW)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-installer-shutdown-test)
 add_dependencies(kongdesktop-installer-shutdown-test KongdesktopSetupShutdown)
-add_test(NAME kongdesktop-installer-shutdown-test COMMAND kongdesktop-installer-shutdown-test "$<TARGET_FILE:KongdesktopSetupShutdown>")
+add_test(NAME kongdesktop-installer-shutdown-test COMMAND kongdesktop-installer-shutdown-test
+                                                          "$<TARGET_FILE:KongdesktopSetupShutdown>")
 set_tests_properties(kongdesktop-installer-shutdown-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_executable(kongdesktop-wallpaper-page-protocol-test wallpaper_page_protocol_test.cpp)
 target_link_libraries(kongdesktop-wallpaper-page-protocol-test PRIVATE kongdesktop-core)
@@ -53,8 +55,10 @@ kongdesktop_enable_native_warnings(kongdesktop-wallpaper-page-protocol-test)
 add_test(NAME kongdesktop-wallpaper-page-protocol-test COMMAND kongdesktop-wallpaper-page-protocol-test)
 
 add_executable(kongdesktop-static-wallpaper-image-test static_wallpaper_image_test.cpp)
-target_link_libraries(kongdesktop-static-wallpaper-image-test PRIVATE kongdesktop-platform-windows windowscodecs ole32 uuid)
-target_compile_definitions(kongdesktop-static-wallpaper-image-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(kongdesktop-static-wallpaper-image-test PRIVATE kongdesktop-platform-windows windowscodecs ole32
+                                                                      uuid)
+target_compile_definitions(kongdesktop-static-wallpaper-image-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX)
 kongdesktop_enable_native_warnings(kongdesktop-static-wallpaper-image-test)
 add_test(NAME kongdesktop-static-wallpaper-image-test COMMAND kongdesktop-static-wallpaper-image-test)
 set_tests_properties(kongdesktop-static-wallpaper-image-test PROPERTIES TIMEOUT 25)
@@ -65,7 +69,7 @@ kongdesktop_enable_native_warnings(kongdesktop-music-model-test)
 add_test(NAME kongdesktop-music-model-test COMMAND kongdesktop-music-model-test)
 
 add_executable(kongdesktop-music-preferences-test music_preferences_test.cpp
-  ../../platform/windows/local_settings_file_store.cpp)
+                                                  ../../platform/windows/local_settings_file_store.cpp)
 target_link_libraries(kongdesktop-music-preferences-test PRIVATE kongdesktop-music-preferences)
 target_compile_definitions(kongdesktop-music-preferences-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 if(MINGW)
@@ -102,7 +106,6 @@ foreach(probe IN ITEMS account http credentials netease_account qq_account kugou
   add_test(NAME kongdesktop-music-auth-${probe}-test COMMAND kongdesktop-music-auth-${probe}-test)
   set_tests_properties(kongdesktop-music-auth-${probe}-test PROPERTIES TIMEOUT 25)
 endforeach()
-
 
 add_executable(kongdesktop-music-auth-live-probe music_provider_live_probe.cpp)
 target_link_libraries(kongdesktop-music-auth-live-probe PRIVATE kongdesktop-music-accounts)
@@ -148,10 +151,12 @@ add_test(NAME kongdesktop-music-host-client-test COMMAND kongdesktop-music-host-
 
 add_executable(kongdesktop-music-host-integration-test music_host_integration_test.cpp)
 target_link_libraries(kongdesktop-music-host-integration-test PRIVATE kongdesktop-music-host-client)
-target_compile_definitions(kongdesktop-music-host-integration-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-music-host-integration-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX)
 kongdesktop_enable_native_warnings(kongdesktop-music-host-integration-test)
 add_dependencies(kongdesktop-music-host-integration-test KongdesktopMusicHost)
-add_test(NAME kongdesktop-music-host-integration-test COMMAND kongdesktop-music-host-integration-test "$<TARGET_FILE:KongdesktopMusicHost>")
+add_test(NAME kongdesktop-music-host-integration-test COMMAND kongdesktop-music-host-integration-test
+                                                              "$<TARGET_FILE:KongdesktopMusicHost>")
 set_tests_properties(kongdesktop-music-host-integration-test PROPERTIES TIMEOUT 10 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-music-session-test music_session_test.cpp)
@@ -168,14 +173,28 @@ target_compile_definitions(kongdesktop-music-lyrics-test PRIVATE UNICODE _UNICOD
 kongdesktop_enable_native_warnings(kongdesktop-music-lyrics-test)
 add_test(NAME kongdesktop-music-lyrics-test COMMAND kongdesktop-music-lyrics-test)
 
-foreach(probe IN ITEMS library library_session library_worker library_protocol metadata online_lyrics online_provider online_session desktop_controls desktop_session provider_credential_lease)
+foreach(
+  probe IN
+  ITEMS library
+        library_session
+        library_worker
+        library_protocol
+        metadata
+        online_lyrics
+        online_provider
+        online_session
+        desktop_controls
+        desktop_session
+        provider_credential_lease)
   add_executable(kongdesktop-music-${probe}-test music_${probe}_test.cpp)
-  target_compile_definitions(kongdesktop-music-${probe}-test PRIVATE
-    UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_compile_definitions(kongdesktop-music-${probe}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   if(probe STREQUAL "desktop_controls")
     # The probe includes the implementation to exercise its private event mailbox.
-    target_link_libraries(kongdesktop-music-${probe}-test PRIVATE kongdesktop-widget-window
-      kongdesktop-music-library kongdesktop-music-accounts runtimeobject shcore crypt32 windowscodecs ole32 uuid comctl32)
+    target_link_libraries(
+      kongdesktop-music-${probe}-test
+      PRIVATE kongdesktop-widget-window kongdesktop-music-library kongdesktop-music-accounts runtimeobject shcore
+              crypt32 windowscodecs ole32 uuid comctl32)
   elseif(probe STREQUAL "desktop_session")
     target_link_libraries(kongdesktop-music-${probe}-test PRIVATE kongdesktop-music-desktop-session)
   elseif(probe STREQUAL "provider_credential_lease")
@@ -196,11 +215,19 @@ foreach(probe IN ITEMS library library_session library_worker library_protocol m
 endforeach()
 # Package verification runs these probes without development runtime DLLs.
 if(MINGW)
-  foreach(probe IN ITEMS
-      kongdesktop-music-model-test kongdesktop-music-cache-test kongdesktop-music-provider-test
-      kongdesktop-music-local-files-test kongdesktop-music-host-protocol-test kongdesktop-music-host-runtime-test
-      kongdesktop-music-audio-engine-test kongdesktop-music-host-client-test kongdesktop-music-host-integration-test
-      kongdesktop-music-session-test kongdesktop-music-lyrics-test)
+  foreach(
+    probe IN
+    ITEMS kongdesktop-music-model-test
+          kongdesktop-music-cache-test
+          kongdesktop-music-provider-test
+          kongdesktop-music-local-files-test
+          kongdesktop-music-host-protocol-test
+          kongdesktop-music-host-runtime-test
+          kongdesktop-music-audio-engine-test
+          kongdesktop-music-host-client-test
+          kongdesktop-music-host-integration-test
+          kongdesktop-music-session-test
+          kongdesktop-music-lyrics-test)
     target_link_options(${probe} PRIVATE -static)
   endforeach()
 endif()
@@ -241,8 +268,8 @@ kongdesktop_enable_native_warnings(kongdesktop-wallpaper-download-test)
 add_test(NAME kongdesktop-wallpaper-download-test COMMAND kongdesktop-wallpaper-download-test)
 set_tests_properties(kongdesktop-wallpaper-download-test PROPERTIES TIMEOUT 50)
 
-# Real-player checks need explicit, isolated fixtures and a verified mpv path.
-# They are deliberately excluded from default builds and ordinary CTest runs.
+# Real-player checks need explicit, isolated fixtures and a verified mpv path. They are deliberately excluded from
+# default builds and ordinary CTest runs.
 foreach(check IN ITEMS real-mpv protected-playback session-playback download-apply)
   string(REPLACE "-" "_" source_name "${check}")
   add_executable(kongdesktop-wallpaper-${check}-test EXCLUDE_FROM_ALL wallpaper_${source_name}_test.cpp)
@@ -253,7 +280,8 @@ endforeach()
 
 add_executable(kongdesktop-wallpaper-native-coverage-probe EXCLUDE_FROM_ALL wallpaper_native_coverage_probe.cpp)
 target_link_libraries(kongdesktop-wallpaper-native-coverage-probe PRIVATE kongdesktop-wallpaper-session ws2_32)
-target_compile_definitions(kongdesktop-wallpaper-native-coverage-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-wallpaper-native-coverage-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                               NOMINMAX)
 kongdesktop_enable_native_warnings(kongdesktop-wallpaper-native-coverage-probe)
 
 add_executable(kongdesktop-wallpaper-static-playback-test EXCLUDE_FROM_ALL wallpaper_static_playback_test.cpp)
@@ -287,25 +315,32 @@ kongdesktop_enable_native_warnings(kongdesktop-desktop-icons-store-test)
 add_test(NAME kongdesktop-desktop-icons-store-test COMMAND kongdesktop-desktop-icons-store-test)
 
 add_executable(kongdesktop-desktop-icons-windows-test desktop_icons_windows_test.cpp)
-target_compile_definitions(kongdesktop-desktop-icons-windows-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-desktop-icons-windows-test PRIVATE kongdesktop-desktop-icons-windows user32 comctl32 ole32)
+target_compile_definitions(kongdesktop-desktop-icons-windows-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-desktop-icons-windows-test PRIVATE kongdesktop-desktop-icons-windows user32 comctl32
+                                                                     ole32)
 kongdesktop_enable_native_warnings(kongdesktop-desktop-icons-windows-test)
 add_test(NAME kongdesktop-desktop-icons-windows-test COMMAND kongdesktop-desktop-icons-windows-test)
 set_tests_properties(kongdesktop-desktop-icons-windows-test PROPERTIES RUN_SERIAL TRUE TIMEOUT 20)
 
 add_executable(kongdesktop-desktop-icons-runtime-test desktop_icons_runtime_test.cpp)
-target_compile_definitions(kongdesktop-desktop-icons-runtime-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-desktop-icons-runtime-test PRIVATE kongdesktop-desktop-icons-windows user32 comctl32 ole32 psapi)
+target_compile_definitions(kongdesktop-desktop-icons-runtime-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-desktop-icons-runtime-test PRIVATE kongdesktop-desktop-icons-windows user32 comctl32
+                                                                     ole32 psapi)
 kongdesktop_enable_native_warnings(kongdesktop-desktop-icons-runtime-test)
 add_test(NAME kongdesktop-desktop-icons-runtime-test COMMAND kongdesktop-desktop-icons-runtime-test)
 set_tests_properties(kongdesktop-desktop-icons-runtime-test PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
 
 add_executable(kongdesktop-desktop-icons-session-test desktop_icons_session_test.cpp)
-target_compile_definitions(kongdesktop-desktop-icons-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-desktop-icons-session-test PRIVATE kongdesktop-desktop-icons-session user32 comctl32 ole32)
+target_compile_definitions(kongdesktop-desktop-icons-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-desktop-icons-session-test PRIVATE kongdesktop-desktop-icons-session user32 comctl32
+                                                                     ole32)
 kongdesktop_enable_native_warnings(kongdesktop-desktop-icons-session-test)
 add_test(NAME kongdesktop-desktop-icons-session-test COMMAND kongdesktop-desktop-icons-session-test)
-add_test(NAME kongdesktop-desktop-icons-persistence-test COMMAND kongdesktop-desktop-icons-session-test --persistence-only)
+add_test(NAME kongdesktop-desktop-icons-persistence-test COMMAND kongdesktop-desktop-icons-session-test
+                                                                 --persistence-only)
 set_tests_properties(kongdesktop-desktop-icons-persistence-test PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
 set_tests_properties(kongdesktop-desktop-icons-session-test PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
 if(MINGW)
@@ -314,7 +349,8 @@ if(MINGW)
 endif()
 
 add_executable(kongdesktop-desktop-icons-manager-test desktop_icons_manager_test.cpp)
-target_compile_definitions(kongdesktop-desktop-icons-manager-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-icons-manager-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-icons-manager-test PRIVATE kongdesktop-desktop-application comctl32)
 set_target_properties(kongdesktop-desktop-icons-manager-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -340,7 +376,8 @@ add_test(NAME kongdesktop-organizer-motion-test COMMAND kongdesktop-organizer-mo
 add_executable(kongdesktop-organizer-drop-target-test organizer_drop_target_test.cpp)
 target_include_directories(kongdesktop-organizer-drop-target-test PRIVATE "${PROJECT_SOURCE_DIR}")
 target_link_libraries(kongdesktop-organizer-drop-target-test PRIVATE user32 shell32 ole32 uuid)
-target_compile_definitions(kongdesktop-organizer-drop-target-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-organizer-drop-target-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 kongdesktop_enable_native_warnings(kongdesktop-organizer-drop-target-test)
 add_test(NAME kongdesktop-organizer-drop-target-test COMMAND kongdesktop-organizer-drop-target-test)
 set_tests_properties(kongdesktop-organizer-drop-target-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
@@ -355,14 +392,16 @@ add_test(NAME kongdesktop-widget-menu-native-test COMMAND kongdesktop-widget-men
 
 add_executable(kongdesktop-widget-menu-font-test widget_menu_font_test.cpp)
 target_include_directories(kongdesktop-widget-menu-font-test PRIVATE "${PROJECT_SOURCE_DIR}")
-target_compile_definitions(kongdesktop-widget-menu-font-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-widget-menu-font-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-menu-font-test PRIVATE kongdesktop-widget-ui gdiplus dwmapi user32 gdi32)
 kongdesktop_enable_native_warnings(kongdesktop-widget-menu-font-test)
 add_test(NAME kongdesktop-widget-menu-font-test COMMAND kongdesktop-widget-menu-font-test)
 
 add_executable(kongdesktop-widget-typography-test widget_typography_test.cpp)
 target_include_directories(kongdesktop-widget-typography-test PRIVATE "${PROJECT_SOURCE_DIR}")
-target_compile_definitions(kongdesktop-widget-typography-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-widget-typography-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-typography-test PRIVATE kongdesktop-widget-ui dwrite ole32)
 kongdesktop_enable_native_warnings(kongdesktop-widget-typography-test)
 add_test(NAME kongdesktop-widget-typography-test COMMAND kongdesktop-widget-typography-test)
@@ -370,13 +409,14 @@ add_test(NAME kongdesktop-widget-typography-test COMMAND kongdesktop-widget-typo
 foreach(item IN ITEMS text edit tooltip)
   add_executable(kongdesktop-direct-write-${item}-test direct_write_${item}_test.cpp)
   target_link_libraries(kongdesktop-direct-write-${item}-test PRIVATE kongdesktop-widget-ui)
-  target_compile_definitions(kongdesktop-direct-write-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_compile_definitions(kongdesktop-direct-write-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   kongdesktop_enable_native_warnings(kongdesktop-direct-write-${item}-test)
   add_test(NAME kongdesktop-direct-write-${item}-test COMMAND kongdesktop-direct-write-${item}-test)
 endforeach()
 
 foreach(probe IN ITEMS kongdesktop-organizer-interaction-test kongdesktop-organizer-motion-test
-    kongdesktop-organizer-drop-target-test kongdesktop-widget-menu-native-test)
+                       kongdesktop-organizer-drop-target-test kongdesktop-widget-menu-native-test)
   set_target_properties(${probe} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
   if(MINGW)
     target_link_options(${probe} PRIVATE -static)
@@ -391,7 +431,8 @@ add_test(NAME kongdesktop-organizer-model-test COMMAND kongdesktop-organizer-mod
 
 add_executable(kongdesktop-organizer-session-test organizer_session_test.cpp)
 add_executable(kongdesktop-organizer-desktop-test organizer_desktop_test.cpp)
-target_compile_definitions(kongdesktop-organizer-desktop-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-organizer-desktop-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-organizer-desktop-test PRIVATE kongdesktop-organizer-session shell32 ole32 uuid)
 set_target_properties(kongdesktop-organizer-desktop-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-organizer-desktop-test)
@@ -401,13 +442,15 @@ set_tests_properties(kongdesktop-organizer-desktop-test PROPERTIES TIMEOUT 30 RU
 add_executable(kongdesktop-organizer-icons-test organizer_icons_test.cpp)
 set_target_properties(kongdesktop-organizer-icons-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 target_compile_definitions(kongdesktop-organizer-icons-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-organizer-icons-test PRIVATE kongdesktop-organizer-view shell32 windowscodecs ole32 uuid)
+target_link_libraries(kongdesktop-organizer-icons-test PRIVATE kongdesktop-organizer-view shell32 windowscodecs ole32
+                                                               uuid)
 kongdesktop_enable_native_warnings(kongdesktop-organizer-icons-test)
 add_test(NAME kongdesktop-organizer-icons-test COMMAND kongdesktop-organizer-icons-test)
 set_tests_properties(kongdesktop-organizer-icons-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE)
 add_executable(kongdesktop-organizer-icon-fixture WIN32 ../../platform/windows/organizer/organizer_icon_host.cpp)
 target_include_directories(kongdesktop-organizer-icon-fixture PRIVATE "${PROJECT_SOURCE_DIR}")
-target_compile_definitions(kongdesktop-organizer-icon-fixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX KONGDESKTOP_ICON_TEST_FIXTURE=1)
+target_compile_definitions(kongdesktop-organizer-icon-fixture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      KONGDESKTOP_ICON_TEST_FIXTURE=1)
 target_link_libraries(kongdesktop-organizer-icon-fixture PRIVATE shell32 windowscodecs ole32 uuid)
 set_target_properties(kongdesktop-organizer-icon-fixture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_executable(kongdesktop-organizer-icon-host-test organizer_icon_host_test.cpp)
@@ -424,7 +467,8 @@ kongdesktop_enable_native_warnings(kongdesktop-organizer-icon-fixture)
 kongdesktop_enable_native_warnings(kongdesktop-organizer-icon-host-test)
 add_test(NAME kongdesktop-organizer-icon-host-test COMMAND kongdesktop-organizer-icon-host-test)
 set_tests_properties(kongdesktop-organizer-icon-host-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
-target_compile_definitions(kongdesktop-organizer-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-organizer-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-organizer-session-test PRIVATE kongdesktop-organizer-session)
 set_target_properties(kongdesktop-organizer-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -436,20 +480,25 @@ add_test(NAME kongdesktop-organizer-session-test COMMAND kongdesktop-organizer-s
 set_tests_properties(kongdesktop-organizer-session-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-organizer-display-restore-test COMMAND kongdesktop-organizer-session-test --display-restore)
 set_tests_properties(kongdesktop-organizer-display-restore-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-organizer-instance-selection-test COMMAND kongdesktop-organizer-session-test --instance-selection)
+add_test(NAME kongdesktop-organizer-instance-selection-test COMMAND kongdesktop-organizer-session-test
+                                                                    --instance-selection)
 set_tests_properties(kongdesktop-organizer-instance-selection-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-organizer-editor-material-test COMMAND kongdesktop-organizer-session-test --editor-material)
 set_tests_properties(kongdesktop-organizer-editor-material-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-organizer-selection-dismiss-test COMMAND kongdesktop-organizer-session-test --selection-dismiss)
+add_test(NAME kongdesktop-organizer-selection-dismiss-test COMMAND kongdesktop-organizer-session-test
+                                                                   --selection-dismiss)
 set_tests_properties(kongdesktop-organizer-selection-dismiss-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-organizer-delete-confirmation-test COMMAND kongdesktop-organizer-session-test --delete-confirmation)
+add_test(NAME kongdesktop-organizer-delete-confirmation-test COMMAND kongdesktop-organizer-session-test
+                                                                     --delete-confirmation)
 set_tests_properties(kongdesktop-organizer-delete-confirmation-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-organizer-shell-context-menu-test COMMAND kongdesktop-organizer-session-test --shell-context-menu)
+add_test(NAME kongdesktop-organizer-shell-context-menu-test COMMAND kongdesktop-organizer-session-test
+                                                                    --shell-context-menu)
 set_tests_properties(kongdesktop-organizer-shell-context-menu-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-organizer-large-collection-test COMMAND kongdesktop-organizer-session-test --large-collection)
 set_tests_properties(kongdesktop-organizer-large-collection-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_executable(kongdesktop-organizer-collapse-test organizer_collapse_test.cpp)
-target_compile_definitions(kongdesktop-organizer-collapse-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-organizer-collapse-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                       _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-organizer-collapse-test PRIVATE kongdesktop-organizer-session)
 set_target_properties(kongdesktop-organizer-collapse-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-organizer-collapse-test)
@@ -458,7 +507,8 @@ add_test(NAME kongdesktop-organizer-collapse-test COMMAND kongdesktop-organizer-
 set_tests_properties(kongdesktop-organizer-collapse-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-desktop-organizer-test desktop_organizer_test.cpp)
-target_compile_definitions(kongdesktop-desktop-organizer-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-organizer-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-organizer-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-organizer-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -470,14 +520,19 @@ add_test(NAME kongdesktop-desktop-organizer-test COMMAND kongdesktop-desktop-org
 set_tests_properties(kongdesktop-desktop-organizer-test PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-desktop-organizer-narrow-state-test COMMAND kongdesktop-desktop-organizer-test --narrow)
 set_tests_properties(kongdesktop-desktop-organizer-narrow-state-test PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-desktop-organizer-instances-merged-test COMMAND kongdesktop-desktop-organizer-test --instances-merged)
-add_test(NAME kongdesktop-desktop-organizer-instances-split-test COMMAND kongdesktop-desktop-organizer-test --instances-split)
-set_tests_properties(kongdesktop-desktop-organizer-instances-merged-test kongdesktop-desktop-organizer-instances-split-test
-    PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
+add_test(NAME kongdesktop-desktop-organizer-instances-merged-test COMMAND kongdesktop-desktop-organizer-test
+                                                                          --instances-merged)
+add_test(NAME kongdesktop-desktop-organizer-instances-split-test COMMAND kongdesktop-desktop-organizer-test
+                                                                         --instances-split)
+set_tests_properties(kongdesktop-desktop-organizer-instances-merged-test
+                     kongdesktop-desktop-organizer-instances-split-test PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-weather-session-test weather_session_test.cpp)
-target_compile_definitions(kongdesktop-weather-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-weather-session-test PRIVATE kongdesktop-weather-session kongdesktop-performance-session kongdesktop-almanac-session ole32)
+target_compile_definitions(kongdesktop-weather-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(
+  kongdesktop-weather-session-test PRIVATE kongdesktop-weather-session kongdesktop-performance-session
+                                           kongdesktop-almanac-session ole32)
 set_target_properties(kongdesktop-weather-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-weather-session-test kongdesktop-material-dll)
 if(MINGW)
@@ -488,7 +543,8 @@ add_test(NAME kongdesktop-weather-session-test COMMAND kongdesktop-weather-sessi
 set_tests_properties(kongdesktop-weather-session-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-desktop-weather-test desktop_weather_test.cpp)
-target_compile_definitions(kongdesktop-desktop-weather-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-weather-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-weather-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-weather-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -559,7 +615,8 @@ kongdesktop_enable_native_warnings(kongdesktop-weather-timezone-test)
 add_test(NAME kongdesktop-weather-timezone-test COMMAND kongdesktop-weather-timezone-test)
 
 add_executable(kongdesktop-weather-http-test weather_http_test.cpp)
-target_compile_definitions(kongdesktop-weather-http-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-weather-http-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                 _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-weather-http-test PRIVATE kongdesktop-weather-runtime ws2_32)
 if(MINGW)
   target_link_options(kongdesktop-weather-http-test PRIVATE -static)
@@ -610,9 +667,12 @@ kongdesktop_enable_native_warnings(kongdesktop-performance-view-test)
 add_test(NAME kongdesktop-performance-view-test COMMAND kongdesktop-performance-view-test)
 
 add_executable(kongdesktop-widget-plugin-test widget_plugin_test.cpp)
-set_property(SOURCE widget_plugin_test.cpp APPEND PROPERTY OBJECT_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/../../core/ui/page_bridge.h")
-target_compile_definitions(kongdesktop-widget-plugin-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+set_property(
+  SOURCE widget_plugin_test.cpp
+  APPEND
+  PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/ui/page_bridge.h")
+target_compile_definitions(kongdesktop-widget-plugin-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                  _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-plugin-test PRIVATE kongdesktop-performance-session ole32)
 set_target_properties(kongdesktop-widget-plugin-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-widget-plugin-test)
@@ -620,14 +680,17 @@ add_test(NAME kongdesktop-widget-plugin-test COMMAND kongdesktop-widget-plugin-t
 set_tests_properties(kongdesktop-widget-plugin-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-web-scene-input-test COMMAND kongdesktop-widget-plugin-test --web-scene-input)
 set_tests_properties(kongdesktop-web-scene-input-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-plugin-containers-test COMMAND "${CMAKE_COMMAND}" -E env
-  "KONG_TEST_ROOT=${CMAKE_SOURCE_DIR}/.." "KONG_TEST_NODE=${KONG_NODE}"
-  "KONG_TEST_BIN=${CMAKE_BINARY_DIR}" "KONG_TEST_EXE=$<TARGET_FILE:kongdesktop-widget-plugin-test>"
-  "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/plugin_containers.cmake")
+add_test(
+  NAME kongdesktop-plugin-containers-test
+  COMMAND
+    "${CMAKE_COMMAND}" -E env "KONG_TEST_ROOT=${CMAKE_SOURCE_DIR}/.." "KONG_TEST_NODE=${KONG_NODE}"
+    "KONG_TEST_BIN=${CMAKE_BINARY_DIR}" "KONG_TEST_EXE=$<TARGET_FILE:kongdesktop-widget-plugin-test>"
+    "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/plugin_containers.cmake")
 set_tests_properties(kongdesktop-plugin-containers-test PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-performance-session-test performance_session_test.cpp)
-target_compile_definitions(kongdesktop-performance-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-performance-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                        _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-performance-session-test PRIVATE kongdesktop-performance-session ole32)
 set_target_properties(kongdesktop-performance-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-performance-session-test kongdesktop-material-dll)
@@ -639,7 +702,8 @@ add_test(NAME kongdesktop-performance-session-test COMMAND kongdesktop-performan
 set_tests_properties(kongdesktop-performance-session-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-spectrum-capture-test spectrum_capture_test.cpp)
-target_compile_definitions(kongdesktop-spectrum-capture-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-spectrum-capture-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-spectrum-capture-test PRIVATE kongdesktop-core ole32 uuid)
 set_target_properties(kongdesktop-spectrum-capture-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-spectrum-capture-test)
@@ -647,7 +711,8 @@ add_test(NAME kongdesktop-spectrum-capture-test COMMAND kongdesktop-spectrum-cap
 set_tests_properties(kongdesktop-spectrum-capture-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-spectrum-session-test spectrum_session_test.cpp)
-target_compile_definitions(kongdesktop-spectrum-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-spectrum-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-spectrum-session-test PRIVATE kongdesktop-spectrum-session ole32 windowscodecs)
 set_target_properties(kongdesktop-spectrum-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-spectrum-session-test kongdesktop-material-dll)
@@ -665,23 +730,18 @@ kongdesktop_enable_native_warnings(kongdesktop-performance-runtime-test)
 add_test(NAME kongdesktop-performance-runtime-test COMMAND kongdesktop-performance-runtime-test)
 set_tests_properties(kongdesktop-performance-runtime-test PROPERTIES TIMEOUT 90)
 
-add_executable(kongdesktop-native-smoke
-  smoke_test.cpp
-  ../../apps/shell/main.cpp
-  ../../apps/music-host/main.cpp
-)
+add_executable(kongdesktop-native-smoke smoke_test.cpp ../../apps/shell/main.cpp ../../apps/music-host/main.cpp)
 
 target_compile_definitions(kongdesktop-native-smoke PRIVATE KONGDESKTOP_NATIVE_TESTING=1)
 target_compile_definitions(kongdesktop-native-smoke PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-native-smoke PRIVATE kongdesktop-core)
 target_link_libraries(kongdesktop-native-smoke PRIVATE kongdesktop-platform-windows)
-target_link_libraries(kongdesktop-native-smoke PRIVATE kongdesktop-music-host-runtime kongdesktop-music-host-audio shell32 ole32)
+target_link_libraries(kongdesktop-native-smoke PRIVATE kongdesktop-music-host-runtime kongdesktop-music-host-audio
+                                                       shell32 ole32)
 kongdesktop_enable_native_warnings(kongdesktop-native-smoke)
 add_test(NAME kongdesktop-native-smoke COMMAND kongdesktop-native-smoke)
 
-add_executable(kongdesktop-service-container-test
-  service_container_test.cpp
-)
+add_executable(kongdesktop-service-container-test service_container_test.cpp)
 
 target_compile_features(kongdesktop-service-container-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-service-container-test PRIVATE kongdesktop-core)
@@ -709,7 +769,8 @@ add_test(NAME kongdesktop-reminder-ledger-test COMMAND kongdesktop-reminder-ledg
 foreach(item IN ITEMS local_reminder_runtime reminder_presenter)
   add_executable(kongdesktop-${item}-test ${item}_test.cpp)
   target_link_libraries(kongdesktop-${item}-test PRIVATE kongdesktop-native-reminder)
-  target_compile_definitions(kongdesktop-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_compile_definitions(kongdesktop-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                              _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   if(MINGW)
     target_link_options(kongdesktop-${item}-test PRIVATE -static)
   endif()
@@ -720,8 +781,10 @@ endforeach()
 foreach(item IN ITEMS editor window session)
   add_executable(kongdesktop-calendar-todo-${item}-test calendar_todo_${item}_test.cpp)
   target_link_libraries(kongdesktop-calendar-todo-${item}-test PRIVATE kongdesktop-calendar-session)
-  target_compile_definitions(kongdesktop-calendar-todo-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-  set_target_properties(kongdesktop-calendar-todo-${item}-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  target_compile_definitions(kongdesktop-calendar-todo-${item}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                            NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  set_target_properties(kongdesktop-calendar-todo-${item}-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                          "${CMAKE_BINARY_DIR}")
   if(MINGW)
     target_link_options(kongdesktop-calendar-todo-${item}-test PRIVATE -static)
   endif()
@@ -731,7 +794,8 @@ foreach(item IN ITEMS editor window session)
 endforeach()
 add_executable(kongdesktop-todo-sheet-native-test todo_sheet_native_test.cpp)
 target_link_libraries(kongdesktop-todo-sheet-native-test PRIVATE kongdesktop-calendar-session)
-target_compile_definitions(kongdesktop-todo-sheet-native-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-todo-sheet-native-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 set_target_properties(kongdesktop-todo-sheet-native-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-todo-sheet-native-test)
 add_test(NAME kongdesktop-todo-sheet-native-test COMMAND kongdesktop-todo-sheet-native-test)
@@ -747,12 +811,14 @@ foreach(item IN ITEMS draft form_layout render)
 endforeach()
 add_executable(kongdesktop-calendar-todo-text-test calendar_todo_text_test.cpp)
 target_link_libraries(kongdesktop-calendar-todo-text-test PRIVATE kongdesktop-native-calendar)
-target_compile_definitions(kongdesktop-calendar-todo-text-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-calendar-todo-text-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                       _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 kongdesktop_enable_native_warnings(kongdesktop-calendar-todo-text-test)
 add_test(NAME kongdesktop-calendar-todo-text-test COMMAND kongdesktop-calendar-todo-text-test)
 add_executable(kongdesktop-calendar-todo-material-test calendar_todo_material_test.cpp)
 target_link_libraries(kongdesktop-calendar-todo-material-test PRIVATE kongdesktop-native-calendar dwmapi)
-target_compile_definitions(kongdesktop-calendar-todo-material-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-calendar-todo-material-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 set_target_properties(kongdesktop-calendar-todo-material-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-calendar-todo-material-test PRIVATE -static)
@@ -760,10 +826,14 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-calendar-todo-material-test)
 add_dependencies(kongdesktop-calendar-todo-material-test kongdesktop-material-dll)
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/verification/todo-material")
-add_test(NAME kongdesktop-calendar-todo-material-test COMMAND kongdesktop-calendar-todo-material-test "${CMAKE_BINARY_DIR}/verification/todo-material")
+add_test(NAME kongdesktop-calendar-todo-material-test COMMAND kongdesktop-calendar-todo-material-test
+                                                              "${CMAKE_BINARY_DIR}/verification/todo-material")
 set_tests_properties(kongdesktop-calendar-todo-material-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 add_executable(kongdesktop-todo-session-test todo_session_test.cpp)
-target_compile_definitions(kongdesktop-todo-session-test PRIVATE TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/calendar-c-session")
+target_compile_definitions(
+  kongdesktop-todo-session-test
+  PRIVATE
+    TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/calendar-c-session")
 target_link_libraries(kongdesktop-todo-session-test PRIVATE kongdesktop-calendar-session ole32)
 kongdesktop_enable_native_warnings(kongdesktop-todo-session-test)
 if(MINGW)
@@ -777,8 +847,15 @@ if(MINGW)
   target_link_options(kongdesktop-calendar-todo-view-test PRIVATE -static)
 endif()
 add_test(NAME kongdesktop-calendar-todo-view-test COMMAND kongdesktop-calendar-todo-view-test)
-target_compile_definitions(kongdesktop-todo-file-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
-  TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/calendar-c-todo-core/files")
+target_compile_definitions(
+  kongdesktop-todo-file-test
+  PRIVATE
+    UNICODE
+    _UNICODE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/calendar-c-todo-core/files"
+)
 target_link_libraries(kongdesktop-todo-file-test PRIVATE kongdesktop-platform-windows kongdesktop-core)
 if(MINGW)
   target_link_options(kongdesktop-todo-file-test PRIVATE -static)
@@ -795,18 +872,14 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-windows-local-time-test)
 add_test(NAME kongdesktop-windows-local-time-test COMMAND kongdesktop-windows-local-time-test)
 
-add_executable(kongdesktop-window-service-test
-  window_service_test.cpp
-)
+add_executable(kongdesktop-window-service-test window_service_test.cpp)
 
 target_compile_features(kongdesktop-window-service-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-window-service-test PRIVATE kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-window-service-test)
 add_test(NAME kongdesktop-window-service-test COMMAND kongdesktop-window-service-test)
 
-add_executable(kongdesktop-glass-service-test
-  glass_service_test.cpp
-)
+add_executable(kongdesktop-glass-service-test glass_service_test.cpp)
 
 target_compile_features(kongdesktop-glass-service-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-glass-service-test PRIVATE kongdesktop-core)
@@ -826,8 +899,10 @@ kongdesktop_enable_native_warnings(kongdesktop-widget-service-test)
 add_test(NAME kongdesktop-widget-service-test COMMAND kongdesktop-widget-service-test)
 
 add_executable(kongdesktop-clock-interaction-test clock_interaction_test.cpp)
-target_compile_definitions(kongdesktop-clock-interaction-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-clock-interaction-test PRIVATE kongdesktop-native-clock kongdesktop-platform-windows kongdesktop-core)
+target_compile_definitions(kongdesktop-clock-interaction-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-clock-interaction-test PRIVATE kongdesktop-native-clock kongdesktop-platform-windows
+                                                                 kongdesktop-core)
 set_target_properties(kongdesktop-clock-interaction-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-clock-interaction-test PRIVATE -static)
@@ -864,7 +939,8 @@ kongdesktop_enable_native_warnings(kongdesktop-calendar-layout-test)
 add_test(NAME kongdesktop-calendar-layout-test COMMAND kongdesktop-calendar-layout-test)
 
 add_executable(kongdesktop-native-calendar-window-test native_calendar_window_test.cpp)
-target_compile_definitions(kongdesktop-native-calendar-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-native-calendar-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-native-calendar-window-test PRIVATE kongdesktop-native-calendar)
 set_target_properties(kongdesktop-native-calendar-window-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -900,13 +976,15 @@ kongdesktop_enable_native_warnings(kongdesktop-calendar-preferences-store-test)
 add_test(NAME kongdesktop-calendar-preferences-store-test COMMAND kongdesktop-calendar-preferences-store-test)
 
 add_executable(kongdesktop-calendar-preferences-file-test calendar_preferences_file_test.cpp)
-target_compile_definitions(kongdesktop-calendar-preferences-file-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-calendar-preferences-file-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                              NOMINMAX)
 target_link_libraries(kongdesktop-calendar-preferences-file-test PRIVATE kongdesktop-platform-windows kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-calendar-preferences-file-test)
 add_test(NAME kongdesktop-calendar-preferences-file-test COMMAND kongdesktop-calendar-preferences-file-test)
 
 add_executable(kongdesktop-calendar-session-test calendar_session_test.cpp)
-target_compile_definitions(kongdesktop-calendar-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-calendar-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-calendar-session-test PRIVATE kongdesktop-calendar-session)
 set_target_properties(kongdesktop-calendar-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -938,7 +1016,8 @@ kongdesktop_enable_native_warnings(kongdesktop-shell-activation-test)
 add_test(NAME kongdesktop-shell-activation-test COMMAND kongdesktop-shell-activation-test)
 set_tests_properties(kongdesktop-shell-activation-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE)
 add_executable(kongdesktop-application-tray-menu-test application_tray_menu_test.cpp)
-target_compile_definitions(kongdesktop-application-tray-menu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-application-tray-menu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-application-tray-menu-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-application-tray-menu-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -946,11 +1025,13 @@ if(MINGW)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-application-tray-menu-test)
 add_test(NAME kongdesktop-application-tray-menu-test COMMAND kongdesktop-application-tray-menu-test)
-set_tests_properties(kongdesktop-application-tray-menu-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE LABELS "isolated;tray;window-policy")
+set_tests_properties(kongdesktop-application-tray-menu-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE LABELS
+                                                                       "isolated;tray;window-policy")
 add_executable(kongdesktop-desktop-reminder-test desktop_reminder_test.cpp)
 add_executable(kongdesktop-native-material-test native_material_test.cpp)
 add_executable(kongdesktop-compatible-material-test compatible_material_test.cpp)
-target_link_libraries(kongdesktop-compatible-material-test PRIVATE kongdesktop-widget-ui kongdesktop-native-calendar ole32)
+target_link_libraries(kongdesktop-compatible-material-test PRIVATE kongdesktop-widget-ui kongdesktop-native-calendar
+                                                                   ole32)
 target_compile_definitions(kongdesktop-compatible-material-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 set_target_properties(kongdesktop-compatible-material-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-compatible-material-test)
@@ -963,32 +1044,39 @@ if(MINGW)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-native-material-test)
 add_dependencies(kongdesktop-native-material-test kongdesktop-material-dll)
-add_test(NAME kongdesktop-native-material-test COMMAND kongdesktop-native-material-test "${CMAKE_BINARY_DIR}/KongdesktopGlass.dll")
+add_test(NAME kongdesktop-native-material-test COMMAND kongdesktop-native-material-test
+                                                       "${CMAKE_BINARY_DIR}/KongdesktopGlass.dll")
 set_tests_properties(kongdesktop-native-material-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_executable(kongdesktop-material-presentation-recovery-test material_presentation_recovery_test.cpp)
 target_include_directories(kongdesktop-material-presentation-recovery-test PRIVATE "${PROJECT_SOURCE_DIR}")
-set_target_properties(kongdesktop-material-presentation-recovery-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-material-presentation-recovery-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                                 "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-material-presentation-recovery-test)
 add_test(NAME kongdesktop-material-presentation-recovery-test COMMAND kongdesktop-material-presentation-recovery-test)
 set_tests_properties(kongdesktop-material-presentation-recovery-test PROPERTIES TIMEOUT 5 LABELS "isolated;material")
 add_executable(kongdesktop-material-capture-retirement-test material_capture_retirement_test.cpp)
 target_include_directories(kongdesktop-material-capture-retirement-test PRIVATE "${PROJECT_SOURCE_DIR}")
-target_compile_definitions(kongdesktop-material-capture-retirement-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-material-capture-retirement-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                                NOMINMAX)
 target_link_libraries(kongdesktop-material-capture-retirement-test PRIVATE kernel32)
-set_target_properties(kongdesktop-material-capture-retirement-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-material-capture-retirement-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                              "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-material-capture-retirement-test)
 add_test(NAME kongdesktop-material-capture-retirement-test COMMAND kongdesktop-material-capture-retirement-test)
-set_tests_properties(kongdesktop-material-capture-retirement-test PROPERTIES TIMEOUT 12 RUN_SERIAL TRUE LABELS "isolated;material")
+set_tests_properties(kongdesktop-material-capture-retirement-test PROPERTIES TIMEOUT 12 RUN_SERIAL TRUE LABELS
+                                                                             "isolated;material")
 add_executable(kongdesktop-material-capture-compatibility-test material_capture_compatibility_test.cpp)
 target_include_directories(kongdesktop-material-capture-compatibility-test PRIVATE "${PROJECT_SOURCE_DIR}")
-target_compile_definitions(kongdesktop-material-capture-compatibility-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-material-capture-compatibility-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                                   NOMINMAX)
 if(MINGW)
   target_link_options(kongdesktop-material-capture-compatibility-test PRIVATE -static)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-material-capture-compatibility-test)
 add_test(NAME kongdesktop-material-capture-compatibility-test COMMAND kongdesktop-material-capture-compatibility-test)
 set_tests_properties(kongdesktop-material-capture-compatibility-test PROPERTIES TIMEOUT 10)
-target_compile_definitions(kongdesktop-desktop-reminder-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-reminder-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-reminder-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-reminder-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -998,7 +1086,8 @@ kongdesktop_enable_native_warnings(kongdesktop-desktop-reminder-test)
 add_dependencies(kongdesktop-desktop-reminder-test kongdesktop-ui-assets kongdesktop-material-dll)
 add_test(NAME kongdesktop-desktop-reminder-test COMMAND kongdesktop-desktop-reminder-test)
 set_tests_properties(kongdesktop-desktop-reminder-test PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
-target_compile_definitions(kongdesktop-desktop-application-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-application-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                        _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-application-test PRIVATE kongdesktop-desktop-application psapi)
 set_target_properties(kongdesktop-desktop-application-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -1020,10 +1109,13 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-desktop-music-library-test)
 add_dependencies(kongdesktop-desktop-music-library-test kongdesktop-ui-assets kongdesktop-material-dll)
 add_test(NAME kongdesktop-desktop-music-library-test COMMAND kongdesktop-desktop-music-library-test)
-set_tests_properties(kongdesktop-desktop-music-library-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
-target_compile_definitions(kongdesktop-desktop-music-preferences-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+set_tests_properties(kongdesktop-desktop-music-library-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE WORKING_DIRECTORY
+                                                                       "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-desktop-music-preferences-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                              NOMINMAX)
 target_link_libraries(kongdesktop-desktop-music-preferences-test PRIVATE kongdesktop-desktop-application)
-set_target_properties(kongdesktop-desktop-music-preferences-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-desktop-music-preferences-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                            "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-desktop-music-preferences-test PRIVATE -static)
 endif()
@@ -1065,9 +1157,11 @@ set_tests_properties(kongdesktop-music-font-assets-test PROPERTIES TIMEOUT 60)
 
 if(KONGDESKTOP_PLAYER_ASSETS)
   add_executable(kongdesktop-music-webview-resources-test music_webview_resources_test.cpp)
-  target_compile_definitions(kongdesktop-music-webview-resources-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_compile_definitions(kongdesktop-music-webview-resources-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                              NOMINMAX)
   target_link_libraries(kongdesktop-music-webview-resources-test PRIVATE kongdesktop-desktop-application)
-  set_target_properties(kongdesktop-music-webview-resources-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  set_target_properties(kongdesktop-music-webview-resources-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                            "${CMAKE_BINARY_DIR}")
   if(MINGW)
     target_link_options(kongdesktop-music-webview-resources-test PRIVATE -static)
   endif()
@@ -1078,9 +1172,11 @@ if(KONGDESKTOP_PLAYER_ASSETS)
 endif()
 
 add_executable(kongdesktop-music-background-session-test music_background_session_test.cpp)
-target_compile_definitions(kongdesktop-music-background-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-music-background-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                             NOMINMAX)
 target_link_libraries(kongdesktop-music-background-session-test PRIVATE kongdesktop-desktop-application)
-set_target_properties(kongdesktop-music-background-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-music-background-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                           "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-music-background-session-test PRIVATE -static)
 endif()
@@ -1093,7 +1189,6 @@ target_compile_features(kongdesktop-message-router-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-message-router-test PRIVATE kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-message-router-test)
 add_test(NAME kongdesktop-message-router-test COMMAND kongdesktop-message-router-test)
-
 
 add_executable(kongdesktop-webview-host-test webview_host_test.cpp)
 target_compile_features(kongdesktop-webview-host-test PRIVATE cxx_std_17)
@@ -1113,31 +1208,29 @@ target_link_libraries(kongdesktop-mpv-process-controller-test PRIVATE kongdeskto
 kongdesktop_enable_native_warnings(kongdesktop-mpv-process-controller-test)
 add_test(NAME kongdesktop-mpv-process-controller-test COMMAND kongdesktop-mpv-process-controller-test)
 
-add_executable(kongdesktop-home-screen-model-test
-  home_screen_model_test.cpp ../../core/ui/home_screen_model.cpp
-)
+add_executable(kongdesktop-home-screen-model-test home_screen_model_test.cpp ../../core/ui/home_screen_model.cpp)
 target_compile_features(kongdesktop-home-screen-model-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-home-screen-model-test PRIVATE kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-home-screen-model-test)
 add_test(NAME kongdesktop-home-screen-model-test COMMAND kongdesktop-home-screen-model-test)
 
-add_executable(kongdesktop-json-settings-codec-test
-  json_settings_codec_test.cpp
-)
+add_executable(kongdesktop-json-settings-codec-test json_settings_codec_test.cpp)
 target_compile_features(kongdesktop-json-settings-codec-test PRIVATE cxx_std_17)
 target_link_libraries(kongdesktop-json-settings-codec-test PRIVATE kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-json-settings-codec-test)
 add_test(NAME kongdesktop-json-settings-codec-test COMMAND kongdesktop-json-settings-codec-test)
 
-add_executable(kongdesktop-native-home-window-test native_home_window_test.cpp
-  ../../platform/windows/native_home_window.cpp ../../core/ui/home_screen_model.cpp)
+add_executable(
+  kongdesktop-native-home-window-test native_home_window_test.cpp ../../platform/windows/native_home_window.cpp
+                                      ../../core/ui/home_screen_model.cpp)
 target_compile_definitions(kongdesktop-native-home-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-native-home-window-test PRIVATE kongdesktop-platform-windows kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-native-home-window-test)
 add_test(NAME kongdesktop-native-home-window-test COMMAND kongdesktop-native-home-window-test)
 
 add_executable(kongdesktop-local-settings-file-store-test local_settings_file_store_test.cpp)
-target_compile_definitions(kongdesktop-local-settings-file-store-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-local-settings-file-store-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                              NOMINMAX)
 target_link_libraries(kongdesktop-local-settings-file-store-test PRIVATE kongdesktop-platform-windows kongdesktop-core)
 kongdesktop_enable_native_warnings(kongdesktop-local-settings-file-store-test)
 add_test(NAME kongdesktop-local-settings-file-store-test COMMAND kongdesktop-local-settings-file-store-test)
@@ -1163,9 +1256,11 @@ kongdesktop_enable_native_warnings(kongdesktop-ui-integrity-test)
 add_test(NAME kongdesktop-ui-integrity-test COMMAND kongdesktop-ui-integrity-test)
 set_tests_properties(kongdesktop-ui-integrity-test PROPERTIES TIMEOUT 20)
 add_executable(kongdesktop-webview-application-commands-test webview_application_commands_test.cpp)
-target_compile_definitions(kongdesktop-webview-application-commands-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-webview-application-commands-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                                 NOMINMAX)
 target_link_libraries(kongdesktop-webview-application-commands-test PRIVATE kongdesktop-page-window)
-set_target_properties(kongdesktop-webview-application-commands-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-webview-application-commands-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                               "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-webview-application-commands-test PRIVATE -static)
 endif()
@@ -1192,7 +1287,8 @@ add_test(NAME kongdesktop-desktop-hub-window-test COMMAND kongdesktop-desktop-hu
 set_tests_properties(kongdesktop-desktop-hub-window-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-interface-scale-window-test interface_scale_window_test.cpp)
-target_compile_definitions(kongdesktop-interface-scale-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-interface-scale-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX)
 target_link_libraries(kongdesktop-interface-scale-window-test PRIVATE kongdesktop-page-window kongdesktop-core)
 set_target_properties(kongdesktop-interface-scale-window-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-interface-scale-window-test)
@@ -1202,25 +1298,27 @@ set_tests_properties(kongdesktop-interface-scale-window-test PROPERTIES TIMEOUT 
 set_tests_properties(kongdesktop-webview-page-window-test PROPERTIES TIMEOUT 25 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-webview-wallpaper-interaction-test webview_wallpaper_interaction_test.cpp)
-target_compile_definitions(kongdesktop-webview-wallpaper-interaction-test PRIVATE
-  UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-webview-wallpaper-interaction-test PRIVATE
-  kongdesktop-page-window kongdesktop-core ole32 shell32 uuid user32 comctl32)
-set_target_properties(kongdesktop-webview-wallpaper-interaction-test PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-webview-wallpaper-interaction-test
+                           PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-webview-wallpaper-interaction-test PRIVATE kongdesktop-page-window kongdesktop-core
+                                                                             ole32 shell32 uuid user32 comctl32)
+set_target_properties(kongdesktop-webview-wallpaper-interaction-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                                "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-webview-wallpaper-interaction-test PRIVATE -static)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-webview-wallpaper-interaction-test)
 add_dependencies(kongdesktop-webview-wallpaper-interaction-test kongdesktop-ui-assets)
 add_test(NAME kongdesktop-webview-wallpaper-interaction-test COMMAND kongdesktop-webview-wallpaper-interaction-test)
-set_tests_properties(kongdesktop-webview-wallpaper-interaction-test PROPERTIES
-  TIMEOUT 80 RUN_SERIAL TRUE WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-  LABELS "webview2;interactive;ole")
+set_tests_properties(
+  kongdesktop-webview-wallpaper-interaction-test PROPERTIES TIMEOUT 80 RUN_SERIAL TRUE WORKING_DIRECTORY
+                                                            "${CMAKE_BINARY_DIR}" LABELS "webview2;interactive;ole")
 
 add_executable(kongdesktop-native-clock-window-test native_clock_window_test.cpp)
-target_compile_definitions(kongdesktop-native-clock-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-native-clock-window-test PRIVATE kongdesktop-native-clock kongdesktop-native-calendar kongdesktop-widget-ui kongdesktop-core)
+target_compile_definitions(kongdesktop-native-clock-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                        _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-native-clock-window-test PRIVATE kongdesktop-native-clock kongdesktop-native-calendar
+                                                                   kongdesktop-widget-ui kongdesktop-core)
 set_target_properties(kongdesktop-native-clock-window-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-native-clock-window-test PRIVATE -static)
@@ -1231,9 +1329,12 @@ add_test(NAME kongdesktop-native-clock-window-test COMMAND kongdesktop-native-cl
 set_tests_properties(kongdesktop-native-clock-window-test PROPERTIES TIMEOUT 25 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-clock-application-lifecycle-test clock_application_lifecycle_test.cpp)
-target_compile_definitions(kongdesktop-clock-application-lifecycle-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-clock-application-lifecycle-test PRIVATE kongdesktop-native-clock kongdesktop-page-window kongdesktop-core)
-set_target_properties(kongdesktop-clock-application-lifecycle-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-clock-application-lifecycle-test
+                           PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-clock-application-lifecycle-test PRIVATE kongdesktop-native-clock
+                                                                           kongdesktop-page-window kongdesktop-core)
+set_target_properties(kongdesktop-clock-application-lifecycle-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                              "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-clock-application-lifecycle-test PRIVATE -static)
 endif()
@@ -1243,13 +1344,13 @@ add_test(NAME kongdesktop-clock-application-lifecycle-test COMMAND kongdesktop-c
 set_tests_properties(kongdesktop-clock-application-lifecycle-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 
 # Explicit acceptance probe: never part of the default build, CTest run, or package.
-add_executable(kongdesktop-music-resource-probe EXCLUDE_FROM_ALL
-  music_resource_probe.cpp ../../apps/shell/music_session.cpp)
-target_compile_definitions(kongdesktop-music-resource-probe PRIVATE
-  UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+add_executable(kongdesktop-music-resource-probe EXCLUDE_FROM_ALL music_resource_probe.cpp
+                                                                 ../../apps/shell/music_session.cpp)
+target_compile_definitions(kongdesktop-music-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 # Compile MusicSession directly: no DesktopApplication or manager WebView.
-target_link_libraries(kongdesktop-music-resource-probe PRIVATE
-  kongdesktop-music-host-client kongdesktop-music-local kongdesktop-music-desktop-session psapi ole32 shell32)
+target_link_libraries(kongdesktop-music-resource-probe PRIVATE kongdesktop-music-host-client kongdesktop-music-local
+                                                               kongdesktop-music-desktop-session psapi ole32 shell32)
 set_target_properties(kongdesktop-music-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-music-resource-probe KongdesktopMusicHost kongdesktop-material-dll)
 if(MINGW)
@@ -1258,8 +1359,11 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-music-resource-probe)
 
 add_executable(kongdesktop-widget-resource-probe EXCLUDE_FROM_ALL widget_resource_probe.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-widget-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-widget-resource-probe PRIVATE kongdesktop-weather-session kongdesktop-almanac-session kongdesktop-performance-session kongdesktop-organizer-session psapi ole32)
+target_compile_definitions(kongdesktop-widget-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(
+  kongdesktop-widget-resource-probe PRIVATE kongdesktop-weather-session kongdesktop-almanac-session
+                                            kongdesktop-performance-session kongdesktop-organizer-session psapi ole32)
 set_target_properties(kongdesktop-widget-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-widget-resource-probe PRIVATE -static)
@@ -1268,8 +1372,10 @@ kongdesktop_enable_native_warnings(kongdesktop-widget-resource-probe)
 add_dependencies(kongdesktop-widget-resource-probe kongdesktop-material-dll)
 
 add_executable(kongdesktop-clock-resource-probe EXCLUDE_FROM_ALL clock_resource_probe.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-clock-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-clock-resource-probe PRIVATE kongdesktop-native-clock kongdesktop-page-window kongdesktop-core psapi)
+target_compile_definitions(kongdesktop-clock-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-clock-resource-probe PRIVATE kongdesktop-native-clock kongdesktop-page-window
+                                                               kongdesktop-core psapi)
 set_target_properties(kongdesktop-clock-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-clock-resource-probe PRIVATE -static)
@@ -1277,11 +1383,12 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-clock-resource-probe)
 add_dependencies(kongdesktop-clock-resource-probe kongdesktop-ui-assets)
 
-# Full non-wallpaper product resource sampling. This developer-only probe uses
-# the real DesktopApplication with isolated paths and disabled system effects.
-add_executable(kongdesktop-product-resource-probe EXCLUDE_FROM_ALL
-  product_resource_probe.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-product-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+# Full non-wallpaper product resource sampling. This developer-only probe uses the real DesktopApplication with isolated
+# paths and disabled system effects.
+add_executable(kongdesktop-product-resource-probe EXCLUDE_FROM_ALL product_resource_probe.cpp
+                                                                   process_memory_snapshot.cpp)
+target_compile_definitions(kongdesktop-product-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-product-resource-probe PRIVATE kongdesktop-desktop-application psapi)
 set_target_properties(kongdesktop-product-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-product-resource-probe kongdesktop-ui-assets kongdesktop-material-dll)
@@ -1291,11 +1398,13 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-product-resource-probe)
 
 # Developer-only calibration: known allocations verify diagnostic counters.
-add_executable(kongdesktop-process-memory-snapshot-test EXCLUDE_FROM_ALL
-  process_memory_snapshot_test.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-process-memory-snapshot-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+add_executable(kongdesktop-process-memory-snapshot-test EXCLUDE_FROM_ALL process_memory_snapshot_test.cpp
+                                                                         process_memory_snapshot.cpp)
+target_compile_definitions(kongdesktop-process-memory-snapshot-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                            NOMINMAX)
 target_link_libraries(kongdesktop-process-memory-snapshot-test PRIVATE psapi user32)
-set_target_properties(kongdesktop-process-memory-snapshot-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-process-memory-snapshot-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                          "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-process-memory-snapshot-test PRIVATE -static)
 endif()
@@ -1312,9 +1421,10 @@ endif()
 kongdesktop_enable_native_warnings(kongdesktop-calendar-antialias-test)
 add_test(NAME kongdesktop-calendar-antialias-test COMMAND kongdesktop-calendar-antialias-test)
 
-add_executable(kongdesktop-calendar-resource-probe EXCLUDE_FROM_ALL
-  calendar_resource_probe.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-calendar-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+add_executable(kongdesktop-calendar-resource-probe EXCLUDE_FROM_ALL calendar_resource_probe.cpp
+                                                                    process_memory_snapshot.cpp)
+target_compile_definitions(kongdesktop-calendar-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                       _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-calendar-resource-probe PRIVATE kongdesktop-native-calendar psapi)
 set_target_properties(kongdesktop-calendar-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -1322,11 +1432,13 @@ if(MINGW)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-calendar-resource-probe)
 
-add_executable(kongdesktop-calendar-todo-resource-probe EXCLUDE_FROM_ALL
-  calendar_todo_resource_probe.cpp process_memory_snapshot.cpp)
-target_compile_definitions(kongdesktop-calendar-todo-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+add_executable(kongdesktop-calendar-todo-resource-probe EXCLUDE_FROM_ALL calendar_todo_resource_probe.cpp
+                                                                         process_memory_snapshot.cpp)
+target_compile_definitions(kongdesktop-calendar-todo-resource-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                            NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-calendar-todo-resource-probe PRIVATE kongdesktop-calendar-session psapi)
-set_target_properties(kongdesktop-calendar-todo-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-calendar-todo-resource-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                          "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-calendar-todo-resource-probe PRIVATE -static)
 endif()
@@ -1336,7 +1448,8 @@ kongdesktop_enable_native_warnings(kongdesktop-calendar-todo-resource-probe)
 add_executable(kongdesktop-widget-gpu-test widget_gpu_test.cpp)
 add_dependencies(kongdesktop-widget-gpu-test KongGpuCompiler)
 target_compile_definitions(kongdesktop-widget-gpu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-widget-gpu-test PRIVATE kongdesktop-widget-window kongdesktop-dock-runtime kongdesktop-dynamic-island gdiplus ole32)
+target_link_libraries(kongdesktop-widget-gpu-test PRIVATE kongdesktop-widget-window kongdesktop-dock-runtime
+                                                          kongdesktop-dynamic-island gdiplus ole32)
 set_target_properties(kongdesktop-widget-gpu-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-widget-gpu-test)
 add_test(NAME kongdesktop-widget-gpu-test COMMAND kongdesktop-widget-gpu-test)
@@ -1345,8 +1458,12 @@ set_tests_properties(kongdesktop-widget-gpu-test PROPERTIES TIMEOUT 30 RUN_SERIA
 add_executable(kongdesktop-widget-canvas-test widget_canvas_test.cpp)
 add_executable(kongdesktop-almanac-view-test almanac_view_test.cpp)
 add_executable(kongdesktop-today-todo-session-test today_todo_session_test.cpp)
-target_compile_definitions(kongdesktop-today-todo-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00 TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/today-todo")
-target_link_libraries(kongdesktop-today-todo-session-test PRIVATE kongdesktop-today-todo-session kongdesktop-calendar-session ole32 gdi32)
+target_compile_definitions(
+  kongdesktop-today-todo-session-test
+  PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00
+          TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/today-todo")
+target_link_libraries(kongdesktop-today-todo-session-test PRIVATE kongdesktop-today-todo-session
+                                                                  kongdesktop-calendar-session ole32 gdi32)
 set_target_properties(kongdesktop-today-todo-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-today-todo-session-test kongdesktop-material-dll)
 kongdesktop_enable_native_warnings(kongdesktop-today-todo-session-test)
@@ -1366,8 +1483,10 @@ kongdesktop_enable_native_warnings(kongdesktop-backup-test)
 add_test(NAME kongdesktop-backup-test COMMAND kongdesktop-backup-test)
 
 add_executable(kongdesktop-templates-test desktop_templates_test.cpp)
-set_property(SOURCE desktop_templates_test.cpp APPEND PROPERTY OBJECT_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/../../apps/shell/desktop_templates.h")
+set_property(
+  SOURCE desktop_templates_test.cpp
+  APPEND
+  PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../apps/shell/desktop_templates.h")
 target_compile_definitions(kongdesktop-templates-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-templates-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-templates-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
@@ -1376,7 +1495,8 @@ kongdesktop_enable_native_warnings(kongdesktop-templates-test)
 add_test(NAME kongdesktop-templates-test COMMAND kongdesktop-templates-test)
 
 add_executable(kongdesktop-desktop-today-todo-test desktop_today_todo_test.cpp)
-target_compile_definitions(kongdesktop-desktop-today-todo-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-today-todo-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                       _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-today-todo-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-today-todo-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-desktop-today-todo-test kongdesktop-ui-assets kongdesktop-material-dll)
@@ -1384,9 +1504,13 @@ kongdesktop_enable_native_warnings(kongdesktop-desktop-today-todo-test)
 add_test(NAME kongdesktop-desktop-today-todo-test COMMAND kongdesktop-desktop-today-todo-test)
 set_tests_properties(kongdesktop-desktop-today-todo-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
-add_executable(kongdesktop-widget-instances-test widget_instances_test.cpp ${CMAKE_SOURCE_DIR}/apps/shell/glass_settings_session.cpp)
+add_executable(kongdesktop-widget-instances-test widget_instances_test.cpp
+                                                 ${CMAKE_SOURCE_DIR}/apps/shell/glass_settings_session.cpp)
 target_compile_definitions(kongdesktop-widget-instances-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-widget-instances-test PRIVATE kongdesktop-almanac-session kongdesktop-calendar-session kongdesktop-native-clock kongdesktop-platform-windows kongdesktop-core ole32)
+target_link_libraries(
+  kongdesktop-widget-instances-test
+  PRIVATE kongdesktop-almanac-session kongdesktop-calendar-session kongdesktop-native-clock
+          kongdesktop-platform-windows kongdesktop-core ole32)
 set_target_properties(kongdesktop-widget-instances-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-widget-instances-test kongdesktop-material-dll)
 kongdesktop_enable_native_warnings(kongdesktop-widget-instances-test)
@@ -1395,7 +1519,8 @@ set_tests_properties(kongdesktop-widget-instances-test PROPERTIES TIMEOUT 60 RUN
 
 add_executable(kongdesktop-almanac-session-test almanac_session_test.cpp)
 target_compile_definitions(kongdesktop-almanac-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-almanac-session-test PRIVATE kongdesktop-almanac-session kongdesktop-performance-session ole32)
+target_link_libraries(kongdesktop-almanac-session-test PRIVATE kongdesktop-almanac-session
+                                                               kongdesktop-performance-session ole32)
 set_target_properties(kongdesktop-almanac-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-almanac-session-test kongdesktop-material-dll)
 if(MINGW)
@@ -1428,13 +1553,15 @@ add_test(NAME kongdesktop-acrylic-background-test COMMAND kongdesktop-acrylic-ba
 
 add_executable(kongdesktop-native-widget-window-test native_widget_window_test.cpp)
 add_executable(kongdesktop-widget-display-restore-test widget_display_restore_test.cpp)
-target_compile_definitions(kongdesktop-widget-display-restore-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-widget-display-restore-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-widget-display-restore-test PRIVATE kongdesktop-widget-window ole32)
 set_target_properties(kongdesktop-widget-display-restore-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-widget-display-restore-test)
 add_test(NAME kongdesktop-widget-display-restore-test COMMAND kongdesktop-widget-display-restore-test)
 set_tests_properties(kongdesktop-widget-display-restore-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-target_compile_definitions(kongdesktop-native-widget-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-native-widget-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                         _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-native-widget-window-test PRIVATE kongdesktop-widget-window ole32)
 set_target_properties(kongdesktop-native-widget-window-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-native-widget-window-test kongdesktop-material-dll)
@@ -1446,16 +1573,21 @@ add_test(NAME kongdesktop-native-widget-window-test COMMAND kongdesktop-native-w
 set_tests_properties(kongdesktop-native-widget-window-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-native-widget-material-hit-test COMMAND kongdesktop-native-widget-window-test --material-hit)
 set_tests_properties(kongdesktop-native-widget-material-hit-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-native-widget-drag-release-test COMMAND kongdesktop-native-widget-window-test --snap-system-release)
+add_test(NAME kongdesktop-native-widget-drag-release-test COMMAND kongdesktop-native-widget-window-test
+                                                                  --snap-system-release)
 set_tests_properties(kongdesktop-native-widget-drag-release-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 add_test(NAME kongdesktop-web-scene-layer-test COMMAND kongdesktop-native-widget-window-test --web-scene-layer)
 set_tests_properties(kongdesktop-web-scene-layer-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE)
-add_test(NAME kongdesktop-native-widget-desktop-level-test COMMAND kongdesktop-native-widget-window-test --desktop-level)
+add_test(NAME kongdesktop-native-widget-desktop-level-test COMMAND kongdesktop-native-widget-window-test
+                                                                   --desktop-level)
 set_tests_properties(kongdesktop-native-widget-desktop-level-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-widget-layer-stress-test widget_layer_stress_test.cpp)
-target_compile_definitions(kongdesktop-widget-layer-stress-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-widget-layer-stress-test PRIVATE kongdesktop-widget-window kongdesktop-native-calendar kongdesktop-native-clock kongdesktop-weather-session ole32)
+target_compile_definitions(kongdesktop-widget-layer-stress-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                        _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(
+  kongdesktop-widget-layer-stress-test PRIVATE kongdesktop-widget-window kongdesktop-native-calendar
+                                               kongdesktop-native-clock kongdesktop-weather-session ole32)
 set_target_properties(kongdesktop-widget-layer-stress-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-widget-layer-stress-test kongdesktop-material-dll)
 if(MINGW)
@@ -1465,11 +1597,13 @@ kongdesktop_enable_native_warnings(kongdesktop-widget-layer-stress-test)
 add_test(NAME kongdesktop-widget-layer-stress-test COMMAND kongdesktop-widget-layer-stress-test)
 set_tests_properties(kongdesktop-widget-layer-stress-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
-# Explicit visual probe: fixed inputs reach production painters. No service or
-# test-only dependency is shipped, and capture does not run in normal ctest.
+# Explicit visual probe: fixed inputs reach production painters. No service or test-only dependency is shipped, and
+# capture does not run in normal ctest.
 add_executable(kongdesktop-widget-foreground-capture EXCLUDE_FROM_ALL widget_foreground_capture.cpp)
-target_compile_definitions(kongdesktop-widget-foreground-capture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-widget-foreground-capture PRIVATE kongdesktop-almanac-view kongdesktop-performance-view kongdesktop-organizer-view ole32)
+target_compile_definitions(kongdesktop-widget-foreground-capture PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                         _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-widget-foreground-capture
+                      PRIVATE kongdesktop-almanac-view kongdesktop-performance-view kongdesktop-organizer-view ole32)
 set_target_properties(kongdesktop-widget-foreground-capture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
   target_link_options(kongdesktop-widget-foreground-capture PRIVATE -static)
@@ -1479,8 +1613,8 @@ if(MSVC)
 endif()
 kongdesktop_enable_native_warnings(kongdesktop-widget-foreground-capture)
 
-# Offscreen production-HLSL regression; WARP makes this independent of capture
-# permissions, desktop contents, and the shared material DLL lifecycle.
+# Offscreen production-HLSL regression; WARP makes this independent of capture permissions, desktop contents, and the
+# shared material DLL lifecycle.
 add_executable(kongdesktop-material-shader-test material_shader_test.cpp)
 target_include_directories(kongdesktop-material-shader-test PRIVATE "${PROJECT_SOURCE_DIR}")
 target_include_directories(kongdesktop-material-shader-test PRIVATE "${CMAKE_BINARY_DIR}")
@@ -1499,7 +1633,8 @@ add_executable(kongdesktop-material-studio-shader-test material_studio_shader_te
 target_include_directories(kongdesktop-material-studio-shader-test PRIVATE "${PROJECT_SOURCE_DIR}")
 target_include_directories(kongdesktop-material-studio-shader-test PRIVATE "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-material-studio-shader-test kongdesktop-material-dll)
-target_compile_definitions(kongdesktop-material-studio-shader-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-material-studio-shader-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX)
 target_link_libraries(kongdesktop-material-studio-shader-test PRIVATE d3d11 d3dcompiler)
 set_target_properties(kongdesktop-material-studio-shader-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -1509,7 +1644,8 @@ kongdesktop_enable_native_warnings(kongdesktop-material-studio-shader-test)
 add_test(NAME kongdesktop-material-studio-shader-test COMMAND kongdesktop-material-studio-shader-test)
 set_tests_properties(kongdesktop-material-studio-shader-test PROPERTIES TIMEOUT 30)
 add_executable(kongdesktop-desktop-almanac-test desktop_almanac_test.cpp)
-target_compile_definitions(kongdesktop-desktop-almanac-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-almanac-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-almanac-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-almanac-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
@@ -1520,21 +1656,24 @@ add_dependencies(kongdesktop-desktop-almanac-test kongdesktop-ui-assets kongdesk
 add_test(NAME kongdesktop-desktop-almanac-test COMMAND kongdesktop-desktop-almanac-test)
 set_tests_properties(kongdesktop-desktop-almanac-test PROPERTIES TIMEOUT 50 RUN_SERIAL TRUE)
 
-# Local diagnostic probe (not a test, not packaged): read-only provider queries
-# against the signed-in accounts, written redacted to a JSON lines file.
+# Local diagnostic probe (not a test, not packaged): read-only provider queries against the signed-in accounts, written
+# redacted to a JSON lines file.
 add_executable(kongdesktop-music-diag-probe ${CMAKE_CURRENT_SOURCE_DIR}/../tools/music_diag_probe.cpp)
 
 # Explicit local probe for bundled-runtime selection, offline repair, and login entry.
-add_executable(kongdesktop-music-runtime-package-probe EXCLUDE_FROM_ALL
+add_executable(
+  kongdesktop-music-runtime-package-probe EXCLUDE_FROM_ALL
   ${CMAKE_CURRENT_SOURCE_DIR}/../tools/music_runtime_package_probe.cpp
   ${PROJECT_SOURCE_DIR}/platform/windows/folia_runtime_download.cpp)
 target_link_libraries(kongdesktop-music-runtime-package-probe PRIVATE kongdesktop-music-accounts)
-target_compile_definitions(kongdesktop-music-runtime-package-probe PRIVATE
-  UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00 KONGDESKTOP_FOLIA_DOWNLOAD_TESTING)
+target_compile_definitions(
+  kongdesktop-music-runtime-package-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00
+                                                  WINVER=0x0A00 KONGDESKTOP_FOLIA_DOWNLOAD_TESTING)
 if(MSVC)
   target_compile_options(kongdesktop-music-runtime-package-probe PRIVATE /utf-8)
 endif()
-target_link_libraries(kongdesktop-music-diag-probe PRIVATE kongdesktop-music-online kongdesktop-music-host-audio mfplat mfreadwrite mfuuid ole32 wininet)
+target_link_libraries(kongdesktop-music-diag-probe PRIVATE kongdesktop-music-online kongdesktop-music-host-audio mfplat
+                                                           mfreadwrite mfuuid ole32 wininet)
 target_compile_definitions(kongdesktop-music-diag-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 if(MSVC)
   target_compile_options(kongdesktop-music-diag-probe PRIVATE /utf-8)
@@ -1563,13 +1702,15 @@ kongdesktop_enable_native_warnings(kongdesktop-window-ids-test)
 add_test(NAME kongdesktop-window-ids-test COMMAND kongdesktop-window-ids-test)
 
 add_executable(kongdesktop-widget-session-common-test widget_session_common_test.cpp)
-target_compile_definitions(kongdesktop-widget-session-common-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-widget-session-common-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_include_directories(kongdesktop-widget-session-common-test PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(kongdesktop-widget-session-common-test PRIVATE kongdesktop-core user32)
 kongdesktop_enable_native_warnings(kongdesktop-widget-session-common-test)
 add_test(NAME kongdesktop-widget-session-common-test COMMAND kongdesktop-widget-session-common-test)
 
-add_executable(kongdesktop-diagnostic-operations-test diagnostic_operations_test.cpp ${PROJECT_SOURCE_DIR}/apps/shell/diagnostic_operations.cpp)
+add_executable(kongdesktop-diagnostic-operations-test diagnostic_operations_test.cpp
+                                                      ${PROJECT_SOURCE_DIR}/apps/shell/diagnostic_operations.cpp)
 target_compile_definitions(kongdesktop-diagnostic-operations-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_include_directories(kongdesktop-diagnostic-operations-test PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(kongdesktop-diagnostic-operations-test PRIVATE kongdesktop-core)
@@ -1577,7 +1718,8 @@ kongdesktop_enable_native_warnings(kongdesktop-diagnostic-operations-test)
 add_test(NAME kongdesktop-diagnostic-operations-test COMMAND kongdesktop-diagnostic-operations-test)
 
 add_executable(kongdesktop-diagnostic-report-test diagnostic_report_test.cpp)
-target_compile_definitions(kongdesktop-diagnostic-report-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-diagnostic-report-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_include_directories(kongdesktop-diagnostic-report-test PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(kongdesktop-diagnostic-report-test PRIVATE kongdesktop-diagnostic-report)
 kongdesktop_enable_native_warnings(kongdesktop-diagnostic-report-test)
@@ -1586,7 +1728,8 @@ add_test(NAME kongdesktop-diagnostic-report-test COMMAND kongdesktop-diagnostic-
 foreach(check IN ITEMS sampler history monitor)
   add_executable(kongdesktop-wallpaper-resource-${check}-test wallpaper_resource_${check}_test.cpp)
   target_link_libraries(kongdesktop-wallpaper-resource-${check}-test PRIVATE kongdesktop-wallpaper-diagnostics)
-  target_compile_definitions(kongdesktop-wallpaper-resource-${check}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_compile_definitions(kongdesktop-wallpaper-resource-${check}-test
+                             PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   kongdesktop_enable_native_warnings(kongdesktop-wallpaper-resource-${check}-test)
   add_test(NAME kongdesktop-wallpaper-resource-${check}-test COMMAND kongdesktop-wallpaper-resource-${check}-test)
   set_tests_properties(kongdesktop-wallpaper-resource-${check}-test PROPERTIES TIMEOUT 30)
@@ -1594,7 +1737,8 @@ endforeach()
 
 add_executable(kongdesktop-diagnostic-storage-bounds-test diagnostic_storage_bounds_test.cpp)
 target_link_libraries(kongdesktop-diagnostic-storage-bounds-test PRIVATE kongdesktop-platform-windows)
-target_compile_definitions(kongdesktop-diagnostic-storage-bounds-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(kongdesktop-diagnostic-storage-bounds-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                              NOMINMAX)
 kongdesktop_enable_native_warnings(kongdesktop-diagnostic-storage-bounds-test)
 add_test(NAME kongdesktop-diagnostic-storage-bounds-test COMMAND kongdesktop-diagnostic-storage-bounds-test)
 
@@ -1613,38 +1757,48 @@ add_executable(kongdesktop-music-score-probe music_score_probe.cpp)
 target_link_libraries(kongdesktop-music-score-probe PRIVATE kongdesktop-music-score-source)
 kongdesktop_enable_native_warnings(kongdesktop-music-score-probe)
 add_executable(kongdesktop-todo-board-test todo_board_test.cpp)
-target_compile_definitions(kongdesktop-todo-board-test PRIVATE TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/todo-board")
+target_compile_definitions(
+  kongdesktop-todo-board-test
+  PRIVATE TODO_TEST_ARTIFACT_ROOT="${CMAKE_SOURCE_DIR}/../build-artifacts/native-rebuild/verification/todo-board")
 target_link_libraries(kongdesktop-todo-board-test PRIVATE kongdesktop-calendar-session ole32)
 kongdesktop_enable_native_warnings(kongdesktop-todo-board-test)
 add_test(NAME kongdesktop-todo-board-test COMMAND kongdesktop-todo-board-test)
 # Manual probe: opens the real task sheet popup and captures it.
 add_executable(kongdesktop-todo-sheet-window-probe EXCLUDE_FROM_ALL todo_sheet_window_probe.cpp)
 target_compile_definitions(kongdesktop-todo-sheet-window-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-todo-sheet-window-probe PRIVATE kongdesktop-native-calendar kongdesktop-calendar-session ole32 gdi32 user32)
+target_link_libraries(kongdesktop-todo-sheet-window-probe PRIVATE kongdesktop-native-calendar
+                                                                  kongdesktop-calendar-session ole32 gdi32 user32)
 # Manual probe: opens the real Dock control center and captures it.
 add_executable(kongdesktop-control-center-probe EXCLUDE_FROM_ALL control_center_probe.cpp)
 target_compile_definitions(kongdesktop-control-center-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-control-center-probe PRIVATE kongdesktop-control-center kongdesktop-dock-runtime ole32 gdi32 user32)
+target_link_libraries(kongdesktop-control-center-probe PRIVATE kongdesktop-control-center kongdesktop-dock-runtime
+                                                               ole32 gdi32 user32)
 target_compile_options(kongdesktop-control-center-probe PRIVATE /utf-8)
 
 # Developer aid: writes a contact sheet of every time-widget style. Not a test.
 add_executable(kongdesktop-clock-render-demo EXCLUDE_FROM_ALL clock_render_demo.cpp)
-target_compile_definitions(kongdesktop-clock-render-demo PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-clock-render-demo PRIVATE kongdesktop-native-clock kongdesktop-core windowscodecs ole32)
+target_compile_definitions(kongdesktop-clock-render-demo PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                 _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-clock-render-demo PRIVATE kongdesktop-native-clock kongdesktop-core windowscodecs
+                                                            ole32)
 set_target_properties(kongdesktop-clock-render-demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-clock-render-demo)
 add_dependencies(kongdesktop-clock-render-demo kongdesktop-ui-assets)
 
 # Developer aid: writes a contact sheet of one calendar theme at several sizes. Not a test.
 add_executable(kongdesktop-calendar-render-demo EXCLUDE_FROM_ALL calendar_render_demo.cpp)
-target_compile_definitions(kongdesktop-calendar-render-demo PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-calendar-render-demo PRIVATE kongdesktop-native-calendar kongdesktop-core windowscodecs ole32)
+target_compile_definitions(kongdesktop-calendar-render-demo PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-calendar-render-demo PRIVATE kongdesktop-native-calendar kongdesktop-core
+                                                               windowscodecs ole32)
 set_target_properties(kongdesktop-calendar-render-demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-calendar-render-demo)
 
 add_executable(kongdesktop-timer-widgets-test timer_widgets_test.cpp)
-target_compile_definitions(kongdesktop-timer-widgets-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-timer-widgets-test PRIVATE kongdesktop-pomodoro-session kongdesktop-countdown-session ole32)
+target_compile_definitions(kongdesktop-timer-widgets-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                  _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-timer-widgets-test PRIVATE kongdesktop-pomodoro-session kongdesktop-countdown-session
+                                                             ole32)
 set_target_properties(kongdesktop-timer-widgets-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-timer-widgets-test kongdesktop-material-dll)
 if(MSVC)
@@ -1655,7 +1809,8 @@ add_test(NAME kongdesktop-timer-widgets-test COMMAND kongdesktop-timer-widgets-t
 set_tests_properties(kongdesktop-timer-widgets-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-moments-test moments_test.cpp)
-target_compile_definitions(kongdesktop-moments-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-moments-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                            _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-moments-test PRIVATE kongdesktop-moments-session ole32)
 set_target_properties(kongdesktop-moments-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-moments-test kongdesktop-material-dll)
@@ -1667,7 +1822,8 @@ add_test(NAME kongdesktop-moments-test COMMAND kongdesktop-moments-test)
 set_tests_properties(kongdesktop-moments-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
 add_executable(kongdesktop-organizer-drag-target-test organizer_drag_target_test.cpp)
-target_compile_definitions(kongdesktop-organizer-drag-target-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-organizer-drag-target-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-organizer-drag-target-test PRIVATE kongdesktop-organizer-view ole32 shell32)
 set_target_properties(kongdesktop-organizer-drag-target-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MSVC)

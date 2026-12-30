@@ -9,17 +9,19 @@ namespace {
 using namespace kongdesktop::platform::windows;
 bool passed = true;
 void Check(bool result, const char* message) {
-    if (result) return;
+    if (result)
+        return;
     passed = false;
     std::cerr << message << '\n';
 }
-}
+} // namespace
 
 int main() {
     const auto apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(apartment)) return 1;
-    const auto window = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP,
-        37, 46, 96, 96, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (FAILED(apartment))
+        return 1;
+    const auto window = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 37, 46, 96, 96, nullptr, nullptr,
+                                        GetModuleHandleW(nullptr), nullptr);
     if (!window) {
         CoUninitialize();
         return 1;
@@ -29,7 +31,8 @@ int main() {
     const auto instance = glass_scope::ForInstance(kind, 2);
     AcrylicSettings settings{0x406080, 50, 0, 0};
     SetAcrylicSettings(kind, &settings);
-    Check(AcrylicSettingsFor(instance).color == settings.color, "a widget instance inherits its kind's acrylic settings");
+    Check(AcrylicSettingsFor(instance).color == settings.color,
+          "a widget instance inherits its kind's acrylic settings");
 
     auto canvas = std::make_unique<WidgetCanvas>();
     const auto dpi = GetDpiForWindow(window);
@@ -41,7 +44,8 @@ int main() {
         return bitmap;
     };
     const auto sample = [](const WidgetBitmap& frame, unsigned x, unsigned y) {
-        if (frame.pixels.empty()) return 0u;
+        if (frame.pixels.empty())
+            return 0u;
         return frame.pixels[(frame.height * y / 64) * frame.width + frame.width * x / 64];
     };
     const auto tinted = paint();
@@ -53,11 +57,12 @@ int main() {
     settings = {0x803020, 80, 0, 100};
     SetAcrylicSettings(instance, &settings);
     MSG repaint{};
-    Check(PeekMessageW(&repaint, window, KongdesktopAcrylicChangedMessage, KongdesktopAcrylicChangedMessage, PM_REMOVE) != 0,
-        "an acrylic setting change requests a repaint for the current window");
+    Check(PeekMessageW(&repaint, window, KongdesktopAcrylicChangedMessage, KongdesktopAcrylicChangedMessage,
+                       PM_REMOVE) != 0,
+          "an acrylic setting change requests a repaint for the current window");
     const auto grain = paint();
     Check(sample(grain, 32, 32) >> 24 == 204 && sample(grain, 32, 32) != sample(grain, 28, 32),
-        "the instance settings apply the opacity and vary the grain");
+          "the instance settings apply the opacity and vary the grain");
     Check(paint().pixels == grain.pixels, "the grain does not flicker between unchanged frames");
     Check(!GetModuleHandleW(L"KongdesktopGlass.dll"), "acrylic does not attach the glass capture module");
     canvas.reset();

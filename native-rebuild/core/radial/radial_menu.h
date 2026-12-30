@@ -35,4 +35,4 @@ bool Encode(const Preferences& preferences, std::string& output);
 bool Decode(const std::string& input, Preferences& output);
 std::wstring ShortcutLabel(unsigned code);
 
-}  // namespace kongdesktop::radial
+} // namespace kongdesktop::radial

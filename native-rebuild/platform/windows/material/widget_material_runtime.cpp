@@ -9,94 +9,168 @@
 
 namespace kongdesktop::platform::windows {
 namespace {
-template<class T> T Resolve(HMODULE module,const char* name) {
-    const FARPROC address=GetProcAddress(module,name);T result=nullptr;
-    static_assert(sizeof(result)==sizeof(address));std::memcpy(&result,&address,sizeof(result));return result;
+template <class T> T Resolve(HMODULE module, const char* name) {
+    const FARPROC address = GetProcAddress(module, name);
+    T result = nullptr;
+    static_assert(sizeof(result) == sizeof(address));
+    std::memcpy(&result, &address, sizeof(result));
+    return result;
 }
 // Kept here as well as in the DLL: the DLL is loaded by the first Attach.
 std::mutex g_studioMutex;
-std::map<uint32_t,KongdesktopStudioSettings> g_studioSettings;
+std::map<uint32_t, KongdesktopStudioSettings> g_studioSettings;
 void PushStudioSettings(HMODULE module) {
-    const auto set=Resolve<KongdesktopMaterialSetStudioSettingsFn>(module,"KongdesktopMaterialSetStudioSettings");
-    if(!set)return;
-    std::map<uint32_t,KongdesktopStudioSettings> settings;
-    {std::lock_guard<std::mutex> lock(g_studioMutex);settings=g_studioSettings;}
-    for(const auto& entry:settings)set(entry.first,&entry.second);
+    const auto set = Resolve<KongdesktopMaterialSetStudioSettingsFn>(module, "KongdesktopMaterialSetStudioSettings");
+    if (!set)
+        return;
+    std::map<uint32_t, KongdesktopStudioSettings> settings;
+    {
+        std::lock_guard<std::mutex> lock(g_studioMutex);
+        settings = g_studioSettings;
+    }
+    for (const auto& entry : settings)
+        set(entry.first, &entry.second);
 }
-}
-void WidgetMaterialRuntime::SetStudioSettings(uint32_t scope,const KongdesktopStudioSettings* settings) {
-    {std::lock_guard<std::mutex> lock(g_studioMutex);
-     if(settings)g_studioSettings[scope]=*settings;else g_studioSettings.erase(scope);}
-    HMODULE module=nullptr;
-    if(!GetModuleHandleExW(0,L"KongdesktopGlass.dll",&module))return; // Not loaded yet: Attach hands them over.
-    if(const auto set=Resolve<KongdesktopMaterialSetStudioSettingsFn>(module,"KongdesktopMaterialSetStudioSettings"))set(scope,settings);
+} // namespace
+void WidgetMaterialRuntime::SetStudioSettings(uint32_t scope, const KongdesktopStudioSettings* settings) {
+    {
+        std::lock_guard<std::mutex> lock(g_studioMutex);
+        if (settings)
+            g_studioSettings[scope] = *settings;
+        else
+            g_studioSettings.erase(scope);
+    }
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(0, L"KongdesktopGlass.dll", &module))
+        return; // Not loaded yet: Attach hands them over.
+    if (const auto set =
+            Resolve<KongdesktopMaterialSetStudioSettingsFn>(module, "KongdesktopMaterialSetStudioSettings"))
+        set(scope, settings);
     FreeLibrary(module);
 }
 bool WidgetMaterialRuntime::Attach(const KongdesktopMaterialParameters& p) {
-    Detach();attempted_=true;
-    struct NotifyOnReturn {HWND owner;~NotifyOnReturn(){if(IsWindow(owner))PostMessageW(owner,KongdesktopMaterialStatusChangedMessage,0,0);}} notify{p.owner};
+    Detach();
+    attempted_ = true;
+    struct NotifyOnReturn {
+        HWND owner;
+        ~NotifyOnReturn() {
+            if (IsWindow(owner))
+                PostMessageW(owner, KongdesktopMaterialStatusChangedMessage, 0, 0);
+        }
+    } notify{p.owner};
     wchar_t path[32768]{};
-    const DWORD length=GetModuleFileNameW(nullptr,path,32768);
-    if(!length||length>=32768){loadError_=ERROR_BAD_PATHNAME;Status();return false;}
-    std::wstring dll(path,length);const auto slash=dll.find_last_of(L"\\/");
-    if(slash==std::wstring::npos){loadError_=ERROR_BAD_PATHNAME;Status();return false;}
-    dll.resize(slash+1);dll+=L"KongdesktopGlass.dll";
-    module_=LoadLibraryExW(dll.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if(!module_){loadError_=GetLastError();Status();return false;}
-    const auto attach=Resolve<KongdesktopMaterialAttachFn>(module_,"KongdesktopMaterialAttach");
-    update_=Resolve<KongdesktopMaterialUpdateFn>(module_,"KongdesktopMaterialUpdate");
-    detach_=Resolve<KongdesktopMaterialDetachFn>(module_,"KongdesktopMaterialDetach");
-    inspect_=Resolve<KongdesktopMaterialInspectFn>(module_,"KongdesktopMaterialInspect");
-    if(!attach||!update_||!detach_||!inspect_){Detach();attempted_=true;loadError_=ERROR_PROC_NOT_FOUND;Status();return false;}
+    const DWORD length = GetModuleFileNameW(nullptr, path, 32768);
+    if (!length || length >= 32768) {
+        loadError_ = ERROR_BAD_PATHNAME;
+        Status();
+        return false;
+    }
+    std::wstring dll(path, length);
+    const auto slash = dll.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) {
+        loadError_ = ERROR_BAD_PATHNAME;
+        Status();
+        return false;
+    }
+    dll.resize(slash + 1);
+    dll += L"KongdesktopGlass.dll";
+    module_ = LoadLibraryExW(dll.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if (!module_) {
+        loadError_ = GetLastError();
+        Status();
+        return false;
+    }
+    const auto attach = Resolve<KongdesktopMaterialAttachFn>(module_, "KongdesktopMaterialAttach");
+    update_ = Resolve<KongdesktopMaterialUpdateFn>(module_, "KongdesktopMaterialUpdate");
+    detach_ = Resolve<KongdesktopMaterialDetachFn>(module_, "KongdesktopMaterialDetach");
+    inspect_ = Resolve<KongdesktopMaterialInspectFn>(module_, "KongdesktopMaterialInspect");
+    if (!attach || !update_ || !detach_ || !inspect_) {
+        Detach();
+        attempted_ = true;
+        loadError_ = ERROR_PROC_NOT_FOUND;
+        Status();
+        return false;
+    }
     PushStudioSettings(module_);
-    handle_=attach(&p);parameters_=p;
-    if(!handle_){Detach();attempted_=true;loadError_=ERROR_NOT_SUPPORTED;Status();return false;}
+    handle_ = attach(&p);
+    parameters_ = p;
+    if (!handle_) {
+        Detach();
+        attempted_ = true;
+        loadError_ = ERROR_NOT_SUPPORTED;
+        Status();
+        return false;
+    }
     Status();
     return true;
 }
 bool WidgetMaterialRuntime::Update(const KongdesktopMaterialParameters& p) {
-    if(!handle_||!update_)return false;
-    if(std::memcmp(&parameters_,&p,sizeof(p))==0)return true;
-    if(!update_(handle_,&p))return false;
-    parameters_=p;return true;
+    if (!handle_ || !update_)
+        return false;
+    if (std::memcmp(&parameters_, &p, sizeof(p)) == 0)
+        return true;
+    if (!update_(handle_, &p))
+        return false;
+    parameters_ = p;
+    return true;
 }
 void WidgetMaterialRuntime::Detach() {
     // Detach can service synchronous window messages. Retire our state before
     // entering the DLL, and keep its module alive until that call returns.
-    const auto handle=std::exchange(handle_,0);
-    const auto detach=std::exchange(detach_,nullptr);
-    const auto module=std::exchange(module_,nullptr);
-    update_=nullptr;inspect_=nullptr;attempted_=false;loadError_=0;parameters_={};diagnosticSeen_=false;
-    if(handle&&detach)detach(handle);
-    if(module)FreeLibrary(module);
+    const auto handle = std::exchange(handle_, 0);
+    const auto detach = std::exchange(detach_, nullptr);
+    const auto module = std::exchange(module_, nullptr);
+    update_ = nullptr;
+    inspect_ = nullptr;
+    attempted_ = false;
+    loadError_ = 0;
+    parameters_ = {};
+    diagnosticSeen_ = false;
+    if (handle && detach)
+        detach(handle);
+    if (module)
+        FreeLibrary(module);
 }
 KongdesktopMaterialStatus WidgetMaterialRuntime::Status() const {
-    KongdesktopMaterialStatus result{};result.size=sizeof(result);
-    if(!(handle_&&inspect_&&inspect_(handle_,&result))) {
-        result.failed=attempted_;result.lastError=loadError_?static_cast<int32_t>(HRESULT_FROM_WIN32(loadError_)):0;
+    KongdesktopMaterialStatus result{};
+    result.size = sizeof(result);
+    if (!(handle_ && inspect_ && inspect_(handle_, &result))) {
+        result.failed = attempted_;
+        result.lastError = loadError_ ? static_cast<int32_t>(HRESULT_FROM_WIN32(loadError_)) : 0;
     }
-    if(attempted_)RecordStatus(result);
+    if (attempted_)
+        RecordStatus(result);
     return result;
 }
 void WidgetMaterialRuntime::RecordStatus(const KongdesktopMaterialStatus& status) const {
-    const auto& prior=diagnosticPrevious_;
-    if(diagnosticSeen_&&prior.initialized==status.initialized&&prior.frameReady==status.frameReady&&
-       prior.failed==status.failed&&prior.lastError==status.lastError&&
-       (prior.sources!=0)==(status.sources!=0)&&(prior.readySources!=0)==(status.readySources!=0))return;
-    diagnosticSeen_=true;diagnosticPrevious_=status;
-    wchar_t windowClass[96]{};GetClassNameW(parameters_.owner,windowClass,96);
+    const auto& prior = diagnosticPrevious_;
+    if (diagnosticSeen_ && prior.initialized == status.initialized && prior.frameReady == status.frameReady &&
+        prior.failed == status.failed && prior.lastError == status.lastError &&
+        (prior.sources != 0) == (status.sources != 0) && (prior.readySources != 0) == (status.readySources != 0))
+        return;
+    diagnosticSeen_ = true;
+    diagnosticPrevious_ = status;
+    wchar_t windowClass[96]{};
+    GetClassNameW(parameters_.owner, windowClass, 96);
     char asciiClass[96]{};
-    for(std::size_t i=0;i<95&&windowClass[i];++i)asciiClass[i]=windowClass[i]>=32&&windowClass[i]<127?static_cast<char>(windowClass[i]):'?';
+    for (std::size_t i = 0; i < 95 && windowClass[i]; ++i)
+        asciiClass[i] = windowClass[i] >= 32 && windowClass[i] < 127 ? static_cast<char>(windowClass[i]) : '?';
     char detail[384]{};
-    std::snprintf(detail,sizeof(detail),"ownerClass=%s loadError=%lu initialized=%u frameReady=%u failed=%u frames=%u sources=%u readySources=%u scenePixels=%u surfacePixels=%u",
-        asciiClass,loadError_,status.initialized,status.frameReady,status.failed,status.frames,status.sources,status.readySources,status.scenePixels,status.surfacePixels);
-    material_diagnostics::Write(loadError_?"MaterialLoadFailure":"MaterialState",status.lastError,detail);
+    std::snprintf(detail, sizeof(detail),
+                  "ownerClass=%s loadError=%lu initialized=%u frameReady=%u failed=%u frames=%u sources=%u "
+                  "readySources=%u scenePixels=%u surfacePixels=%u",
+                  asciiClass, loadError_, status.initialized, status.frameReady, status.failed, status.frames,
+                  status.sources, status.readySources, status.scenePixels, status.surfacePixels);
+    material_diagnostics::Write(loadError_ ? "MaterialLoadFailure" : "MaterialState", status.lastError, detail);
 }
 WidgetMaterialState WidgetMaterialRuntime::State() const {
-    if(!attempted_)return WidgetMaterialState::Detached;
-    const auto status=Status();
-    if(status.failed||!handle_)return WidgetMaterialState::TransparentFallback;
-    if(status.frameReady&&status.frames)return WidgetMaterialState::Ready;
-    return status.initialized?WidgetMaterialState::TransparentFallback:WidgetMaterialState::Starting;
+    if (!attempted_)
+        return WidgetMaterialState::Detached;
+    const auto status = Status();
+    if (status.failed || !handle_)
+        return WidgetMaterialState::TransparentFallback;
+    if (status.frameReady && status.frames)
+        return WidgetMaterialState::Ready;
+    return status.initialized ? WidgetMaterialState::TransparentFallback : WidgetMaterialState::Starting;
 }
-}
+} // namespace kongdesktop::platform::windows

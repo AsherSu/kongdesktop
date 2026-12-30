@@ -9,7 +9,7 @@
 namespace kongdesktop::todo {
 namespace {
 using Json = nlohmann::json;
-Error Bounded(const std::string &text) {
+Error Bounded(const std::string& text) {
     if (text.size() > TodoJsonCodec::MaxBytes)
         return Error::LimitExceeded;
     int depth = 0;
@@ -32,7 +32,7 @@ Error Bounded(const std::string &text) {
     }
     return Error::None;
 }
-bool Integer(const Json &value, Millis &result) {
+bool Integer(const Json& value, Millis& result) {
     if (value.is_number_unsigned()) {
         const auto x = value.get<std::uint64_t>();
         if (x > static_cast<std::uint64_t>(std::numeric_limits<Millis>::max()))
@@ -55,7 +55,7 @@ bool Integer(const Json &value, Millis &result) {
     }
     return false;
 }
-bool Stamp(const Json &source, const char *key, std::optional<Millis> &out, const ILocalTimePort &port) {
+bool Stamp(const Json& source, const char* key, std::optional<Millis>& out, const ILocalTimePort& port) {
     if (!source.contains(key) || source[key].is_null()) {
         out.reset();
         return true;
@@ -66,7 +66,7 @@ bool Stamp(const Json &source, const char *key, std::optional<Millis> &out, cons
     out = value;
     return true;
 }
-bool Text(const Json &j, const char *key, std::string &out, const std::string &fallback = {}) {
+bool Text(const Json& j, const char* key, std::string& out, const std::string& fallback = {}) {
     if (!j.contains(key)) {
         out = fallback;
         return true;
@@ -76,9 +76,9 @@ bool Text(const Json &j, const char *key, std::string &out, const std::string &f
     out = j[key].get<std::string>();
     return true;
 }
-Color ReadColor(const std::vector<std::string> &tags) {
+Color ReadColor(const std::vector<std::string>& tags) {
     const std::string prefix = "lume:calendar-color:";
-    for (const auto &tag : tags) {
+    for (const auto& tag : tags) {
         if (tag.rfind(prefix, 0) != 0)
             continue;
         const auto name = tag.substr(prefix.size());
@@ -95,9 +95,9 @@ Color ReadColor(const std::vector<std::string> &tags) {
     }
     return Color::None;
 }
-std::optional<Schedule> ReadSchedule(const std::vector<std::string> &tags, const ILocalTimePort &port) {
+std::optional<Schedule> ReadSchedule(const std::vector<std::string>& tags, const ILocalTimePort& port) {
     const std::string prefix = "lume:calendar-schedule:";
-    for (const auto &tag : tags) {
+    for (const auto& tag : tags) {
         if (tag.rfind(prefix, 0) != 0)
             continue;
         try {
@@ -106,16 +106,15 @@ std::optional<Schedule> ReadSchedule(const std::vector<std::string> &tags, const
             if (pair.is_array() && pair.size() == 2 && Integer(pair[0], start) && Integer(pair[1], end) &&
                 ValidSchedule({start, end}, port))
                 return Schedule{start, end};
-        } catch (const Json::exception &) {
-        }
+        } catch (const Json::exception&) {}
         return {};
     }
     return {};
 }
-std::optional<Recurrence> ReadRecurrence(const Json &source) {
+std::optional<Recurrence> ReadRecurrence(const Json& source) {
     if (!source.contains("recurrence") || !source["recurrence"].is_object())
         return {};
-    const auto &value = source["recurrence"];
+    const auto& value = source["recurrence"];
     if (!value.contains("frequency") || !value["frequency"].is_string())
         return {};
     const auto frequency = value["frequency"].get<std::string>();
@@ -137,7 +136,7 @@ std::optional<Recurrence> ReadRecurrence(const Json &source) {
     }
     return result;
 }
-Error ReadTask(const Json &source, TaskRecord &task, const ILocalTimePort &port) {
+Error ReadTask(const Json& source, TaskRecord& task, const ILocalTimePort& port) {
     if (!source.is_object() || !Text(source, "id", task.view.id) || task.view.id.empty() ||
         !ValidUtf8Length(task.view.id, 500) || !Text(source, "title", task.view.title) ||
         !Text(source, "notes", task.view.notes) || !ValidUtf8Length(task.view.notes, 10000))
@@ -150,23 +149,20 @@ Error ReadTask(const Json &source, TaskRecord &task, const ILocalTimePort &port)
     if (!Text(source, "status", status, "open"))
         return Error::InvalidTask;
     task.view.completed = status == "completed";
-    if (!Stamp(source, "dueAt", task.view.dueAt, port) ||
-        !Stamp(source, "reminderAt", task.view.reminderAt, port) ||
-        !Stamp(source, "deletedAt", task.view.deletedAt, port) ||
-        !Stamp(source, "completedAt", task.completedAt, port))
+    if (!Stamp(source, "dueAt", task.view.dueAt, port) || !Stamp(source, "reminderAt", task.view.reminderAt, port) ||
+        !Stamp(source, "deletedAt", task.view.deletedAt, port) || !Stamp(source, "completedAt", task.completedAt, port))
         return Error::InvalidTime;
     std::optional<Millis> created, updated;
     if (!Stamp(source, "createdAt", created, port) || !Stamp(source, "updatedAt", updated, port))
         return Error::InvalidTime;
     task.view.createdAt = created.value_or(0);
     task.view.updatedAt = updated.value_or(task.view.createdAt);
-    if (source.contains("revision") &&
-        (!Integer(source["revision"], task.view.revision) || task.view.revision < 0))
+    if (source.contains("revision") && (!Integer(source["revision"], task.view.revision) || task.view.revision < 0))
         return Error::InvalidTask;
     if (source.contains("tags")) {
         if (!source["tags"].is_array() || source["tags"].size() > 30)
             return Error::LimitExceeded;
-        for (const auto &tag : source["tags"]) {
+        for (const auto& tag : source["tags"]) {
             if (!tag.is_string())
                 return Error::InvalidTask;
             auto text = tag.get<std::string>();
@@ -190,16 +186,17 @@ Error ReadTask(const Json &source, TaskRecord &task, const ILocalTimePort &port)
     task.view.color = ReadColor(task.tags);
     task.recurrence = ReadRecurrence(source);
     if (source.contains("subtasks"))
-        for (const auto &step : source["subtasks"]) {
+        for (const auto& step : source["subtasks"]) {
             if (!step.is_object() || !step.contains("id") || !step["id"].is_string() || !step.contains("title") ||
                 !step["title"].is_string())
-                continue;  // Unrecognised entries stay in the preserved JSON.
-            task.view.subtasks.push_back({step["id"].get<std::string>(), step["title"].get<std::string>(),
-                                          step.contains("completed") && step["completed"].is_boolean() && step["completed"].get<bool>()});
+                continue; // Unrecognised entries stay in the preserved JSON.
+            task.view.subtasks.push_back(
+                {step["id"].get<std::string>(), step["title"].get<std::string>(),
+                 step.contains("completed") && step["completed"].is_boolean() && step["completed"].get<bool>()});
         }
     auto metadata = source;
-    for (const char *key : {"id", "title", "notes", "status", "dueAt", "reminderAt", "deletedAt",
-                            "completedAt", "createdAt", "updatedAt", "revision", "tags", "sortKey"})
+    for (const char* key : {"id", "title", "notes", "status", "dueAt", "reminderAt", "deletedAt", "completedAt",
+                            "createdAt", "updatedAt", "revision", "tags", "sortKey"})
         metadata.erase(key);
     task.preservedJson = metadata.dump();
     RefreshView(task, port);
@@ -208,11 +205,11 @@ Error ReadTask(const Json &source, TaskRecord &task, const ILocalTimePort &port)
 Json Optional(std::optional<Millis> value) {
     return value ? Json(*value) : Json(nullptr);
 }
-Json WriteTask(const TaskRecord &task) {
+Json WriteTask(const TaskRecord& task) {
     Json value = Json::parse(task.preservedJson);
     if (!value.is_object())
         throw std::runtime_error("task object required");
-    const auto &t = task.view;
+    const auto& t = task.view;
     value["id"] = t.id;
     value["title"] = t.title;
     value["notes"] = t.notes;
@@ -249,9 +246,9 @@ Json WriteTask(const TaskRecord &task) {
     if (task.subtasksChanged) {
         // Keep unknown fields of surviving steps; drop removed ones.
         Json steps = Json::array();
-        for (const auto &step : task.view.subtasks) {
+        for (const auto& step : task.view.subtasks) {
             Json item = Json::object();
-            for (const auto &old : value["subtasks"])
+            for (const auto& old : value["subtasks"])
                 if (old.is_object() && old.contains("id") && old["id"] == step.id)
                     item = old;
             item["id"] = step.id;
@@ -262,12 +259,12 @@ Json WriteTask(const TaskRecord &task) {
         value["subtasks"] = std::move(steps);
     }
     if (task.resetSubtasks)
-        for (auto &subtask : value["subtasks"])
+        for (auto& subtask : value["subtasks"])
             if (subtask.is_object())
                 subtask["completed"] = false;
     return value;
 }
-Error Dump(const Json &value, std::string &output) {
+Error Dump(const Json& value, std::string& output) {
     auto encoded = value.dump(-1, ' ', false, Json::error_handler_t::strict);
     const auto error = Bounded(encoded);
     if (error != Error::None)
@@ -276,7 +273,7 @@ Error Dump(const Json &value, std::string &output) {
     return Error::None;
 }
 } // namespace
-Error TodoJsonCodec::Decode(const std::string &text, TodoState &output, const ILocalTimePort &port) const {
+Error TodoJsonCodec::Decode(const std::string& text, TodoState& output, const ILocalTimePort& port) const {
     const auto bounds = Bounded(text);
     if (bounds != Error::None)
         return bounds;
@@ -295,7 +292,7 @@ Error TodoJsonCodec::Decode(const std::string &text, TodoState &output, const IL
         if (root.contains("revision") && (!Integer(root["revision"], state.revision) || state.revision < 0))
             return Error::InvalidJson;
         std::set<std::string> ids;
-        for (const auto &source : root["tasks"]) {
+        for (const auto& source : root["tasks"]) {
             TaskRecord task;
             const auto error = ReadTask(source, task, port);
             if (error != Error::None)
@@ -308,7 +305,7 @@ Error TodoJsonCodec::Decode(const std::string &text, TodoState &output, const IL
         if (state.inlineOutbox) {
             if (!root["outbox"].is_array())
                 return Error::InvalidJson;
-            for (const auto &operation : root["outbox"]) {
+            for (const auto& operation : root["outbox"]) {
                 state.outbox.push_back(operation.dump());
                 if (operation.is_object() && operation.contains("id") && operation["id"].is_string())
                     state.outboxIds.push_back(operation["id"].get<std::string>());
@@ -322,13 +319,13 @@ Error TodoJsonCodec::Decode(const std::string &text, TodoState &output, const IL
         state.preservedJson = metadata.dump();
         output = std::move(state);
         return Error::None;
-    } catch (const Json::exception &) {
+    } catch (const Json::exception&) {
         return Error::InvalidJson;
-    } catch (const std::exception &) {
+    } catch (const std::exception&) {
         return Error::InvalidJson;
     }
 }
-Error TodoJsonCodec::Encode(const TodoState &state, std::string &output) const {
+Error TodoJsonCodec::Encode(const TodoState& state, std::string& output) const {
     try {
         Json root = Json::parse(state.preservedJson);
         if (!root.is_object())
@@ -337,17 +334,17 @@ Error TodoJsonCodec::Encode(const TodoState &state, std::string &output) const {
         root["revision"] = state.revision;
         root["tasks"] = Json::array();
         root["outbox"] = Json::array();
-        for (const auto &task : state.tasks)
+        for (const auto& task : state.tasks)
             root["tasks"].push_back(WriteTask(task));
-        for (const auto &operation : state.outbox)
+        for (const auto& operation : state.outbox)
             root["outbox"].push_back(Json::parse(operation));
         return Dump(root, output);
-    } catch (const std::exception &) {
+    } catch (const std::exception&) {
         return Error::InvalidJson;
     }
 }
-Error TodoJsonCodec::DecodeSidecar(const std::string &text, std::vector<std::string> &output,
-                                   std::vector<std::string> &ids) const {
+Error TodoJsonCodec::DecodeSidecar(const std::string& text, std::vector<std::string>& output,
+                                   std::vector<std::string>& ids) const {
     const auto bounds = Bounded(text);
     if (bounds != Error::None)
         return bounds;
@@ -358,7 +355,7 @@ Error TodoJsonCodec::DecodeSidecar(const std::string &text, std::vector<std::str
         if (root.contains("version") && root["version"] != 1)
             return Error::UnsupportedVersion;
         std::vector<std::string> operations, operationIds;
-        for (const auto &item : root["operations"]) {
+        for (const auto& item : root["operations"]) {
             operations.push_back(item.dump());
             if (item.is_object() && item.contains("id") && item["id"].is_string())
                 operationIds.push_back(item["id"].get<std::string>());
@@ -366,19 +363,17 @@ Error TodoJsonCodec::DecodeSidecar(const std::string &text, std::vector<std::str
         output = std::move(operations);
         ids = std::move(operationIds);
         return Error::None;
-    } catch (const Json::exception &) {
+    } catch (const Json::exception&) {
         return Error::InvalidJson;
     }
 }
-Error TodoJsonCodec::Operation(const TaskRecord &task, const std::string &id, bool deleted, Millis now,
-                               std::string &output) const {
+Error TodoJsonCodec::Operation(const TaskRecord& task, const std::string& id, bool deleted, Millis now,
+                               std::string& output) const {
     try {
-        return Dump(Json{{"id", id},
-                         {"type", deleted ? "delete" : "upsert"},
-                         {"task", WriteTask(task)},
-                         {"createdAt", now}},
-                    output);
-    } catch (const std::exception &) {
+        return Dump(
+            Json{{"id", id}, {"type", deleted ? "delete" : "upsert"}, {"task", WriteTask(task)}, {"createdAt", now}},
+            output);
+    } catch (const std::exception&) {
         return Error::InvalidJson;
     }
 }

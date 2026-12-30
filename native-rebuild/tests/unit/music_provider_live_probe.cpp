@@ -4,7 +4,8 @@
 int main(int argc, char** argv) {
     using namespace kongdesktop::music::auth;
     const std::string_view mode = argc == 2 ? argv[1] : "";
-    if (mode != "--qr-only" && mode != "--qr-trace") return 2;
+    if (mode != "--qr-only" && mode != "--qr-trace")
+        return 2;
     const bool trace = mode == "--qr-trace";
     // Trace prints each hop's route, HTTP status, size and the service's own
     // status/error codes; never cookies, keys or the QR challenge.
@@ -13,11 +14,12 @@ int main(int argc, char** argv) {
         try {
             auto response = SendHttp(request, stop);
             std::cout << "  " << request.method << ' ' << route << " -> " << response.status
-                << ", bytes=" << response.body.size();
+                      << ", bytes=" << response.body.size();
             const auto body = Json::parse(response.body, nullptr, false);
             if (body.is_object())
                 for (const auto* key : {"status", "error_code", "errcode", "code"})
-                    if (body.contains(key) && body[key].is_number()) std::cout << ", " << key << '=' << body[key];
+                    if (body.contains(key) && body[key].is_number())
+                        std::cout << ", " << key << '=' << body[key];
             std::cout << '\n';
             return response;
         } catch (const std::exception& failure) {
@@ -31,15 +33,16 @@ int main(int argc, char** argv) {
         Json temporary = Json::object();
         try {
             const Cancelled never = [] { return false; };
-            const auto reply = !trace ? ExecuteProvider(provider, Operation::Begin, temporary, never) :
-                provider == Provider::Netease ? RunNetease(Operation::Begin, temporary, never, traced) :
-                provider == Provider::QQ ? RunQQ(Operation::Begin, temporary, never, traced) :
-                RunKugou(Operation::Begin, temporary, never, traced);
+            const auto reply = !trace ? ExecuteProvider(provider, Operation::Begin, temporary, never)
+                               : provider == Provider::Netease ? RunNetease(Operation::Begin, temporary, never, traced)
+                               : provider == Provider::QQ      ? RunQQ(Operation::Begin, temporary, never, traced)
+                                                               : RunKugou(Operation::Begin, temporary, never, traced);
             const bool ok = reply.status == "authorizing" && (!reply.qrImage.empty() || !reply.qrText.empty());
             std::cout << Name(provider) << ": " << (ok ? "QR available" : "QR unavailable")
-                << ", image bytes=" << reply.qrImage.size() << ", text bytes=" << reply.qrText.size()
-                // The error is a fixed public token such as "service", never a payload.
-                << (reply.error.empty() ? "" : ", error=" + reply.error) << '\n';
+                      << ", image bytes=" << reply.qrImage.size() << ", text bytes="
+                      << reply.qrText.size()
+                      // The error is a fixed public token such as "service", never a payload.
+                      << (reply.error.empty() ? "" : ", error=" + reply.error) << '\n';
             passed = passed && ok;
         } catch (...) {
             // Exceptions and bodies may contain endpoint details; only report

@@ -7,16 +7,21 @@
 
 namespace kongdesktop::platform::windows {
 class DockSummonEdge {
-public:
+  public:
     // A reserved strip (usually the Windows taskbar) keeps its whole hit
     // area. On that side the trigger is a narrow band in the work area.
     static bool Occupied(const DisplayMonitor& screen, dock::Edge edge) {
-        if (IsRectEmpty(&screen.work)) return false;
+        if (IsRectEmpty(&screen.work))
+            return false;
         switch (edge) {
-        case dock::Edge::Bottom: return screen.work.bottom < screen.bounds.bottom;
-        case dock::Edge::Top: return screen.work.top > screen.bounds.top;
-        case dock::Edge::Left: return screen.work.left > screen.bounds.left;
-        case dock::Edge::Right: return screen.work.right < screen.bounds.right;
+        case dock::Edge::Bottom:
+            return screen.work.bottom < screen.bounds.bottom;
+        case dock::Edge::Top:
+            return screen.work.top > screen.bounds.top;
+        case dock::Edge::Left:
+            return screen.work.left > screen.bounds.left;
+        case dock::Edge::Right:
+            return screen.work.right < screen.bounds.right;
         }
         return false;
     }
@@ -25,12 +30,17 @@ public:
         const bool occupied = Occupied(screen, edge);
         const auto& bounds = occupied ? screen.work : screen.bounds;
         const LONG depth = occupied ? 4 : 1;
-        if (!PtInRect(&screen.bounds, point) || !PtInRect(&bounds, point)) return false;
+        if (!PtInRect(&screen.bounds, point) || !PtInRect(&bounds, point))
+            return false;
         switch (edge) {
-        case dock::Edge::Bottom: return bounds.bottom - point.y <= depth;
-        case dock::Edge::Top: return point.y - bounds.top < depth;
-        case dock::Edge::Left: return point.x - bounds.left < depth;
-        case dock::Edge::Right: return bounds.right - point.x <= depth;
+        case dock::Edge::Bottom:
+            return bounds.bottom - point.y <= depth;
+        case dock::Edge::Top:
+            return point.y - bounds.top < depth;
+        case dock::Edge::Left:
+            return point.x - bounds.left < depth;
+        case dock::Edge::Right:
+            return bounds.right - point.x <= depth;
         }
         return false;
     }
@@ -46,13 +56,14 @@ public:
         return entered ? target : std::nullopt;
     }
 
-private:
+  private:
     static std::optional<std::size_t> Target(POINT point, const std::vector<DisplayMonitor>& screens, dock::Edge edge) {
         for (std::size_t slot = 0; slot < screens.size(); ++slot)
-            if (AtEdge(point, screens[slot], edge)) return slot;
+            if (AtEdge(point, screens[slot], edge))
+                return slot;
         return std::nullopt;
     }
 
     bool touching_ = true;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

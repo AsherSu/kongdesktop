@@ -13,7 +13,10 @@ namespace kongdesktop::platform::windows {
 // browser. It shares command validation and persistence with the manager board.
 class TodoSheetWindow final {
   public:
-    enum class Mode { Task, Countdown };
+    enum class Mode {
+        Task,
+        Countdown
+    };
     struct CountdownAppearance {
         bool singleColor = false;
         std::uint32_t textColor = 0x262626;
@@ -22,18 +25,17 @@ class TodoSheetWindow final {
         unsigned backgroundAlpha = 255;
         bool countUp = false;
     };
-    using Save = std::function<todo::CommandResult(const todo::Command &)>;
+    using Save = std::function<todo::CommandResult(const todo::Command&)>;
     using Closed = std::function<void()>;
     using Now = std::function<todo::Millis()>;
     TodoSheetWindow();
     ~TodoSheetWindow();
-    TodoSheetWindow(const TodoSheetWindow &) = delete;
-    TodoSheetWindow &operator=(const TodoSheetWindow &) = delete;
+    TodoSheetWindow(const TodoSheetWindow&) = delete;
+    TodoSheetWindow& operator=(const TodoSheetWindow&) = delete;
     // seed.type Add (with a schedule giving the day) or Update (with existing).
-    bool Open(HINSTANCE instance, HWND owner, RECT hostBoundsPhysical, unsigned dpi,
-              const calendar::Preferences &, const todo::ILocalTimePort &, todo::Command seed,
-              todo::Millis now, std::optional<todo::TaskView> existing, Save, Closed = {}, Now = {}, Mode = Mode::Task,
-              std::optional<CountdownAppearance> = {});
+    bool Open(HINSTANCE instance, HWND owner, RECT hostBoundsPhysical, unsigned dpi, const calendar::Preferences&,
+              const todo::ILocalTimePort&, todo::Command seed, todo::Millis now, std::optional<todo::TaskView> existing,
+              Save, Closed = {}, Now = {}, Mode = Mode::Task, std::optional<CountdownAppearance> = {});
     std::optional<CountdownAppearance> CountdownColors() const;
     void Close(bool restoreFocus = true);
     HWND Handle() const noexcept;
@@ -45,8 +47,9 @@ class TodoSheetWindow final {
     static bool Receive(HWND window, std::string_view message);
     // Page language for every editor opened afterwards.
     static void SetEnglish(bool english);
+
   private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

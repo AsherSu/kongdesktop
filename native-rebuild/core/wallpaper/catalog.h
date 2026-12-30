@@ -8,7 +8,10 @@
 
 namespace kongdesktop::wallpaper {
 
-enum class MediaKind { Image, Video };
+enum class MediaKind {
+    Image,
+    Video
+};
 
 struct CatalogItem {
     std::string id;
@@ -63,14 +66,21 @@ struct CatalogCacheStatus {
 // Save replaces successful collections independently and preserves failed ones.
 // Load/Save leave the current snapshot intact on invalid data or an I/O error.
 class CatalogCache final {
-public:
+  public:
     explicit CatalogCache(std::string root);
     CatalogCacheStatus Load() noexcept;
     CatalogCacheStatus Save(const CatalogResult& refreshed) noexcept;
-    const std::vector<CatalogItem>& Items() const noexcept { return items_; }
-    bool HasImageCatalog() const noexcept { return imageCatalogLoaded_; }
-    bool HasVideoCatalog() const noexcept { return videoCatalogLoaded_; }
-private:
+    const std::vector<CatalogItem>& Items() const noexcept {
+        return items_;
+    }
+    bool HasImageCatalog() const noexcept {
+        return imageCatalogLoaded_;
+    }
+    bool HasVideoCatalog() const noexcept {
+        return videoCatalogLoaded_;
+    }
+
+  private:
     std::string root_;
     std::vector<CatalogItem> items_;
     bool imageCatalogLoaded_ = false;

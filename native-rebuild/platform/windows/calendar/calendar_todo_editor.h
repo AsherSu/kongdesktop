@@ -10,19 +10,20 @@ namespace kongdesktop::platform::windows {
 // The time port must outlive the editor. No repository or persistence dependency enters this UI.
 class CalendarTodoEditor final {
   public:
-    using Save = std::function<todo::CommandResult(const todo::Command &)>;
+    using Save = std::function<todo::CommandResult(const todo::Command&)>;
     using Closed = std::function<void()>;
     using Now = std::function<todo::Millis()>;
     CalendarTodoEditor();
     ~CalendarTodoEditor();
-    CalendarTodoEditor(const CalendarTodoEditor &) = delete;
-    CalendarTodoEditor &operator=(const CalendarTodoEditor &) = delete;
-    bool Open(HINSTANCE instance, HWND owner, RECT hostBoundsPhysical, unsigned dpi,
-              const calendar::Preferences &, const todo::ILocalTimePort &, todo::Command seed,
-              todo::Millis now, std::optional<todo::TaskView> existing, Save, Closed = {}, Now = {});
+    CalendarTodoEditor(const CalendarTodoEditor&) = delete;
+    CalendarTodoEditor& operator=(const CalendarTodoEditor&) = delete;
+    bool Open(HINSTANCE instance, HWND owner, RECT hostBoundsPhysical, unsigned dpi, const calendar::Preferences&,
+              const todo::ILocalTimePort&, todo::Command seed, todo::Millis now, std::optional<todo::TaskView> existing,
+              Save, Closed = {}, Now = {});
     void Close(bool restoreFocus = true);
     HWND Handle() const noexcept;
     bool IsOpen() const noexcept;
+
   private:
     struct Impl;
     std::shared_ptr<Impl> impl_;

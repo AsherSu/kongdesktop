@@ -17,14 +17,16 @@ namespace kongdesktop::shell {
 // Host -> page: {"version":1,"type":"todo-board-state",...}
 // Mutation replies echo an optional requestId. Unsolicited snapshots omit it.
 class TodoBoard final {
-public:
+  public:
     using Open = std::function<void(const std::string& id, calendar::Date day)>;
     TodoBoard(TodoSession* todos, Open open) : todos_(todos), open_(std::move(open)) {}
-    std::wstring State(std::string_view result = "snapshot", std::string_view error = {}, std::uint32_t requestId = 0) const;
+    std::wstring State(std::string_view result = "snapshot", std::string_view error = {},
+                       std::uint32_t requestId = 0) const;
     // Empty when the message is not a to-do board command.
     std::optional<std::wstring> Handle(std::wstring_view message);
-private:
+
+  private:
     TodoSession* todos_;
     Open open_;
 };
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

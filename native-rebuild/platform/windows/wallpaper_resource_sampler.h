@@ -25,14 +25,14 @@ struct WallpaperProcessIdentity {
 // CPU and GPU utilization need consecutive observations. gpuStatus describes
 // utilization coverage; dedicated/shared memory fields are independently nullable.
 class WallpaperResourceSampler final {
-public:
+  public:
     WallpaperResourceSampler();
     ~WallpaperResourceSampler();
     WallpaperResourceSampler(const WallpaperResourceSampler&) = delete;
     WallpaperResourceSampler& operator=(const WallpaperResourceSampler&) = delete;
     nlohmann::json Read(const std::vector<WallpaperProcessIdentity>& identities);
 
-private:
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
@@ -50,11 +50,9 @@ struct GpuEngineValue {
     double percent = 0;
 };
 std::optional<GpuInstance> ParseGpuInstance(std::wstring_view name);
-std::optional<double> BusiestGpuEngine(const std::vector<GpuEngineValue>& values,
-                                     const std::vector<DWORD>& pids);
-std::optional<double> CpuMachinePercent(std::uint64_t previousTicks,
-                                       std::uint64_t currentTicks,
-                                       std::uint64_t intervalMs, DWORD processors);
-}
+std::optional<double> BusiestGpuEngine(const std::vector<GpuEngineValue>& values, const std::vector<DWORD>& pids);
+std::optional<double> CpuMachinePercent(std::uint64_t previousTicks, std::uint64_t currentTicks,
+                                        std::uint64_t intervalMs, DWORD processors);
+} // namespace wallpaper_resource_detail
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

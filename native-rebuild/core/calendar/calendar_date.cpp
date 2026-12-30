@@ -22,20 +22,24 @@ constexpr int kLastOrdinal = DaysBeforeYear(10000) - 1;
 // Internal precondition: date is valid. January 1 of year 1 has ordinal zero.
 int Ordinal(Date date) noexcept {
     return DaysBeforeYear(date.year) + kMonthOffsets[date.month - 1] + date.day - 1 +
-        (date.month > 2 && IsLeapYear(date.year) ? 1 : 0);
+           (date.month > 2 && IsLeapYear(date.year) ? 1 : 0);
 }
 
 // The only callers supply a supported date or at most 41 days of grid padding.
 // Padding is restricted to December of year 0 and January of year 10000.
 Date FromOrdinal(int ordinal) noexcept {
-    if (ordinal < 0) return {0, 12, 32 + ordinal};
-    if (ordinal > kLastOrdinal) return {10000, 1, ordinal - kLastOrdinal};
+    if (ordinal < 0)
+        return {0, 12, 32 + ordinal};
+    if (ordinal > kLastOrdinal)
+        return {10000, 1, ordinal - kLastOrdinal};
     int year = 1;
     int end = 10000;
     while (year + 1 < end) {
         const int middle = year + (end - year) / 2;
-        if (DaysBeforeYear(middle) <= ordinal) year = middle;
-        else end = middle;
+        if (DaysBeforeYear(middle) <= ordinal)
+            year = middle;
+        else
+            end = middle;
     }
     int remaining = ordinal - DaysBeforeYear(year);
     int month = 1;
@@ -45,10 +49,11 @@ Date FromOrdinal(int ordinal) noexcept {
     }
     return {year, month, remaining + 1};
 }
-}  // namespace
+} // namespace
 
 int DaysInMonth(int year, int month) noexcept {
-    if (year < 1 || year > 9999 || month < 1 || month > 12) return 0;
+    if (year < 1 || year > 9999 || month < 1 || month > 12)
+        return 0;
     return kMonthLengths[month - 1] + (month == 2 && IsLeapYear(year) ? 1 : 0);
 }
 
@@ -70,24 +75,26 @@ int DaysSinceUnixEpoch(Date date) noexcept {
 }
 
 std::optional<Date> AddDays(Date date, int offset) noexcept {
-    if (!IsValidDate(date)) return std::nullopt;
+    if (!IsValidDate(date))
+        return std::nullopt;
     const auto ordinal = static_cast<std::int64_t>(Ordinal(date)) + offset;
-    if (ordinal < 0 || ordinal > kLastOrdinal) return std::nullopt;
+    if (ordinal < 0 || ordinal > kLastOrdinal)
+        return std::nullopt;
     return FromOrdinal(static_cast<int>(ordinal));
 }
 
 std::array<DayCell, 42> MonthGrid(int year, int month, Date today, int weekStartsOn) noexcept {
     std::array<DayCell, 42> cells{};
     const Date first{year, month, 1};
-    if (!IsValidDate(first) || weekStartsOn < 0 || weekStartsOn > 6) return cells;
+    if (!IsValidDate(first) || weekStartsOn < 0 || weekStartsOn > 6)
+        return cells;
     const int offset = (Weekday(first) - weekStartsOn + 7) % 7;
     const int start = Ordinal(first) - offset;
     const bool validToday = IsValidDate(today);
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const Date date = FromOrdinal(start + static_cast<int>(i));
-        cells[i] = {date, date.year == year && date.month == month,
-            validToday && date == today, IsValidDate(date)};
+        cells[i] = {date, date.year == year && date.month == month, validToday && date == today, IsValidDate(date)};
     }
     return cells;
 }
-}  // namespace kongdesktop::calendar
+} // namespace kongdesktop::calendar

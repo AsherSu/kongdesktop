@@ -3,7 +3,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $sourceRoot = 'H:\refactor\history\lume1.0.1\src\vscode-windhawk\wallpaper-helper\mpv'
 $runtimeRoot = Join-Path $repoRoot 'build-artifacts\native-rebuild\wallpaper-runtime'
 $expectedHashes = [ordered]@{
-    'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
+    'mpv.exe'            = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
     'd3dcompiler_43.dll' = '4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345'
 }
 
@@ -11,14 +11,14 @@ function Get-BinaryEvidence([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
     [ordered]@{
-        path = $file.FullName
-        bytes = $file.Length
-        sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        path        = $file.FullName
+        bytes       = $file.Length
+        sha256      = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
         versionInfo = [ordered]@{
-            fileVersion = $version.FileVersion
-            productVersion = $version.ProductVersion
-            productName = $version.ProductName
-            companyName = $version.CompanyName
+            fileVersion      = $version.FileVersion
+            productVersion   = $version.ProductVersion
+            productName      = $version.ProductName
+            companyName      = $version.CompanyName
             originalFilename = $version.OriginalFilename
         }
     }
@@ -54,20 +54,21 @@ try {
     $stderrTask = $process.StandardError.ReadToEndAsync()
     if (-not $process.WaitForExit(20000)) { throw 'mpv version probe timed out after 20 seconds' }
     $probe = [ordered]@{
-        executable = $info.FileName
-        arguments = $info.Arguments
+        executable       = $info.FileName
+        arguments        = $info.Arguments
         workingDirectory = $info.WorkingDirectory
-        environmentPath = $info.EnvironmentVariables['PATH']
-        createNoWindow = $info.CreateNoWindow
-        windowStyle = $info.WindowStyle.ToString()
-        exitCode = $process.ExitCode
-        stdout = $stdoutTask.GetAwaiter().GetResult()
-        stderr = $stderrTask.GetAwaiter().GetResult()
+        environmentPath  = $info.EnvironmentVariables['PATH']
+        createNoWindow   = $info.CreateNoWindow
+        windowStyle      = $info.WindowStyle.ToString()
+        exitCode         = $process.ExitCode
+        stdout           = $stdoutTask.GetAwaiter().GetResult()
+        stderr           = $stderrTask.GetAwaiter().GetResult()
     }
     if ($probe.exitCode -ne 0 -or [string]::IsNullOrWhiteSpace($probe.stdout + $probe.stderr)) {
         throw "mpv version probe failed: exit=$($probe.exitCode); stderr=$($probe.stderr)"
     }
-} finally {
+}
+finally {
     if (-not $process.HasExited) {
         $process.Kill()
         $process.WaitForExit()
@@ -84,45 +85,45 @@ $unverified = @(
     'Playback, Windows/DPI/GPU compatibility, signing, installation and commercial release qualification are not established by this version-only audit.'
 )
 $provenance = [ordered]@{
-    schemaVersion = 1
-    recordKind = 'new-local-validation-observations'
-    auditDate = $auditDate
-    auditedAt = $auditedAt
-    computerName = $env:COMPUTERNAME
-    validationOnly = $true
-    historicalAuditRecovered = $false
-    sourceRoot = $sourceRoot
-    sourceReadOnly = $true
-    runtimeRoot = $runtimeRoot
-    files = $files
-    mpvVersionProbe = $probe
-    upstreamSourceStatus = 'unverified'
-    dependencyLicenseStatus = 'unverified'
+    schemaVersion                = 1
+    recordKind                   = 'new-local-validation-observations'
+    auditDate                    = $auditDate
+    auditedAt                    = $auditedAt
+    computerName                 = $env:COMPUTERNAME
+    validationOnly               = $true
+    historicalAuditRecovered     = $false
+    sourceRoot                   = $sourceRoot
+    sourceReadOnly               = $true
+    runtimeRoot                  = $runtimeRoot
+    files                        = $files
+    mpvVersionProbe              = $probe
+    upstreamSourceStatus         = 'unverified'
+    dependencyLicenseStatus      = 'unverified'
     commercialReleaseEligibility = 'unverified'
-    commercialReleaseAllowed = $false
-    unverifiedItems = $unverified
-    warnings = $warnings
+    commercialReleaseAllowed     = $false
+    unverifiedItems              = $unverified
+    warnings                     = $warnings
 }
 $provenancePath = Join-Path $runtimeRoot 'player-provenance.json'
 $provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $provenancePath -Encoding utf8
 $audit = [ordered]@{
-    schemaVersion = 1
-    recordKind = 'new-local-validation-audit'
-    auditDate = $auditDate
-    auditedAt = $auditedAt
-    validationOnly = $true
-    historicalAuditRecovered = $false
-    auditStatus = 'unverified'
-    observedPinnedHashesMatch = $true
+    schemaVersion                = 1
+    recordKind                   = 'new-local-validation-audit'
+    auditDate                    = $auditDate
+    auditedAt                    = $auditedAt
+    validationOnly               = $true
+    historicalAuditRecovered     = $false
+    auditStatus                  = 'unverified'
+    observedPinnedHashesMatch    = $true
     observedVersionProbeExitCode = $probe.exitCode
-    playerProvenanceFile = 'player-provenance.json'
-    playerProvenanceSha256 = (Get-FileHash -LiteralPath $provenancePath -Algorithm SHA256).Hash
-    upstreamSourceStatus = 'unverified'
-    dependencyLicenseStatus = 'unverified'
+    playerProvenanceFile         = 'player-provenance.json'
+    playerProvenanceSha256       = (Get-FileHash -LiteralPath $provenancePath -Algorithm SHA256).Hash
+    upstreamSourceStatus         = 'unverified'
+    dependencyLicenseStatus      = 'unverified'
     commercialReleaseEligibility = 'unverified'
-    commercialReleaseAllowed = $false
-    unverifiedItems = $unverified
-    warnings = $warnings
+    commercialReleaseAllowed     = $false
+    unverifiedItems              = $unverified
+    warnings                     = $warnings
 }
 $audit | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runtimeRoot 'provenance-audit.json') -Encoding utf8
 $hashSummary = ($files | ForEach-Object { "$($_.name) SHA256=$($_.runtime.sha256) (historical source and restored copy match the pinned hash)" }) -join [Environment]::NewLine

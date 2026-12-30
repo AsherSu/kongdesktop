@@ -19,4 +19,5 @@ Push-Location (Join-Path $workspace 'native-rebuild\ui')
 try {
     node --test (Get-ChildItem tests -Filter $Filter | ForEach-Object { "tests/$($_.Name)" })
     exit $LASTEXITCODE
-} finally { Pop-Location }
+}
+finally { Pop-Location }

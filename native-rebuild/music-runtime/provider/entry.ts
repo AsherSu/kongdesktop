@@ -5,8 +5,8 @@ import { qishuiProvider } from '../vendor/folia/src/services/onlineMusic/qishui/
 
 // Folia's four adapters, with Kongdesktop display metadata retention documented in vendor/SOURCES.md.
 export const providers = Object.freeze({
-    netease: neteaseProvider,
-    qq: qqProvider,
-    kugou: kugouProvider,
-    qishui: qishuiProvider,
+  netease: neteaseProvider,
+  qq: qqProvider,
+  kugou: kugouProvider,
+  qishui: qishuiProvider,
 });

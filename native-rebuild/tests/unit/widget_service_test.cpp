@@ -7,26 +7,49 @@
 
 namespace {
 class RecordingWidget final : public kongdesktop::widget::IWidget {
-public:
-    bool Start() override { ++starts; return true; }
-    void Stop() override { ++stops; }
-    void Suspend() override { ++suspends; }
-    void Resume() override { ++resumes; }
-    void Dispose() override { ++disposes; }
+  public:
+    bool Start() override {
+        ++starts;
+        return true;
+    }
+    void Stop() override {
+        ++stops;
+    }
+    void Suspend() override {
+        ++suspends;
+    }
+    void Resume() override {
+        ++resumes;
+    }
+    void Dispose() override {
+        ++disposes;
+    }
     int starts = 0, stops = 0, suspends = 0, resumes = 0, disposes = 0;
 };
-void Expect(bool value, const char* message) { if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
+void Expect(bool value, const char* message) {
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
 
 void TestHiddenWidgetDoesNotStart() {
     kongdesktop::widget::WidgetRegistry registry;
     RecordingWidget* recording = nullptr;
-    Expect(registry.Register("clock", [&recording] { auto item = std::make_unique<RecordingWidget>(); recording = item.get(); return item; }), "register clock");
+    Expect(registry.Register("clock",
+                             [&recording] {
+                                 auto item = std::make_unique<RecordingWidget>();
+                                 recording = item.get();
+                                 return item;
+                             }),
+           "register clock");
     kongdesktop::widget::WidgetService service(registry);
     Expect(service.Show("clock"), "show clock");
     Expect(recording->starts == 1, "start once");
     Expect(service.Hide("clock"), "hide clock");
     Expect(recording->stops == 1, "hide stops refresh owner");
-    service.Hide("clock"); service.Dispose();
+    service.Hide("clock");
+    service.Dispose();
     Expect(recording->disposes == 1, "dispose once");
 }
 
@@ -34,6 +57,10 @@ void TestUnknownWidgetIsIgnored() {
     kongdesktop::widget::WidgetService service;
     Expect(!service.Show("missing"), "unknown widget rejected");
 }
-}
+} // namespace
 
-int main() { TestHiddenWidgetDoesNotStart(); TestUnknownWidgetIsIgnored(); return 0; }
+int main() {
+    TestHiddenWidgetDoesNotStart();
+    TestUnknownWidgetIsIgnored();
+    return 0;
+}

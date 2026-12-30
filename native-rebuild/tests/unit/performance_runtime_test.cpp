@@ -12,23 +12,29 @@
 using namespace kongdesktop::platform::windows;
 namespace {
 void Expect(bool value, const char* message) {
-    if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
 }
-}
+} // namespace
 int main() {
     {
         PerformanceSampler sampler;
         const auto sample = sampler.Read();
         Expect(sample.totalMemory > 0 && sample.freeMemory <= sample.totalMemory,
-            "reads real physical memory without Node or WMI");
+               "reads real physical memory without Node or WMI");
         Expect(sample.cpu && sample.cpu->processors > 0 && sample.cpu->total >= sample.cpu->idle,
-            "reads real CPU counters");
+               "reads real CPU counters");
         Expect(sample.monotonicMillis > 0, "timestamps are monotonic");
     }
     std::atomic<unsigned> calls{0};
     std::mutex mutex;
     std::condition_variable changed;
-    PerformanceMonitor monitor([&] { ++calls; changed.notify_all(); });
+    PerformanceMonitor monitor([&] {
+        ++calls;
+        changed.notify_all();
+    });
     Expect(!monitor.Running() && !monitor.Latest(), "construction has no active sampling");
     auto await = [&](unsigned count) {
         std::unique_lock lock(mutex);
@@ -38,7 +44,7 @@ int main() {
     Expect(await(2), "asynchronous sampling publishes first and delta samples");
     const auto second = monitor.Latest();
     Expect(second && second->memory && second->cpu && *second->cpu >= 0 && *second->cpu <= 100,
-        "live second sample includes valid CPU and memory");
+           "live second sample includes valid CPU and memory");
     monitor.Stop();
     Expect(!monitor.Running() && !monitor.Latest(), "stop clears worker and stale sample");
     const unsigned stopped = calls;

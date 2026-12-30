@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Path)
+param([Parameter(Mandatory = $true)][string]$Path)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
@@ -33,7 +33,8 @@ try {
     $record | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $evidencePath -Encoding utf8
     $record | ConvertTo-Json -Compress | Write-Output
     exit 0
-} catch {
+}
+catch {
     [Console]::Error.WriteLine('Kongdesktop signing failed: ' + $_.Exception.Message)
     exit 1
 }

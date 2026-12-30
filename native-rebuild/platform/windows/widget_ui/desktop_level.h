@@ -23,7 +23,7 @@ inline UINT Message() {
 // anchor for moving visible desktop content.
 inline bool NotificationSink(HWND window) {
     wchar_t name[32]{};
-    return GetClassNameW(window,name,32) && wcscmp(name,L"CtrlNotifySink")==0;
+    return GetClassNameW(window, name, 32) && wcscmp(name, L"CtrlNotifySink") == 0;
 }
 // Explorer keeps the desktop's icon view in Progman or a WorkerW. Any other
 // top-level window that parents a SHELLDLL_DefView (a navigating folder
@@ -32,34 +32,41 @@ inline bool NotificationSink(HWND window) {
 // A window of this process may stand in for the host: isolated tests have no
 // Explorer of their own.
 inline bool HostsDesktopIcons(HWND window) {
-    if (!FindWindowExW(window, nullptr, L"SHELLDLL_DefView", nullptr) || NotificationSink(window)) return false;
+    if (!FindWindowExW(window, nullptr, L"SHELLDLL_DefView", nullptr) || NotificationSink(window))
+        return false;
     DWORD pid = 0, shell = 0;
     GetWindowThreadProcessId(window, &pid);
-    if (pid == GetCurrentProcessId()) return true;
+    if (pid == GetCurrentProcessId())
+        return true;
     GetWindowThreadProcessId(GetShellWindow(), &shell);
     wchar_t name[16]{};
     return shell && pid == shell && GetClassNameW(window, name, 16) &&
-        (!wcscmp(name, L"Progman") || !wcscmp(name, L"WorkerW"));
+           (!wcscmp(name, L"Progman") || !wcscmp(name, L"WorkerW"));
 }
 inline HWND Host() {
     HWND host = nullptr;
-    EnumWindows([](HWND window, LPARAM out) -> BOOL {
-        if (!HostsDesktopIcons(window)) return TRUE;
-        *reinterpret_cast<HWND*>(out) = window;
-        return FALSE;
-    }, reinterpret_cast<LPARAM>(&host));
+    EnumWindows(
+        [](HWND window, LPARAM out) -> BOOL {
+            if (!HostsDesktopIcons(window))
+                return TRUE;
+            *reinterpret_cast<HWND*>(out) = window;
+            return FALSE;
+        },
+        reinterpret_cast<LPARAM>(&host));
     // Before the icon view exists, stay above the shell window: HWND_BOTTOM
     // would leave the widget behind Progman once Explorer finishes starting.
     return host ? host : GetShellWindow();
 }
 inline bool IsDesktopWidget(HWND window) {
-    if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp)) return true;
+    if (GetPropW(window, kongdesktop::window_ids::DesktopWidgetProp))
+        return true;
     wchar_t name[64]{};
     return GetClassNameW(window, name, 64) && kongdesktop::window_ids::HasDesktopClassPrefix(name);
 }
 // The widget a glass surface or click-through display window draws for.
 inline HWND SurfaceOwner(HWND window) {
-    if (const auto owner = GetPropW(window, kongdesktop::window_ids::GlassSurfaceOwnerProp)) return reinterpret_cast<HWND>(owner);
+    if (const auto owner = GetPropW(window, kongdesktop::window_ids::GlassSurfaceOwnerProp))
+        return reinterpret_cast<HWND>(owner);
     return reinterpret_cast<HWND>(GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp));
 }
 // WebView2 composition creates a transparent, non-activating popup behind
@@ -67,216 +74,290 @@ inline HWND SurfaceOwner(HWND window) {
 // it on the next desktop sweep, so Windows delivers mouse input to Chromium.
 // Controllers on the desktop STA can share a dedicated browser process.
 class WebSceneBrowser {
-public:
-    WebSceneBrowser()=default;
-    WebSceneBrowser(const WebSceneBrowser&)=delete;
-    WebSceneBrowser& operator=(const WebSceneBrowser&)=delete;
+  public:
+    WebSceneBrowser() = default;
+    WebSceneBrowser(const WebSceneBrowser&) = delete;
+    WebSceneBrowser& operator=(const WebSceneBrowser&) = delete;
     void Bind(DWORD pid) {
         std::lock_guard guard(lock_);
-        if (!pid_ && pid) { ++browsers_[pid]; pid_=pid; active_=true; }
+        if (!pid_ && pid) {
+            ++browsers_[pid];
+            pid_ = pid;
+            active_ = true;
+        }
     }
     ~WebSceneBrowser() {
-        if (!pid_) return;
+        if (!pid_)
+            return;
         std::lock_guard guard(lock_);
-        if (!--browsers_.at(pid_)) browsers_.erase(pid_);
-        active_=!browsers_.empty();
+        if (!--browsers_.at(pid_))
+            browsers_.erase(pid_);
+        active_ = !browsers_.empty();
     }
-    static bool Active() { return active_.load(std::memory_order_relaxed); }
+    static bool Active() {
+        return active_.load(std::memory_order_relaxed);
+    }
     static bool Surface(HWND window) {
-        if (!Active()) return false;
-        constexpr LONG mask=WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_LAYERED|WS_EX_NOREDIRECTIONBITMAP;
-        if ((GetWindowLongW(window,GWL_EXSTYLE)&mask)!=mask) return false;
-        DWORD pid=0;
-        GetWindowThreadProcessId(window,&pid);
+        if (!Active())
+            return false;
+        constexpr LONG mask = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP;
+        if ((GetWindowLongW(window, GWL_EXSTYLE) & mask) != mask)
+            return false;
+        DWORD pid = 0;
+        GetWindowThreadProcessId(window, &pid);
         std::lock_guard guard(lock_);
-        return browsers_.count(pid)!=0;
+        return browsers_.count(pid) != 0;
     }
     // Chromium may raise its composition popup above the Dock, where moving
     // a widget above it would violate the desktop bands. Layered windows
     // with WS_EX_TRANSPARENT pass mouse hit testing through even then.
     // Only touch the dedicated WebView2 browser processes registered above.
     static void EnsurePassThrough() {
-        if(!Active())return;
-        HWND popup=nullptr;
-        while((popup=FindWindowExW(nullptr,popup,L"Chrome_WidgetWin_1",nullptr))!=nullptr){
-            const LONG style=GetWindowLongW(popup,GWL_EXSTYLE);
-            if((style&WS_EX_TRANSPARENT)||!Surface(popup))continue;
+        if (!Active())
+            return;
+        HWND popup = nullptr;
+        while ((popup = FindWindowExW(nullptr, popup, L"Chrome_WidgetWin_1", nullptr)) != nullptr) {
+            const LONG style = GetWindowLongW(popup, GWL_EXSTYLE);
+            if ((style & WS_EX_TRANSPARENT) || !Surface(popup))
+                continue;
             // SetWindowLong can dispatch messages. Surface released the PID
             // registry lock before we get here.
-            SetWindowLongW(popup,GWL_EXSTYLE,style|WS_EX_TRANSPARENT);
+            SetWindowLongW(popup, GWL_EXSTYLE, style | WS_EX_TRANSPARENT);
         }
     }
-private:
-    DWORD pid_=0;
+
+  private:
+    DWORD pid_ = 0;
     inline static std::atomic<bool> active_{false};
     inline static std::mutex lock_;
-    inline static std::unordered_map<DWORD,unsigned> browsers_;
+    inline static std::unordered_map<DWORD, unsigned> browsers_;
 };
 // Kongdesktop's desktop layer: its widgets, their glass surfaces and display
 // windows, which sit right below each owner. Minimized managers retain
 // WS_VISIBLE, but like hidden windows cannot separate a widget from the
 // WebView2 popup above it. Match ApplicationCeiling's treatment of them.
 inline bool InDesktopLayer(HWND window) {
-    if (!IsWindowVisible(window) || IsIconic(window)) return true;
+    if (!IsWindowVisible(window) || IsIconic(window))
+        return true;
     // Another Kongdesktop process counts too: taken for applications, two instances
     // would keep pushing their widgets below each other.
-    if (IsDesktopWidget(window) || WebSceneBrowser::Surface(window)) return true;
+    if (IsDesktopWidget(window) || WebSceneBrowser::Surface(window))
+        return true;
     const HWND owner = SurfaceOwner(window);
     return owner && IsDesktopWidget(owner);
 }
-inline bool AtBottom(HWND window) { return GetPropW(window, kongdesktop::window_ids::DesktopBottomProp) != nullptr; }
+inline bool AtBottom(HWND window) {
+    return GetPropW(window, kongdesktop::window_ids::DesktopBottomProp) != nullptr;
+}
 // Fixed bands inside the desktop layer, bottom to top: decorations that only
 // show (the spectrum), ordinary widgets, the icon organizer, the Dock. A click
 // reorders windows within a band only, so a widget never covers the icons or
 // the Dock it happens to overlap. Surfaces share their owner's band.
-enum class Band { Bottom = 0, Widget = 1, Shelf = 2, Dock = 3 };
+enum class Band {
+    Bottom = 0,
+    Widget = 1,
+    Shelf = 2,
+    Dock = 3
+};
 inline Band BandOf(HWND window) {
-    if (const HWND owner = SurfaceOwner(window)) window = owner;
-    if (AtBottom(window)) return Band::Bottom;
+    if (const HWND owner = SurfaceOwner(window))
+        window = owner;
+    if (AtBottom(window))
+        return Band::Bottom;
     if (kongdesktop::window_ids::IsClass(window, kongdesktop::window_ids::DockIconsClass) ||
-        kongdesktop::window_ids::IsClass(window, kongdesktop::window_ids::DockBarClass)) return Band::Dock;
-    if (GetPropW(window, kongdesktop::window_ids::DesktopShelfProp)) return Band::Shelf;
+        kongdesktop::window_ids::IsClass(window, kongdesktop::window_ids::DockBarClass))
+        return Band::Dock;
+    if (GetPropW(window, kongdesktop::window_ids::DesktopShelfProp))
+        return Band::Shelf;
     return Band::Widget;
 }
 // The window itself or one of its own surfaces.
-inline bool SameFamily(HWND window, HWND other) { return other == window || SurfaceOwner(other) == window; }
+inline bool SameFamily(HWND window, HWND other) {
+    return other == window || SurfaceOwner(other) == window;
+}
 // The lowest visible window of a higher band in the layer above `host`: a
 // window of `window`'s band belongs directly below it (and its surfaces).
 inline HWND BandCeiling(HWND window, HWND host) {
-    if (!host) return nullptr;
+    if (!host)
+        return nullptr;
     const auto band = BandOf(window);
-    for (HWND above = GetWindow(host, GW_HWNDPREV); above && InDesktopLayer(above); above = GetWindow(above, GW_HWNDPREV)) {
-        if (!IsWindowVisible(above) || IsIconic(above) || SameFamily(window, above)) continue;
-        if (BandOf(above) > band) return above;
+    for (HWND above = GetWindow(host, GW_HWNDPREV); above && InDesktopLayer(above);
+         above = GetWindow(above, GW_HWNDPREV)) {
+        if (!IsWindowVisible(above) || IsIconic(above) || SameFamily(window, above))
+            continue;
+        if (BandOf(above) > band)
+            return above;
     }
     return nullptr;
 }
 // A window of a higher band lies below `window` inside the layer.
 inline bool BandViolated(HWND window, HWND host) {
-    if (!host) return false;
+    if (!host)
+        return false;
     const auto band = BandOf(window);
     for (HWND above = GetWindow(host, GW_HWNDPREV); above && above != window && InDesktopLayer(above);
          above = GetWindow(above, GW_HWNDPREV))
-        if (IsWindowVisible(above) && !IsIconic(above) && !SameFamily(window, above) && BandOf(above) > band) return true;
+        if (IsWindowVisible(above) && !IsIconic(above) && !SameFamily(window, above) && BandOf(above) > band)
+            return true;
     return false;
 }
 // An application window (Kongdesktop's manager included) lies over part of `window`.
 inline bool CoveredByApplication(HWND window) {
     RECT bounds{};
-    if (!GetWindowRect(window, &bounds)) return false;
+    if (!GetWindowRect(window, &bounds))
+        return false;
     for (HWND above = GetWindow(window, GW_HWNDPREV); above; above = GetWindow(above, GW_HWNDPREV)) {
-        if (!IsWindowVisible(above) || IsIconic(above) || InDesktopLayer(above)) continue;
-        if (GetWindowLongW(above, GWL_EXSTYLE) & (WS_EX_TOPMOST | WS_EX_TRANSPARENT)) continue;
+        if (!IsWindowVisible(above) || IsIconic(above) || InDesktopLayer(above))
+            continue;
+        if (GetWindowLongW(above, GWL_EXSTYLE) & (WS_EX_TOPMOST | WS_EX_TRANSPARENT))
+            continue;
         DWORD pid = 0;
         GetWindowThreadProcessId(above, &pid);
         // A widget's own popups (menu, editor) and glass do not cover it.
-        if (pid == GetCurrentProcessId() && (GetWindow(above, GW_OWNER) == window || SurfaceOwner(above))) continue;
+        if (pid == GetCurrentProcessId() && (GetWindow(above, GW_OWNER) == window || SurfaceOwner(above)))
+            continue;
         RECT other{}, overlap{};
-        if (GetWindowRect(above, &other) && IntersectRect(&overlap, &bounds, &other)) return true;
+        if (GetWindowRect(above, &other) && IntersectRect(&overlap, &bounds, &other))
+            return true;
     }
     return false;
 }
 inline bool Above(HWND window, HWND other) {
-    if (!window || !other) return false;
+    if (!window || !other)
+        return false;
     for (HWND below = GetWindow(window, GW_HWNDNEXT); below; below = GetWindow(below, GW_HWNDNEXT))
-        if (below == other) return true;
+        if (below == other)
+            return true;
     return false;
 }
 inline thread_local HWND foregroundDesktop = nullptr;
 inline bool IsDesktopForegroundWindow(HWND window, HWND host) {
-    if (!window || !host) return false;
-    if (window == host || GetAncestor(window, GA_ROOT) == host) return true;
+    if (!window || !host)
+        return false;
+    if (window == host || GetAncestor(window, GA_ROOT) == host)
+        return true;
     DWORD shellPid = 0, hostPid = 0, windowPid = 0;
     GetWindowThreadProcessId(GetShellWindow(), &shellPid);
     GetWindowThreadProcessId(host, &hostPid);
     GetWindowThreadProcessId(window, &windowPid);
     wchar_t name[32]{};
-    return shellPid && shellPid == hostPid && shellPid == windowPid &&
-        GetClassNameW(window, name, 32) && (!wcscmp(name, L"Progman") || !wcscmp(name, L"WorkerW"));
+    return shellPid && shellPid == hostPid && shellPid == windowPid && GetClassNameW(window, name, 32) &&
+           (!wcscmp(name, L"Progman") || !wcscmp(name, L"WorkerW"));
 }
 inline bool OwnDesktopInteraction(HWND window) {
-    window=GetAncestor(window,GA_ROOT);
-    for(unsigned depth=0;window&&depth<16;++depth) {
-        DWORD pid=0;GetWindowThreadProcessId(window,&pid);
-        if(pid!=GetCurrentProcessId())return false;
-        const auto found=window_layer::windows.find(window);
-        if(found!=window_layer::windows.end()) {
-            if(window_layer::ResidentDesktop(found->second))return true;
-            if(found->second.owner){window=found->second.owner;continue;}
+    window = GetAncestor(window, GA_ROOT);
+    for (unsigned depth = 0; window && depth < 16; ++depth) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(window, &pid);
+        if (pid != GetCurrentProcessId())
+            return false;
+        const auto found = window_layer::windows.find(window);
+        if (found != window_layer::windows.end()) {
+            if (window_layer::ResidentDesktop(found->second))
+                return true;
+            if (found->second.owner) {
+                window = found->second.owner;
+                continue;
+            }
         }
-        if(IsDesktopWidget(window))return true;
+        if (IsDesktopWidget(window))
+            return true;
         wchar_t name[64]{};
-        if (GetClassNameW(window, name, 64) && wcscmp(name, kongdesktop::window_ids::LaunchpadClass) == 0) return true;
-        const HWND surfaceOwner=SurfaceOwner(window);
-        window=surfaceOwner?surfaceOwner:GetWindow(window,GW_OWNER);
+        if (GetClassNameW(window, name, 64) && wcscmp(name, kongdesktop::window_ids::LaunchpadClass) == 0)
+            return true;
+        const HWND surfaceOwner = SurfaceOwner(window);
+        window = surfaceOwner ? surfaceOwner : GetWindow(window, GW_OWNER);
     }
     return false;
 }
-inline bool IsDesktopInteractionForeground(HWND window,HWND host) {
+inline bool IsDesktopInteractionForeground(HWND window, HWND host) {
     // Widget menus and the launchpad keep an existing desktop interaction
     // without bringing back applications that Explorer covered with Win+D.
     // They can also open while an application covers the desktop.
-    return IsDesktopForegroundWindow(window,host)||
-        (host&&foregroundDesktop==host&&OwnDesktopInteraction(window));
+    return IsDesktopForegroundWindow(window, host) ||
+           (host && foregroundDesktop == host && OwnDesktopInteraction(window));
 }
 inline bool DesktopForeground(HWND host = Host()) {
     const HWND foreground = GetForegroundWindow();
-    if (!host) return false;
+    if (!host)
+        return false;
     return foregroundDesktop == host || IsDesktopForegroundWindow(foreground, host);
 }
 // Explorer can temporarily rise above the manager during desktop transitions.
 // The manager remains a ceiling even when it is below the selected host.
 inline HWND ManagerCeiling() {
     HWND result = nullptr;
-    EnumWindows([](HWND window, LPARAM out) -> BOOL {
-        DWORD pid = 0;
-        GetWindowThreadProcessId(window, &pid);
-        if (pid != GetCurrentProcessId() || !IsWindowVisible(window) || IsIconic(window)) return TRUE;
-        wchar_t name[64]{};
-        if (GetClassNameW(window, name, 64) && wcscmp(name, kongdesktop::window_ids::ManagerClass) == 0)
-            *reinterpret_cast<HWND*>(out) = window;
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&result));
-    if (!result) return nullptr;
+    EnumWindows(
+        [](HWND window, LPARAM out) -> BOOL {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(window, &pid);
+            if (pid != GetCurrentProcessId() || !IsWindowVisible(window) || IsIconic(window))
+                return TRUE;
+            wchar_t name[64]{};
+            if (GetClassNameW(window, name, 64) && wcscmp(name, kongdesktop::window_ids::ManagerClass) == 0)
+                *reinterpret_cast<HWND*>(out) = window;
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&result));
+    if (!result)
+        return nullptr;
     const HWND manager = result;
     for (HWND below = GetWindow(manager, GW_HWNDNEXT); below; below = GetWindow(below, GW_HWNDNEXT))
-        if (IsWindowVisible(below) && GetPropW(below, kongdesktop::window_ids::GlassSurfaceOwnerProp) == manager) result = below;
+        if (IsWindowVisible(below) && GetPropW(below, kongdesktop::window_ids::GlassSurfaceOwnerProp) == manager)
+            result = below;
     return result;
 }
 // Every normal application is a ceiling, including one Explorer temporarily
 // moved below the desktop host. Never exempt an entire process: manager windows
 // in this process must still cover its desktop widgets.
 inline HWND ApplicationCeiling(HWND host) {
-    struct Scan { HWND host, last; bool desktop; } scan{host, nullptr, DesktopForeground(host)};
-    EnumWindows([](HWND window, LPARAM data) -> BOOL {
-        auto& s = *reinterpret_cast<Scan*>(data);
-        if (s.desktop && window == s.host) return FALSE;
-        if (window == s.host || !IsWindowVisible(window) || IsIconic(window) || InDesktopLayer(window) ||
-            window_layer::DesktopFamily(window) || window_layer::ShellDesktop(window) || NotificationSink(window) ||
-            (GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST)) return TRUE;
-        DWORD cloak = 0; RECT bounds{};
-        if (!GetWindowRect(window, &bounds) || IsRectEmpty(&bounds) ||
-            (SUCCEEDED(DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloak, sizeof(cloak))) && cloak)) return TRUE;
-        s.last = window; return TRUE;
-    }, reinterpret_cast<LPARAM>(&scan));
+    struct Scan {
+        HWND host, last;
+        bool desktop;
+    } scan{host, nullptr, DesktopForeground(host)};
+    EnumWindows(
+        [](HWND window, LPARAM data) -> BOOL {
+            auto& s = *reinterpret_cast<Scan*>(data);
+            if (s.desktop && window == s.host)
+                return FALSE;
+            if (window == s.host || !IsWindowVisible(window) || IsIconic(window) || InDesktopLayer(window) ||
+                window_layer::DesktopFamily(window) || window_layer::ShellDesktop(window) || NotificationSink(window) ||
+                (GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST))
+                return TRUE;
+            DWORD cloak = 0;
+            RECT bounds{};
+            if (!GetWindowRect(window, &bounds) || IsRectEmpty(&bounds) ||
+                (SUCCEEDED(DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloak, sizeof(cloak))) && cloak))
+                return TRUE;
+            s.last = window;
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&scan));
     return scan.last;
 }
 // Directly below a widget: its display window, then its glass.
 inline void KeepOwnedGlassBelow(HWND owner) {
-    struct Search { HWND owner, glass, display; } search{owner, nullptr, nullptr};
-    EnumWindows([](HWND window, LPARAM data) -> BOOL {
-        auto& result = *reinterpret_cast<Search*>(data);
-        DWORD pid = 0;
-        GetWindowThreadProcessId(window, &pid);
-        if (pid != GetCurrentProcessId()) return TRUE;
-        if (!result.glass && GetPropW(window, kongdesktop::window_ids::GlassSurfaceOwnerProp) == result.owner) result.glass = window;
-        if (!result.display && GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp) == result.owner)
-            result.display = window;
-        return !(result.glass && result.display);
-    }, reinterpret_cast<LPARAM>(&search));
+    struct Search {
+        HWND owner, glass, display;
+    } search{owner, nullptr, nullptr};
+    EnumWindows(
+        [](HWND window, LPARAM data) -> BOOL {
+            auto& result = *reinterpret_cast<Search*>(data);
+            DWORD pid = 0;
+            GetWindowThreadProcessId(window, &pid);
+            if (pid != GetCurrentProcessId())
+                return TRUE;
+            if (!result.glass && GetPropW(window, kongdesktop::window_ids::GlassSurfaceOwnerProp) == result.owner)
+                result.glass = window;
+            if (!result.display && GetPropW(window, kongdesktop::window_ids::DesktopCompanionOwnerProp) == result.owner)
+                result.display = window;
+            return !(result.glass && result.display);
+        },
+        reinterpret_cast<LPARAM>(&search));
     HWND above = owner;
     for (const HWND surface : {search.display, search.glass}) {
-        if (!surface || !IsWindowVisible(surface)) continue;
+        if (!surface || !IsWindowVisible(surface))
+            continue;
         if (GetWindow(above, GW_HWNDNEXT) != surface) {
             const bool otherThread = GetWindowThreadProcessId(surface, nullptr) != GetCurrentThreadId();
             if (surface == search.glass && otherThread) {
@@ -286,14 +367,14 @@ inline void KeepOwnedGlassBelow(HWND owner) {
                 // repeated Explorer events leave at most one request queued.
                 if (!GetPropW(surface, kongdesktop::window_ids::GlassRestackPendingProp)) {
                     const bool marked = SetPropW(surface, kongdesktop::window_ids::GlassRestackPendingProp,
-                        reinterpret_cast<HANDLE>(1)) != FALSE;
+                                                 reinterpret_cast<HANDLE>(1)) != FALSE;
                     if (!PostMessageW(surface, kongdesktop::window_ids::GlassRestackMessage, 0, 0) && marked)
                         RemovePropW(surface, kongdesktop::window_ids::GlassRestackPendingProp);
                 }
             } else {
                 SetWindowPos(surface, above, 0, 0, 0, 0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER |
-                    (otherThread ? SWP_ASYNCWINDOWPOS : 0));
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER |
+                                 (otherThread ? SWP_ASYNCWINDOWPOS : 0));
             }
         }
         above = surface;
@@ -321,21 +402,27 @@ inline void KeepAbove(HWND popup, HWND owner) {
 }
 struct PlacementScope {
     HWND previous;
-    explicit PlacementScope(HWND current) : previous(placingWindow) { placingWindow = current; }
-    ~PlacementScope() { placingWindow = previous; }
+    explicit PlacementScope(HWND current) : previous(placingWindow) {
+        placingWindow = current;
+    }
+    ~PlacementScope() {
+        placingWindow = previous;
+    }
 };
 // raise: move to the top of the window's band even when it already sits in it.
 inline void Place(HWND window, bool show, bool raise = false);
 // A click only changes order inside the desktop band, never above applications.
 inline void Select(HWND window) {
-    if (!IsDesktopWidget(window) || !IsWindowVisible(window) || AtBottom(window)) return;
+    if (!IsDesktopWidget(window) || !IsWindowVisible(window) || AtBottom(window))
+        return;
     selectedWidget = window;
     Place(window, false, true);
 }
 // A click on a Kongdesktop desktop surface that is not a widget (the Dock): a widget
 // lifted over an application returns to the desktop layer.
 inline void Deselect() {
-    if (!selectedWidget) return;
+    if (!selectedWidget)
+        return;
     selectedWidget = nullptr;
     RequestAll();
 }
@@ -344,7 +431,8 @@ inline void ManagerSelected() {
     RequestAll();
 }
 inline void Forget(HWND window) {
-    if (selectedWidget == window) selectedWidget = nullptr;
+    if (selectedWidget == window)
+        selectedWidget = nullptr;
 }
 // A hidden, unowned normal window gives desktop restorations a concrete
 // insert-after sibling even when Explorer is the highest non-topmost window.
@@ -352,22 +440,29 @@ inline void Forget(HWND window) {
 // showing or activating it. Keep it until Explorer moves above it; recreating
 // it after every placement would feed the Dock's create/destroy event hooks.
 class DesktopPlacementAnchor {
-public:
-    ~DesktopPlacementAnchor() { Reset(); }
-    HWND Get() const { return window_; }
+  public:
+    ~DesktopPlacementAnchor() {
+        Reset();
+    }
+    HWND Get() const {
+        return window_;
+    }
     void Reset() {
-        const HWND old = window_; window_ = nullptr;
+        const HWND old = window_;
+        window_ = nullptr;
         if (old && IsWindow(old) && GetWindowThreadProcessId(old, nullptr) == GetCurrentThreadId())
             DestroyWindow(old);
     }
     HWND AboveHost(HWND host) {
-        if (!host || !IsWindow(host)) return nullptr;
-        if (Valid(host)) return window_;
+        if (!host || !IsWindow(host))
+            return nullptr;
+        if (Valid(host))
+            return window_;
         if (!Owned()) {
             Reset();
-            window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC",
-                L"Kongdesktop placement anchor", WS_POPUP | WS_DISABLED,
-                0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+            window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"Kongdesktop placement anchor",
+                                      WS_POPUP | WS_DISABLED, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr),
+                                      nullptr);
         }
         // Show Desktop (Win+D) raises Explorer to the top of the normal band,
         // and a window this background process creates or raises with
@@ -378,18 +473,19 @@ public:
             SetWindowPos(window_, HWND_TOPMOST, 0, 0, 0, 0, flags);
             SetWindowPos(window_, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
         }
-        if (!Valid(host)) Reset();
+        if (!Valid(host))
+            Reset();
         return window_;
     }
-private:
+
+  private:
     bool Owned() const {
         return window_ && IsWindow(window_) && GetWindowThreadProcessId(window_, nullptr) == GetCurrentThreadId();
     }
     bool Valid(HWND host) const {
-        return window_ && IsWindow(window_) &&
-            GetWindowThreadProcessId(window_, nullptr) == GetCurrentThreadId() &&
-            !IsWindowVisible(window_) && !GetWindow(window_, GW_OWNER) &&
-            !(GetWindowLongPtrW(window_, GWL_EXSTYLE) & WS_EX_TOPMOST) && Above(window_, host);
+        return window_ && IsWindow(window_) && GetWindowThreadProcessId(window_, nullptr) == GetCurrentThreadId() &&
+               !IsWindowVisible(window_) && !GetWindow(window_, GW_OWNER) &&
+               !(GetWindowLongPtrW(window_, GWL_EXSTYLE) & WS_EX_TOPMOST) && Above(window_, host);
     }
     HWND window_ = nullptr;
 };
@@ -400,13 +496,14 @@ inline thread_local DesktopPlacementAnchor desktopPlacementAnchor;
 // including its show -- with ERROR_ACCESS_DENIED. Fall back to the desktop
 // host only. If that also fails, hide instead of trying higher applications.
 inline bool RequestPlacement(HWND window, HWND anchor, UINT flags, HWND host) {
-    if(anchor&&anchor!=HWND_BOTTOM&&anchor!=HWND_TOPMOST&&anchor!=HWND_NOTOPMOST&&
-       (GetWindowLongPtrW(anchor,GWL_EXSTYLE)&WS_EX_TOPMOST)) {
-        const HWND ceiling=ApplicationCeiling(host);
-        anchor=ceiling?ceiling:HWND_TOP;
+    if (anchor && anchor != HWND_BOTTOM && anchor != HWND_TOPMOST && anchor != HWND_NOTOPMOST &&
+        (GetWindowLongPtrW(anchor, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
+        const HWND ceiling = ApplicationCeiling(host);
+        anchor = ceiling ? ceiling : HWND_TOP;
     }
     if (!(flags & SWP_NOZORDER) && anchor == HWND_TOP && host && DesktopForeground(host)) {
-        if (const HWND ceiling = ApplicationCeiling(host)) anchor = ceiling;
+        if (const HWND ceiling = ApplicationCeiling(host))
+            anchor = ceiling;
         else if (const HWND sibling = desktopPlacementAnchor.AboveHost(host)) {
             // Creating the sibling can dispatch messages. A newly raised app
             // remains the upper boundary even if desktop state changed meanwhile.
@@ -414,33 +511,42 @@ inline bool RequestPlacement(HWND window, HWND anchor, UINT flags, HWND host) {
             anchor = currentCeiling ? currentCeiling : sibling;
         }
     }
-    if (SetWindowPos(window, anchor, 0, 0, 0, 0, flags)) return true;
+    if (SetWindowPos(window, anchor, 0, 0, 0, 0, flags))
+        return true;
     // The desktop host keeps the window in its own layer (below applications),
     // so it is the correct fallback; walking up would insert the widget under
     // some application and leave it above the ones below that.
-    if (host && host != anchor && SetWindowPos(window, host, 0, 0, 0, 0, flags)) return true;
+    if (host && host != anchor && SetWindowPos(window, host, 0, 0, 0, 0, flags))
+        return true;
     // Failure cannot grant permission to rise above a protected/system anchor.
     SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, (flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW);
     return false;
 }
 inline void Place(HWND window, bool show, bool raise) {
     PlacementScope scope(window);
-    if(show&&window_layer::Suppressed(window))window_layer::WantVisible(window);
-    if (window_layer::Suppressed(window)) return;
+    if (show && window_layer::Suppressed(window))
+        window_layer::WantVisible(window);
+    if (window_layer::Suppressed(window))
+        return;
     // Calendar/weather own even-hidden topmost tooltip windows. Windows must
     // not reorder that owner group as a side effect of moving a glass/widget.
-    const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER |
-                       (show ? SWP_SHOWWINDOW : 0);
+    const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | (show ? SWP_SHOWWINDOW : 0);
     const HWND host = Host();
     if (GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST)
         SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, flags & ~SWP_SHOWWINDOW);
     HWND ceiling = ApplicationCeiling(host);
-    if(selectedWidget && selectedWidget!=window && IsWindowVisible(selectedWidget) &&
-       BandOf(selectedWidget)==BandOf(window) && (!ceiling || !Above(selectedWidget,ceiling)))ceiling=selectedWidget;
+    if (selectedWidget && selectedWidget != window && IsWindowVisible(selectedWidget) &&
+        BandOf(selectedWidget) == BandOf(window) && (!ceiling || !Above(selectedWidget, ceiling)))
+        ceiling = selectedWidget;
     // Show Desktop raises Explorer above still-visible application windows.
     // Those covered windows are no longer a ceiling until an app is restored.
-    if (DesktopForeground(host) && Above(host, ceiling)) ceiling = nullptr;
-    if (!host) { RequestPlacement(window, HWND_BOTTOM, flags, nullptr); KeepOwnedGlassBelow(window); return; }
+    if (DesktopForeground(host) && Above(host, ceiling))
+        ceiling = nullptr;
+    if (!host) {
+        RequestPlacement(window, HWND_BOTTOM, flags, nullptr);
+        KeepOwnedGlassBelow(window);
+        return;
+    }
     if (AtBottom(window)) {
         // Right below the lowest of Kongdesktop's other desktop windows (Dock, widgets,
         // their glass), found walking up from the host. Inserting after one of
@@ -450,24 +556,35 @@ inline void Place(HWND window, bool show, bool raise) {
         // even over applications. Stop at the first application window.
         HWND anchor = nullptr, first = nullptr;
         for (HWND above = GetWindow(host, GW_HWNDPREV); above; above = GetWindow(above, GW_HWNDPREV)) {
-            if (SameFamily(window, above)) continue;
-            if (!IsWindowVisible(above) || IsIconic(above)) continue;
-            if (!first) first = above;
+            if (SameFamily(window, above))
+                continue;
+            if (!IsWindowVisible(above) || IsIconic(above))
+                continue;
+            if (!first)
+                first = above;
             DWORD pid = 0;
             GetWindowThreadProcessId(above, &pid);
             if (pid == GetCurrentProcessId()) {
-                if (InDesktopLayer(above)) { anchor = above; break; }
+                if (InDesktopLayer(above)) {
+                    anchor = above;
+                    break;
+                }
                 continue;
             }
-            if ((GetWindowLongW(above, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) break;
+            if ((GetWindowLongW(above, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
+                break;
         }
-        if (!anchor) anchor = first;
-        if (ceiling && (!anchor || Above(anchor, ceiling))) anchor = ceiling;
+        if (!anchor)
+            anchor = first;
+        if (ceiling && (!anchor || Above(anchor, ceiling)))
+            anchor = ceiling;
         // Already directly below the anchor: leave the order alone.
         HWND below = anchor ? GetWindow(anchor, GW_HWNDNEXT) : nullptr;
-        while (below && below != window && !IsWindowVisible(below)) below = GetWindow(below, GW_HWNDNEXT);
+        while (below && below != window && !IsWindowVisible(below))
+            below = GetWindow(below, GW_HWNDNEXT);
         if (!anchor || below == window) {
-            if (show) RequestPlacement(window, nullptr, flags | SWP_NOZORDER, host);
+            if (show)
+                RequestPlacement(window, nullptr, flags | SWP_NOZORDER, host);
             KeepOwnedGlassBelow(window);
             return;
         }
@@ -482,14 +599,18 @@ inline void Place(HWND window, bool show, bool raise) {
     // surface would then jump back (flicker).
     bool reorder = raise || BandViolated(window, host);
     if (!reorder && WebSceneBrowser::Active()) {
-        for (HWND w=GetWindow(window,GW_HWNDPREV); w && InDesktopLayer(w); w=GetWindow(w,GW_HWNDPREV)) {
-            if (IsWindowVisible(w) && !(GetWindowLongW(w,GWL_EXSTYLE)&WS_EX_TRANSPARENT) &&
-                WebSceneBrowser::Surface(w)) { reorder=true; break; }
+        for (HWND w = GetWindow(window, GW_HWNDPREV); w && InDesktopLayer(w); w = GetWindow(w, GW_HWNDPREV)) {
+            if (IsWindowVisible(w) && !(GetWindowLongW(w, GWL_EXSTYLE) & WS_EX_TRANSPARENT) &&
+                WebSceneBrowser::Surface(w)) {
+                reorder = true;
+                break;
+            }
         }
     }
     HWND after = GetWindow(host, GW_HWNDPREV);
     for (; after && InDesktopLayer(after); after = GetWindow(after, GW_HWNDPREV)) {
-        if (after != window || Above(window, ceiling) || reorder) continue;
+        if (after != window || Above(window, ceiling) || reorder)
+            continue;
         if (show && !IsWindowVisible(window)) {
             // ShowWindow(SW_SHOWNA) raises a hidden top-level window to the
             // top of the normal band. That would put a recovered Dock above
@@ -514,7 +635,8 @@ inline void Place(HWND window, bool show, bool raise) {
     // Otherwise join the top of that layer, above every glass surface in it.
     // A non-topmost window cannot be inserted after a topmost one (Windows
     // ignores that); the top of the normal band is the same place.
-    if (ceiling && (!after || Above(after, ceiling))) after = ceiling;
+    if (ceiling && (!after || Above(after, ceiling)))
+        after = ceiling;
     const bool band = !after || (GetWindowLongW(after, GWL_EXSTYLE) & WS_EX_TOPMOST);
     // While the desktop is shown (Win+D, taskbar corner) Explorer holds the
     // foreground and Windows ignores HWND_TOP from a background process, so
@@ -525,54 +647,78 @@ inline void Place(HWND window, bool show, bool raise) {
 }
 inline thread_local bool restackingDesktop = false;
 namespace detail {
-inline void RequestAllImpl(bool immediate, HWND (WINAPI* foreground)()) {
+inline void RequestAllImpl(bool immediate, HWND(WINAPI* foreground)()) {
     // Explorer may raise the desktop during Win+D before queued widget
     // messages or the fallback timer run. Our own UI-thread windows can
     // repair their order now; never wait on another window/render thread.
     const bool direct = immediate && !restackingDesktop;
     struct Scope {
         bool previous;
-        explicit Scope(bool value) : previous(restackingDesktop) { if (value) restackingDesktop = true; }
-        ~Scope() { restackingDesktop = previous; }
+        explicit Scope(bool value) : previous(restackingDesktop) {
+            if (value)
+                restackingDesktop = true;
+        }
+        ~Scope() {
+            restackingDesktop = previous;
+        }
     } scope(direct);
-    struct Request { bool direct; HWND (WINAPI* foreground)(); } request{direct, foreground};
-    EnumWindows([](HWND window, LPARAM data) -> BOOL {
-        const auto& request = *reinterpret_cast<Request*>(data);
-        DWORD pid = 0;
-        const DWORD thread = GetWindowThreadProcessId(window, &pid);
-        if (pid != GetCurrentProcessId() || (!IsWindowVisible(window) && !window_layer::WantsDesktop(window)) ||
-            !IsDesktopWidget(window)) return TRUE;
-        if (request.direct && thread == GetCurrentThreadId() && IsDesktopInteractionForeground(request.foreground(), Host()))
-            SendMessageW(window, Message(), 0, 0);
-        else PostMessageW(window, Message(), 0, 0);
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&request));
+    struct Request {
+        bool direct;
+        HWND(WINAPI* foreground)();
+    } request{direct, foreground};
+    EnumWindows(
+        [](HWND window, LPARAM data) -> BOOL {
+            const auto& request = *reinterpret_cast<Request*>(data);
+            DWORD pid = 0;
+            const DWORD thread = GetWindowThreadProcessId(window, &pid);
+            if (pid != GetCurrentProcessId() || (!IsWindowVisible(window) && !window_layer::WantsDesktop(window)) ||
+                !IsDesktopWidget(window))
+                return TRUE;
+            if (request.direct && thread == GetCurrentThreadId() &&
+                IsDesktopInteractionForeground(request.foreground(), Host()))
+                SendMessageW(window, Message(), 0, 0);
+            else
+                PostMessageW(window, Message(), 0, 0);
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&request));
 }
 } // namespace detail
-inline void RequestAll(bool immediate) { detail::RequestAllImpl(immediate, &GetForegroundWindow); }
+inline void RequestAll(bool immediate) {
+    detail::RequestAllImpl(immediate, &GetForegroundWindow);
+}
 
 // Watches Explorer for desktop host changes and asks widgets to restack.
 // Owned by the UI thread; it relies on that thread's message loop.
 class Watcher {
-public:
+  public:
     Watcher() = default;
     Watcher(const Watcher&) = delete;
     Watcher& operator=(const Watcher&) = delete;
-    ~Watcher() { Stop(); }
+    ~Watcher() {
+        Stop();
+    }
     bool Start(HINSTANCE instance, bool protectFullscreen = true) {
-        if (window_) return true;
-        if (current_) return false;
-        WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-        wc.lpfnWndProc = Procedure; wc.lpszClassName = L"KongdesktopLevelWatch";
-        if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+        if (window_)
+            return true;
+        if (current_)
+            return false;
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.hInstance = instance;
+        wc.lpfnWndProc = Procedure;
+        wc.lpszClassName = L"KongdesktopLevelWatch";
+        if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            return false;
         taskbarCreated_ = RegisterWindowMessageW(L"TaskbarCreated");
         // HWND_MESSAGE would not receive Explorer's TaskbarCreated broadcast.
-        window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP,
-                                  0, 0, 0, 0, nullptr, nullptr, instance, this);
-        if (!window_) return false;
+        window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0,
+                                  nullptr, nullptr, instance, this);
+        if (!window_)
+            return false;
         current_ = this;
-        window_layer::applicationCeiling=[] { return ApplicationCeiling(Host()); };
-        window_layer::desktopForeground=[] { return DesktopForeground(Host()); };
+        window_layer::applicationCeiling = [] { return ApplicationCeiling(Host()); };
+        window_layer::desktopForeground = [] { return DesktopForeground(Host()); };
         window_layer::Start(protectFullscreen);
         SetTimer(window_, PolicyTimer, 250, nullptr);
         Hook();
@@ -581,8 +727,8 @@ public:
         // minimizing that other window would reveal the widget over the user's work.
         foregroundHook_ = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, Foreground, 0, 0,
                                           WINEVENT_OUTOFCONTEXT);
-        locationHook_ = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, Location, 0, 0,
-                                      WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+        locationHook_ = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, Location, 0,
+                                        0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
         Sweep();
         return true;
     }
@@ -592,18 +738,32 @@ public:
             desktopPlacementAnchor.Reset();
         }
         foregroundDesktop = nullptr;
-        if (hook_) { UnhookWinEvent(hook_); hook_ = nullptr; }
-        if (foregroundHook_) { UnhookWinEvent(foregroundHook_); foregroundHook_ = nullptr; }
-        if (locationHook_) { UnhookWinEvent(locationHook_); locationHook_ = nullptr; }
-        if (window_) { DestroyWindow(window_); window_ = nullptr; }
-        if (current_ == this) current_ = nullptr;
+        if (hook_) {
+            UnhookWinEvent(hook_);
+            hook_ = nullptr;
+        }
+        if (foregroundHook_) {
+            UnhookWinEvent(foregroundHook_);
+            foregroundHook_ = nullptr;
+        }
+        if (locationHook_) {
+            UnhookWinEvent(locationHook_);
+            locationHook_ = nullptr;
+        }
+        if (window_) {
+            DestroyWindow(window_);
+            window_ = nullptr;
+        }
+        if (current_ == this)
+            current_ = nullptr;
     }
-private:
+
+  private:
     static constexpr UINT_PTR SweepTimer = 1, SettleTimer = 2, DesktopTimer = 3, PolicyTimer = 4;
     static constexpr UINT PolicyMessage = WM_APP + 0x7d1;
     static void CALLBACK Location(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG, DWORD, DWORD) {
         if (current_ && !current_->policyPending_ && object == OBJID_WINDOW && window == GetForegroundWindow())
-            current_->policyPending_=PostMessageW(current_->window_, PolicyMessage, 0, 0)!=FALSE;
+            current_->policyPending_ = PostMessageW(current_->window_, PolicyMessage, 0, 0) != FALSE;
     }
     // While the desktop is in front, Explorer raises it again without a new
     // foreground change: after Win+D's animation and on every click on the
@@ -612,11 +772,15 @@ private:
     static constexpr UINT SweepMs = 2000, SettleMs = 300, SweepCount = 30;
     static DWORD ShellProcess() {
         DWORD pid = 0;
-        if (const auto shell = GetShellWindow()) GetWindowThreadProcessId(shell, &pid);
+        if (const auto shell = GetShellWindow())
+            GetWindowThreadProcessId(shell, &pid);
         return pid;
     }
     void Hook() {
-        if (hook_) { UnhookWinEvent(hook_); hook_ = nullptr; }
+        if (hook_) {
+            UnhookWinEvent(hook_);
+            hook_ = nullptr;
+        }
         hookProcess_ = ShellProcess();
         hook_ = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_REORDER, nullptr, Event, hookProcess_, 0,
                                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
@@ -629,10 +793,13 @@ private:
         RequestAll();
     }
     static void CALLBACK Event(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG child, DWORD, DWORD) {
-        if (!current_ || object != OBJID_WINDOW || child != CHILDID_SELF || !window) return;
-        if (GetAncestor(window, GA_PARENT) != GetDesktopWindow()) return;
+        if (!current_ || object != OBJID_WINDOW || child != CHILDID_SELF || !window)
+            return;
+        if (GetAncestor(window, GA_PARENT) != GetDesktopWindow())
+            return;
         wchar_t name[16]{};
-        if (!GetClassNameW(window, name, 16) || (wcscmp(name, L"WorkerW") && wcscmp(name, L"Progman"))) return;
+        if (!GetClassNameW(window, name, 16) || (wcscmp(name, L"WorkerW") && wcscmp(name, L"Progman")))
+            return;
         if (IsDesktopInteractionForeground(GetForegroundWindow(), Host())) {
             window_layer::Refresh();
             RequestAll(true);
@@ -640,9 +807,11 @@ private:
         SetTimer(current_->window_, SettleTimer, SettleMs, nullptr);
     }
     static void CALLBACK Foreground(HWINEVENTHOOK, DWORD, HWND window, LONG, LONG, DWORD, DWORD) {
-        if (current_) ForegroundChanged(window);
+        if (current_)
+            ForegroundChanged(window);
     }
-public:
+
+  public:
     // Called for every foreground change; public for tests.
     static void ForegroundChanged(HWND window) {
         window_layer::Refresh();
@@ -650,7 +819,8 @@ public:
         const HWND host = Host();
         foregroundDesktop = IsDesktopInteractionForeground(window, host) ? host : nullptr;
         if (foregroundDesktop) {
-            if(IsDesktopForegroundWindow(window,host))selectedWidget = nullptr;
+            if (IsDesktopForegroundWindow(window, host))
+                selectedWidget = nullptr;
             RequestAll(true);
             if (current_) {
                 SetTimer(current_->window_, SettleTimer, SettleMs, nullptr);
@@ -658,53 +828,72 @@ public:
             }
             return;
         }
-        if (current_) KillTimer(current_->window_, DesktopTimer);
-        if (wasDesktop) RequestAll();
-        if (!selectedWidget || !window) return;
+        if (current_)
+            KillTimer(current_->window_, DesktopTimer);
+        if (wasDesktop)
+            RequestAll();
+        if (!selectedWidget || !window)
+            return;
         // The selected widget itself, its glass and its popups (menus, editors) keep it selected.
         for (HWND w = window; w; w = GetWindow(w, GW_OWNER)) {
-            if (w == selectedWidget || InDesktopLayer(w)) return;
+            if (w == selectedWidget || InDesktopLayer(w))
+                return;
             const HWND owner = SurfaceOwner(w);
-            if (owner && (owner == selectedWidget || IsDesktopWidget(owner))) return;
+            if (owner && (owner == selectedWidget || IsDesktopWidget(owner)))
+                return;
         }
         selectedWidget = nullptr;
         RequestAll();
     }
-private:
+
+  private:
     static LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
         auto* self = reinterpret_cast<Watcher*>(GetWindowLongPtrW(window, GWLP_USERDATA));
         if (message == WM_NCCREATE) {
             self = static_cast<Watcher*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);
             SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
-        if (!self) return DefWindowProcW(window, message, w, l);
+        if (!self)
+            return DefWindowProcW(window, message, w, l);
         if (message == PolicyMessage || (message == WM_TIMER && w == PolicyTimer)) {
-            self->policyPending_=false;
+            self->policyPending_ = false;
             // A replacement composition popup can appear long after startup.
-            if(message==WM_TIMER)WebSceneBrowser::EnsurePassThrough();
+            if (message == WM_TIMER)
+                WebSceneBrowser::EnsurePassThrough();
             window_layer::Refresh();
-            if(self->slowPolicy_!=window_layer::balancedPolicyIdle) {
-                self->slowPolicy_=window_layer::balancedPolicyIdle;
-                SetTimer(window,PolicyTimer,self->slowPolicy_ ? 1500 : 250,nullptr);
+            if (self->slowPolicy_ != window_layer::balancedPolicyIdle) {
+                self->slowPolicy_ = window_layer::balancedPolicyIdle;
+                SetTimer(window, PolicyTimer, self->slowPolicy_ ? 1500 : 250, nullptr);
             }
             return 0;
         }
         if (message == self->taskbarCreated_ && self->taskbarCreated_) {
-            self->Hook(); self->Sweep(); return 0;
+            self->Hook();
+            self->Sweep();
+            return 0;
         }
         if (message == WM_TIMER && w == DesktopTimer) {
             // Stop if the foreground left the desktop without an event reaching us.
-            if (IsDesktopInteractionForeground(GetForegroundWindow(), Host())) RequestAll();
-            else { foregroundDesktop = nullptr; KillTimer(window, DesktopTimer); RequestAll(); }
+            if (IsDesktopInteractionForeground(GetForegroundWindow(), Host()))
+                RequestAll();
+            else {
+                foregroundDesktop = nullptr;
+                KillTimer(window, DesktopTimer);
+                RequestAll();
+            }
             return 0;
         }
         if (message == WM_TIMER && w == SettleTimer) {
-            KillTimer(window, SettleTimer); RequestAll(); return 0;
+            KillTimer(window, SettleTimer);
+            RequestAll();
+            return 0;
         }
         if (message == WM_TIMER && w == SweepTimer) {
-            if (!self->hookProcess_ && ShellProcess()) self->Hook();
+            if (!self->hookProcess_ && ShellProcess())
+                self->Hook();
             RequestAll();
-            if (++self->sweeps_ >= SweepCount) KillTimer(window, SweepTimer);
+            if (++self->sweeps_ >= SweepCount)
+                KillTimer(window, SweepTimer);
             return 0;
         }
         return DefWindowProcW(window, message, w, l);
@@ -717,4 +906,4 @@ private:
     unsigned sweeps_ = 0;
     bool policyPending_ = false, slowPolicy_ = false;
 };
-}  // namespace kongdesktop::platform::windows::desktop_level
+} // namespace kongdesktop::platform::windows::desktop_level

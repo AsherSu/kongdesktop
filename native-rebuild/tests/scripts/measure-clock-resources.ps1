@@ -44,7 +44,7 @@ $processSamples = [Collections.Generic.List[object]]::new()
 $gpuMemorySamples = [Collections.Generic.List[object]]::new()
 $helperTraceRecords = [Collections.Generic.List[object]]::new()
 $helperSubscriptions = @()
-$helperTraceRequired = $Mode -in @('organizer-only','widgets-combined')
+$helperTraceRequired = $Mode -in @('organizer-only', 'widgets-combined')
 $helperTraceError = $null
 $known = @{}
 $previousCpu = @{}
@@ -68,7 +68,8 @@ function Get-Phase {
             $phaseStream = [IO.File]::Open($phasePath, [IO.FileMode]::Open, [IO.FileAccess]::Read, $sharing)
             $phaseReader = [IO.StreamReader]::new($phaseStream)
             return ($phaseReader.ReadToEnd() | ConvertFrom-Json)
-        } catch { } finally {
+        }
+        catch { } finally {
             if ($null -ne $phaseReader) { $phaseReader.Dispose() }
             elseif ($null -ne $phaseStream) { $phaseStream.Dispose() }
         }
@@ -136,128 +137,131 @@ function Get-GpuMeasurement($MemoryRows, $EngineRows, [int[]]$ProcessIds) {
         memoryInstances = $memoryInstances; engineInstances = $engines.Count
     }
 }
-function Get-DxgiValidation($Records,[int]$ProbePid,[int]$Rounds,[int]$CooldownSeconds,[bool]$Required) {
-    $expected=@([pscustomobject]@{phase='initial_disabled';round=0})
-    foreach($number in 1..$Rounds) {
-        $expected+=@([pscustomobject]@{phase='components_enabled';round=$number},
-                     [pscustomobject]@{phase='component_disabled';round=$number})
+function Get-DxgiValidation($Records, [int]$ProbePid, [int]$Rounds, [int]$CooldownSeconds, [bool]$Required) {
+    $expected = @([pscustomobject]@{phase = 'initial_disabled'; round = 0 })
+    foreach ($number in 1..$Rounds) {
+        $expected += @([pscustomobject]@{phase = 'components_enabled'; round = $number },
+            [pscustomobject]@{phase = 'component_disabled'; round = $number })
     }
-    if($CooldownSeconds -gt 0){$expected+=[pscustomobject]@{phase='cooldown';round=$Rounds}}
-    $errors=[Collections.Generic.List[string]]::new()
-    $valid=[Collections.Generic.List[object]]::new()
-    $seen=@{}
-    if($Required) {
-        foreach($record in @($Records)) {
-            $fields=@('schemaVersion','phase','round','pid','complete','source','adapterIndex','nodeIndex',
-                'adapterLuid','localHresult','nonLocalHresult','localCurrentUsageBytes','nonLocalCurrentUsageBytes')
-            if($null -eq $record -or @($fields|Where-Object {$null -eq $record.PSObject.Properties[$_]}).Count) {
-                $errors.Add('DXGI snapshot has missing required fields.');continue
+    if ($CooldownSeconds -gt 0) { $expected += [pscustomobject]@{phase = 'cooldown'; round = $Rounds } }
+    $errors = [Collections.Generic.List[string]]::new()
+    $valid = [Collections.Generic.List[object]]::new()
+    $seen = @{}
+    if ($Required) {
+        foreach ($record in @($Records)) {
+            $fields = @('schemaVersion', 'phase', 'round', 'pid', 'complete', 'source', 'adapterIndex', 'nodeIndex',
+                'adapterLuid', 'localHresult', 'nonLocalHresult', 'localCurrentUsageBytes', 'nonLocalCurrentUsageBytes')
+            if ($null -eq $record -or @($fields | Where-Object { $null -eq $record.PSObject.Properties[$_] }).Count) {
+                $errors.Add('DXGI snapshot has missing required fields.'); continue
             }
-            $key="$($record.phase)/$($record.round)"
-            if($seen.ContainsKey($key)){$errors.Add("Duplicate DXGI phase: $key")}
-            $seen[$key]=$true
-            if(@($expected|Where-Object {$_.phase -eq $record.phase -and $_.round -eq $record.round}).Count -ne 1) {
-                $errors.Add("Unexpected DXGI phase: $key");continue
+            $key = "$($record.phase)/$($record.round)"
+            if ($seen.ContainsKey($key)) { $errors.Add("Duplicate DXGI phase: $key") }
+            $seen[$key] = $true
+            if (@($expected | Where-Object { $_.phase -eq $record.phase -and $_.round -eq $record.round }).Count -ne 1) {
+                $errors.Add("Unexpected DXGI phase: $key"); continue
             }
-            $numeric=$true
-            foreach($value in @($record.localCurrentUsageBytes,$record.nonLocalCurrentUsageBytes)) {
-                if($null -eq $value -or $value -is [bool] -or $value -isnot [ValueType] -or
-                    [double]::IsNaN([double]$value) -or [double]::IsInfinity([double]$value) -or [double]$value -lt 0) {$numeric=$false}
+            $numeric = $true
+            foreach ($value in @($record.localCurrentUsageBytes, $record.nonLocalCurrentUsageBytes)) {
+                if ($null -eq $value -or $value -is [bool] -or $value -isnot [ValueType] -or
+                    [double]::IsNaN([double]$value) -or [double]::IsInfinity([double]$value) -or [double]$value -lt 0) { $numeric = $false }
             }
-            if($record.schemaVersion -ne 1 -or $record.pid -ne $ProbePid -or -not $record.complete -or
+            if ($record.schemaVersion -ne 1 -or $record.pid -ne $ProbePid -or -not $record.complete -or
                 $record.source -ne 'IDXGIAdapter3::QueryVideoMemoryInfo' -or
                 $record.adapterIndex -ne 0 -or $record.nodeIndex -ne 0 -or
                 [string]::IsNullOrWhiteSpace([string]$record.adapterLuid) -or
                 $null -eq $record.localHresult -or $record.localHresult -ne 0 -or
                 $null -eq $record.nonLocalHresult -or $record.nonLocalHresult -ne 0 -or -not $numeric) {
-                $errors.Add("Incomplete or invalid DXGI query: $key");continue
+                $errors.Add("Incomplete or invalid DXGI query: $key"); continue
             }
             $valid.Add([pscustomobject]@{
-                phase=$record.phase;round=$record.round;adapterLuid=$record.adapterLuid
-                localCurrentUsageMiB=$record.localCurrentUsageBytes/1MB
-                nonLocalCurrentUsageMiB=$record.nonLocalCurrentUsageBytes/1MB
-            })
+                    phase=$record.phase; round=$record.round; adapterLuid=$record.adapterLuid
+                    localCurrentUsageMiB    =$record.localCurrentUsageBytes / 1MB
+                    nonLocalCurrentUsageMiB =$record.nonLocalCurrentUsageBytes / 1MB
+                })
         }
-        foreach($phase in $expected) {
-            if(-not $seen.ContainsKey("$($phase.phase)/$($phase.round)")){$errors.Add("Missing DXGI phase: $($phase.phase)/$($phase.round)")}
+        foreach ($phase in $expected) {
+            if (-not $seen.ContainsKey("$($phase.phase)/$($phase.round)")) { $errors.Add("Missing DXGI phase: $($phase.phase)/$($phase.round)") }
         }
-        foreach($record in @($valid|Where-Object phase -eq 'components_enabled')) {
-            if($record.localCurrentUsageMiB -eq 0 -and $record.nonLocalCurrentUsageMiB -eq 0) {
+        foreach ($record in @($valid | Where-Object phase -EQ 'components_enabled')) {
+            if ($record.localCurrentUsageMiB -eq 0 -and $record.nonLocalCurrentUsageMiB -eq 0) {
                 $errors.Add("No populated DXGI enabled observation for round $($record.round).")
             }
         }
-        if(@($valid|Select-Object -ExpandProperty adapterLuid -Unique).Count -gt 1) {
+        if (@($valid | Select-Object -ExpandProperty adapterLuid -Unique).Count -gt 1) {
             $errors.Add('DXGI material adapter identity changed during this run.')
         }
     }
-    $retained=@($valid|Where-Object {$_.phase -ne 'components_enabled' -and
-        ($_.localCurrentUsageMiB -ne 0 -or $_.nonLocalCurrentUsageMiB -ne 0)})
+    $retained = @($valid | Where-Object { $_.phase -ne 'components_enabled' -and
+            ($_.localCurrentUsageMiB -ne 0 -or $_.nonLocalCurrentUsageMiB -ne 0) })
     [pscustomobject]@{
-        required=$Required;source='IDXGIAdapter3::QueryVideoMemoryInfo'
-        coverage='probe process, material adapter index 0, node 0; no child processes or cross-adapter sum'
-        snapshotCount=@($Records).Count;expectedSnapshotCount=$(if($Required){$expected.Count}else{0})
-        incomplete=$errors.Count -gt 0;lifecycleFailed=$retained.Count -gt 0;errors=@($errors)
-        retainedInactiveSnapshots=$retained;phaseSnapshots=@($valid)
-        phaseSummary=@($valid|Group-Object phase|ForEach-Object {
-            [pscustomobject]@{phase=$_.Name;snapshots=$_.Count
-                localCurrentUsageMiBMin=($_.Group.localCurrentUsageMiB|Measure-Object -Minimum).Minimum
-                localCurrentUsageMiBMax=($_.Group.localCurrentUsageMiB|Measure-Object -Maximum).Maximum
-                nonLocalCurrentUsageMiBMax=($_.Group.nonLocalCurrentUsageMiB|Measure-Object -Maximum).Maximum}
-        })
+        required=$Required; source='IDXGIAdapter3::QueryVideoMemoryInfo'
+        coverage     ='probe process, material adapter index 0, node 0; no child processes or cross-adapter sum'
+        snapshotCount=@($Records).Count; expectedSnapshotCount=$(if ($Required) { $expected.Count }else { 0 })
+        incomplete=$errors.Count -gt 0; lifecycleFailed=$retained.Count -gt 0; errors=@($errors)
+        retainedInactiveSnapshots=$retained; phaseSnapshots=@($valid)
+        phaseSummary =@($valid | Group-Object phase | ForEach-Object {
+                [pscustomobject]@{phase=$_.Name; snapshots=$_.Count
+                    localCurrentUsageMiBMin    =($_.Group.localCurrentUsageMiB | Measure-Object -Minimum).Minimum
+                    localCurrentUsageMiBMax    =($_.Group.localCurrentUsageMiB | Measure-Object -Maximum).Maximum
+                    nonLocalCurrentUsageMiBMax =($_.Group.nonLocalCurrentUsageMiB | Measure-Object -Maximum).Maximum
+                }
+            })
     }
 }
-function Get-JobResourceValidation($Records,[int]$ProbePid,[int]$Rounds,[int]$CooldownSeconds,
-    [bool]$Required,[bool]$RequireChildren,[bool]$ProductMode=$false) {
+function Get-JobResourceValidation($Records, [int]$ProbePid, [int]$Rounds, [int]$CooldownSeconds,
+    [bool]$Required, [bool]$RequireChildren, [bool]$ProductMode = $false) {
     function Test-JobInteger($Value) {
-        if($null -eq $Value -or $Value -is [bool] -or $Value -isnot [ValueType]){return $false}
+        if ($null -eq $Value -or $Value -is [bool] -or $Value -isnot [ValueType]) { return $false }
         try {
-            $number=[decimal]$Value
+            $number = [decimal]$Value
             return $number -ge 0 -and $number -le [decimal][UInt64]::MaxValue -and
-                [decimal]::Truncate($number) -eq $number
-        } catch {return $false}
+            [decimal]::Truncate($number) -eq $number
+        }
+        catch { return $false }
     }
-    $expected=@([pscustomobject]@{phase='initial_disabled';round=0})
-    foreach($number in 1..$Rounds) {
-        if($ProductMode) {
-            $expected+=@([pscustomobject]@{phase='components_only_before';round=$number},
-                [pscustomobject]@{phase='manager_open';round=$number},
-                [pscustomobject]@{phase='manager_minimized';round=$number},
-                [pscustomobject]@{phase='manager_restored';round=$number},
-                [pscustomobject]@{phase='components_only_after_close';round=$number},
-                [pscustomobject]@{phase='component_disabled';round=$number})
-        } else {
-            $expected+=@([pscustomobject]@{phase='components_enabled';round=$number},
-                [pscustomobject]@{phase='component_disabled';round=$number})
+    $expected = @([pscustomobject]@{phase = 'initial_disabled'; round = 0 })
+    foreach ($number in 1..$Rounds) {
+        if ($ProductMode) {
+            $expected += @([pscustomobject]@{phase = 'components_only_before'; round = $number },
+                [pscustomobject]@{phase = 'manager_open'; round = $number },
+                [pscustomobject]@{phase = 'manager_minimized'; round = $number },
+                [pscustomobject]@{phase = 'manager_restored'; round = $number },
+                [pscustomobject]@{phase = 'components_only_after_close'; round = $number },
+                [pscustomobject]@{phase = 'component_disabled'; round = $number })
+        }
+        else {
+            $expected += @([pscustomobject]@{phase = 'components_enabled'; round = $number },
+                [pscustomobject]@{phase = 'component_disabled'; round = $number })
         }
     }
-    if($CooldownSeconds -gt 0){$expected+=[pscustomobject]@{phase='cooldown';round=$Rounds}}
-    $errors=[Collections.Generic.List[string]]::new()
-    $valid=[Collections.Generic.List[object]]::new()
-    $roundChildren=[Collections.Generic.List[object]]::new()
-    $seen=@{}
-    $previous=$null
-    if($Required) {
-        $position=0
-        foreach($record in @($Records)) {
-            $fields=@('schemaVersion','phase','round','pid','tickMs','source','coverage','complete',
-                'timeError','memoryError','limitFlags','totalProcesses','activeProcesses','terminatedByLimit',
-                'kernelTime100ns','userTime100ns','peakProcessCommitBytes','peakJobCommitBytes')
-            if($null -eq $record -or @($fields|Where-Object {$null -eq $record.PSObject.Properties[$_]}).Count) {
-                $errors.Add('Job snapshot has missing required fields.');++$position;continue
+    if ($CooldownSeconds -gt 0) { $expected += [pscustomobject]@{phase = 'cooldown'; round = $Rounds } }
+    $errors = [Collections.Generic.List[string]]::new()
+    $valid = [Collections.Generic.List[object]]::new()
+    $roundChildren = [Collections.Generic.List[object]]::new()
+    $seen = @{}
+    $previous = $null
+    if ($Required) {
+        $position = 0
+        foreach ($record in @($Records)) {
+            $fields = @('schemaVersion', 'phase', 'round', 'pid', 'tickMs', 'source', 'coverage', 'complete',
+                'timeError', 'memoryError', 'limitFlags', 'totalProcesses', 'activeProcesses', 'terminatedByLimit',
+                'kernelTime100ns', 'userTime100ns', 'peakProcessCommitBytes', 'peakJobCommitBytes')
+            if ($null -eq $record -or @($fields | Where-Object { $null -eq $record.PSObject.Properties[$_] }).Count) {
+                $errors.Add('Job snapshot has missing required fields.'); ++$position; continue
             }
-            $key="$($record.phase)/$($record.round)"
-            if($seen.ContainsKey($key)){$errors.Add("Duplicate Job phase: $key")}
-            $seen[$key]=$true
-            if($position -ge $expected.Count -or $expected[$position].phase -ne $record.phase -or
+            $key = "$($record.phase)/$($record.round)"
+            if ($seen.ContainsKey($key)) { $errors.Add("Duplicate Job phase: $key") }
+            $seen[$key] = $true
+            if ($position -ge $expected.Count -or $expected[$position].phase -ne $record.phase -or
                 $expected[$position].round -ne $record.round) {
                 $errors.Add("Unexpected or reordered Job phase: $key")
             }
             ++$position
-            $numbers=@('schemaVersion','round','pid','tickMs','timeError','memoryError','limitFlags',
-                'totalProcesses','activeProcesses','terminatedByLimit','kernelTime100ns','userTime100ns',
-                'peakProcessCommitBytes','peakJobCommitBytes')
-            $numeric=@($numbers|Where-Object {-not (Test-JobInteger $record.$_)}).Count -eq 0
-            if(-not $numeric -or $record.schemaVersion -ne 1 -or $record.pid -ne $ProbePid -or
+            $numbers = @('schemaVersion', 'round', 'pid', 'tickMs', 'timeError', 'memoryError', 'limitFlags',
+                'totalProcesses', 'activeProcesses', 'terminatedByLimit', 'kernelTime100ns', 'userTime100ns',
+                'peakProcessCommitBytes', 'peakJobCommitBytes')
+            $numeric = @($numbers | Where-Object { -not (Test-JobInteger $record.$_) }).Count -eq 0
+            if (-not $numeric -or $record.schemaVersion -ne 1 -or $record.pid -ne $ProbePid -or
                 $record.complete -isnot [bool] -or -not $record.complete -or
                 $record.source -cne 'QueryInformationJobObject' -or
                 $record.coverage -cne 'probe_and_all_future_descendants_including_nested_icon_jobs' -or
@@ -265,138 +269,141 @@ function Get-JobResourceValidation($Records,[int]$ProbePid,[int]$Rounds,[int]$Co
                 $record.totalProcesses -lt 1 -or $record.activeProcesses -lt 1 -or
                 $record.activeProcesses -gt $record.totalProcesses -or
                 $record.peakProcessCommitBytes -le 0 -or $record.peakJobCommitBytes -le 0) {
-                $errors.Add("Incomplete or invalid Job query: $key");continue
+                $errors.Add("Incomplete or invalid Job query: $key"); continue
             }
-            if($null -ne $previous) {
-                if($record.tickMs -le $previous.tickMs -or
+            if ($null -ne $previous) {
+                if ($record.tickMs -le $previous.tickMs -or
                     $record.kernelTime100ns -lt $previous.kernelTime100ns -or
                     $record.userTime100ns -lt $previous.userTime100ns -or
                     $record.totalProcesses -lt $previous.totalProcesses) {
                     $errors.Add("Job timestamp or cumulative counter regressed: $key")
                 }
-                if($record.phase -eq 'components_enabled' -and
-                    ([decimal]$record.kernelTime100ns+[decimal]$record.userTime100ns) -le
-                    ([decimal]$previous.kernelTime100ns+[decimal]$previous.userTime100ns)) {
+                if ($record.phase -eq 'components_enabled' -and
+                    ([decimal]$record.kernelTime100ns + [decimal]$record.userTime100ns) -le
+                    ([decimal]$previous.kernelTime100ns + [decimal]$previous.userTime100ns)) {
                     $errors.Add("Job enabled interval has no measured CPU progress: $key")
                 }
             }
             $valid.Add($record)
-            $previous=$record
+            $previous = $record
         }
-        foreach($phase in $expected) {
-            if(-not $seen.ContainsKey("$($phase.phase)/$($phase.round)")) {
+        foreach ($phase in $expected) {
+            if (-not $seen.ContainsKey("$($phase.phase)/$($phase.round)")) {
                 $errors.Add("Missing Job phase: $($phase.phase)/$($phase.round)")
             }
         }
-        if(@($Records).Count -ne $expected.Count){$errors.Add('Unexpected Job snapshot count.')}
-        $initial=@($valid|Where-Object phase -eq 'initial_disabled')
-        if($initial.Count -eq 1 -and $initial[0].totalProcesses -ne 1) {
+        if (@($Records).Count -ne $expected.Count) { $errors.Add('Unexpected Job snapshot count.') }
+        $initial = @($valid | Where-Object phase -EQ 'initial_disabled')
+        if ($initial.Count -eq 1 -and $initial[0].totalProcesses -ne 1) {
             $errors.Add('Initial accounting Job must contain only its assigned probe.')
         }
-        foreach($number in 1..$Rounds) {
-            $before=@($valid|Where-Object {
-                ($number -eq 1 -and $_.phase -eq 'initial_disabled') -or
-                ($number -gt 1 -and $_.phase -eq 'component_disabled' -and $_.round -eq $number-1)
-            })
-            $enabledPhase=if($ProductMode){'components_only_before'}else{'components_enabled'}
-            $enabled=@($valid|Where-Object {$_.phase -eq $enabledPhase -and $_.round -eq $number})
-            if($before.Count -eq 1 -and $enabled.Count -eq 1) {
-                $newProcesses=[decimal]$enabled[0].totalProcesses-[decimal]$before[0].totalProcesses
-                $roundChildren.Add([pscustomobject]@{round=$number;newProcesses=$newProcesses})
-                if($RequireChildren -and $newProcesses -lt 1) {
+        foreach ($number in 1..$Rounds) {
+            $before = @($valid | Where-Object {
+                    ($number -eq 1 -and $_.phase -eq 'initial_disabled') -or
+                    ($number -gt 1 -and $_.phase -eq 'component_disabled' -and $_.round -eq $number - 1)
+                })
+            $enabledPhase = if ($ProductMode) { 'components_only_before' }else { 'components_enabled' }
+            $enabled = @($valid | Where-Object { $_.phase -eq $enabledPhase -and $_.round -eq $number })
+            if ($before.Count -eq 1 -and $enabled.Count -eq 1) {
+                $newProcesses = [decimal]$enabled[0].totalProcesses - [decimal]$before[0].totalProcesses
+                $roundChildren.Add([pscustomobject]@{round = $number; newProcesses = $newProcesses })
+                if ($RequireChildren -and $newProcesses -lt 1) {
                     $errors.Add("Organizer did not create a Job-accounted child in round $number.")
                 }
             }
         }
     }
     $activePhases = if ($ProductMode) {
-        @('components_only_before','manager_open','manager_minimized','manager_restored')
-    } else { @('components_enabled') }
-    $retained=@($valid|Where-Object {
-        ($_.phase -notin $activePhases -and $_.activeProcesses -ne 1) -or $_.terminatedByLimit -ne 0
-    })
-    $last=$valid|Select-Object -Last 1
+        @('components_only_before', 'manager_open', 'manager_minimized', 'manager_restored')
+    }
+    else { @('components_enabled') }
+    $retained = @($valid | Where-Object {
+            ($_.phase -notin $activePhases -and $_.activeProcesses -ne 1) -or $_.terminatedByLimit -ne 0
+        })
+    $last = $valid | Select-Object -Last 1
     [pscustomobject]@{
-        required=$Required;childrenRequired=$RequireChildren;source='QueryInformationJobObject'
-        coverage='probe and all descendants created after assignment, including nested icon Jobs; excludes any earlier console host'
-        snapshotCount=@($Records).Count;expectedSnapshotCount=$(if($Required){$expected.Count}else{0})
-        incomplete=$errors.Count -gt 0;lifecycleFailed=$retained.Count -gt 0;errors=@($errors)
-        retainedInactiveSnapshots=$retained;phaseSnapshots=@($valid);roundChildProcesses=@($roundChildren)
-        finalTotalProcesses=$(if($null -ne $last){$last.totalProcesses}else{$null})
-        finalActiveProcesses=$(if($null -ne $last){$last.activeProcesses}else{$null})
-        cumulativeCpuSeconds=$(if($null -ne $last){([decimal]$last.kernelTime100ns+[decimal]$last.userTime100ns)/10000000}else{$null})
-        peakProcessCommitBytes=$(if($valid.Count){($valid.peakProcessCommitBytes|Measure-Object -Maximum).Maximum}else{$null})
-        peakJobCommitBytes=$(if($valid.Count){($valid.peakJobCommitBytes|Measure-Object -Maximum).Maximum}else{$null})
-        limitations=@(
+        required=$Required; childrenRequired=$RequireChildren; source='QueryInformationJobObject'
+        coverage               ='probe and all descendants created after assignment, including nested icon Jobs; excludes any earlier console host'
+        snapshotCount=@($Records).Count; expectedSnapshotCount=$(if ($Required) { $expected.Count }else { 0 })
+        incomplete=$errors.Count -gt 0; lifecycleFailed=$retained.Count -gt 0; errors=@($errors)
+        retainedInactiveSnapshots=$retained; phaseSnapshots=@($valid); roundChildProcesses=@($roundChildren)
+        finalTotalProcesses    =$(if ($null -ne $last) { $last.totalProcesses }else { $null })
+        finalActiveProcesses   =$(if ($null -ne $last) { $last.activeProcesses }else { $null })
+        cumulativeCpuSeconds   =$(if ($null -ne $last) { ([decimal]$last.kernelTime100ns + [decimal]$last.userTime100ns) / 10000000 }else { $null })
+        peakProcessCommitBytes =$(if ($valid.Count) { ($valid.peakProcessCommitBytes | Measure-Object -Maximum).Maximum }else { $null })
+        peakJobCommitBytes     =$(if ($valid.Count) { ($valid.peakJobCommitBytes | Measure-Object -Maximum).Maximum }else { $null })
+        limitations            =@(
             'Kernel Job CPU is cumulative and includes completed descendants and diagnostic overhead; it is not the poll-based steady CPU mean.'
             'Peak Job/process memory values are committed bytes, not private working set, and cannot be subtracted to derive per-helper peaks.'
             'Job aggregate accounting establishes transient descendant coverage without individual helper PID lifetimes or private-working-set samples.'
         )
     }
 }
-function Get-WidgetDataValidation($Records,[string]$Mode,[int]$Rounds) {
-    $required=$Mode -in @('weather-only','almanac-only','performance-only','organizer-only','widgets-combined')
-    $weather=$Mode -in @('weather-only','widgets-combined')
-    $performance=$Mode -in @('performance-only','widgets-combined')
-    $errors=[Collections.Generic.List[string]]::new()
-    if($required) {
-        foreach($number in 1..$Rounds) {
-            $matching=@($Records|Where-Object {$null -ne $_.PSObject.Properties['round'] -and $_.round -eq $number})
-            if($matching.Count -ne 1){$errors.Add("Missing or duplicate business-data round: $number");continue}
-            $record=$matching[0]
-            $fields=@('weatherEnabled','weatherAvailable','weatherError','weatherLoading','performanceAvailable')
-            if(@($fields|Where-Object {$null -eq $record.PSObject.Properties[$_]}).Count) {
-                $errors.Add("Missing business-data fields in round $number");continue
+function Get-WidgetDataValidation($Records, [string]$Mode, [int]$Rounds) {
+    $required = $Mode -in @('weather-only', 'almanac-only', 'performance-only', 'organizer-only', 'widgets-combined')
+    $weather = $Mode -in @('weather-only', 'widgets-combined')
+    $performance = $Mode -in @('performance-only', 'widgets-combined')
+    $errors = [Collections.Generic.List[string]]::new()
+    if ($required) {
+        foreach ($number in 1..$Rounds) {
+            $matching = @($Records | Where-Object { $null -ne $_.PSObject.Properties['round'] -and $_.round -eq $number })
+            if ($matching.Count -ne 1) { $errors.Add("Missing or duplicate business-data round: $number"); continue }
+            $record = $matching[0]
+            $fields = @('weatherEnabled', 'weatherAvailable', 'weatherError', 'weatherLoading', 'performanceAvailable')
+            if (@($fields | Where-Object { $null -eq $record.PSObject.Properties[$_] }).Count) {
+                $errors.Add("Missing business-data fields in round $number"); continue
             }
-            if($record.weatherEnabled -ne $weather){$errors.Add("Wrong enabled weather state in round $number")}
-            if($weather -and (-not $record.weatherAvailable -or $record.weatherError -ne 0 -or $record.weatherLoading)) {
+            if ($record.weatherEnabled -ne $weather) { $errors.Add("Wrong enabled weather state in round $number") }
+            if ($weather -and (-not $record.weatherAvailable -or $record.weatherError -ne 0 -or $record.weatherLoading)) {
                 $errors.Add("Real weather is unavailable or not settled in round $number")
             }
-            if($performance -and -not $record.performanceAvailable){$errors.Add("Actual performance sample is unavailable in round $number")}
+            if ($performance -and -not $record.performanceAvailable) { $errors.Add("Actual performance sample is unavailable in round $number") }
         }
-        if(@($Records).Count -ne $Rounds){$errors.Add('Unexpected business-data record count.')}
+        if (@($Records).Count -ne $Rounds) { $errors.Add('Unexpected business-data record count.') }
     }
-    [pscustomobject]@{required=$required;weatherRequired=$weather;performanceRequired=$performance
-        incomplete=$errors.Count -gt 0;errors=@($errors);records=@($Records)}
+    [pscustomobject]@{required=$required; weatherRequired=$weather; performanceRequired=$performance
+        incomplete=$errors.Count -gt 0; errors=@($errors); records=@($Records)
+    }
 }
-function Get-OwnedHelperTraceRecords($Events,[int]$ProbePid,[long]$RootStartFileTime) {
-    foreach($event in $Events) {
-        $value=$event.SourceEventArgs.NewEvent
-        if($value.ProcessName -ine 'KongdesktopIconHost.exe' -or $value.ParentProcessID -ne $ProbePid -or
-            [long]$value.TIME_CREATED -lt $RootStartFileTime){continue}
-        $kind=if($event.SourceIdentifier -match '_start$'){'start'}elseif($event.SourceIdentifier -match '_stop$'){'stop'}else{continue}
+function Get-OwnedHelperTraceRecords($Events, [int]$ProbePid, [long]$RootStartFileTime) {
+    foreach ($event in $Events) {
+        $value = $event.SourceEventArgs.NewEvent
+        if ($value.ProcessName -ine 'KongdesktopIconHost.exe' -or $value.ParentProcessID -ne $ProbePid -or
+            [long]$value.TIME_CREATED -lt $RootStartFileTime) { continue }
+        $kind = if ($event.SourceIdentifier -match '_start$') { 'start' }elseif ($event.SourceIdentifier -match '_stop$') { 'stop' }else { continue }
         [pscustomobject]@{
-            timestampUtc=[DateTime]::FromFileTimeUtc([long]$value.TIME_CREATED).ToString('o')
-            timeCreatedFileTime=[long]$value.TIME_CREATED;event=$kind
-            pid=[int]$value.ProcessID;parentPid=[int]$value.ParentProcessID;name=$value.ProcessName
-            exitStatus=$(if($kind -eq 'stop'){$value.ExitStatus}else{$null})
+            timestampUtc =[DateTime]::FromFileTimeUtc([long]$value.TIME_CREATED).ToString('o')
+            timeCreatedFileTime=[long]$value.TIME_CREATED; event=$kind
+            pid=[int]$value.ProcessID; parentPid=[int]$value.ParentProcessID; name=$value.ProcessName
+            exitStatus   =$(if ($kind -eq 'stop') { $value.ExitStatus }else { $null })
         }
     }
 }
 function Receive-HelperTrace {
-    foreach($subscription in $helperSubscriptions) {
-        $events=@(Get-Event -SourceIdentifier $subscription -ErrorAction SilentlyContinue)
-        foreach($record in @(Get-OwnedHelperTraceRecords $events $root.Id $rootStart.ToFileTimeUtc())) {
+    foreach ($subscription in $helperSubscriptions) {
+        $events = @(Get-Event -SourceIdentifier $subscription -ErrorAction SilentlyContinue)
+        foreach ($record in @(Get-OwnedHelperTraceRecords $events $root.Id $rootStart.ToFileTimeUtc())) {
             $helperTraceRecords.Add($record)
         }
-        foreach($event in $events){Remove-Event -EventIdentifier $event.EventIdentifier}
+        foreach ($event in $events) { Remove-Event -EventIdentifier $event.EventIdentifier }
     }
 }
 
 try {
     # Initialize the Windows performance provider before the timed probe phases begin.
     $null = Get-CimInstance Win32_PerfRawData_PerfProc_Process -Property IDProcess, WorkingSetPrivate
-    if($helperTraceRequired) {
+    if ($helperTraceRequired) {
         # Capture helpers shorter than one polling interval without extending
         # their lifetimes or modifying the production extraction workload.
-        $tracePrefix='KongdesktopWidget_'+[guid]::NewGuid().ToString('N')
-        foreach($kind in @('start','stop')) {
-            $className=if($kind -eq 'start'){'Win32_ProcessStartTrace'}else{'Win32_ProcessStopTrace'}
-            $source=$tracePrefix+'_'+$kind
+        $tracePrefix = 'KongdesktopWidget_' + [guid]::NewGuid().ToString('N')
+        foreach ($kind in @('start', 'stop')) {
+            $className = if ($kind -eq 'start') { 'Win32_ProcessStartTrace' }else { 'Win32_ProcessStopTrace' }
+            $source = $tracePrefix + '_' + $kind
             try {
-                $null=Register-CimIndicationEvent -Query "SELECT * FROM $className WHERE ProcessName='KongdesktopIconHost.exe'" -SourceIdentifier $source -ErrorAction Stop
-                $helperSubscriptions+=$source
-            } catch {$helperTraceError=$_.Exception.Message}
+                $null = Register-CimIndicationEvent -Query "SELECT * FROM $className WHERE ProcessName='KongdesktopIconHost.exe'" -SourceIdentifier $source -ErrorAction Stop
+                $helperSubscriptions += $source
+            }
+            catch { $helperTraceError = $_.Exception.Message }
         }
     }
     $root = Start-Process -FilePath $probePath -ArgumentList @(('"' + $phasePath + '"'), $Rounds, $DwellMilliseconds, $Mode, $CooldownSeconds) `
@@ -409,7 +416,7 @@ try {
     while ($postExitSamples -lt 5) {
         if (([DateTime]::UtcNow - $started).TotalSeconds -gt $timeoutSeconds) { throw 'Resource probe exceeded its bounded timeout.' }
         $phaseBefore = Get-Phase
-        if($helperSubscriptions.Count){Receive-HelperTrace}
+        if ($helperSubscriptions.Count) { Receive-HelperTrace }
         $allProcesses = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CreationDate)
         $alive = @{}
         foreach ($entry in $allProcesses) { $alive[[int]$entry.ProcessId] = $entry }
@@ -463,21 +470,22 @@ try {
                 $cpuPercent = Get-CpuIntervalPercent $cpuPrevious $cpuObservation
                 $privateWs = if ($privateWorkingSets.ContainsKey($entryId)) { $privateWorkingSets[$entryId] } else { $null }
                 $rows.Add([pscustomobject]@{
-                    timestampUtc = [DateTime]::UtcNow.ToString('o'); sample = $samples.Count; phase = $cpuObservation.phase; round = $cpuObservation.round
-                    pid = $entryId; parentPid = [int]$entry.ParentProcessId; name = $entry.Name; isRoot = ($entryId -eq $rootId)
-                    creationUtc = $known[$entryId].ToString('o'); privateWorkingSetBytes = $privateWs; privateBytes = $process.PrivateMemorySize64
-                    workingSetBytes = $process.WorkingSet64; cpuTotalSeconds = $cpuSeconds; cpuPercentOneCore = $cpuPercent
-                    cpuReadBeforeTickMs = $cpuTickBefore; cpuReadAfterTickMs = $cpuTickAfter
-                    cpuPhaseStartTickMs = $cpuObservation.phaseStartMs; cpuObservationStablePhase = $cpuObservation.stablePhase
-                    cpuPreviousReadBeforeTickMs = if ($null -ne $cpuPrevious) { $cpuPrevious.tickBeforeMs } else { $null }
-                    cpuPreviousReadAfterTickMs = if ($null -ne $cpuPrevious) { $cpuPrevious.tickAfterMs } else { $null }
-                    handles = $process.HandleCount; threads = $process.Threads.Count
-                    gdiObjects = [ClockAcceptance.NativeCounters]::GetGuiResources($process.Handle, 0)
-                    userObjects = [ClockAcceptance.NativeCounters]::GetGuiResources($process.Handle, 1)
-                })
+                        timestampUtc = [DateTime]::UtcNow.ToString('o'); sample = $samples.Count; phase = $cpuObservation.phase; round = $cpuObservation.round
+                        pid = $entryId; parentPid = [int]$entry.ParentProcessId; name = $entry.Name; isRoot = ($entryId -eq $rootId)
+                        creationUtc = $known[$entryId].ToString('o'); privateWorkingSetBytes = $privateWs; privateBytes = $process.PrivateMemorySize64
+                        workingSetBytes = $process.WorkingSet64; cpuTotalSeconds = $cpuSeconds; cpuPercentOneCore = $cpuPercent
+                        cpuReadBeforeTickMs = $cpuTickBefore; cpuReadAfterTickMs = $cpuTickAfter
+                        cpuPhaseStartTickMs = $cpuObservation.phaseStartMs; cpuObservationStablePhase = $cpuObservation.stablePhase
+                        cpuPreviousReadBeforeTickMs = if ($null -ne $cpuPrevious) { $cpuPrevious.tickBeforeMs } else { $null }
+                        cpuPreviousReadAfterTickMs  = if ($null -ne $cpuPrevious) { $cpuPrevious.tickAfterMs } else { $null }
+                        handles = $process.HandleCount; threads = $process.Threads.Count
+                        gdiObjects                  = [ClockAcceptance.NativeCounters]::GetGuiResources($process.Handle, 0)
+                        userObjects                 = [ClockAcceptance.NativeCounters]::GetGuiResources($process.Handle, 1)
+                    })
                 $previousCpu[$entryId] = $cpuObservation
                 $process.Dispose()
-            } catch {
+            }
+            catch {
                 # A child can exit between WMI and Get-Process; record the gap instead of inventing zero values.
                 ++$queryGaps
                 Add-Content -LiteralPath (Join-Path $OutputDirectory 'sampling-gaps.log') -Value "$(Get-Date -Format o) sample=$($samples.Count) phase=$($phaseBefore.phase) round=$($phaseBefore.round) pid=$entryId $($_.Exception.Message)"
@@ -487,21 +495,22 @@ try {
         $gpuError = $null
         if ($CollectGpu) {
             try {
-                $gpuMemory = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -Property Name,DedicatedUsage,SharedUsage,TotalCommitted -ErrorAction Stop)
-                $gpuEngines = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -Property Name,UtilizationPercentage -ErrorAction Stop)
-                $processIds=@($rows|ForEach-Object pid)
+                $gpuMemory = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -Property Name, DedicatedUsage, SharedUsage, TotalCommitted -ErrorAction Stop)
+                $gpuEngines = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -Property Name, UtilizationPercentage -ErrorAction Stop)
+                $processIds = @($rows | ForEach-Object pid)
                 $gpu = Get-GpuMeasurement $gpuMemory $gpuEngines $processIds
-                foreach($counter in $gpuMemory) {
-                    if($counter.Name -match '^pid_(\d+)_' -and [int]$Matches[1] -in $processIds) {
+                foreach ($counter in $gpuMemory) {
+                    if ($counter.Name -match '^pid_(\d+)_' -and [int]$Matches[1] -in $processIds) {
                         $gpuMemorySamples.Add([pscustomobject]@{
-                            timestampUtc=[DateTime]::UtcNow.ToString('o');sample=$samples.Count
-                            phase=$phaseBefore.phase;round=$phaseBefore.round;pid=[int]$Matches[1]
-                            instance=$counter.Name;DedicatedUsage=$counter.DedicatedUsage
-                            SharedUsage=$counter.SharedUsage;TotalCommitted=$counter.TotalCommitted
-                        })
+                                timestampUtc=[DateTime]::UtcNow.ToString('o'); sample=$samples.Count
+                                phase=$phaseBefore.phase; round=$phaseBefore.round; pid=[int]$Matches[1]
+                                instance=$counter.Name; DedicatedUsage=$counter.DedicatedUsage
+                                SharedUsage=$counter.SharedUsage; TotalCommitted=$counter.TotalCommitted
+                            })
                     }
                 }
-            } catch { $gpuError = $_.Exception.Message }
+            }
+            catch { $gpuError = $_.Exception.Message }
         }
         $phaseAfter = Get-Phase
         $stable = $phaseBefore.phase -eq $phaseAfter.phase -and $phaseBefore.round -eq $phaseAfter.round -and $phaseBefore.tickMs -eq $phaseAfter.tickMs
@@ -510,43 +519,45 @@ try {
         $privateWsMeasured = @($rows | Where-Object { $null -ne $_.privateWorkingSetBytes }).Count
         $rootPrivateWsMeasured = @($rootRows | Where-Object { $null -ne $_.privateWorkingSetBytes }).Count
         $samples.Add([pscustomobject]@{
-            timestampUtc = [DateTime]::UtcNow.ToString('o'); sample = $samples.Count; phase = $phaseBefore.phase; round = $phaseBefore.round
-            stablePhase = $stable; phaseAgeMs = ($sampleTick - [long]$phaseBefore.tickMs); processes = $rows.Count
-            children = @($rows | Where-Object { -not $_.isRoot }).Count
-            testConsoleChildren = @($rows | Where-Object { -not $_.isRoot -and $_.name -eq 'conhost.exe' }).Count
-            webviewChildren = @($rows | Where-Object name -eq 'msedgewebview2.exe').Count
-            nonConsoleChildren = @($rows | Where-Object { -not $_.isRoot -and $_.name -ne 'conhost.exe' }).Count
-            processQueryGaps = $queryGaps
-            privateWorkingSetMiB = if ($privateWsMeasured -eq $rows.Count) { (Get-Sum $rows privateWorkingSetBytes) / 1MB } else { $null }
-            privateBytesMiB = (Get-Sum $rows privateBytes) / 1MB
-            rootPrivateWorkingSetMiB = if ($rootPrivateWsMeasured -eq $rootRows.Count) { (Get-Sum $rootRows privateWorkingSetBytes) / 1MB } else { $null }
-            rootPrivateBytesMiB = (Get-Sum $rootRows privateBytes) / 1MB
-            cpuPercentOneCore = $treeCpu.cpuPercentOneCore
-            cpuPercentMachine = $treeCpu.cpuPercentMachine
-            cpuMeasuredProcesses = $treeCpu.cpuMeasuredProcesses; cpuComplete = $treeCpu.cpuComplete
-            privateWsMeasuredProcesses = $privateWsMeasured
-            handles = Get-Sum $rows handles; rootHandles = Get-Sum $rootRows handles
-            threads = Get-Sum $rows threads; rootThreads = Get-Sum $rootRows threads
-            gdiObjects = Get-Sum $rows gdiObjects; rootGdiObjects = Get-Sum $rootRows gdiObjects
-            userObjects = Get-Sum $rows userObjects; rootUserObjects = Get-Sum $rootRows userObjects
-            gpuAvailable = $null -ne $gpu; gpuError = $gpuError
-            gpuDedicatedMiB = if ($null -ne $gpu) { $gpu.dedicatedBytes / 1MB } else { $null }
-            gpuSharedMiB = if ($null -ne $gpu) { $gpu.sharedBytes / 1MB } else { $null }
-            wmiGpuProcessDedicatedMiB = if ($null -ne $gpu) { $gpu.dedicatedBytes / 1MB } else { $null }
-            wmiGpuProcessSharedMiB = if ($null -ne $gpu) { $gpu.sharedBytes / 1MB } else { $null }
-            wmiGpuProcessTotalCommittedMiB = if ($null -ne $gpu) { $gpu.committedBytes / 1MB } else { $null }
-            gpuBusiestEnginePercent = if ($null -ne $gpu) { $gpu.busiestEnginePercent } else { $null }
-            gpuMemoryInstances = if ($null -ne $gpu) { $gpu.memoryInstances } else { $null }
-            gpuEngineInstances = if ($null -ne $gpu) { $gpu.engineInstances } else { $null }
-        })
+                timestampUtc = [DateTime]::UtcNow.ToString('o'); sample = $samples.Count; phase = $phaseBefore.phase; round = $phaseBefore.round
+                stablePhase = $stable; phaseAgeMs = ($sampleTick - [long]$phaseBefore.tickMs); processes = $rows.Count
+                children                       = @($rows | Where-Object { -not $_.isRoot }).Count
+                testConsoleChildren            = @($rows | Where-Object { -not $_.isRoot -and $_.name -eq 'conhost.exe' }).Count
+                webviewChildren                = @($rows | Where-Object name -EQ 'msedgewebview2.exe').Count
+                nonConsoleChildren             = @($rows | Where-Object { -not $_.isRoot -and $_.name -ne 'conhost.exe' }).Count
+                processQueryGaps               = $queryGaps
+                privateWorkingSetMiB           = if ($privateWsMeasured -eq $rows.Count) { (Get-Sum $rows privateWorkingSetBytes) / 1MB } else { $null }
+                privateBytesMiB                = (Get-Sum $rows privateBytes) / 1MB
+                rootPrivateWorkingSetMiB       = if ($rootPrivateWsMeasured -eq $rootRows.Count) { (Get-Sum $rootRows privateWorkingSetBytes) / 1MB } else { $null }
+                rootPrivateBytesMiB            = (Get-Sum $rootRows privateBytes) / 1MB
+                cpuPercentOneCore              = $treeCpu.cpuPercentOneCore
+                cpuPercentMachine              = $treeCpu.cpuPercentMachine
+                cpuMeasuredProcesses = $treeCpu.cpuMeasuredProcesses; cpuComplete = $treeCpu.cpuComplete
+                privateWsMeasuredProcesses     = $privateWsMeasured
+                handles = Get-Sum $rows handles; rootHandles = Get-Sum $rootRows handles
+                threads = Get-Sum $rows threads; rootThreads = Get-Sum $rootRows threads
+                gdiObjects = Get-Sum $rows gdiObjects; rootGdiObjects = Get-Sum $rootRows gdiObjects
+                userObjects = Get-Sum $rows userObjects; rootUserObjects = Get-Sum $rootRows userObjects
+                gpuAvailable = $null -ne $gpu; gpuError = $gpuError
+                gpuDedicatedMiB                = if ($null -ne $gpu) { $gpu.dedicatedBytes / 1MB } else { $null }
+                gpuSharedMiB                   = if ($null -ne $gpu) { $gpu.sharedBytes / 1MB } else { $null }
+                wmiGpuProcessDedicatedMiB      = if ($null -ne $gpu) { $gpu.dedicatedBytes / 1MB } else { $null }
+                wmiGpuProcessSharedMiB         = if ($null -ne $gpu) { $gpu.sharedBytes / 1MB } else { $null }
+                wmiGpuProcessTotalCommittedMiB = if ($null -ne $gpu) { $gpu.committedBytes / 1MB } else { $null }
+                gpuBusiestEnginePercent        = if ($null -ne $gpu) { $gpu.busiestEnginePercent } else { $null }
+                gpuMemoryInstances             = if ($null -ne $gpu) { $gpu.memoryInstances } else { $null }
+                gpuEngineInstances             = if ($null -ne $gpu) { $gpu.engineInstances } else { $null }
+            })
         foreach ($row in $rows) { $processSamples.Add($row) }
         $root.Refresh()
         if ($root.HasExited) { $root.WaitForExit(); ++$postExitSamples; $exitCode = $root.ExitCode; $survivors = @($rows) }
         Start-Sleep -Milliseconds $SampleMilliseconds
     }
-} catch {
+}
+catch {
     $failure = $_.Exception.Message
-} finally {
+}
+finally {
     if ($null -ne $root) {
         $root.Refresh()
         if (-not $root.HasExited -and $null -ne $rootStart -and $root.StartTime.ToUniversalTime() -eq $rootStart) {
@@ -554,46 +565,46 @@ try {
             $root.Kill()
             $root.WaitForExit(5000) | Out-Null
         }
-        if($null -ne $rootStart -and $helperSubscriptions.Count){Receive-HelperTrace}
+        if ($null -ne $rootStart -and $helperSubscriptions.Count) { Receive-HelperTrace }
     }
-    foreach($subscription in $helperSubscriptions) {
+    foreach ($subscription in $helperSubscriptions) {
         Unregister-Event -SourceIdentifier $subscription -ErrorAction SilentlyContinue
-        Get-Event -SourceIdentifier $subscription -ErrorAction SilentlyContinue|Remove-Event
+        Get-Event -SourceIdentifier $subscription -ErrorAction SilentlyContinue | Remove-Event
     }
     $samples | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'samples.csv') -NoTypeInformation -Encoding utf8
     $processSamples | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'process-samples.csv') -NoTypeInformation -Encoding utf8
     $gpuMemorySamples | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'gpu-memory-wmi-raw.csv') -NoTypeInformation -Encoding utf8
-    $helperTraceRecords|Sort-Object timeCreatedFileTime|Export-Csv -LiteralPath (Join-Path $OutputDirectory 'helper-process-events.csv') -NoTypeInformation -Encoding utf8
+    $helperTraceRecords | Sort-Object timeCreatedFileTime | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'helper-process-events.csv') -NoTypeInformation -Encoding utf8
 }
 
 $steady = @($samples | Where-Object { $_.stablePhase -and $_.phase -ne 'diagnostic' -and $_.phaseAgeMs -ge 2000 -and $_.processes -gt 0 })
 $phaseSummary = @($steady | Group-Object phase | ForEach-Object {
-    $group = $_.Group
-    $cpuGroup = @($group | Where-Object cpuComplete)
-    $gpuGroup = @($group | Where-Object gpuAvailable)
-    [pscustomobject]@{
-        phase = $_.Name; samples = $group.Count
-        privateWorkingSetMiBMin = ($group.privateWorkingSetMiB | Measure-Object -Minimum).Minimum
-        privateWorkingSetMiBMax = ($group.privateWorkingSetMiB | Measure-Object -Maximum).Maximum
-        privateBytesMiBMin = ($group.privateBytesMiB | Measure-Object -Minimum).Minimum
-        privateBytesMiBMax = ($group.privateBytesMiB | Measure-Object -Maximum).Maximum
-        cpuCompleteSamples = $cpuGroup.Count
-        cpuIncompleteSamples = $group.Count - $cpuGroup.Count
-        cpuPercentOneCoreMean = if ($cpuGroup.Count -gt 0) { ($cpuGroup.cpuPercentOneCore | Measure-Object -Average).Average } else { $null }
-        cpuPercentMachineMean = if ($cpuGroup.Count -gt 0) { ($cpuGroup.cpuPercentMachine | Measure-Object -Average).Average } else { $null }
-        childrenMin = ($group.children | Measure-Object -Minimum).Minimum
-        childrenMax = ($group.children | Measure-Object -Maximum).Maximum
-        gpuMeasuredSamples = $gpuGroup.Count
-        gpuDedicatedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.gpuDedicatedMiB | Measure-Object -Maximum).Maximum } else { $null }
-        gpuSharedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.gpuSharedMiB | Measure-Object -Maximum).Maximum } else { $null }
-        wmiGpuProcessDedicatedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessDedicatedMiB | Measure-Object -Maximum).Maximum } else { $null }
-        wmiGpuProcessSharedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessSharedMiB | Measure-Object -Maximum).Maximum } else { $null }
-        wmiGpuProcessTotalCommittedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessTotalCommittedMiB | Measure-Object -Maximum).Maximum } else { $null }
-        gpuBusiestEnginePercentMax = if ($gpuGroup.Count) { ($gpuGroup.gpuBusiestEnginePercent | Measure-Object -Maximum).Maximum } else { $null }
-    }
-})
+        $group = $_.Group
+        $cpuGroup = @($group | Where-Object cpuComplete)
+        $gpuGroup = @($group | Where-Object gpuAvailable)
+        [pscustomobject]@{
+            phase = $_.Name; samples = $group.Count
+            privateWorkingSetMiBMin           = ($group.privateWorkingSetMiB | Measure-Object -Minimum).Minimum
+            privateWorkingSetMiBMax           = ($group.privateWorkingSetMiB | Measure-Object -Maximum).Maximum
+            privateBytesMiBMin                = ($group.privateBytesMiB | Measure-Object -Minimum).Minimum
+            privateBytesMiBMax                = ($group.privateBytesMiB | Measure-Object -Maximum).Maximum
+            cpuCompleteSamples                = $cpuGroup.Count
+            cpuIncompleteSamples              = $group.Count - $cpuGroup.Count
+            cpuPercentOneCoreMean             = if ($cpuGroup.Count -gt 0) { ($cpuGroup.cpuPercentOneCore | Measure-Object -Average).Average } else { $null }
+            cpuPercentMachineMean             = if ($cpuGroup.Count -gt 0) { ($cpuGroup.cpuPercentMachine | Measure-Object -Average).Average } else { $null }
+            childrenMin                       = ($group.children | Measure-Object -Minimum).Minimum
+            childrenMax                       = ($group.children | Measure-Object -Maximum).Maximum
+            gpuMeasuredSamples                = $gpuGroup.Count
+            gpuDedicatedMiBMax                = if ($gpuGroup.Count) { ($gpuGroup.gpuDedicatedMiB | Measure-Object -Maximum).Maximum } else { $null }
+            gpuSharedMiBMax                   = if ($gpuGroup.Count) { ($gpuGroup.gpuSharedMiB | Measure-Object -Maximum).Maximum } else { $null }
+            wmiGpuProcessDedicatedMiBMax      = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessDedicatedMiB | Measure-Object -Maximum).Maximum } else { $null }
+            wmiGpuProcessSharedMiBMax         = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessSharedMiB | Measure-Object -Maximum).Maximum } else { $null }
+            wmiGpuProcessTotalCommittedMiBMax = if ($gpuGroup.Count) { ($gpuGroup.wmiGpuProcessTotalCommittedMiB | Measure-Object -Maximum).Maximum } else { $null }
+            gpuBusiestEnginePercentMax        = if ($gpuGroup.Count) { ($gpuGroup.gpuBusiestEnginePercent | Measure-Object -Maximum).Maximum } else { $null }
+        }
+    })
 $roundEndpoints = @($steady | Where-Object { $_.phase -in @('clock_only_after_close', 'components_only_after_close', 'component_disabled') } |
-    Group-Object round, phase | ForEach-Object { $_.Group | Select-Object -Last 1 })
+        Group-Object round, phase | ForEach-Object { $_.Group | Select-Object -Last 1 })
 $isSmoke = $DwellMilliseconds -lt 4000
 $requiredPhases = @('clock_only_before', 'manager_open', 'manager_minimized', 'clock_only_after_close', 'component_disabled')
 if ($Mode -eq 'clock-only') { $requiredPhases = @('clock_only_before', 'component_disabled') }
@@ -601,17 +612,17 @@ if ($Mode -eq 'manager-only') { $requiredPhases = @('manager_open', 'manager_min
 if ($widgetMode) { $requiredPhases = @('components_enabled', 'component_disabled') }
 if ($productMode) { $requiredPhases = @('components_only_before', 'manager_open', 'manager_minimized', 'manager_restored', 'components_only_after_close', 'component_disabled') }
 $coverage = @(foreach ($roundNumber in 1..$Rounds) {
-    foreach ($requiredPhase in $requiredPhases) {
-        $matching = @($steady | Where-Object { $_.round -eq $roundNumber -and $_.phase -eq $requiredPhase })
-        [pscustomobject]@{
-            round = $roundNumber; phase = $requiredPhase; steadySamples = $matching.Count
-            cpuCompleteSamples = @($matching | Where-Object cpuComplete).Count
-            cpuIncompleteSamples = @($matching | Where-Object { -not $_.cpuComplete }).Count
-            privateWsIncompleteSamples = @($matching | Where-Object { $_.privateWsMeasuredProcesses -ne $_.processes }).Count
-            processQueryGapSamples = @($matching | Where-Object { $_.processQueryGaps -gt 0 }).Count
+        foreach ($requiredPhase in $requiredPhases) {
+            $matching = @($steady | Where-Object { $_.round -eq $roundNumber -and $_.phase -eq $requiredPhase })
+            [pscustomobject]@{
+                round = $roundNumber; phase = $requiredPhase; steadySamples = $matching.Count
+                cpuCompleteSamples         = @($matching | Where-Object cpuComplete).Count
+                cpuIncompleteSamples       = @($matching | Where-Object { -not $_.cpuComplete }).Count
+                privateWsIncompleteSamples = @($matching | Where-Object { $_.privateWsMeasuredProcesses -ne $_.processes }).Count
+                processQueryGapSamples     = @($matching | Where-Object { $_.processQueryGaps -gt 0 }).Count
+            }
         }
-    }
-})
+    })
 $incompleteCoverage = @($coverage | Where-Object { $_.steadySamples -lt 1 -or $_.privateWsIncompleteSamples -gt 0 -or $_.processQueryGapSamples -gt 0 })
 $unreleasedEndpoints = @($roundEndpoints | Where-Object { $_.nonConsoleChildren -gt 0 })
 $measurementIncomplete = -not $isSmoke -and $incompleteCoverage.Count -gt 0
@@ -620,79 +631,81 @@ $snapshotPath = Join-Path $OutputDirectory 'memory-snapshots.jsonl'
 $snapshots = @(if (Test-Path -LiteralPath $snapshotPath) { Get-Content -LiteralPath $snapshotPath | ForEach-Object { $_ | ConvertFrom-Json } } else { })
 $expectedSnapshots = 1 + $Rounds * $requiredPhases.Count + [int]($CooldownSeconds -gt 0)
 $snapshotIncomplete = $snapshots.Count -ne $expectedSnapshots -or @($snapshots | Where-Object { -not $_.diagnosticsCompleteWithinDeclaredCoverage }).Count -gt 0
-$cooldownSamples = @($steady | Where-Object phase -eq 'cooldown')
+$cooldownSamples = @($steady | Where-Object phase -EQ 'cooldown')
 if (-not $isSmoke -and $CooldownSeconds -ge 4 -and ($cooldownSamples.Count -eq 0 -or @($cooldownSamples | Where-Object { $_.processQueryGaps -gt 0 -or $_.privateWsMeasuredProcesses -ne $_.processes }).Count -gt 0)) { $measurementIncomplete = $true }
-$dxgiPath=Join-Path $OutputDirectory 'gpu-snapshots.jsonl'
-$dxgiSnapshots=@();$dxgiReadError=$null
-if(Test-Path -LiteralPath $dxgiPath) {
-    try {$dxgiSnapshots=@(Get-Content -LiteralPath $dxgiPath|ForEach-Object {$_|ConvertFrom-Json})}
-    catch {$dxgiReadError=$_.Exception.Message}
+$dxgiPath = Join-Path $OutputDirectory 'gpu-snapshots.jsonl'
+$dxgiSnapshots = @(); $dxgiReadError = $null
+if (Test-Path -LiteralPath $dxgiPath) {
+    try { $dxgiSnapshots = @(Get-Content -LiteralPath $dxgiPath | ForEach-Object { $_ | ConvertFrom-Json }) }
+    catch { $dxgiReadError = $_.Exception.Message }
 }
-$probeIdentity=if($root){$root.Id}else{0}
-$dxgiValidation=Get-DxgiValidation $dxgiSnapshots $probeIdentity $Rounds $CooldownSeconds ($widgetMode -and $CollectGpu.IsPresent)
-$dxgiValidation|Add-Member -NotePropertyName readError -NotePropertyValue $dxgiReadError
-$dxgiValidation.phaseSnapshots|Export-Csv -LiteralPath (Join-Path $OutputDirectory 'gpu-dxgi-phases.csv') -NoTypeInformation -Encoding utf8
-$jobPath=Join-Path $OutputDirectory 'job-snapshots.jsonl'
-$jobSnapshots=@();$jobReadError=$null
-if(Test-Path -LiteralPath $jobPath) {
-    try {$jobSnapshots=@(Get-Content -LiteralPath $jobPath|ForEach-Object {$_|ConvertFrom-Json})}
-    catch {$jobReadError=$_.Exception.Message}
+$probeIdentity = if ($root) { $root.Id }else { 0 }
+$dxgiValidation = Get-DxgiValidation $dxgiSnapshots $probeIdentity $Rounds $CooldownSeconds ($widgetMode -and $CollectGpu.IsPresent)
+$dxgiValidation | Add-Member -NotePropertyName readError -NotePropertyValue $dxgiReadError
+$dxgiValidation.phaseSnapshots | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'gpu-dxgi-phases.csv') -NoTypeInformation -Encoding utf8
+$jobPath = Join-Path $OutputDirectory 'job-snapshots.jsonl'
+$jobSnapshots = @(); $jobReadError = $null
+if (Test-Path -LiteralPath $jobPath) {
+    try { $jobSnapshots = @(Get-Content -LiteralPath $jobPath | ForEach-Object { $_ | ConvertFrom-Json }) }
+    catch { $jobReadError = $_.Exception.Message }
 }
-$jobResourceValidation=Get-JobResourceValidation $jobSnapshots $probeIdentity $Rounds $CooldownSeconds ($widgetMode -or $productMode) ($helperTraceRequired) $productMode
-$jobResourceValidation|Add-Member -NotePropertyName readError -NotePropertyValue $jobReadError
-$jobResourceValidation.phaseSnapshots|Export-Csv -LiteralPath (Join-Path $OutputDirectory 'job-accounting-phases.csv') -NoTypeInformation -Encoding utf8
-$dataPath=Join-Path $OutputDirectory 'data-status.jsonl'
-$dataRecords=@();$dataReadError=$null
-if(Test-Path -LiteralPath $dataPath) {
-    try {$dataRecords=@(Get-Content -LiteralPath $dataPath|ForEach-Object {$_|ConvertFrom-Json})}
-    catch {$dataReadError=$_.Exception.Message}
+$jobResourceValidation = Get-JobResourceValidation $jobSnapshots $probeIdentity $Rounds $CooldownSeconds ($widgetMode -or $productMode) ($helperTraceRequired) $productMode
+$jobResourceValidation | Add-Member -NotePropertyName readError -NotePropertyValue $jobReadError
+$jobResourceValidation.phaseSnapshots | Export-Csv -LiteralPath (Join-Path $OutputDirectory 'job-accounting-phases.csv') -NoTypeInformation -Encoding utf8
+$dataPath = Join-Path $OutputDirectory 'data-status.jsonl'
+$dataRecords = @(); $dataReadError = $null
+if (Test-Path -LiteralPath $dataPath) {
+    try { $dataRecords = @(Get-Content -LiteralPath $dataPath | ForEach-Object { $_ | ConvertFrom-Json }) }
+    catch { $dataReadError = $_.Exception.Message }
 }
-$widgetDataValidation=Get-WidgetDataValidation $dataRecords $Mode $Rounds
-$widgetDataValidation|Add-Member -NotePropertyName readError -NotePropertyValue $dataReadError
-$helperStarts=@($helperTraceRecords|Where-Object event -eq 'start')
-$helperStops=@($helperTraceRecords|Where-Object event -eq 'stop')
-$unmatchedHelpers=@($helperStarts|Where-Object {
-    $start=$_
-    @($helperStops|Where-Object {$_.pid -eq $start.pid -and $_.timeCreatedFileTime -ge $start.timeCreatedFileTime}).Count -ne 1
-})
-$helperTraceIncomplete=$helperTraceRequired -and ($null -ne $helperTraceError -or $helperSubscriptions.Count -ne 2 -or
+$widgetDataValidation = Get-WidgetDataValidation $dataRecords $Mode $Rounds
+$widgetDataValidation | Add-Member -NotePropertyName readError -NotePropertyValue $dataReadError
+$helperStarts = @($helperTraceRecords | Where-Object event -EQ 'start')
+$helperStops = @($helperTraceRecords | Where-Object event -EQ 'stop')
+$unmatchedHelpers = @($helperStarts | Where-Object {
+        $start = $_
+        @($helperStops | Where-Object { $_.pid -eq $start.pid -and $_.timeCreatedFileTime -ge $start.timeCreatedFileTime }).Count -ne 1
+    })
+$helperTraceIncomplete = $helperTraceRequired -and ($null -ne $helperTraceError -or $helperSubscriptions.Count -ne 2 -or
     $helperStarts.Count -lt 1 -or $unmatchedHelpers.Count -gt 0 -or $helperStarts.Count -ne $helperStops.Count)
-$helperCoverageIncomplete=$helperTraceRequired -and ($jobResourceValidation.incomplete -or
+$helperCoverageIncomplete = $helperTraceRequired -and ($jobResourceValidation.incomplete -or
     $jobResourceValidation.lifecycleFailed -or -not $jobResourceValidation.required -or
     -not $jobResourceValidation.childrenRequired)
-$materialDll=Join-Path $BuildDirectory 'KongdesktopGlass.dll'
+$materialDll = Join-Path $BuildDirectory 'KongdesktopGlass.dll'
 $summary = [ordered]@{
     startedUtc = $started.ToString('o'); finishedUtc = [DateTime]::UtcNow.ToString('o'); probePath = $probePath
     executedScriptSha256 = $scriptHash; probeSha256 = $probeHash
-    materialDllSha256 = if(Test-Path -LiteralPath $materialDll){(Get-FileHash -LiteralPath $materialDll -Algorithm SHA256).Hash}else{$null}
+    materialDllSha256                        = if (Test-Path -LiteralPath $materialDll) { (Get-FileHash -LiteralPath $materialDll -Algorithm SHA256).Hash }else { $null }
     probePid = if ($root) { $root.Id } else { $null }; rounds = $Rounds; dwellMilliseconds = $DwellMilliseconds
     sampleMilliseconds = $SampleMilliseconds; mode = $Mode; cooldownSeconds = $CooldownSeconds
-    gpuRequested = $CollectGpu.IsPresent
-    gpuMetrics = @{
-        dxgi='In-process QueryVideoMemoryInfo CurrentUsage at each diagnostic endpoint; probe PID, material adapter 0/node 0, not a process-tree or cross-adapter sum.'
-        wmi='Original GPU Process Memory counters for the observed process tree. DedicatedUsage can accumulate incorrectly and is not a standalone leak gate.'
-        legacyAliases='gpuDedicatedMiB and gpuSharedMiB are unchanged aliases of wmiGpuProcessDedicatedMiB and wmiGpuProcessSharedMiB; neither is DXGI.'
+    gpuRequested                             = $CollectGpu.IsPresent
+    gpuMetrics                               = @{
+        dxgi          ='In-process QueryVideoMemoryInfo CurrentUsage at each diagnostic endpoint; probe PID, material adapter 0/node 0, not a process-tree or cross-adapter sum.'
+        wmi           ='Original GPU Process Memory counters for the observed process tree. DedicatedUsage can accumulate incorrectly and is not a standalone leak gate.'
+        legacyAliases ='gpuDedicatedMiB and gpuSharedMiB are unchanged aliases of wmiGpuProcessDedicatedMiB and wmiGpuProcessSharedMiB; neither is DXGI.'
     }
-    dxgiValidation=$dxgiValidation;widgetDataValidation=$widgetDataValidation;jobResourceValidation=$jobResourceValidation
-    organizerHelperTrace=@{required=$helperTraceRequired;source='Win32_ProcessStartTrace/Win32_ProcessStopTrace'
-        subscriptions=$helperSubscriptions.Count;error=$helperTraceError;incomplete=$helperTraceIncomplete
-        observedStarts=$helperStarts.Count;observedStops=$helperStops.Count;unmatchedStarts=$unmatchedHelpers
-        limitation='Trace records establish short-lived helper lifetimes. Poll-based CPU and memory samples may not overlap those lifetimes.'}
-    organizerHelperCoverage=@{required=$helperTraceRequired;incomplete=$helperCoverageIncomplete
-        method='kernel_job_accounting';wmiLifetimeTraceIncomplete=$helperTraceIncomplete
-        counters='Cumulative process-tree CPU and peak committed bytes, including descendants that finish between polling samples.'
-        limitation='This is aggregate Job accounting, not individual helper PID lifetimes or transient private-working-set samples.'}
+    dxgiValidation=$dxgiValidation; widgetDataValidation=$widgetDataValidation; jobResourceValidation=$jobResourceValidation
+    organizerHelperTrace                     =@{required=$helperTraceRequired; source='Win32_ProcessStartTrace/Win32_ProcessStopTrace'
+        subscriptions=$helperSubscriptions.Count; error=$helperTraceError; incomplete=$helperTraceIncomplete
+        observedStarts=$helperStarts.Count; observedStops=$helperStops.Count; unmatchedStarts=$unmatchedHelpers
+        limitation ='Trace records establish short-lived helper lifetimes. Poll-based CPU and memory samples may not overlap those lifetimes.'
+    }
+    organizerHelperCoverage                  =@{required=$helperTraceRequired; incomplete=$helperCoverageIncomplete
+        method='kernel_job_accounting'; wmiLifetimeTraceIncomplete=$helperTraceIncomplete
+        counters   ='Cumulative process-tree CPU and peak committed bytes, including descendants that finish between polling samples.'
+        limitation ='This is aggregate Job accounting, not individual helper PID lifetimes or transient private-working-set samples.'
+    }
     logicalProcessors = $logicalProcessors; exitCode = $exitCode; failure = $failure
     observedProcessIdentities = $known.Count; postExitSurvivorPids = @($survivors | ForEach-Object pid)
-    privateWorkingSetIncompleteSamples = @($samples | Where-Object { $_.privateWsMeasuredProcesses -ne $_.processes }).Count
+    privateWorkingSetIncompleteSamples       = @($samples | Where-Object { $_.privateWsMeasuredProcesses -ne $_.processes }).Count
     privateWorkingSetIncompleteSteadySamples = @($steady | Where-Object { $_.privateWsMeasuredProcesses -ne $_.processes }).Count
-    cpuCompleteSteadySamples = @($steady | Where-Object cpuComplete).Count
-    cpuIncompleteSteadySamples = @($steady | Where-Object { -not $_.cpuComplete }).Count
+    cpuCompleteSteadySamples                 = @($steady | Where-Object cpuComplete).Count
+    cpuIncompleteSteadySamples               = @($steady | Where-Object { -not $_.cpuComplete }).Count
     smokeOnly = $isSmoke; measurementIncomplete = $measurementIncomplete; endpointCleanupFailed = $endpointCleanupFailed
     snapshotCount = $snapshots.Count; expectedSnapshotCount = $expectedSnapshots; snapshotIncomplete = $snapshotIncomplete
-    requiredPhaseCoverage = $coverage
+    requiredPhaseCoverage                    = $coverage
     phaseSummary = $phaseSummary; roundEndpoints = $roundEndpoints
-    limitations = @(
+    limitations                              = @(
         'Bounded sampling cannot prove absence of long-term leaks.',
         'Memory snapshots inspect the default process heap only; they are not allocation stacks or complete allocator coverage.',
         'Diagnostic phases are excluded; snapshot costs can still affect following warm-up samples.',

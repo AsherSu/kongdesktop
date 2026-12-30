@@ -8,14 +8,20 @@ namespace kongdesktop::platform::windows {
 // stay unavailable, so the caller can use its non-sensitive fallback.
 inline bool HasExistingCapabilityAccess(const wchar_t* capability) noexcept {
     const auto initialized = RoInitialize(RO_INIT_MULTITHREADED);
-    if (FAILED(initialized) && initialized != RPC_E_CHANGED_MODE) return false;
+    if (FAILED(initialized) && initialized != RPC_E_CHANGED_MODE)
+        return false;
     struct Apartment {
         HRESULT result;
-        ~Apartment() { if (SUCCEEDED(result)) RoUninitialize(); }
+        ~Apartment() {
+            if (SUCCEEDED(result))
+                RoUninitialize();
+        }
     } apartment{initialized};
     try {
         using namespace winrt::Windows::Security::Authorization::AppCapabilityAccess;
         return AppCapability::Create(capability).CheckAccess() == AppCapabilityAccessStatus::Allowed;
-    } catch (...) { return false; }
+    } catch (...) {
+        return false;
+    }
 }
-}
+} // namespace kongdesktop::platform::windows

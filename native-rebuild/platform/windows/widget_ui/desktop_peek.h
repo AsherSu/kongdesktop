@@ -15,8 +15,10 @@ inline bool Excluded(HWND window) {
 inline bool SetExcluded(HWND window, bool excluded,
                         decltype(&DwmSetWindowAttribute) setAttribute = &DwmSetWindowAttribute) {
     const BOOL value = excluded ? TRUE : FALSE;
-    if (!window || FAILED(setAttribute(window, DWMWA_EXCLUDED_FROM_PEEK, &value, sizeof(value)))) return false;
-    if (excluded) return SetPropW(window, ExcludedProp, reinterpret_cast<HANDLE>(1)) != FALSE;
+    if (!window || FAILED(setAttribute(window, DWMWA_EXCLUDED_FROM_PEEK, &value, sizeof(value))))
+        return false;
+    if (excluded)
+        return SetPropW(window, ExcludedProp, reinterpret_cast<HANDLE>(1)) != FALSE;
     RemovePropW(window, ExcludedProp);
     return true;
 }
@@ -24,5 +26,7 @@ inline bool SyncFromOwner(HWND window, HWND owner) {
     const bool excluded = Excluded(owner);
     return window && (Excluded(window) == excluded || SetExcluded(window, excluded));
 }
-inline void Forget(HWND window) { RemovePropW(window, ExcludedProp); }
-}  // namespace kongdesktop::platform::windows::desktop_peek
+inline void Forget(HWND window) {
+    RemovePropW(window, ExcludedProp);
+}
+} // namespace kongdesktop::platform::windows::desktop_peek

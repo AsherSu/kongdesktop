@@ -1,82 +1,276 @@
 #app .plugin-center {
-  position:absolute;inset:var(--kd-bar-h) 0 0;overflow:auto;box-sizing:border-box;
-  padding:24px max(var(--kd-x),calc((100% - 1060px)/2)) 48px;color:var(--kd-ink);
-  background:var(--kd-bg);font-size:14px;
+  position: absolute;
+  inset: var(--kd-bar-h) 0 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 24px max(var(--kd-x), calc((100% - 1060px) / 2)) 48px;
+  color: var(--kd-ink);
+  background: var(--kd-bg);
+  font-size: 14px;
 }
-#app .plugin-center :is(header,nav,.pc-instance,.setting-row,.clock-position,.pc-filters) {
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+#app .plugin-center :is(header, nav, .pc-instance, .setting-row, .clock-position, .pc-filters) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-#app .plugin-center :is(header,.setting-row,.pc-instance,.pc-filters) {justify-content:space-between}
-#app .plugin-center h1 {font-size:25px;letter-spacing:-.5px;margin:0;font-weight:600}
-#app .plugin-center h3 {color:var(--kd-sub);font-weight:500;margin:0 0 8px}
-#app .plugin-center nav {margin:18px 0 14px;border-bottom:1px solid var(--kd-line);padding-bottom:12px}
-#app .plugin-center :is(button,input,select) {
-  flex:none;position:static;min-width:0;width:auto;height:auto;padding:8px 12px;border-radius:8px;
-  border:1px solid var(--kd-edge);color:var(--kd-text);background:var(--kd-paper);font:inherit;font-size:13px;cursor:pointer;
+#app .plugin-center :is(header, .setting-row, .pc-instance, .pc-filters) {
+  justify-content: space-between;
 }
-#app .plugin-center button:hover {background:var(--kd-hover)}
-#app .plugin-center nav button {background:transparent;border-color:transparent}
-#app .plugin-center button:is([aria-pressed=true],[aria-checked=true]) {color:var(--kd-label);background:var(--kd-selected)}
-#app .plugin-center button.pc-primary {background:var(--kd-accent);color:var(--kd-on);font-weight:600}
-#app .plugin-center input {width:min(350px,54%);cursor:text;margin-right:auto}
-#app .plugin-center select {color:var(--kd-text);background:var(--kd-paper)}
-#app .plugin-center :is(.plugin-category,.pc-instance) {
-  border:1px solid var(--kd-edge);padding:16px 20px;border-radius:14px;background:var(--kd-paper);margin:14px 0;
+#app .plugin-center h1 {
+  font-size: 25px;
+  letter-spacing: -0.5px;
+  margin: 0;
+  font-weight: 600;
 }
-#app .plugin-center .setting-row {min-height:42px;padding:4px 0;flex-direction:row;margin:0}
-#app .plugin-center .setting-row label {color:inherit;font-size:inherit}
-#app .plugin-center .setting-row label small {display:block;color:var(--kd-sub);font-size:12px;font-weight:400;margin-top:4px}
-#app .plugin-center .setting-row .clock-position {justify-content:flex-end}
-#app .plugin-center .setting-row:has([role=switch]) {color:var(--kd-sub);font-size:13px}
-#app .plugin-center .setting-row+.setting-row:has([data-plugin-options]) {border-top:1px solid var(--kd-edge);padding-top:12px;margin-top:8px}
-#app .plugin-center .pc-instance div {flex:1;min-width:160px;overflow-wrap:anywhere}
-#app .plugin-center .pc-instance small {display:block;color:var(--kd-sub);margin-top:5px}
-#app .plugin-center .pc-failed {color:var(--kd-rust)}
-#app .plugin-center .pc-empty {padding:50px 0;text-align:center;color:var(--kd-sub)}
+#app .plugin-center h3 {
+  color: var(--kd-sub);
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+#app .plugin-center nav {
+  margin: 18px 0 14px;
+  border-bottom: 1px solid var(--kd-line);
+  padding-bottom: 12px;
+}
+#app .plugin-center :is(button, input, select) {
+  flex: none;
+  position: static;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--kd-edge);
+  color: var(--kd-text);
+  background: var(--kd-paper);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+#app .plugin-center button:hover {
+  background: var(--kd-hover);
+}
+#app .plugin-center nav button {
+  background: transparent;
+  border-color: transparent;
+}
+#app .plugin-center button:is([aria-pressed='true'], [aria-checked='true']) {
+  color: var(--kd-label);
+  background: var(--kd-selected);
+}
+#app .plugin-center button.pc-primary {
+  background: var(--kd-accent);
+  color: var(--kd-on);
+  font-weight: 600;
+}
+#app .plugin-center input {
+  width: min(350px, 54%);
+  cursor: text;
+  margin-right: auto;
+}
+#app .plugin-center select {
+  color: var(--kd-text);
+  background: var(--kd-paper);
+}
+#app .plugin-center :is(.plugin-category, .pc-instance) {
+  border: 1px solid var(--kd-edge);
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--kd-paper);
+  margin: 14px 0;
+}
+#app .plugin-center .setting-row {
+  min-height: 42px;
+  padding: 4px 0;
+  flex-direction: row;
+  margin: 0;
+}
+#app .plugin-center .setting-row label {
+  color: inherit;
+  font-size: inherit;
+}
+#app .plugin-center .setting-row label small {
+  display: block;
+  color: var(--kd-sub);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+#app .plugin-center .setting-row .clock-position {
+  justify-content: flex-end;
+}
+#app .plugin-center .setting-row:has([role='switch']) {
+  color: var(--kd-sub);
+  font-size: 13px;
+}
+#app .plugin-center .setting-row + .setting-row:has([data-plugin-options]) {
+  border-top: 1px solid var(--kd-edge);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+#app .plugin-center .pc-instance div {
+  flex: 1;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+#app .plugin-center .pc-instance small {
+  display: block;
+  color: var(--kd-sub);
+  margin-top: 5px;
+}
+#app .plugin-center .pc-failed {
+  color: var(--kd-rust);
+}
+#app .plugin-center .pc-empty {
+  padding: 50px 0;
+  text-align: center;
+  color: var(--kd-sub);
+}
 #app .plugin-center .pc-logs {
-  border:1px solid var(--kd-edge);border-radius:14px;background:var(--kd-paper);
-  margin:14px 0;overflow:hidden;
+  border: 1px solid var(--kd-edge);
+  border-radius: 14px;
+  background: var(--kd-paper);
+  margin: 14px 0;
+  overflow: hidden;
 }
 #app .plugin-center .pc-log-toggle {
-  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-  border:0;padding:14px 16px;font-size:14px;color:var(--kd-ink)
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: var(--kd-ink);
 }
-#app .plugin-center .pc-log-toggle strong {flex:none}
-#app .plugin-center .pc-log-toggle svg {flex:none;margin-left:auto}
-#app .plugin-center .pc-log-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
-#app .plugin-center .pc-log-source {color:var(--kd-sub);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#app .plugin-center .pc-log-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 16px 12px}
-#app .plugin-center .pc-log-tools .settings-choice {flex:1;min-width:155px;max-width:100%;margin-right:auto}
-#app .plugin-center .pc-log-tools .settings-choice__trigger {display:flex;align-items:center;gap:10px;max-width:100%}
-#app .plugin-center .pc-log-tools .settings-choice__value {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-#app .plugin-center .pc-log-count {color:var(--kd-sub);font-size:12px;font-variant-numeric:tabular-nums}
-#app .plugin-center .pc-log-tools button {padding:5px 10px;font-size:12px}
-#app .plugin-center .pc-log-tools [role=group] button {border-color:transparent}
+#app .plugin-center .pc-log-toggle strong {
+  flex: none;
+}
+#app .plugin-center .pc-log-toggle svg {
+  flex: none;
+  margin-left: auto;
+}
+#app .plugin-center .pc-log-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+#app .plugin-center .pc-log-source {
+  color: var(--kd-sub);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#app .plugin-center .pc-log-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 16px 12px;
+}
+#app .plugin-center .pc-log-tools .settings-choice {
+  flex: 1;
+  min-width: 155px;
+  max-width: 100%;
+  margin-right: auto;
+}
+#app .plugin-center .pc-log-tools .settings-choice__trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+#app .plugin-center .pc-log-tools .settings-choice__value {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#app .plugin-center .pc-log-count {
+  color: var(--kd-sub);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#app .plugin-center .pc-log-tools button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+#app .plugin-center .pc-log-tools [role='group'] button {
+  border-color: transparent;
+}
 #app .plugin-center .pc-log-body {
-  border-top:1px solid var(--kd-edge);font-size:13px;line-height:1.55;
-  overflow:auto;overscroll-behavior:contain;max-height:clamp(160px,34vh,340px);min-height:110px;
-  user-select:text;scrollbar-gutter:stable;
+  border-top: 1px solid var(--kd-edge);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: clamp(160px, 34vh, 340px);
+  min-height: 110px;
+  user-select: text;
+  scrollbar-gutter: stable;
 }
-#app .plugin-center .pc-log-body .pc-empty {margin:0;padding:40px 12px}
+#app .plugin-center .pc-log-body .pc-empty {
+  margin: 0;
+  padding: 40px 12px;
+}
 #app .plugin-center [data-log-id] {
-  display:grid;grid-template-columns:68px 54px minmax(110px,30%) 1fr;gap:10px;
-  padding:8px 16px;color:var(--kd-text);overflow-wrap:anywhere;
+  display: grid;
+  grid-template-columns: 68px 54px minmax(110px, 30%) 1fr;
+  gap: 10px;
+  padding: 8px 16px;
+  color: var(--kd-text);
+  overflow-wrap: anywhere;
 }
-#app .plugin-center [data-log-id]+[data-log-id] {border-top:1px solid var(--kd-edge)}
-#app .plugin-center [data-log-id]:hover {background:var(--kd-hover)}
-#app .plugin-center [data-log-id] time {color:var(--kd-sub);font-variant-numeric:tabular-nums}
-#app .plugin-center [data-log-id] b {color:var(--kd-label);font-weight:500}
-#app .plugin-center [data-log-id] span:last-child {unicode-bidi:plaintext;white-space:pre-wrap}
-#app .plugin-center [data-level=debug] b {color:var(--kd-sub)}
-#app .plugin-center [data-level=warn] b {color:var(--kd-rust)}
-#app .plugin-center [data-level=error] :is(b,span:last-child) {color:var(--kd-rust);font-weight:600}
-@media(max-width:620px){
-  #app .plugin-center [data-log-id] {grid-template-columns:62px 54px 1fr;row-gap:2px}
-  #app .plugin-center [data-log-id] span:last-child {grid-column:2/-1}
+#app .plugin-center [data-log-id] + [data-log-id] {
+  border-top: 1px solid var(--kd-edge);
 }
-@media(max-width:780px){
-  #app #titlebar:has([data-view=pluginCenter]) .kd-brand span {display:none}
+#app .plugin-center [data-log-id]:hover {
+  background: var(--kd-hover);
+}
+#app .plugin-center [data-log-id] time {
+  color: var(--kd-sub);
+  font-variant-numeric: tabular-nums;
+}
+#app .plugin-center [data-log-id] b {
+  color: var(--kd-label);
+  font-weight: 500;
+}
+#app .plugin-center [data-log-id] span:last-child {
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
+}
+#app .plugin-center [data-level='debug'] b {
+  color: var(--kd-sub);
+}
+#app .plugin-center [data-level='warn'] b {
+  color: var(--kd-rust);
+}
+#app .plugin-center [data-level='error'] :is(b, span:last-child) {
+  color: var(--kd-rust);
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  #app .plugin-center [data-log-id] {
+    grid-template-columns: 62px 54px 1fr;
+    row-gap: 2px;
+  }
+  #app .plugin-center [data-log-id] span:last-child {
+    grid-column: 2/-1;
+  }
+}
+@media (max-width: 780px) {
+  #app #titlebar:has([data-view='pluginCenter']) .kd-brand span {
+    display: none;
+  }
 }
 
-#app .plugin-center .pc-filters .settings-choice {flex:none;width:auto;min-width:110px}
-#app .plugin-center .pc-filters .settings-choice__trigger {display:flex;align-items:center;gap:10px}
+#app .plugin-center .pc-filters .settings-choice {
+  flex: none;
+  width: auto;
+  min-width: 110px;
+}
+#app .plugin-center .pc-filters .settings-choice__trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

@@ -18,16 +18,22 @@ using kongdesktop::platform::windows::NativeClockRuntime;
 using kongdesktop::platform::windows::WebViewPageWindow;
 
 HWND FindOwnWindow(const wchar_t* className) {
-    struct Search { const wchar_t* name; HWND found; } search{className, nullptr};
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM context) -> BOOL {
-        auto& search = *reinterpret_cast<Search*>(context);
-        wchar_t name[128]{};
-        if (GetClassNameW(window, name, 128) && std::wcscmp(name, search.name) == 0) {
-            search.found = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&search));
+    struct Search {
+        const wchar_t* name;
+        HWND found;
+    } search{className, nullptr};
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM context) -> BOOL {
+            auto& search = *reinterpret_cast<Search*>(context);
+            wchar_t name[128]{};
+            if (GetClassNameW(window, name, 128) && std::wcscmp(name, search.name) == 0) {
+                search.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&search));
     return search.found;
 }
 
@@ -46,7 +52,10 @@ struct Probe {
     bool clockEnabled = true;
 
     bool Check(bool value, const char* reason) {
-        if (!value) { passed = false; std::cerr << "FAIL: " << reason << std::endl; }
+        if (!value) {
+            passed = false;
+            std::cerr << "FAIL: " << reason << std::endl;
+        }
         return value;
     }
     void Phase(const char* name) {
@@ -54,8 +63,8 @@ struct Probe {
         const auto temporary = phasePath.wstring() + L".tmp";
         {
             std::ofstream stream{std::filesystem::path(temporary)};
-            stream << "{\"phase\":\"" << name << "\",\"round\":" << round
-                   << ",\"pid\":" << GetCurrentProcessId() << ",\"tickMs\":" << stageAt << "}";
+            stream << "{\"phase\":\"" << name << "\",\"round\":" << round << ",\"pid\":" << GetCurrentProcessId()
+                   << ",\"tickMs\":" << stageAt << "}";
             Check(stream.good(), "write phase marker");
         }
         bool published = false;
@@ -63,24 +72,27 @@ struct Probe {
         // A sampler or file scanner may briefly hold the destination open.
         // Retry only sharing/access conflicts, with a strict one-second bound.
         for (int attempt = 0; attempt < 100; ++attempt) {
-            if (MoveFileExW(temporary.c_str(), phasePath.c_str(),
-                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            if (MoveFileExW(temporary.c_str(), phasePath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
                 published = true;
                 break;
             }
             error = GetLastError();
-            if (error != ERROR_SHARING_VIOLATION && error != ERROR_ACCESS_DENIED) break;
+            if (error != ERROR_SHARING_VIOLATION && error != ERROR_ACCESS_DENIED)
+                break;
             Sleep(10);
         }
-        if (!published) std::cerr << "phase publication error=" << error << std::endl;
+        if (!published)
+            std::cerr << "phase publication error=" << error << std::endl;
         Check(published, "publish phase marker");
         std::cout << "PHASE " << name << " round=" << round << " tick=" << stageAt << std::endl;
     }
     bool ClockAlive() {
-        if (!clockEnabled) return Check(!controller->Running() &&
-            !FindOwnWindow(L"KongdesktopNativeDesktopClock"), "manager-only mode has no clock");
+        if (!clockEnabled)
+            return Check(!controller->Running() && !FindOwnWindow(L"KongdesktopNativeDesktopClock"),
+                         "manager-only mode has no clock");
         return Check(controller->Running() && IsWindow(clockWindow) &&
-            FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow, "same native clock remains alive");
+                         FindOwnWindow(L"KongdesktopNativeDesktopClock") == clockWindow,
+                     "same native clock remains alive");
     }
     void Snapshot(const char* name) {
         // Move the externally sampled phase away from the steady state before diagnosis.
@@ -110,7 +122,8 @@ void CALLBACK ObserveManager(HWND, UINT, UINT_PTR, DWORD) {
         probe.manager->RequestClose();
         return;
     }
-    if (probe.stage == 0 || GetTickCount64() - probe.stageAt < probe.dwellMs) return;
+    if (probe.stage == 0 || GetTickCount64() - probe.stageAt < probe.dwellMs)
+        return;
     if (probe.stage == 1) {
         probe.Snapshot("manager_open");
         const auto managerWindow = FindOwnWindow(L"KongdesktopOriginalPageWindow");
@@ -125,19 +138,20 @@ void CALLBACK ObserveManager(HWND, UINT, UINT_PTR, DWORD) {
     }
 }
 
-int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
-        const std::string& mode, DWORD cooldownMs) {
+int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs, const std::string& mode, DWORD cooldownMs) {
     const auto instance = GetModuleHandleW(nullptr);
     int unexpectedActions = 0;
     NativeClockRuntime runtime(instance, [&](kongdesktop::clock::Action action) {
         ++unexpectedActions;
-        std::cerr << "UNEXPECTED_ACTION type=" << static_cast<int>(action.type)
-                  << " value=" << action.value << " secondary=" << action.secondary
-                  << " tick=" << GetTickCount64() << std::endl;
+        std::cerr << "UNEXPECTED_ACTION type=" << static_cast<int>(action.type) << " value=" << action.value
+                  << " secondary=" << action.secondary << " tick=" << GetTickCount64() << std::endl;
     });
     int saves = 0;
     ClockController controller(kongdesktop::settings::ClockSettings{}, runtime,
-        [&](const kongdesktop::settings::ClockSettings&) { ++saves; return true; });
+                               [&](const kongdesktop::settings::ClockSettings&) {
+                                   ++saves;
+                                   return true;
+                               });
     WebViewPageWindow manager;
     Probe probe;
     probe.phasePath = phasePath;
@@ -169,22 +183,27 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
             probe.readyCount = 0;
             probe.deadline = GetTickCount64() + 25000 + 2 * dwellMs;
             const UINT_PTR timer = SetTimer(nullptr, 0, 50, ObserveManager);
-            if (!probe.Check(timer != 0, "create manager observation timer")) break;
+            if (!probe.Check(timer != 0, "create manager observation timer"))
+                break;
             probe.Phase("manager_starting");
-            const int result = manager.Run(instance, [&](kongdesktop::ui::PageCommand command) {
-                if (command == kongdesktop::ui::PageCommand::Ready) {
-                    ++probe.readyCount;
-                    const HWND managerWindow = FindOwnWindow(L"KongdesktopOriginalPageWindow");
-                    EnableWindow(managerWindow, FALSE);
-                    probe.Check(managerWindow && !IsWindowEnabled(managerWindow), "isolate probe manager from user input");
-                    probe.stage = 1;
-                    probe.Phase("manager_open");
-                }
-                return kongdesktop::ui::ClockPageState(controller);
-            }, true);
+            const int result = manager.Run(
+                instance,
+                [&](kongdesktop::ui::PageCommand command) {
+                    if (command == kongdesktop::ui::PageCommand::Ready) {
+                        ++probe.readyCount;
+                        const HWND managerWindow = FindOwnWindow(L"KongdesktopOriginalPageWindow");
+                        EnableWindow(managerWindow, FALSE);
+                        probe.Check(managerWindow && !IsWindowEnabled(managerWindow),
+                                    "isolate probe manager from user input");
+                        probe.stage = 1;
+                        probe.Phase("manager_open");
+                    }
+                    return kongdesktop::ui::ClockPageState(controller);
+                },
+                true);
             KillTimer(nullptr, timer);
             probe.Check(result == 0 && probe.readyCount == 1 && probe.stage == 3,
-                "real manager reaches ready, minimizes, closes successfully");
+                        "real manager reaches ready, minimizes, closes successfully");
             probe.Check(!FindOwnWindow(L"KongdesktopOriginalPageWindow"), "manager HWND released");
             probe.ClockAlive();
             probe.Phase("clock_only_after_close");
@@ -196,7 +215,8 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
         if (probe.clockEnabled) {
             probe.Check(controller.Handle({kongdesktop::clock::ActionType::Enable, 0}), "disable clock");
             probe.Check(!controller.Running() && !IsWindow(probe.clockWindow) &&
-                !FindOwnWindow(L"KongdesktopNativeDesktopClock"), "disable releases native HWND");
+                            !FindOwnWindow(L"KongdesktopNativeDesktopClock"),
+                        "disable releases native HWND");
         }
         probe.Phase("component_disabled");
         PumpFor(dwellMs);
@@ -204,7 +224,8 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
     }
     controller.Shutdown();
     probe.Check(!controller.Running() && !FindOwnWindow(L"KongdesktopNativeDesktopClock"), "shutdown releases clock");
-    probe.Check(saves == (probe.clockEnabled ? rounds * 2 : 0), "only test enable and disable update in-memory settings");
+    probe.Check(saves == (probe.clockEnabled ? rounds * 2 : 0),
+                "only test enable and disable update in-memory settings");
     probe.Check(unexpectedActions == 0, "unexpected native input invalidates controlled resource run");
     if (cooldownMs) {
         probe.Phase("cooldown");
@@ -219,25 +240,33 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
               << "; bounded sampling does not establish absence of long-term leaks" << std::endl;
     return probe.passed ? 0 : 1;
 }
-}
+} // namespace
 
 int main(int argc, char** argv) {
     if (argc < 4 || argc > 6) {
-        std::cerr << "Usage: kongdesktop-clock-resource-probe <phase.json> <rounds 1..100> <dwell-ms 2000..30000> [combined|clock-only|manager-only] [cooldown-seconds 0..600]\n";
+        std::cerr << "Usage: kongdesktop-clock-resource-probe <phase.json> <rounds 1..100> <dwell-ms 2000..30000> "
+                     "[combined|clock-only|manager-only] [cooldown-seconds 0..600]\n";
         return 2;
     }
-    int rounds=0, dwell=0, cooldown=0;
-    const std::string mode=argc>=5 ? argv[4] : "combined";
+    int rounds = 0, dwell = 0, cooldown = 0;
+    const std::string mode = argc >= 5 ? argv[4] : "combined";
     try {
-        rounds=std::stoi(argv[2]); dwell=std::stoi(argv[3]);
-        if (argc==6) cooldown=std::stoi(argv[5]);
-    } catch (const std::exception&) { return 2; }
-    if (rounds < 1 || rounds > 100 || dwell < 2000 || dwell > 30000 || cooldown<0 || cooldown>600 ||
-        (mode!="combined" && mode!="clock-only" && mode!="manager-only")) return 2;
+        rounds = std::stoi(argv[2]);
+        dwell = std::stoi(argv[3]);
+        if (argc == 6)
+            cooldown = std::stoi(argv[5]);
+    } catch (const std::exception&) {
+        return 2;
+    }
+    if (rounds < 1 || rounds > 100 || dwell < 2000 || dwell > 30000 || cooldown < 0 || cooldown > 600 ||
+        (mode != "combined" && mode != "clock-only" && mode != "manager-only"))
+        return 2;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(initialized)) return 1;
-    const int result = Run(std::filesystem::u8path(argv[1]), rounds, static_cast<DWORD>(dwell), mode, static_cast<DWORD>(cooldown)*1000);
+    if (FAILED(initialized))
+        return 1;
+    const int result = Run(std::filesystem::u8path(argv[1]), rounds, static_cast<DWORD>(dwell), mode,
+                           static_cast<DWORD>(cooldown) * 1000);
     CoUninitialize();
     return result;
 }

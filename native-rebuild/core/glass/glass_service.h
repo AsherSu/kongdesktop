@@ -9,9 +9,8 @@
 namespace kongdesktop::glass {
 
 class GlassService final : public IService {
-public:
-    GlassService(std::unique_ptr<IBackgroundSource> source,
-                 std::unique_ptr<IGlassBackend> backend);
+  public:
+    GlassService(std::unique_ptr<IBackgroundSource> source, std::unique_ptr<IGlassBackend> backend);
     ~GlassService() override;
 
     GlassService(const GlassService&) = delete;
@@ -25,10 +24,14 @@ public:
 
     bool Attach(const GlassSnapshot& snapshot);
     bool UpdateBounds(const PhysicalRect& ownerBounds, const PhysicalRect& backgroundBounds);
-    GlassMode mode() const noexcept { return mode_; }
-    bool attached() const noexcept { return attached_; }
+    GlassMode mode() const noexcept {
+        return mode_;
+    }
+    bool attached() const noexcept {
+        return attached_;
+    }
 
-private:
+  private:
     bool Apply(GlassMode mode);
     void EnterFallback();
 
@@ -42,4 +45,4 @@ private:
     bool sourceStarted_ = false;
 };
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

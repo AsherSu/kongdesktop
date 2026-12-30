@@ -77,9 +77,10 @@ function Covered($w) {
     $r = $w.Rect
     $points = if ($w.Name -eq 'Dock') {
         # The icon row sits in the lower part of the Dock window.
-        foreach ($fx in 0.3, 0.5, 0.7) { ,@([int]($r.L + ($r.R - $r.L) * $fx), [int]($r.B - ($r.B - $r.T) * 0.35)) }
-    } else {
-        foreach ($f in @(0.5, 0.5), @(0.25, 0.3), @(0.75, 0.7)) { ,@([int]($r.L + ($r.R - $r.L) * $f[0]), [int]($r.T + ($r.B - $r.T) * $f[1])) }
+        foreach ($fx in 0.3, 0.5, 0.7) { , @([int]($r.L + ($r.R - $r.L) * $fx), [int]($r.B - ($r.B - $r.T) * 0.35)) }
+    }
+    else {
+        foreach ($f in @(0.5, 0.5), @(0.25, 0.3), @(0.75, 0.7)) { , @([int]($r.L + ($r.R - $r.L) * $f[0]), [int]($r.T + ($r.B - $r.T) * $f[1])) }
     }
     $mine = 0; $owners = @()
     foreach ($p in $points) {

@@ -11,4 +11,4 @@ namespace kongdesktop::music::fonts {
 // cross this boundary.
 std::optional<std::wstring> HandleMusicSystemFonts(std::wstring_view message);
 
-}  // namespace kongdesktop::music::fonts
+} // namespace kongdesktop::music::fonts

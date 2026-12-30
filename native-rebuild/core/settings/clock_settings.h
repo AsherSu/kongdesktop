@@ -10,8 +10,12 @@ struct ClockSettings {
     bool enabled = false;
     std::string style = "welfare";
     clock::Profiles profiles = clock::DefaultProfiles();
-    clock::Appearance& Active() { return profiles[clock::Index(clock::ParseStyle(style))]; }
-    const clock::Appearance& Active() const { return profiles[clock::Index(clock::ParseStyle(style))]; }
+    clock::Appearance& Active() {
+        return profiles[clock::Index(clock::ParseStyle(style))];
+    }
+    const clock::Appearance& Active() const {
+        return profiles[clock::Index(clock::ParseStyle(style))];
+    }
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

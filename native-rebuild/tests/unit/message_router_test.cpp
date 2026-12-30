@@ -5,18 +5,27 @@
 
 namespace {
 class RecordingBridge final : public kongdesktop::bridge::IPlatformBridge {
-public:
+  public:
     kongdesktop::bridge::BridgeResult Dispatch(const kongdesktop::bridge::BridgeMessage& message) override {
         ++calls;
         return {true, message.requestId, "ok"};
     }
-    void Subscribe(kongdesktop::bridge::BridgeSubscriptionId id) override { subscribed = id; }
-    void Unsubscribe(kongdesktop::bridge::BridgeSubscriptionId id) override { unsubscribed = id; }
+    void Subscribe(kongdesktop::bridge::BridgeSubscriptionId id) override {
+        subscribed = id;
+    }
+    void Unsubscribe(kongdesktop::bridge::BridgeSubscriptionId id) override {
+        unsubscribed = id;
+    }
     int calls = 0;
     kongdesktop::bridge::BridgeSubscriptionId subscribed = 0;
     kongdesktop::bridge::BridgeSubscriptionId unsubscribed = 0;
 };
-void Expect(bool value, const char* message) { if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
+void Expect(bool value, const char* message) {
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
 
 void TestValidationAndDispatch() {
     RecordingBridge bridge;
@@ -30,9 +39,15 @@ void TestValidationAndDispatch() {
 }
 
 void TestSubscriptionCleanup() {
-    RecordingBridge bridge; kongdesktop::bridge::MessageRouter router(bridge);
-    router.Subscribe(7); router.Unsubscribe(7);
+    RecordingBridge bridge;
+    kongdesktop::bridge::MessageRouter router(bridge);
+    router.Subscribe(7);
+    router.Unsubscribe(7);
     Expect(bridge.subscribed == 7 && bridge.unsubscribed == 7, "subscription lifecycle");
 }
+} // namespace
+int main() {
+    TestValidationAndDispatch();
+    TestSubscriptionCleanup();
+    return 0;
 }
-int main() { TestValidationAndDispatch(); TestSubscriptionCleanup(); return 0; }

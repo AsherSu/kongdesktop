@@ -14,7 +14,7 @@
 namespace kongdesktop::platform::windows {
 class ClockRenderer;
 class NativeClockWindow final : public widget::IWidget {
-public:
+  public:
     NativeClockWindow(HINSTANCE instance, std::function<void(clock::Action)> handler);
     ~NativeClockWindow() override;
     NativeClockWindow(const NativeClockWindow&) = delete;
@@ -25,19 +25,26 @@ public:
     void Suspend() override;
     void Resume() override;
     void Dispose() override;
-    HWND Handle() const { return window_; }
+    HWND Handle() const {
+        return window_;
+    }
     // Whose glass settings and corner radius this time widget uses. The
     // material is attached again with the new scope on the next paint.
     void SetGlassScope(std::uint32_t scope) {
-        if (glassScope_ == scope) return;
-        glassScope_ = scope; attachedRadius_ = -1;
-        if (window_ && !suspended_) Paint();
+        if (glassScope_ == scope)
+            return;
+        glassScope_ = scope;
+        attachedRadius_ = -1;
+        if (window_ && !suspended_)
+            Paint();
     }
-    bool IsRunning() const { return window_ != nullptr && !suspended_; }
+    bool IsRunning() const {
+        return window_ != nullptr && !suspended_;
+    }
     void Center();
     void CenterHorizontally();
 
-private:
+  private:
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     bool Paint();
     void ArmRefreshTimer();
@@ -57,7 +64,7 @@ private:
     std::unique_ptr<ClockRenderer> renderer_;
     std::unique_ptr<WidgetCanvas> acrylicCanvas_;
     WidgetBitmap acrylicBackground_;
-    std::uint32_t glassScope_ = 12;  // glass_scope::Clock
+    std::uint32_t glassScope_ = 12; // glass_scope::Clock
     WidgetMaterialRuntime material_;
     int attachedMaterial_ = clock::kMaterialNone;
     float attachedRadius_ = 0;
@@ -79,8 +86,8 @@ private:
     SIZE size_{};
     POINT contentOffset_{};
     float cornerRadius_ = 0;
-    unsigned snapEdges_=0;
-    HWND snapSource_=nullptr;
+    unsigned snapEdges_ = 0;
+    HWND snapSource_ = nullptr;
     WidgetSnapController dragSnap_;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };

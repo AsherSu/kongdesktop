@@ -25,7 +25,7 @@ Track Song(const char* id, double duration) {
     track.duration = duration;
     return track;
 }
-}
+} // namespace
 
 int main() {
     MusicModel model;
@@ -36,7 +36,7 @@ int main() {
     model.Play();
     model.ReplaceQueue({Song("two", 200)});
     Expect(model.Snapshot().status == kongdesktop::music::PlaybackStatus::Ready,
-        "replacement resets playing status as well as the playing flag");
+           "replacement resets playing status as well as the playing flag");
 
     model.ReplaceQueue({Song("one", 180), Song("two", 200)});
     Expect(model.PlayNow(0), "the first track can start");
@@ -75,7 +75,7 @@ int main() {
     model.SetDuration(30);
     Expect(model.Snapshot().current->duration == 30, "host duration fills local metadata");
     Expect(model.Seek(31) && model.Snapshot().position == 30,
-        "local playback seeks against the host-provided duration");
+           "local playback seeks against the host-provided duration");
 
     model.ReplaceQueue({Song("a", 30), Song("b", 40), Song("c", 50)});
     model.PlayNow(1);
@@ -84,46 +84,48 @@ int main() {
     const auto queueSession = model.Snapshot().session;
     Expect(model.RemoveFromQueue("a"), "remove before current succeeds");
     Expect(model.Snapshot().current->id == "b" && model.Snapshot().currentIndex == 0 &&
-        model.Snapshot().position == 12 && !model.Snapshot().playing,
-        "removing before current preserves identity, position and pause");
+               model.Snapshot().position == 12 && !model.Snapshot().playing,
+           "removing before current preserves identity, position and pause");
     Expect(model.Enqueue(Song("a", 30)), "enqueue restores a removed track");
     Expect(model.Enqueue(Song("c", 50)) && model.Snapshot().queue.back().id == "c",
-        "enqueue moves an existing non-current track to the end");
+           "enqueue moves an existing non-current track to the end");
     const auto revision = model.Snapshot().revision;
-    Expect(!model.Enqueue(Song("b", 90)) && !model.RemoveFromQueue("missing") &&
-        !model.Enqueue(Song("", 1)) && !model.Enqueue(Song("nan", std::numeric_limits<double>::quiet_NaN())) &&
-        model.Snapshot().revision == revision, "invalid and current-id mutations are inert");
+    Expect(!model.Enqueue(Song("b", 90)) && !model.RemoveFromQueue("missing") && !model.Enqueue(Song("", 1)) &&
+               !model.Enqueue(Song("nan", std::numeric_limits<double>::quiet_NaN())) &&
+               model.Snapshot().revision == revision,
+           "invalid and current-id mutations are inert");
     Expect(model.RemoveFromQueue("b") && model.Snapshot().current->id == "a" &&
-        model.Snapshot().status == kongdesktop::music::PlaybackStatus::Paused && model.Snapshot().position == 0,
-        "removing paused current selects its successor without starting it");
+               model.Snapshot().status == kongdesktop::music::PlaybackStatus::Paused && model.Snapshot().position == 0,
+           "removing paused current selects its successor without starting it");
     model.PlayNow(1);
     Expect(model.RemoveFromQueue("c") && model.Snapshot().current->id == "a" && model.Snapshot().playing,
-        "removing last current selects the remaining predecessor");
+           "removing last current selects the remaining predecessor");
     Expect(model.Snapshot().session == queueSession, "id mutations preserve authorization session");
     Expect(model.RemoveFromQueue("a") && !model.Snapshot().current && !model.Snapshot().playing &&
-        model.Snapshot().status == kongdesktop::music::PlaybackStatus::Empty, "last removal becomes empty");
+               model.Snapshot().status == kongdesktop::music::PlaybackStatus::Empty,
+           "last removal becomes empty");
     Expect(!model.EndOfTrack(), "EOF on empty queue is inert");
 
     std::vector<Track> many;
     for (std::size_t i = 0; i < kongdesktop::music::kMaxMusicTracks + 5; ++i)
         many.push_back(Song(std::to_string(i).c_str(), 30));
     model.ReplaceQueue(many);
-    Expect(model.Snapshot().queue.size() == kongdesktop::music::kMaxMusicTracks &&
-        !model.Enqueue(Song("overflow", 30)), "queue capacity is bounded");
+    Expect(model.Snapshot().queue.size() == kongdesktop::music::kMaxMusicTracks && !model.Enqueue(Song("overflow", 30)),
+           "queue capacity is bounded");
     kongdesktop::music::NativeTrackOwner owner;
     owner.Replace(many, true);
     Expect(owner.Tracks().size() == kongdesktop::music::kMaxMusicTracks && !owner.Resolve("overflow"),
-        "authorization owner shares the bounded native scope");
+           "authorization owner shares the bounded native scope");
     auto native = Song("native", 30);
     native.source = "native.wav";
     auto forged = native;
     forged.source = "forged.wav";
     owner.Replace({native, forged, Song("", 10)}, true);
     Expect(owner.Tracks().size() == 1 && owner.IsImported(native) && !owner.IsImported(forged),
-        "duplicate ids keep their first native source and imported authorization is source-specific");
+           "duplicate ids keep their first native source and imported authorization is source-specific");
     const auto extra = Song("online", 30);
-    Expect(owner.Authorize(extra) && owner.IsImported(native) && !owner.IsImported(extra) &&
-        !owner.Authorize(forged), "appending native identities preserves but never widens import authorization");
+    Expect(owner.Authorize(extra) && owner.IsImported(native) && !owner.IsImported(extra) && !owner.Authorize(forged),
+           "appending native identities preserves but never widens import authorization");
     owner.Replace({Song("new", 1)});
     Expect(!owner.Resolve("native"), "new native scope revokes old ids");
 
@@ -134,7 +136,7 @@ int main() {
     std::set<std::string> visited;
     for (int i = 0; i < 4; ++i) {
         Expect(model.Snapshot().current && visited.insert(model.Snapshot().current->id).second,
-            "shuffle visits each id once in a finite cycle");
+               "shuffle visits each id once in a finite cycle");
         model.EndOfTrack();
     }
     Expect(!model.Snapshot().current && model.Play(), "play restarts an exhausted queue");
@@ -154,7 +156,7 @@ int main() {
     model.Play();
     model.EndOfTrack();
     Expect(model.Snapshot().current->id == "single" && model.Snapshot().playing,
-        "single-item shuffle repeat-all restarts safely");
+           "single-item shuffle repeat-all restarts safely");
     model.ClearQueue();
     Expect(!model.Snapshot().current && model.Snapshot().queue.empty(), "clear resets current and queue");
 
@@ -165,20 +167,22 @@ int main() {
     model.Pause();
     Expect(model.InsertNext(model.Snapshot().queue.front()), "insert-next accepts an aliased queue entry");
     Expect(model.Snapshot().current->id == "b" && model.Snapshot().currentIndex == 0 &&
-        model.Snapshot().position == 12 && model.Snapshot().status == kongdesktop::music::PlaybackStatus::Paused &&
-        model.Snapshot().queue[1].id == "a", "insert-next preserves current identity and paused timeline");
+               model.Snapshot().position == 12 &&
+               model.Snapshot().status == kongdesktop::music::PlaybackStatus::Paused &&
+               model.Snapshot().queue[1].id == "a",
+           "insert-next preserves current identity and paused timeline");
     Expect(!model.InsertNext(Song("b", 30)), "insert-next never moves the current track");
     model.SetShuffle(true);
     Expect(model.InsertNext(Song("c", 50)), "insert-next updates shuffle order too");
     model.Next();
     Expect(model.Snapshot().current->id == "c" && !model.Snapshot().playing,
-        "shuffle next selects the inserted track without resuming pause");
+           "shuffle next selects the inserted track without resuming pause");
     model.ReplaceQueue(many);
     Expect(!model.InsertNext(Song("overflow", 1)), "insert-next respects queue capacity");
     Expect(model.InsertNext(model.Snapshot().queue.back()), "a full queue still permits reordering");
     Expect(model.SetVolume(0.25), "normalized volume is accepted");
-    Expect(!model.SetVolume(-1) && !model.SetVolume(1.01) &&
-        !model.SetVolume(std::numeric_limits<double>::quiet_NaN()), "invalid volume cannot mutate state");
+    Expect(!model.SetVolume(-1) && !model.SetVolume(1.01) && !model.SetVolume(std::numeric_limits<double>::quiet_NaN()),
+           "invalid volume cannot mutate state");
     model.SetMuted(true);
     model.ClearQueue();
     Expect(model.Snapshot().volume == 0.25 && model.Snapshot().muted, "controls survive queue replacement");

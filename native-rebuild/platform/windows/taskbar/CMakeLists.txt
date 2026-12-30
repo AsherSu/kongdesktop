@@ -1,9 +1,14 @@
-add_library(kongdesktop-taskbar-windows STATIC
-  taskbar_payload.cpp taskbar_frameworks.cpp taskbar_core_process.cpp taskbar_port.cpp taskbar_visibility.cpp taskbar_watch.cpp taskbar_runtime.cpp taskbar_desktop_recovery.cpp)
+add_library(
+  kongdesktop-taskbar-windows STATIC
+  taskbar_payload.cpp taskbar_frameworks.cpp taskbar_core_process.cpp taskbar_port.cpp taskbar_visibility.cpp
+  taskbar_watch.cpp taskbar_runtime.cpp taskbar_desktop_recovery.cpp)
 target_include_directories(kongdesktop-taskbar-windows PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../..")
 if(KONGDESKTOP_SIGNED_TASKBAR_SOURCE)
   set(_taskbar_manifest "${kongdesktop_taskbar_source}/SHA256SUMS.txt")
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_taskbar_manifest}")
+  set_property(
+    DIRECTORY
+    APPEND
+    PROPERTY CMAKE_CONFIGURE_DEPENDS "${_taskbar_manifest}")
   file(SHA256 "${_taskbar_manifest}" _taskbar_manifest_hash)
   file(STRINGS "${_taskbar_manifest}" _taskbar_manifest_lines)
   set(_taskbar_signed_entries "")
@@ -16,17 +21,27 @@ if(KONGDESKTOP_SIGNED_TASKBAR_SOURCE)
         message(FATAL_ERROR "Signed taskbar payload disagrees with its manifest: ${_arch}/${_name}")
       endif()
     endforeach()
-    string(APPEND _taskbar_signed_entries "    {L\"${_name}\", \"${_taskbar_hash_x64}\", \"${_taskbar_hash_arm64}\"},\n")
+    string(APPEND _taskbar_signed_entries
+           "    {L\"${_name}\", \"${_taskbar_hash_x64}\", \"${_taskbar_hash_arm64}\"},\n")
   endforeach()
   string(TOUPPER "${_taskbar_manifest_hash}" _taskbar_manifest_hash)
-  file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/signed_taskbar_hashes.h" CONTENT
-    "constexpr auto ManifestHash = \"@_taskbar_manifest_hash@\";\nconstexpr Entry SignedFiles[] = {\n@_taskbar_signed_entries@};\n" @ONLY)
+  file(
+    CONFIGURE
+    OUTPUT
+    "${CMAKE_CURRENT_BINARY_DIR}/signed_taskbar_hashes.h"
+    CONTENT
+    "constexpr auto ManifestHash = \"@_taskbar_manifest_hash@\";\nconstexpr Entry SignedFiles[] = {\n@_taskbar_signed_entries@};\n"
+    @ONLY)
   target_include_directories(kongdesktop-taskbar-windows PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
   target_compile_definitions(kongdesktop-taskbar-windows PRIVATE KONGDESKTOP_USE_SIGNED_TASKBAR_PAYLOAD=1)
 endif()
 target_compile_features(kongdesktop-taskbar-windows PUBLIC cxx_std_17)
-target_compile_definitions(kongdesktop-taskbar-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-taskbar-windows PUBLIC kongdesktop-taskbar-core kongdesktop-platform-windows PRIVATE user32 shell32 shlwapi bcrypt runtimeobject dwmapi)
+target_compile_definitions(kongdesktop-taskbar-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                               _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(
+  kongdesktop-taskbar-windows
+  PUBLIC kongdesktop-taskbar-core kongdesktop-platform-windows
+  PRIVATE user32 shell32 shlwapi bcrypt runtimeobject dwmapi)
 if(COMMAND kongdesktop_enable_native_warnings)
   kongdesktop_enable_native_warnings(kongdesktop-taskbar-windows)
 endif()

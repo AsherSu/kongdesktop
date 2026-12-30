@@ -14,7 +14,7 @@ if (!(Test-Path -LiteralPath $executable -PathType Leaf)) { throw "Build the sel
 $executable = (Resolve-Path -LiteralPath $executable).Path
 $session = (Get-Process -Id $PID).SessionId
 $shells = @(Get-CimInstance Win32_Process -Filter "Name='KongdesktopShell.exe'" |
-    Where-Object { $_.SessionId -eq $session })
+        Where-Object { $_.SessionId -eq $session })
 foreach ($shell in $shells) {
     if (!$shell.ExecutablePath) { throw "Cannot determine the executable path for PID $($shell.ProcessId)." }
     if ($shell.ExecutablePath -ine $executable) {

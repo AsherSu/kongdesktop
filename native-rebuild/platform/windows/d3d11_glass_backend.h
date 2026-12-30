@@ -11,7 +11,7 @@
 namespace kongdesktop::glass {
 
 class D3D11GlassBackend final : public IGlassBackend {
-public:
+  public:
     D3D11GlassBackend() = default;
     ~D3D11GlassBackend() override;
 
@@ -21,9 +21,11 @@ public:
     bool Update(BackendHandle handle, const GlassSnapshot& snapshot, GlassMode mode) override;
     void Destroy(BackendHandle handle) override;
 
-    bool available() const noexcept { return started_; }
+    bool available() const noexcept {
+        return started_;
+    }
 
-private:
+  private:
     struct Instance {
         GlassSnapshot snapshot{};
         GlassMode mode = GlassMode::TransparentFallback;
@@ -37,4 +39,4 @@ private:
     bool started_ = false;
 };
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

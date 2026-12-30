@@ -624,8 +624,11 @@ fn particle_layer_is_bounded_and_requires_a_valid_fallback() {
     let mut p = json!({"preset":"winterTree.v1","seed":2412,"count":41936,"snowCount":1070,
         "rotationSpeed":0.094,"yaw":0,"tilt":0.062,"burstId":0,"paused":false,
         "intensity":1,"fallbackImage":"assets/tree.png"});
-    let commit = |p: &Value| json!({"dependencies":0,"patch":{"root":1,"put":[
-        [1,{"type":"particles","particles":p},[],1]],"remove":[]}}).to_string();
+    let commit = |p: &Value| {
+        json!({"dependencies":0,"patch":{"root":1,"put":[
+        [1,{"type":"particles","particles":p},[],1]],"remove":[]}})
+        .to_string()
+    };
     assert!(r.commit(&commit(&p), 560., 448., 0).is_err());
     r.assets.insert("assets/tree.png".into());
     r.commit(&commit(&p), 560., 448., 0).unwrap();
@@ -643,10 +646,14 @@ fn gpu_scene_uses_small_validated_patches_and_preserves_last_good_frame() {
     let mut r = Renderer::default();
     let mut layer = json!({"source":"main","fallbackImage":"assets/still.png","fps":60,"pointer":true,
         "uniforms":{"amount":0},"transitions":{"amount":{"durationMs":800}}});
-    let commit = |p: &Value| json!({"dependencies":0,"patch":{"root":1,"put":[
-        [1,{"type":"gpuScene","gpuScene":p},[],1]],"remove":[]}}).to_string();
+    let commit = |p: &Value| {
+        json!({"dependencies":0,"patch":{"root":1,"put":[
+        [1,{"type":"gpuScene","gpuScene":p},[],1]],"remove":[]}})
+        .to_string()
+    };
     assert!(r.commit(&commit(&layer), 320., 400., 0).is_err());
-    r.load_gpu(&json!({"main":{"amount":{"min":0,"max":1,"default":0}}})).unwrap();
+    r.load_gpu(&json!({"main":{"amount":{"min":0,"max":1,"default":0}}}))
+        .unwrap();
     assert!(r.commit(&commit(&layer), 320., 400., 0).is_err());
     r.assets.insert("assets/still.png".into());
     r.commit(&commit(&layer), 320., 400., 0).unwrap();
@@ -659,9 +666,14 @@ fn gpu_scene_uses_small_validated_patches_and_preserves_last_good_frame() {
     assert_eq!(r.layouts, layouts);
     let good = r.ops.clone();
     assert!(good[0].8.len() < 4096);
-    for (key, value) in [("source",json!("other")),("fps",json!(61)),("uniforms", json!({"amount":-1})),
-                         ("transitions",json!({"amount":{"durationMs":10001}}))] {
-        let mut bad=layer.clone(); bad[key]=value;
+    for (key, value) in [
+        ("source", json!("other")),
+        ("fps", json!(61)),
+        ("uniforms", json!({"amount":-1})),
+        ("transitions", json!({"amount":{"durationMs":10001}})),
+    ] {
+        let mut bad = layer.clone();
+        bad[key] = value;
         assert!(r.commit(&commit(&bad), 320., 400., 2).is_err());
         r.sample(2);
         assert_eq!(r.ops, good);
@@ -676,25 +688,36 @@ fn web_scene_descriptor_is_bounded_and_requires_packaged_fallback() {
     let mut r = Renderer::default();
     let mut layer = json!({"source":"web/index.html","fallbackImage":"assets/still.png","fps":30,
         "input":{"pointer":true,"wheel":false},"uniforms":{"rotation":0.5}});
-    let commit = |p: &Value| json!({"dependencies":0,"frameRate":30,"patch":{"root":1,"put":[
-        [1,{"type":"webScene","webScene":p,"radius":24},[],1]],"remove":[]}}).to_string();
+    let commit = |p: &Value| {
+        json!({"dependencies":0,"frameRate":30,"patch":{"root":1,"put":[
+        [1,{"type":"webScene","webScene":p,"radius":24},[],1]],"remove":[]}})
+        .to_string()
+    };
     assert!(r.commit(&commit(&layer), 320., 240., 0).is_err());
     r.assets.insert("assets/still.png".into());
     r.commit(&commit(&layer), 320., 240., 0).unwrap();
     r.sample(0);
     assert_eq!(r.ops[0].0, 9);
     assert_eq!(r.ops[0].6, 24.);
-    for (key, value) in [("source",json!("web/../escape.html")),("fps",json!(61)),
-        ("input",json!({"pointer":true,"wheel":true,"dragHeight":97})),
-        ("uniforms",json!({"bad-name":1})),("fallbackImage",json!("assets/missing.jpg"))] {
-        let mut bad=layer.clone();bad[key]=value;
-        assert!(r.commit(&commit(&bad),320.,240.,1).is_err());
+    for (key, value) in [
+        ("source", json!("web/../escape.html")),
+        ("fps", json!(61)),
+        (
+            "input",
+            json!({"pointer":true,"wheel":true,"dragHeight":97}),
+        ),
+        ("uniforms", json!({"bad-name":1})),
+        ("fallbackImage", json!("assets/missing.jpg")),
+    ] {
+        let mut bad = layer.clone();
+        bad[key] = value;
+        assert!(r.commit(&commit(&bad), 320., 240., 1).is_err());
     }
-    layer["uniforms"]=json!({});
-    layer["input"]["dragHeight"]=json!(64);
-    assert!(r.commit(&commit(&layer),320.,240.,2).is_ok());
-    layer["uniforms"]=json!({"volumes":"a".repeat(4096)});
-    assert!(r.commit(&commit(&layer),320.,240.,3).is_ok());
-    layer["uniforms"]=json!({"volumes":"a".repeat(4097)});
-    assert!(r.commit(&commit(&layer),320.,240.,4).is_err());
+    layer["uniforms"] = json!({});
+    layer["input"]["dragHeight"] = json!(64);
+    assert!(r.commit(&commit(&layer), 320., 240., 2).is_ok());
+    layer["uniforms"] = json!({"volumes":"a".repeat(4096)});
+    assert!(r.commit(&commit(&layer), 320., 240., 3).is_ok());
+    layer["uniforms"] = json!({"volumes":"a".repeat(4097)});
+    assert!(r.commit(&commit(&layer), 320., 240., 4).is_err());
 }

@@ -11,10 +11,13 @@ using kongdesktop::music::AnalyzeMelody;
 namespace {
 bool passed = true;
 void Check(bool value, const char* message) {
-    if (!value) { passed = false; std::cerr << "FAIL: " << message << '\n'; }
+    if (!value) {
+        passed = false;
+        std::cerr << "FAIL: " << message << '\n';
+    }
 }
 constexpr double kPi = 3.14159265358979323846;
-constexpr double kRate = 11025, kBeat = 0.5;   // 120 BPM
+constexpr double kRate = 11025, kBeat = 0.5; // 120 BPM
 const int kMelody[] = {60, 62, 64, 65, 67, 65, 64, 62, 60, 64, 67, 72, 71, 69, 67, 65,
                        64, 62, 60, 59, 60, 64, 67, 64, 62, 60, 57, 59, 60, 62, 64, 60};
 
@@ -34,7 +37,8 @@ std::vector<float> Song(double seconds) {
         phase += 2 * kPi * frequency / kRate;
         const double envelope = std::min(1.0, local / 0.03) * std::min(1.0, (kBeat - local) / 0.04);
         double voice = 0;
-        for (int h = 1; h <= 8; ++h) voice += std::sin(phase * h) * std::pow(0.7, h - 1);
+        for (int h = 1; h <= 8; ++h)
+            voice += std::sin(phase * h) * std::pow(0.7, h - 1);
         bassPhase += 2 * kPi * 87.31 / kRate;
         const double bass = 0.12 * (std::sin(bassPhase) + 0.5 * std::sin(2 * bassPhase));
         const double kick = local < 0.08 ? 0.6 * std::exp(-local * 40) * std::sin(2 * kPi * 60 * local) : 0;
@@ -43,7 +47,7 @@ std::vector<float> Song(double seconds) {
     }
     return mono;
 }
-}  // namespace
+} // namespace
 
 int main() {
     const auto song = Song(24);
@@ -55,15 +59,19 @@ int main() {
         std::vector<int> voiced;
         const auto first = static_cast<std::size_t>((beat * kBeat + 0.12) / result.hop);
         const auto last = static_cast<std::size_t>((beat * kBeat + 0.42) / result.hop);
-        for (auto t = first; t <= last && t < result.pitch.size(); ++t) if (result.pitch[t]) voiced.push_back(result.pitch[t]);
+        for (auto t = first; t <= last && t < result.pitch.size(); ++t)
+            if (result.pitch[t])
+                voiced.push_back(result.pitch[t]);
         ++notes;
-        if (voiced.size() < 5) continue;
+        if (voiced.size() < 5)
+            continue;
         std::nth_element(voiced.begin(), voiced.begin() + voiced.size() / 2, voiced.end());
         const double midi = voiced[voiced.size() / 2] / 10.0;
-        if (std::abs(midi - kMelody[beat % std::size(kMelody)]) <= 0.5) ++correct;
+        if (std::abs(midi - kMelody[beat % std::size(kMelody)]) <= 0.5)
+            ++correct;
     }
-    std::cout << "melody notes correct: " << correct << "/" << notes << ", tempo " << result.tempo
-              << ", beats " << result.beats.size() << '\n';
+    std::cout << "melody notes correct: " << correct << "/" << notes << ", tempo " << result.tempo << ", beats "
+              << result.beats.size() << '\n';
     Check(correct >= notes * 9 / 10, "at least 90% of melody notes have the right pitch");
     Check(std::abs(result.tempo - 120) < 3, "tempo is 120 BPM");
     // Beats: close to the true grid.
@@ -84,18 +92,26 @@ int main() {
     // Silence is unvoiced and beatless; cancellation and bad input give nothing.
     const auto silent = AnalyzeMelody(std::vector<float>(static_cast<std::size_t>(kRate * 8), 0.0f), kRate);
     Check(std::all_of(silent.pitch.begin(), silent.pitch.end(), [](std::uint16_t value) { return value == 0; }) &&
-        silent.beats.empty() && silent.start == silent.end, "silence has no melody, no beats and no audible span");
+              silent.beats.empty() && silent.start == silent.end,
+          "silence has no melody, no beats and no audible span");
     Check(AnalyzeMelody(song, kRate, [] { return true; }).pitch.empty(), "cancelled analysis is empty");
-    std::size_t checkpoints=0;
-    const auto observed=AnalyzeMelody(song,kRate,[&]{++checkpoints;return false;});
-    Check(observed.pitch==result.pitch&&observed.beats==result.beats&&observed.tempo==result.tempo,"cancellation checkpoints preserve melody and beat output");
-    Check(checkpoints>100,"tracking phases cooperate with cancellation after spectral analysis");
-    for(const auto budget:{checkpoints/3,checkpoints*4/5}){
-        std::size_t calls=0;const auto cancelled=AnalyzeMelody(song,kRate,[&]{return ++calls>=budget;});
-        Check(calls==budget&&cancelled.pitch.empty()&&cancelled.beats.empty()&&cancelled.tempo==0,"mid-analysis cancellation stops immediately without returning partial pitch or beat tracks");
+    std::size_t checkpoints = 0;
+    const auto observed = AnalyzeMelody(song, kRate, [&] {
+        ++checkpoints;
+        return false;
+    });
+    Check(observed.pitch == result.pitch && observed.beats == result.beats && observed.tempo == result.tempo,
+          "cancellation checkpoints preserve melody and beat output");
+    Check(checkpoints > 100, "tracking phases cooperate with cancellation after spectral analysis");
+    for (const auto budget : {checkpoints / 3, checkpoints * 4 / 5}) {
+        std::size_t calls = 0;
+        const auto cancelled = AnalyzeMelody(song, kRate, [&] { return ++calls >= budget; });
+        Check(calls == budget && cancelled.pitch.empty() && cancelled.beats.empty() && cancelled.tempo == 0,
+              "mid-analysis cancellation stops immediately without returning partial pitch or beat tracks");
     }
-    Check(AnalyzeMelody(std::vector<float>(100, 0.1f), kRate).pitch.empty() &&
-        AnalyzeMelody(song, 100).pitch.empty(), "unusable input is rejected");
-    if (passed) std::cout << "melody analysis passed\n";
+    Check(AnalyzeMelody(std::vector<float>(100, 0.1f), kRate).pitch.empty() && AnalyzeMelody(song, 100).pitch.empty(),
+          "unusable input is rejected");
+    if (passed)
+        std::cout << "melody analysis passed\n";
     return passed ? 0 : 1;
 }

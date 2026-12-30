@@ -16,14 +16,18 @@
 
 using namespace kongdesktop::platform::windows;
 namespace {
-void Require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+void Require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
 void Pump(DWORD milliseconds) {
     const auto end = GetTickCount64() + milliseconds;
     do {
         MSG m{};
         // Synthetic hover: drop the leave notice the real cursor triggers.
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-            if (m.message == WM_MOUSELEAVE) continue;
+            if (m.message == WM_MOUSELEAVE)
+                continue;
             TranslateMessage(&m);
             DispatchMessageW(&m);
         }
@@ -75,7 +79,7 @@ void Save(const std::filesystem::path& path, RECT region) {
     DeleteDC(memory);
     ReleaseDC(nullptr, screen);
 }
-}  // namespace
+} // namespace
 int main(int argc, char** argv) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -93,41 +97,55 @@ int main(int argc, char** argv) {
         wc.lpszClassName = L"KongdesktopDockIsolatedPreview";
         RegisterClassW(&wc);
         const auto& work = monitor.rcWork;
-        background = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP,
-                                     work.left, work.top, work.right - work.left, work.bottom - work.top, nullptr, nullptr,
-                                     wc.hInstance, nullptr);
+        background =
+            CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
+                            work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
         Require(background != nullptr, "background");
         ShowWindow(background, SW_SHOWNOACTIVATE);
         Pump(100);
 
         std::vector<std::string> pinned{"C:\\Windows\\explorer.exe", "C:\\Windows\\System32\\notepad.exe",
                                         "C:\\Windows\\System32\\cmd.exe"};
-        auto items = kongdesktop::dock::DockItems(pinned, pinned, {{"C:\\Windows\\System32\\notepad.exe", "Notepad"},
-                                                            {"C:\\Windows\\System32\\mspaint.exe", "Paint"}},
-                                           OrganizerPathKey);
+        auto items = kongdesktop::dock::DockItems(
+            pinned, pinned,
+            {{"C:\\Windows\\System32\\notepad.exe", "Notepad"}, {"C:\\Windows\\System32\\mspaint.exe", "Paint"}},
+            OrganizerPathKey);
         std::vector<std::wstring> paths;
-        for (const auto& item : items) if (!item.path.empty()) paths.push_back(OrganizerWide(item.path));
+        for (const auto& item : items)
+            if (!item.path.empty())
+                paths.push_back(OrganizerWide(item.path));
         std::vector<kongdesktop::dock::Entry> entries;
-        for (const auto* name : {"C:\\Windows\\System32\\calc.exe", "C:\\Windows\\System32\\notepad.exe",
-                                 "C:\\Windows\\System32\\mspaint.exe", "C:\\Windows\\System32\\cmd.exe",
-                                 "C:\\Windows\\explorer.exe", "C:\\Windows\\regedit.exe", "C:\\Windows\\System32\\taskmgr.exe",
-                                 "C:\\Windows\\System32\\charmap.exe", "C:\\Windows\\System32\\magnify.exe",
-                                 "C:\\Windows\\System32\\osk.exe", "C:\\Windows\\System32\\snippingtool.exe",
-                                 "C:\\Windows\\System32\\mstsc.exe", "C:\\Windows", "C:\\Windows\\System32\\drivers\\etc\\hosts"}) {
+        for (const auto* name :
+             {"C:\\Windows\\System32\\calc.exe", "C:\\Windows\\System32\\notepad.exe",
+              "C:\\Windows\\System32\\mspaint.exe", "C:\\Windows\\System32\\cmd.exe", "C:\\Windows\\explorer.exe",
+              "C:\\Windows\\regedit.exe", "C:\\Windows\\System32\\taskmgr.exe", "C:\\Windows\\System32\\charmap.exe",
+              "C:\\Windows\\System32\\magnify.exe", "C:\\Windows\\System32\\osk.exe",
+              "C:\\Windows\\System32\\snippingtool.exe", "C:\\Windows\\System32\\mstsc.exe", "C:\\Windows",
+              "C:\\Windows\\System32\\drivers\\etc\\hosts"}) {
             entries.push_back({name, kongdesktop::dock::EntryName(name), false});
             paths.push_back(OrganizerWide(name));
         }
-        for (int i = 0; i < 12; ++i) entries.push_back({"C:\\Windows\\Long" + std::to_string(i) + ".exe", "Long application name number " + std::to_string(i), false});
+        for (int i = 0; i < 12; ++i)
+            entries.push_back({"C:\\Windows\\Long" + std::to_string(i) + ".exe",
+                               "Long application name number " + std::to_string(i), false});
         OrganizerIconCache icons;
         icons.SetPaths(paths, [] {}, 128);
         const auto deadline = GetTickCount64() + 8000;
-        while (icons.CachedPaths() < paths.size() && GetTickCount64() < deadline) Pump(50);
+        while (icons.CachedPaths() < paths.size() && GetTickCount64() < deadline)
+            Pump(50);
         std::cout << "icons cached " << icons.CachedPaths() << " of " << paths.size() << '\n';
 
-        DockWindow dock(wc.hInstance, {[&](const kongdesktop::dock::Item& item) { return icons.Find(OrganizerWide(item.path)); }, {}, {}});
-        LaunchpadWindow launchpad(wc.hInstance, {[&] { return entries; },
-            [](const std::vector<kongdesktop::dock::Entry>& all, const std::string&) { return all; },
-            [&](const std::string& path) { return icons.Find(OrganizerWide(path)); }, {}, {}, {}, {}});
+        DockWindow dock(
+            wc.hInstance,
+            {[&](const kongdesktop::dock::Item& item) { return icons.Find(OrganizerWide(item.path)); }, {}, {}});
+        LaunchpadWindow launchpad(
+            wc.hInstance, {[&] { return entries; },
+                           [](const std::vector<kongdesktop::dock::Entry>& all, const std::string&) { return all; },
+                           [&](const std::string& path) { return icons.Find(OrganizerWide(path)); },
+                           {},
+                           {},
+                           {},
+                           {}});
         // Both dock layers above the isolated background, icon layer on top.
         const auto raise = [&] {
             SetWindowPos(dock.Handle(), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -145,32 +163,37 @@ int main(int argc, char** argv) {
             ShowWindow(background, SW_HIDE);
             Pump(900);
             DwmFlush();
-            RECT crop=dock.ScreenBounds();
-            crop.top=std::max(work.top,crop.top-100);crop.bottom=std::min(work.bottom,crop.bottom+24);
-            crop.left=std::max(work.left,crop.left-64);crop.right=std::min(work.right,crop.right+64);
+            RECT crop = dock.ScreenBounds();
+            crop.top = std::max(work.top, crop.top - 100);
+            crop.bottom = std::min(work.bottom, crop.bottom + 24);
+            crop.left = std::max(work.left, crop.left - 64);
+            crop.right = std::min(work.right, crop.right + 64);
             Save(output / ("dock-none-reflection-" + std::to_string(scale) + ".bmp"), crop);
             ShowWindow(background, SW_SHOWNOACTIVATE);
         }
         for (const bool frosted : {true, false}) {
-            if(getenv("KONGDESKTOP_DOCK_REFLECTION_ONLY"))break;
+            if (getenv("KONGDESKTOP_DOCK_REFLECTION_ONLY"))
+                break;
             const std::string material = frosted ? "frosted" : "liquid";
             DockAppearance shown;
             shown.frosted = frosted;
             // Lift above any other dock on the desktop when asked.
-            if (getenv("KONGDESKTOP_DOCK_LIFT")) shown.bottomOffset = 160;
+            if (getenv("KONGDESKTOP_DOCK_LIFT"))
+                shown.bottomOffset = 160;
             Require(dock.Show(items, shown), "dock shows");
             raise();
             const auto ready = GetTickCount64() + 5000;
-            while (dock.MaterialState() != WidgetMaterialState::Ready && GetTickCount64() < ready) Pump(25);
+            while (dock.MaterialState() != WidgetMaterialState::Ready && GetTickCount64() < ready)
+                Pump(25);
             // Hover the fourth icon: it magnifies most, neighbours less.
             RECT layer{}, bar{};
             GetWindowRect(dock.Handle(), &layer);
             GetWindowRect(dock.BarHandle(), &bar);
             const auto slot = DockWindow::Slot(items, 3);
             const float scale = static_cast<float>(GetDpiForWindow(dock.Handle())) / 96;
-            SendMessageW(dock.Handle(), WM_MOUSEMOVE, 0, MAKELPARAM(
-                static_cast<int>(bar.left - layer.left + (slot.x + slot.width / 2) * scale),
-                static_cast<int>(bar.top - layer.top + 40 * scale)));
+            SendMessageW(dock.Handle(), WM_MOUSEMOVE, 0,
+                         MAKELPARAM(static_cast<int>(bar.left - layer.left + (slot.x + slot.width / 2) * scale),
+                                    static_cast<int>(bar.top - layer.top + 40 * scale)));
             Pump(700);
             raise();
             Pump(100);
@@ -192,27 +215,31 @@ int main(int argc, char** argv) {
                     const float t = static_cast<float>(GetTickCount64() - start) / 1500.f;
                     const float x = span * (t < .5f ? t * 2 : 2 - t * 2);
                     QueryPerformanceCounter(&a);
-                    SendMessageW(dock.Handle(), WM_MOUSEMOVE, 0, MAKELPARAM(
-                        static_cast<int>(bar.left - layer.left + x * scale), static_cast<int>(bar.top - layer.top + 40 * scale)));
+                    SendMessageW(dock.Handle(), WM_MOUSEMOVE, 0,
+                                 MAKELPARAM(static_cast<int>(bar.left - layer.left + x * scale),
+                                            static_cast<int>(bar.top - layer.top + 40 * scale)));
                     ++events;
                     MSG m{};
                     while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-                        if (m.message == WM_MOUSELEAVE) continue;
+                        if (m.message == WM_MOUSELEAVE)
+                            continue;
                         DispatchMessageW(&m);
                     }
                     QueryPerformanceCounter(&b);
-                    const double ms = static_cast<double>(b.QuadPart - a.QuadPart) * 1000 / static_cast<double>(frequency.QuadPart);
+                    const double ms =
+                        static_cast<double>(b.QuadPart - a.QuadPart) * 1000 / static_cast<double>(frequency.QuadPart);
                     worst = std::max(worst, ms);
                     total += ms;
                     DwmFlush();
                     ++frames;
                     RECT now{};
                     GetWindowRect(dock.BarHandle(), &now);
-                    if (now.left != last.left || now.right != last.right) ++moved;
+                    if (now.left != last.left || now.right != last.right)
+                        ++moved;
                     last = now;
                 }
-                std::cout << "dock sweep " << material << ": frames=" << frames << " barMoves=" << moved << " avgMs="
-                          << total / events << " worstMs=" << worst << "\n";
+                std::cout << "dock sweep " << material << ": frames=" << frames << " barMoves=" << moved
+                          << " avgMs=" << total / events << " worstMs=" << worst << "\n";
             }
             SendMessageW(dock.Handle(), WM_MOUSELEAVE, 0, 0);
             Pump(600);
@@ -230,60 +257,77 @@ int main(int argc, char** argv) {
                 while (AnimationSeconds() - start < .7) {
                     // Synthetic hover over the grid while it opens (as a pointer resting there would).
                     if (getenv("KONGDESKTOP_DOCK_HOVER") && ++hoverTick % 3 == 0) {
-                        RECT lp{}; GetClientRect(launchpad.Handle(), &lp);
-                        SendMessageW(launchpad.Handle(), WM_MOUSEMOVE, 0, MAKELPARAM(lp.right / 3 + hoverTick, lp.bottom / 2));
+                        RECT lp{};
+                        GetClientRect(launchpad.Handle(), &lp);
+                        SendMessageW(launchpad.Handle(), WM_MOUSEMOVE, 0,
+                                     MAKELPARAM(lp.right / 3 + hoverTick, lp.bottom / 2));
                     }
                     MSG m{};
                     while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
                         const double before = AnimationSeconds();
                         DispatchMessageW(&m);
                         const double spent = (AnimationSeconds() - before) * 1000;
-                        if (spent > 4) std::cout << "[msg 0x" << std::hex << m.message << std::dec << " " << static_cast<int>(spent) << "ms] ";
+                        if (spent > 4)
+                            std::cout << "[msg 0x" << std::hex << m.message << std::dec << " "
+                                      << static_cast<int>(spent) << "ms] ";
                     }
                     const double flush = AnimationSeconds();
                     DwmFlush();
                     const double waited = (AnimationSeconds() - flush) * 1000;
-                    if (waited > 12) std::cout << "[flush " << static_cast<int>(waited) << "ms] ";
+                    if (waited > 12)
+                        std::cout << "[flush " << static_cast<int>(waited) << "ms] ";
                     ++frames;
                     RECT now{};
                     GetWindowRect(launchpad.Handle(), &now);
                     if (now.left != last.left || now.top != last.top || now.right != last.right) {
                         ++changes;
-                        std::cout << static_cast<int>((AnimationSeconds() - start) * 1000) << ":" << (now.right - now.left) << " ";
+                        std::cout << static_cast<int>((AnimationSeconds() - start) * 1000) << ":"
+                                  << (now.right - now.left) << " ";
                     } else {
-                        std::cout << "(" << static_cast<int>((AnimationSeconds() - start) * 1000) << " p" << launchpad.Presence() << ") ";
+                        std::cout << "(" << static_cast<int>((AnimationSeconds() - start) * 1000) << " p"
+                                  << launchpad.Presence() << ") ";
                     }
                     last = now;
-                    if (frames == 4) Save(output / ("launchpad-opening-" + material + ".bmp"), work);
+                    if (frames == 4)
+                        Save(output / ("launchpad-opening-" + material + ".bmp"), work);
                 }
-                std::cout << "launchpad open " << material << ": frames=" << frames << " frameChanges=" << changes << "\n";
+                std::cout << "launchpad open " << material << ": frames=" << frames << " frameChanges=" << changes
+                          << "\n";
                 {
                     const double paintStart = AnimationSeconds();
-                    for (int i = 0; i < 20; ++i) launchpad.Paint();
-                    std::cout << "launchpad full paint avgMs=" << (AnimationSeconds() - paintStart) * 1000 / 20 << std::endl;
+                    for (int i = 0; i < 20; ++i)
+                        launchpad.Paint();
+                    std::cout << "launchpad full paint avgMs=" << (AnimationSeconds() - paintStart) * 1000 / 20
+                              << std::endl;
                 }
             }
             Pump(500);
             if (launchpad.SearchHandle())
-                SetWindowPos(launchpad.SearchHandle(), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                SetWindowPos(launchpad.SearchHandle(), HWND_TOPMOST, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             const auto glass = GetTickCount64() + 5000;
-            while (launchpad.MaterialState() != WidgetMaterialState::Ready && GetTickCount64() < glass) Pump(25);
+            while (launchpad.MaterialState() != WidgetMaterialState::Ready && GetTickCount64() < glass)
+                Pump(25);
             Pump(300);
             DwmFlush();
             Save(output / ("launchpad-" + material + ".bmp"), work);
             launchpad.Hide();
             Pump(600);
-            std::cout << "after close: visible=" << IsWindowVisible(launchpad.Handle()) << " material=" << static_cast<int>(launchpad.MaterialState()) << " animating=" << launchpad.Animating() << std::endl;
+            std::cout << "after close: visible=" << IsWindowVisible(launchpad.Handle())
+                      << " material=" << static_cast<int>(launchpad.MaterialState())
+                      << " animating=" << launchpad.Animating() << std::endl;
         }
         dock.Stop();
         launchpad.Stop();
         icons.Stop();
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
-        if (background) DestroyWindow(background);
+        if (background)
+            DestroyWindow(background);
         return 1;
     }
-    if (background) DestroyWindow(background);
+    if (background)
+        DestroyWindow(background);
     std::cout << "dock preview written\n";
     return 0;
 }

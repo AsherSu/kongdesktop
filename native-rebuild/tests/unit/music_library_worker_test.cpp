@@ -30,9 +30,12 @@ using Json = nlohmann::json;
 using Microsoft::WRL::ComPtr;
 
 void Check(bool ok, const char* message) {
-    if (!ok) throw std::runtime_error(message);
+    if (!ok)
+        throw std::runtime_error(message);
 }
-void Require(HRESULT result) { Check(SUCCEEDED(result), "WIC fixture"); }
+void Require(HRESULT result) {
+    Check(SUCCEEDED(result), "WIC fixture");
+}
 void Write(const fs::path& path, const std::string& bytes) {
     std::ofstream out(path, std::ios::binary);
     out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
@@ -42,7 +45,7 @@ std::string Read(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
-template<class Predicate> void Wait(Predicate predicate) {
+template <class Predicate> void Wait(Predicate predicate) {
     const auto deadline = std::chrono::steady_clock::now() + 15s;
     while (!predicate()) {
         Check(std::chrono::steady_clock::now() < deadline, "worker timeout");
@@ -52,10 +55,12 @@ template<class Predicate> void Wait(Predicate predicate) {
 std::vector<MusicLibraryWorkerResult> Idle(MusicLibraryWorker& worker) {
     std::vector<MusicLibraryWorkerResult> results;
     Wait([&] {
-        for (auto& item : worker.Drain()) results.push_back(std::move(item));
+        for (auto& item : worker.Drain())
+            results.push_back(std::move(item));
         return !worker.HasWork();
     });
-    for (auto& item : worker.Drain()) results.push_back(std::move(item));
+    for (auto& item : worker.Drain())
+        results.push_back(std::move(item));
     return results;
 }
 std::string Png(bool noisy = false) {
@@ -75,10 +80,13 @@ std::string Png(bool noisy = false) {
     Require(frame->SetPixelFormat(&format));
     std::vector<BYTE> pixels(edge * edge * 3, 80);
     std::uint32_t random = 17;
-    if (noisy) for (auto& pixel : pixels) {
-        random ^= random << 13; random ^= random >> 17; random ^= random << 5;
-        pixel = static_cast<BYTE>(random);
-    }
+    if (noisy)
+        for (auto& pixel : pixels) {
+            random ^= random << 13;
+            random ^= random >> 17;
+            random ^= random << 5;
+            pixel = static_cast<BYTE>(random);
+        }
     Require(frame->WritePixels(edge, edge * 3, static_cast<UINT>(pixels.size()), pixels.data()));
     Require(frame->Commit());
     Require(encoder->Commit());
@@ -114,38 +122,45 @@ void Mp3(const fs::path& path, const std::string& image = {}) {
 
 struct HttpHandle {
     HINTERNET value = nullptr;
-    ~HttpHandle() { if (value) WinHttpCloseHandle(value); }
+    ~HttpHandle() {
+        if (value)
+            WinHttpCloseHandle(value);
+    }
 };
 std::string Fetch(const std::string& url, const std::wstring& origin, DWORD& status,
-    std::wstring* allowedOrigin = nullptr) {
+                  std::wstring* allowedOrigin = nullptr) {
     status = 0;
-    if (allowedOrigin) allowedOrigin->clear();
+    if (allowedOrigin)
+        allowedOrigin->clear();
     const std::wstring wide(url.begin(), url.end());
     URL_COMPONENTS parts{};
     parts.dwStructSize = sizeof(parts);
     parts.dwHostNameLength = parts.dwUrlPathLength = static_cast<DWORD>(-1);
     Check(WinHttpCrackUrl(wide.c_str(), 0, 0, &parts), "parse lease URL");
-    Check(std::wstring(parts.lpszHostName, parts.dwHostNameLength) == L"127.0.0.1",
-        "lease binds loopback only");
-    HttpHandle client{WinHttpOpen(L"isolated-music-worker-test", WINHTTP_ACCESS_TYPE_NO_PROXY,
-        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)};
+    Check(std::wstring(parts.lpszHostName, parts.dwHostNameLength) == L"127.0.0.1", "lease binds loopback only");
+    HttpHandle client{WinHttpOpen(L"isolated-music-worker-test", WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME,
+                                  WINHTTP_NO_PROXY_BYPASS, 0)};
     Check(client.value != nullptr, "HTTP fixture client");
     WinHttpSetTimeouts(client.value, 1000, 1000, 1000, 1000);
     HttpHandle connection{WinHttpConnect(client.value, L"127.0.0.1", parts.nPort, 0)};
     const std::wstring path(parts.lpszUrlPath, parts.dwUrlPathLength);
-    HttpHandle request{WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
-        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, 0)};
+    HttpHandle request{WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                          WINHTTP_DEFAULT_ACCEPT_TYPES, 0)};
     const auto headers = L"Origin: " + origin + L"\r\n";
-    if (!WinHttpSendRequest(request.value, headers.c_str(), static_cast<DWORD>(headers.size()),
-        WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(request.value, nullptr)) return {};
+    if (!WinHttpSendRequest(request.value, headers.c_str(), static_cast<DWORD>(headers.size()), WINHTTP_NO_REQUEST_DATA,
+                            0, 0, 0) ||
+        !WinHttpReceiveResponse(request.value, nullptr))
+        return {};
     DWORD size = sizeof(status);
     Check(WinHttpQueryHeaders(request.value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-        WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX), "HTTP status");
+                              WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX),
+          "HTTP status");
     if (allowedOrigin) {
         wchar_t header[256]{};
         size = sizeof(header);
-        if (WinHttpQueryHeaders(request.value, WINHTTP_QUERY_CUSTOM, L"Access-Control-Allow-Origin",
-            header, &size, WINHTTP_NO_HEADER_INDEX)) *allowedOrigin = header;
+        if (WinHttpQueryHeaders(request.value, WINHTTP_QUERY_CUSTOM, L"Access-Control-Allow-Origin", header, &size,
+                                WINHTTP_NO_HEADER_INDEX))
+            *allowedOrigin = header;
     }
     std::string body;
     char buffer[4096];
@@ -156,7 +171,7 @@ std::string Fetch(const std::string& url, const std::wstring& origin, DWORD& sta
     }
     return body;
 }
-}
+} // namespace
 
 int main() {
     const auto com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -165,22 +180,22 @@ int main() {
         {
             MusicLibraryWorker lazy({root / "unused", {}});
             Check(!lazy.HasWork() && lazy.Drain().empty() && !lazy.Resolve("local-1"),
-                "construction, Drain and Resolve are lazy");
+                  "construction, Drain and Resolve are lazy");
             Check(!lazy.Page(0, 0) && !lazy.HasWork() && !fs::exists(root / "unused"),
-                "zero page limit is rejected without starting worker");
+                  "zero page limit is rejected without starting worker");
             lazy.SetVisible(true);
             lazy.SetVisible(false);
             Check(!fs::exists(root / "unused"), "visibility does not create storage");
             lazy.Shutdown();
             Check(!lazy.Restore() && !lazy.SaveQueue({}) && !fs::exists(root / "unused"),
-                "shutdown does not start unused worker");
+                  "shutdown does not start unused worker");
         }
         {
             MusicLibraryWorker invalidRoot({fs::path("relative-worker-invalid"), {}});
             Check(invalidRoot.Restore(), "invalid root validated on worker");
             const auto results = Idle(invalidRoot);
-            Check(results.size() == 1 && results[0].error == "storage-unavailable" &&
-                !results[0].restoredQueue, "relative root fails without UI-thread disk work");
+            Check(results.size() == 1 && results[0].error == "storage-unavailable" && !results[0].restoredQueue,
+                  "relative root fails without UI-thread disk work");
         }
         const auto first = root / L"\u6d4b\u8bd5.mp3", second = root / "second.wav";
         Mp3(first);
@@ -190,53 +205,56 @@ int main() {
         const auto ui = std::this_thread::get_id();
         const auto storage = root / "state";
         MusicLibraryWorker worker({storage, [&] {
-            if (std::this_thread::get_id() == ui) wrongThread = true;
-            ++wakes;
-        }});
+                                       if (std::this_thread::get_id() == ui)
+                                           wrongThread = true;
+                                       ++wakes;
+                                   }});
         Check(!worker.Import({}) && !worker.Play("../escape") && !worker.Artwork("local-1"),
-            "invalid input and hidden artwork rejected");
-        Check(worker.Import({first.wstring(), second.wstring(), (root / "missing.mp3").wstring()}),
-            "import scheduled");
+              "invalid input and hidden artwork rejected");
+        Check(worker.Import({first.wstring(), second.wstring(), (root / "missing.mp3").wstring()}), "import scheduled");
         auto results = Idle(worker);
         Check(results.size() == 1 && results[0].imported && results[0].imported->added == 2 &&
-            results[0].imported->failures.size() == 1, "isolated import retains per-file failures");
+                  results[0].imported->failures.size() == 1,
+              "isolated import retains per-file failures");
         const auto state = Json::parse(results[0].state);
         Check(state.at("total") == 2 && state.at("tracks")[0].at("source") == "" &&
-            results[0].state.find(root.wstring()) == std::wstring::npos,
-            "UI projection does not expose native source paths");
+                  results[0].state.find(root.wstring()) == std::wstring::npos,
+              "UI projection does not expose native source paths");
         const auto id = state.at("tracks")[0].at("id").get<std::string>();
         const auto other = state.at("tracks")[1].at("id").get<std::string>();
         const auto track = worker.Resolve(id);
         Check(track && !track->source.empty() && !worker.Resolve("local-999999999999999999"),
-            "native memory cache resolves only imported identities");
+              "native memory cache resolves only imported identities");
         Wait([&] { return wakes > 0; });
         Check(!wrongThread, "wake comes from worker, not UI");
         Check(worker.Page(1, 1), "page scheduled");
         results = Idle(worker);
         Check(Json::parse(results.back().state).at("tracks").size() == 1 &&
-            Json::parse(results.back().state).at("offset") == 1, "bounded paginated state");
+                  Json::parse(results.back().state).at("offset") == 1,
+              "bounded paginated state");
 
         Check(worker.Play(id) && worker.Play(other, Action::Enqueue) && worker.Play(other) &&
-            worker.Play(id, Action::InsertNext), "playback actions accepted");
+                  worker.Play(id, Action::InsertNext),
+              "playback actions accepted");
         results = Idle(worker);
         unsigned plays = 0, enqueues = 0, inserts = 0;
         std::uint64_t last = 0;
         for (const auto& result : results) {
-            if (result.action == Action::None) continue;
+            if (result.action == Action::None)
+                continue;
             Check(result.generation > last, "playback generations increase");
             last = result.generation;
             if (result.action == Action::Play) {
                 ++plays;
-                Check(result.playId == other && result.playTracks.size() == 2,
-                    "latest play supplies native queue");
+                Check(result.playId == other && result.playTracks.size() == 2, "latest play supplies native queue");
             } else if (result.action == Action::Enqueue) {
                 ++enqueues;
                 Check(result.playTracks.size() == 1 && result.playTracks[0].id == other,
-                    "enqueue has only requested ID");
+                      "enqueue has only requested ID");
             } else if (result.action == Action::InsertNext) {
                 ++inserts;
                 Check(result.playTracks.size() == 1 && result.playTracks[0].id == id,
-                    "insert-next has only requested ID");
+                      "insert-next has only requested ID");
             }
         }
         Check(plays == 1 && enqueues == 1 && inserts == 1, "stale play suppressed, ordered additions retained");
@@ -260,22 +278,23 @@ int main() {
             Check(worker.SaveQueue(snapshot), "equivalent runtime snapshots accepted");
         }
         Idle(worker);
-        Check(Read(storage / "queue.json") == savedBytes &&
-            fs::last_write_time(storage / "queue.json") == savedTime, "identical queue is never rewritten");
+        Check(Read(storage / "queue.json") == savedBytes && fs::last_write_time(storage / "queue.json") == savedTime,
+              "identical queue is never rewritten");
         for (unsigned i = 1; i <= 5; ++i) {
             snapshot.position = 0.1 + i * 0.1;
             Check(worker.SaveQueue(snapshot), "progress snapshot accepted");
             std::this_thread::sleep_for(250ms);
             worker.Drain();
         }
-        Check(Read(storage / "queue.json") == savedBytes &&
-            fs::last_write_time(storage / "queue.json") == savedTime, "250 ms progress never writes at UI cadence");
+        Check(Read(storage / "queue.json") == savedBytes && fs::last_write_time(storage / "queue.json") == savedTime,
+              "250 ms progress never writes at UI cadence");
         // Structural changes pull the pending progress save forward and merge all latest fields.
         snapshot.volume = 0.5;
         Check(worker.SaveQueue(snapshot), "structural change expedites pending progress");
         Idle(worker);
         Check(Json::parse(Read(storage / "queue.json")).at("position") == snapshot.position &&
-            Json::parse(Read(storage / "queue.json")).at("volume") == 0.5, "latest queue fields coalesced");
+                  Json::parse(Read(storage / "queue.json")).at("volume") == 0.5,
+              "latest queue fields coalesced");
         auto invalid = snapshot;
         {
             auto online = snapshot;
@@ -298,11 +317,11 @@ int main() {
             MusicLibraryWorker reader({onlineRoot, {}});
             Check(reader.Restore(), "online playback preferences reload scheduled");
             const auto loaded = Idle(reader);
-            Check(loaded.size() == 1 && loaded[0].restoredQueue &&
-                loaded[0].restoredQueue->queue.empty() && loaded[0].restoredQueue->volume == 0.27 &&
-                loaded[0].restoredQueue->muted && loaded[0].restoredQueue->shuffle &&
-                loaded[0].restoredQueue->repeat == kongdesktop::music::RepeatMode::All,
-                "online volume mute shuffle repeat survive process restart without persisting provider tracks");
+            Check(loaded.size() == 1 && loaded[0].restoredQueue && loaded[0].restoredQueue->queue.empty() &&
+                      loaded[0].restoredQueue->volume == 0.27 && loaded[0].restoredQueue->muted &&
+                      loaded[0].restoredQueue->shuffle &&
+                      loaded[0].restoredQueue->repeat == kongdesktop::music::RepeatMode::All,
+                  "online volume mute shuffle repeat survive process restart without persisting provider tracks");
         }
         invalid.queue[0].id = "online:forbidden";
         Check(!worker.SaveQueue(invalid), "nonlocal queue rejected");
@@ -315,14 +334,13 @@ int main() {
         Check(worker.SaveQueue(invalid), "removed local ID filtered asynchronously");
         results = Idle(worker);
         const auto filteredQueue = Json::parse(Read(storage / "queue.json"));
-        Check(std::all_of(results.begin(), results.end(), [](const auto& result) {
-            return result.error.empty();
-        }) && filteredQueue.at("ids") == Json::array({other}) &&
-            filteredQueue.at("current") == other && filteredQueue.at("position") == 0,
-            "removed item cannot block saving surviving queue entries");
+        Check(std::all_of(results.begin(), results.end(), [](const auto& result) { return result.error.empty(); }) &&
+                  filteredQueue.at("ids") == Json::array({other}) && filteredQueue.at("current") == other &&
+                  filteredQueue.at("position") == 0,
+              "removed item cannot block saving surviving queue entries");
         const auto beforeFailure = Read(storage / "queue.json");
-        HANDLE locked = CreateFileW((storage / "queue.json").c_str(), GENERIC_READ,
-            FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE locked = CreateFileW((storage / "queue.json").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         Check(locked != INVALID_HANDLE_VALUE, "lock isolated queue fixture");
         auto blocked = snapshot;
         blocked.volume = 0.75;
@@ -330,52 +348,52 @@ int main() {
         results = Idle(worker);
         CloseHandle(locked);
         Check(Read(storage / "queue.json") == beforeFailure &&
-            std::any_of(results.begin(), results.end(), [](const auto& result) {
-                return result.error == "queue-save-failed" && !result.state.empty() &&
-                    Json::parse(result.state).at("error") == result.error;
-            }), "atomic save failure preserves disk queue and reaches Drain");
+                  std::any_of(results.begin(), results.end(),
+                              [](const auto& result) {
+                                  return result.error == "queue-save-failed" && !result.state.empty() &&
+                                         Json::parse(result.state).at("error") == result.error;
+                              }),
+              "atomic save failure preserves disk queue and reaches Drain");
         const auto failureTime = fs::last_write_time(storage / "queue.json");
         const auto wakeDeadline = std::chrono::steady_clock::now() + 1500ms;
         unsigned retryErrors = 0;
         while (std::chrono::steady_clock::now() < wakeDeadline) {
             for (const auto& result : worker.Drain())
-                if (!result.error.empty()) ++retryErrors;
+                if (!result.error.empty())
+                    ++retryErrors;
             blocked.revision++;
             blocked.analysis.energy += 0.01;
             Check(worker.SaveQueue(blocked), "Drain feedback supplies failed snapshot");
             std::this_thread::sleep_for(250ms);
         }
-        Check(!worker.HasWork() && retryErrors == 0 &&
-            fs::last_write_time(storage / "queue.json") == failureTime,
-            "unchanged failed signature never requeues or wakes after Drain");
+        Check(!worker.HasWork() && retryErrors == 0 && fs::last_write_time(storage / "queue.json") == failureTime,
+              "unchanged failed signature never requeues or wakes after Drain");
         blocked.position += 0.01;
         Check(worker.SaveQueue(blocked), "new progress after failed save accepted");
         std::this_thread::sleep_for(900ms);
         Check(fs::last_write_time(storage / "queue.json") == failureTime && worker.Drain().empty(),
-            "position changes after failure retain 30-second backoff, not 750 ms retries");
+              "position changes after failure retain 30-second backoff, not 750 ms retries");
         blocked.position = snapshot.position;
         Check(worker.SaveQueue(blocked, true), "explicit retry accepts unchanged failed snapshot");
         Idle(worker);
         Check(Json::parse(Read(storage / "queue.json")).at("volume") == blocked.volume,
-            "explicit retry succeeds when storage becomes writable");
+              "explicit retry succeeds when storage becomes writable");
         Check(worker.SaveQueue(snapshot), "new persistent change accepted");
         Idle(worker);
 
         worker.SetVisible(true);
         Check(worker.Artwork(id), "artwork request");
         results = Idle(worker);
-        const auto art = std::find_if(results.begin(), results.end(), [](const auto& result) {
-            return !result.artworkUrl.empty();
-        });
-        Check(art != results.end() && art->artworkId == id &&
-            art->artworkUrl.find(id) == std::string::npos, "single opaque artwork lease");
+        const auto art =
+            std::find_if(results.begin(), results.end(), [](const auto& result) { return !result.artworkUrl.empty(); });
+        Check(art != results.end() && art->artworkId == id && art->artworkUrl.find(id) == std::string::npos,
+              "single opaque artwork lease");
         const auto artworkUrl = art->artworkUrl;
         DWORD status = 0;
         std::wstring cors;
         const auto png = Fetch(artworkUrl, L"https://kongdesktop.local", status, &cors);
-        Check(status == 200 && cors == L"https://kongdesktop.local" &&
-            png.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) == 0,
-            "native embedded cover is served through restricted loopback");
+        Check(status == 200 && cors == L"https://kongdesktop.local" && png.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) == 0,
+              "native embedded cover is served through restricted loopback");
         Fetch(artworkUrl, L"https://untrusted.invalid", status, &cors);
         Check(status == 200 && cors.empty(), "untrusted web origin receives no CORS permission");
         Check(worker.Artwork(other), "coverless replacement accepted");
@@ -396,43 +414,47 @@ int main() {
         Wait([&] { return wakes.load() > beforeArt; });
         worker.SetVisible(false);
         results = Idle(worker);
-        Check(std::none_of(results.begin(), results.end(), [](const auto& result) {
-            return !result.artworkUrl.empty();
-        }), "hidden view never drains a late artwork URL");
+        Check(
+            std::none_of(results.begin(), results.end(), [](const auto& result) { return !result.artworkUrl.empty(); }),
+            "hidden view never drains a late artwork URL");
 
         snapshot.position = 0.7;
         Check(worker.SaveQueue(snapshot), "latest progress queued before shutdown");
         worker.Shutdown();
-        Check(Json::parse(Read(storage / "queue.json")).at("position") == 0.7 &&
-            !worker.HasWork() && !worker.Resolve(id) && !worker.Play(id), "shutdown flushes latest and clears native cache");
+        Check(Json::parse(Read(storage / "queue.json")).at("position") == 0.7 && !worker.HasWork() &&
+                  !worker.Resolve(id) && !worker.Play(id),
+              "shutdown flushes latest and clears native cache");
         worker.Shutdown();
         {
             MusicLibraryWorker restored({storage, {}});
             Check(restored.Restore(), "restore scheduled");
             results = Idle(restored);
             Check(results.size() == 1 && results[0].restored && results[0].action == Action::Restore &&
-                results[0].restoredQueue && !results[0].restoredQueue->playing &&
-                results[0].restoredQueue->status == kongdesktop::music::PlaybackStatus::Paused &&
-                results[0].restoredQueue->position == 0.7 &&
-                !results[0].restoredQueue->queue[0].source.empty(), "queue restores paused with native sources");
+                      results[0].restoredQueue && !results[0].restoredQueue->playing &&
+                      results[0].restoredQueue->status == kongdesktop::music::PlaybackStatus::Paused &&
+                      results[0].restoredQueue->position == 0.7 && !results[0].restoredQueue->queue[0].source.empty(),
+                  "queue restores paused with native sources");
             const auto restoredTime = fs::last_write_time(storage / "queue.json");
             Check(restored.SaveQueue(*results[0].restoredQueue), "restored snapshot accepted");
             Idle(restored);
             Check(fs::last_write_time(storage / "queue.json") == restoredTime,
-                "unchanged restored queue is not rewritten");
+                  "unchanged restored queue is not rewritten");
             Check(restored.Restore() && restored.Play(other), "play supersedes in-flight restore");
             results = Idle(restored);
-            Check(std::none_of(results.begin(), results.end(), [](const auto& result) {
-                return result.restoredQueue || result.action == Action::Restore;
-            }) && std::count_if(results.begin(), results.end(), [](const auto& result) {
-                return result.restored && result.action == Action::None;
-            }) == 1 && results.back().action == Action::Play,
-                "late restore preserves completion marker without overwriting newer user play");
+            Check(std::none_of(
+                      results.begin(), results.end(),
+                      [](const auto& result) { return result.restoredQueue || result.action == Action::Restore; }) &&
+                      std::count_if(
+                          results.begin(), results.end(),
+                          [](const auto& result) { return result.restored && result.action == Action::None; }) == 1 &&
+                      results.back().action == Action::Play,
+                  "late restore preserves completion marker without overwriting newer user play");
             Write(first, "changed candidate");
             Check(restored.Play(other), "candidate window revalidation");
             results = Idle(restored);
             Check(results.back().playTracks.size() == 1 && results.back().playTracks[0].id == other &&
-                !restored.Resolve(id), "play validates nonselected candidates before publishing native queue");
+                      !restored.Resolve(id),
+                  "play validates nonselected candidates before publishing native queue");
             Check(restored.Remove(id), "remove scheduled");
             Idle(restored);
             Check(!restored.Resolve(id) && fs::exists(first), "remove invalidates cache but preserves source");
@@ -440,13 +462,13 @@ int main() {
             Check(restored.Page(0, 1), "memory-only page after file change");
             results = Idle(restored);
             Check(restored.Resolve(other).has_value() &&
-                Json::parse(results.back().state).at("tracks")[0].at("available") == true,
-                "page and display cache are not new playback authorization");
+                      Json::parse(results.back().state).at("tracks")[0].at("available") == true,
+                  "page and display cache are not new playback authorization");
             Check(restored.Play(other), "changed source revalidation scheduled");
             results = Idle(restored);
             Check(results.back().error == "track-unavailable" && results.back().playTracks.empty() &&
-                !restored.Resolve(other) && Json::parse(results.back().state).at("error") == "track-unavailable",
-                "changed file rejected, invalidated and visible in state.error");
+                      !restored.Resolve(other) && Json::parse(results.back().state).at("error") == "track-unavailable",
+                  "changed file rejected, invalidated and visible in state.error");
         }
         {
             const auto corrupt = root / "corrupt-worker-state";
@@ -455,10 +477,9 @@ int main() {
             MusicLibraryWorker protectedQueue({corrupt, {}});
             Check(protectedQueue.Restore(), "corrupt restore request");
             results = Idle(protectedQueue);
-            Check(results[0].restored && !results[0].restoredQueue &&
-                results[0].error == "queue-unreadable" &&
-                Json::parse(results[0].state).at("error") == "queue-unreadable",
-                "corrupt queue completes restore with visible failure");
+            Check(results[0].restored && !results[0].restoredQueue && results[0].error == "queue-unreadable" &&
+                      Json::parse(results[0].state).at("error") == "queue-unreadable",
+                  "corrupt queue completes restore with visible failure");
             Check(!protectedQueue.SaveQueue({}), "default save cannot replace corrupt queue");
             protectedQueue.Shutdown();
             Check(Read(corrupt / "queue.json") == "{broken", "shutdown preserves corrupt queue bytes");
@@ -467,13 +488,13 @@ int main() {
             earlySave.Shutdown();
             results = earlySave.Drain();
             Check(Read(corrupt / "queue.json") == "{broken" && results.size() == 1 &&
-                Json::parse(results[0].state).at("error") == "queue-unreadable",
-                "shutdown flush before Restore cannot destroy corrupt queue");
+                      Json::parse(results[0].state).at("error") == "queue-unreadable",
+                  "shutdown flush before Restore cannot destroy corrupt queue");
             MusicLibraryWorker repair({corrupt, {}});
             Check(repair.SaveQueue({}, true), "explicit repair authorized");
             Idle(repair);
             Check(Json::parse(Read(corrupt / "queue.json")).at("ids").empty(),
-                "explicit retry repairs corrupted queue");
+                  "explicit retry repairs corrupted queue");
         }
         {
             const auto galleryRoot = root / "gallery-state";
@@ -490,7 +511,7 @@ int main() {
             Check(gallery.Import(paths), "gallery fixture imported");
             results = Idle(gallery);
             Check(results.back().state.find(L"music-artwork:") == std::wstring::npos,
-                "hidden state never exposes artwork tokens");
+                  "hidden state never exposes artwork tokens");
             gallery.SetVisible(true);
             Check(gallery.Page(0, 256), "large page requested");
             results = Idle(gallery);
@@ -500,24 +521,24 @@ int main() {
             for (const auto& item : page.at("tracks")) {
                 ids.push_back(item.at("id").get<std::string>());
                 const auto url = item.at("artwork").get<std::string>();
-                if (url.empty()) continue;
+                if (url.empty())
+                    continue;
                 Check(url.rfind("http://127.0.0.1:", 0) == 0, "state contains only loopback artwork URL");
                 origins.insert(url.substr(0, url.find('/', 7)));
                 urls.insert(url);
             }
-            Check(urls.size() == 100 && origins.size() == 1,
-                "current page shares one server and caps leases at 100");
+            Check(urls.size() == 100 && origins.size() == 1, "current page shares one server and caps leases at 100");
             const auto firstUrl = page.at("tracks")[0].at("artwork").get<std::string>();
             const auto overlapUrl = page.at("tracks")[1].at("artwork").get<std::string>();
             DWORD galleryStatus = 0;
             Check(!Fetch(firstUrl, L"https://kongdesktop.local", galleryStatus).empty() && galleryStatus == 200,
-                "page lease serves actual PNG bytes");
+                  "page lease serves actual PNG bytes");
             Check(gallery.Page(1, 100), "overlapping next page");
             results = Idle(gallery);
             const auto next = Json::parse(results.back().state);
             Check(next.at("tracks")[0].at("artwork") == overlapUrl &&
-                !next.at("tracks")[99].at("artwork").get<std::string>().empty(),
-                "overlapping leases reused, freed budget serves newly visible item");
+                      !next.at("tracks")[99].at("artwork").get<std::string>().empty(),
+                  "overlapping leases reused, freed budget serves newly visible item");
             Fetch(firstUrl, L"https://kongdesktop.local", galleryStatus);
             Check(galleryStatus != 200, "off-page lease revoked");
             Check(gallery.Page(1, 100), "queued visible state before hide");
@@ -538,24 +559,23 @@ int main() {
             results = Idle(gallery);
             const auto shown = Json::parse(results.back().state);
             Check(shown.at("tracks")[0].at("artwork") != firstUrl &&
-                !shown.at("tracks")[0].at("artwork").get<std::string>().empty(),
-                "show uses new opaque tokens");
+                      !shown.at("tracks")[0].at("artwork").get<std::string>().empty(),
+                  "show uses new opaque tokens");
             Check(gallery.Artwork(ids[101]), "off-page explicit compatibility request");
             results = Idle(gallery);
-            const auto explicitResult = std::find_if(results.begin(), results.end(), [](const auto& result) {
-                return !result.artworkUrl.empty();
-            });
+            const auto explicitResult = std::find_if(results.begin(), results.end(),
+                                                     [](const auto& result) { return !result.artworkUrl.empty(); });
             Check(explicitResult != results.end() &&
-                explicitResult->artworkUrl.substr(0, explicitResult->artworkUrl.find('/', 7)) ==
-                    shown.at("tracks")[0].at("artwork").get<std::string>().substr(0,
-                        shown.at("tracks")[0].at("artwork").get<std::string>().find('/', 7)),
-                "single-item compatibility shares the page server");
+                      explicitResult->artworkUrl.substr(0, explicitResult->artworkUrl.find('/', 7)) ==
+                          shown.at("tracks")[0].at("artwork").get<std::string>().substr(
+                              0, shown.at("tracks")[0].at("artwork").get<std::string>().find('/', 7)),
+                  "single-item compatibility shares the page server");
             const auto noisy = Png(true);
             Mp3(picture, noisy);
             for (unsigned i = 0; i < 60; ++i)
                 fs::copy_file(picture, fs::path(paths[i]), fs::copy_options::overwrite_existing);
             Check(gallery.Import(std::vector<std::wstring>(paths.begin(), paths.begin() + 60)),
-                "large PNG budget fixture imported");
+                  "large PNG budget fixture imported");
             Idle(gallery);
             Check(gallery.Page(0, 60), "large PNG page");
             results = Idle(gallery);
@@ -563,14 +583,17 @@ int main() {
             std::size_t pngBytes = 0, leaseCount = 0, emptyCount = 0;
             for (const auto& item : budgetPage.at("tracks")) {
                 const auto url = item.at("artwork").get<std::string>();
-                if (url.empty()) { ++emptyCount; continue; }
+                if (url.empty()) {
+                    ++emptyCount;
+                    continue;
+                }
                 const auto body = Fetch(url, L"https://kongdesktop.local", galleryStatus);
                 Check(galleryStatus == 200, "budgeted image request succeeds");
                 pngBytes += body.size();
                 ++leaseCount;
             }
             Check(leaseCount > 0 && emptyCount > 0 && pngBytes <= 8 * 1024 * 1024,
-                "8 MiB resident PNG budget enforced with blank overflow entries");
+                  "8 MiB resident PNG budget enforced with blank overflow entries");
             gallery.SetVisible(false);
             Idle(gallery);
         }
@@ -594,28 +617,31 @@ int main() {
                 Check(measured.Page(i * 50, 50), "page timing request");
                 Idle(measured);
             }
-            std::cout << "512-track library, 8 pages: " <<
-                std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now() - begin).count() << " ms\n";
+            std::cout << "512-track library, 8 pages: "
+                      << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin)
+                             .count()
+                      << " ms\n";
         }
         {
             std::mutex mutex;
             std::condition_variable condition;
             bool entered = false, release = false;
             MusicLibraryWorker bounded({root / "bounded", [&] {
-                std::unique_lock<std::mutex> lock(mutex);
-                if (entered) return;
-                entered = true;
-                condition.notify_all();
-                condition.wait(lock, [&] { return release; });
-            }});
+                                            std::unique_lock<std::mutex> lock(mutex);
+                                            if (entered)
+                                                return;
+                                            entered = true;
+                                            condition.notify_all();
+                                            condition.wait(lock, [&] { return release; });
+                                        }});
             Check(bounded.Restore(), "bounded queue starts");
             {
                 std::unique_lock<std::mutex> lock(mutex);
                 condition.wait_for(lock, 15s, [&] { return entered; });
             }
             unsigned accepted = 0;
-            while (accepted < 40 && bounded.Remove("local-1")) ++accepted;
+            while (accepted < 40 && bounded.Remove("local-1"))
+                ++accepted;
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 release = true;
@@ -626,12 +652,14 @@ int main() {
         }
         // The only recursive removal is the exact directory reserved by this process.
         fs::remove_all(root);
-        if (SUCCEEDED(com)) CoUninitialize();
+        if (SUCCEEDED(com))
+            CoUninitialize();
         std::cout << "music library worker isolated checks passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << "\nFixture retained: " << root << '\n';
-        if (SUCCEEDED(com)) CoUninitialize();
+        if (SUCCEEDED(com))
+            CoUninitialize();
         return 1;
     }
 }

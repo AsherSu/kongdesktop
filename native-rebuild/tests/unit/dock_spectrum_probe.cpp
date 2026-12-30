@@ -34,7 +34,8 @@ void Pump(DWORD ms) {
     do {
         MSG m{};
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-            if (m.message == WM_MOUSELEAVE) continue;
+            if (m.message == WM_MOUSELEAVE)
+                continue;
             DispatchMessageW(&m);
         }
         Sleep(2);
@@ -59,7 +60,8 @@ int Ink(RECT r, bool foreground = false) {
     for (int i = 0; i < w * h; i += 3) {
         const int b = p[i] & 255, g = (p[i] >> 8) & 255, rr = (p[i] >> 16) & 255;
         if (foreground ? (rr > 230 && g > 230 && b > 230)
-                       : (std::abs(rr - 40) + std::abs(g - 70) + std::abs(b - 80) > 120)) ++ink;
+                       : (std::abs(rr - 40) + std::abs(g - 70) + std::abs(b - 80) > 120))
+            ++ink;
     }
     SelectObject(memory, old);
     DeleteObject(bitmap);
@@ -72,15 +74,19 @@ void Stack(const char* label) {
     for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT)) {
         DWORD pid = 0;
         GetWindowThreadProcessId(w, &pid);
-        if (!IsWindowVisible(w)) continue;
-        if (pid != GetCurrentProcessId()) { std::cout << "* "; continue; }
+        if (!IsWindowVisible(w))
+            continue;
+        if (pid != GetCurrentProcessId()) {
+            std::cout << "* ";
+            continue;
+        }
         wchar_t c[64]{};
         GetClassNameW(w, c, 64);
         std::wcout << c << L" > ";
     }
     std::cout << std::endl;
 }
-}  // namespace
+} // namespace
 int main(int argc, char**) {
     // Any argument: a Dock with no material ("无"), only its icons.
     const bool bare = argc > 1;
@@ -101,23 +107,28 @@ int main(int argc, char**) {
     view.lpszClassName = L"SHELLDLL_DefView";
     RegisterClassW(&view);
     const HWND realHost = desktop_level::Host();
-    HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
-                                work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
+    HWND host =
+        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
+                        work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
     CreateWindowExW(0, view.lpszClassName, L"", WS_CHILD, 0, 0, 1, 1, host, nullptr, wc.hInstance, nullptr);
     ShowWindow(host, SW_SHOWNOACTIVATE);
     // Sit right above the real desktop host, below every application, as
     // Explorer's does; the probe then reads only z-order, never pixels.
     SetWindowPos(host, GetWindow(realHost, GW_HWNDPREV), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     Pump(150);
-    std::vector<kongdesktop::dock::Item> items{{kongdesktop::dock::Kind::Launchpad, {}, "L", false}, {kongdesktop::dock::Kind::Kongdesktop, {}, "Kongdesktop", false},
-                                        {kongdesktop::dock::Kind::Pinned, R"(C:A.exe)", "A", false}};
+    std::vector<kongdesktop::dock::Item> items{{kongdesktop::dock::Kind::Launchpad, {}, "L", false},
+                                               {kongdesktop::dock::Kind::Kongdesktop, {}, "Kongdesktop", false},
+                                               {kongdesktop::dock::Kind::Pinned, R"(C:A.exe)", "A", false}};
     DockWindow dock(wc.hInstance, {});
     DockAppearance look;
     look.frosted = true;
     look.transparent = bare;
     dock.Show(items, look);
     desktop_level::Watcher watcher;
-    if (!watcher.Start(wc.hInstance)) { std::cerr << "desktop watcher start failed\n"; return 1; }
+    if (!watcher.Start(wc.hInstance)) {
+        std::cerr << "desktop watcher start failed\n";
+        return 1;
+    }
     Pump(400);
     const RECT bar = dock.ScreenBounds();
     // The spectrum: bare, clear, at the bottom of the desktop layer.
@@ -126,9 +137,14 @@ int main(int argc, char**) {
     int frame = 0;
     ports.draw = [&](WidgetCanvas& canvas, float w, float h) {
         for (int i = 0; i < 40; ++i)
-            canvas.Rounded({8.f + i * 20.f, h * .7f - (20 + (i * 37 + frame * 13) % 120), 14, 20.f + (i * 37 + frame * 13) % 120}, 0, 0xffffff, .95f);
+            canvas.Rounded(
+                {8.f + i * 20.f, h * .7f - (20 + (i * 37 + frame * 13) % 120), 14, 20.f + (i * 37 + frame * 13) % 120},
+                0, 0xffffff, .95f);
     };
-    ports.glass = false; ports.hoverPane = false; ports.bottom = true; ports.showCloseButton = false;
+    ports.glass = false;
+    ports.hoverPane = false;
+    ports.bottom = true;
+    ports.showCloseButton = false;
     NativeWidgetWindow widget(wc.hInstance, L"probe spectrum", limits, ports);
     auto prefs = kongdesktop::widget::Defaults(limits);
     prefs.placed = true;
@@ -142,31 +158,38 @@ int main(int argc, char**) {
     Stack("start");
     int failures = 0;
     const auto run = [&](const char* label, DWORD ms) {
-        int worst = base;bool order = true;
+        int worst = base;
+        bool order = true;
         const auto end = GetTickCount64() + ms;
         while (GetTickCount64() < end) {
             MSG m{};
             while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-                if (m.message == WM_MOUSELEAVE || m.message == WM_ACTIVATEAPP) continue;
+                if (m.message == WM_MOUSELEAVE || m.message == WM_ACTIVATEAPP)
+                    continue;
                 DispatchMessageW(&m);
             }
-            ++frame; widget.Paint(); DwmFlush();
+            ++frame;
+            widget.Paint();
+            DwmFlush();
             (void)Ink;
             const HWND icons = dock.Handle(), barWindow = dock.BarHandle();
-            order = order && desktop_level::Above(icons, widget.Handle()) && desktop_level::Above(barWindow, widget.Handle()) && desktop_level::Above(widget.Handle(), host) &&
+            order = order && desktop_level::Above(icons, widget.Handle()) &&
+                    desktop_level::Above(barWindow, widget.Handle()) && desktop_level::Above(widget.Handle(), host) &&
                     IsWindowVisible(icons) && IsWindowVisible(barWindow);
         }
         std::cout << label << ": minDockInk=" << worst << " dockAboveAndVisible=" << order << "\n";
         Stack(label);
-        if (!order) ++failures;
+        if (!order)
+            ++failures;
     };
     run("apart", 600);
     // Move it so its bars overlap the Dock, as a user drag would leave it.
-    RECT r{};GetWindowRect(widget.Handle(), &r);
+    RECT r{};
+    GetWindowRect(widget.Handle(), &r);
     const int targetY = bar.top - (r.bottom - r.top) * 7 / 10 + 20;
     for (int step = 1; step <= 10; ++step) {
-        SetWindowPos(widget.Handle(), nullptr, r.left + (bar.left - r.left) * step / 10, r.top + (targetY - r.top) * step / 10, 0, 0,
-                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(widget.Handle(), nullptr, r.left + (bar.left - r.left) * step / 10,
+                     r.top + (targetY - r.top) * step / 10, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         run("moving", 60);
     }
     run("over dock", 800);
@@ -175,13 +198,16 @@ int main(int argc, char**) {
         // middle and a point of the spectrum window with nothing drawn.
         const POINT middle{(bar.left + bar.right) / 2, (bar.top + bar.bottom) / 2};
         const HWND hit = WindowFromPoint(middle);
-        RECT w{};GetWindowRect(widget.Handle(), &w);
+        RECT w{};
+        GetWindowRect(widget.Handle(), &w);
         const HWND empty = WindowFromPoint({w.left + 4, w.top + 4});
         const bool through = hit != widget.Handle() && empty != widget.Handle();
         std::cout << "click-through=" << through << std::endl;
-        if (!through) ++failures;
+        if (!through)
+            ++failures;
     }
-    SendMessageW(widget.Handle(), WM_MOUSEACTIVATE, reinterpret_cast<WPARAM>(widget.Handle()), MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN));
+    SendMessageW(widget.Handle(), WM_MOUSEACTIVATE, reinterpret_cast<WPARAM>(widget.Handle()),
+                 MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN));
     run("after click", 800);
     // Something else lifts it (another program restacking): it goes back down.
     SetWindowPos(widget.Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -193,6 +219,7 @@ int main(int argc, char**) {
     dock.Stop();
     widget.Stop();
     DestroyWindow(host);
-    if (failures) std::cerr << "FAIL: the Dock was hidden or under the spectrum " << failures << " time(s)\n";
+    if (failures)
+        std::cerr << "FAIL: the Dock was hidden or under the spectrum " << failures << " time(s)\n";
     return failures ? 1 : 0;
 }

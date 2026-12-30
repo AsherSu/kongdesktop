@@ -20,18 +20,18 @@ void Check(bool condition, const char* message) {
     }
 }
 
-bool Equal(const std::vector<std::string>& actual,
-           std::initializer_list<std::string_view> expected) {
-    if (actual.size() != expected.size()) return false;
+bool Equal(const std::vector<std::string>& actual, std::initializer_list<std::string_view> expected) {
+    if (actual.size() != expected.size())
+        return false;
     std::size_t index = 0;
     for (const auto value : expected) {
-        if (actual[index++] != value) return false;
+        if (actual[index++] != value)
+            return false;
     }
     return true;
 }
 
-void CheckEqual(const std::vector<std::string>& actual,
-                std::initializer_list<std::string_view> expected,
+void CheckEqual(const std::vector<std::string>& actual, std::initializer_list<std::string_view> expected,
                 const char* message) {
     Check(Equal(actual, expected), message);
 }
@@ -42,37 +42,28 @@ void SelectionUsesStableIdsAndVisibleOrder() {
 
     interaction.Select(visible, "a", false, false);
     interaction.Select(visible, "c", false, true);
-    CheckEqual(interaction.Selected(), {"a", "b", "c"},
-               "shift selects the inclusive visible range");
+    CheckEqual(interaction.Selected(), {"a", "b", "c"}, "shift selects the inclusive visible range");
 
     interaction.Select(visible, "e", true, false);
-    CheckEqual(interaction.Selected(), {"a", "b", "c", "e"},
-               "ctrl adds a stable ID");
+    CheckEqual(interaction.Selected(), {"a", "b", "c", "e"}, "ctrl adds a stable ID");
 
     interaction.Select(visible, "b", true, false);
-    CheckEqual(interaction.Selected(), {"a", "c", "e"},
-               "ctrl toggles a stable ID");
+    CheckEqual(interaction.Selected(), {"a", "c", "e"}, "ctrl toggles a stable ID");
 
     interaction.Select(visible, "d", true, true);
-    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"},
-               "ctrl-shift appends the inclusive range");
-    Check(interaction.IsSelected("a") && interaction.IsSelected("e") &&
-              !interaction.IsSelected("missing"),
+    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"}, "ctrl-shift appends the inclusive range");
+    Check(interaction.IsSelected("a") && interaction.IsSelected("e") && !interaction.IsSelected("missing"),
           "selection lookup uses IDs");
 
     interaction.Select(visible, "c", false, false, true);
-    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"},
-               "preserveGroup keeps an already selected group");
+    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"}, "preserveGroup keeps an already selected group");
     interaction.Select(visible, "c", false, false);
-    CheckEqual(interaction.Selected(), {"c"},
-               "a normal mouse-up selection collapses the group");
+    CheckEqual(interaction.Selected(), {"c"}, "a normal mouse-up selection collapses the group");
 
     interaction.SelectAll(visible);
-    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"},
-               "select all follows visible order");
+    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"}, "select all follows visible order");
     interaction.Clear();
-    Check(interaction.Selected().empty() && !interaction.IsSelected("a"),
-          "clear removes selection");
+    Check(interaction.Selected().empty() && !interaction.IsSelected("a"), "clear removes selection");
 }
 
 void ReconcileUsesIdsAndRepairsAnchor() {
@@ -84,8 +75,7 @@ void ReconcileUsesIdsAndRepairsAnchor() {
 
     const std::vector<std::string> reordered{"c", "d", "a"};
     interaction.Reconcile(reordered);
-    CheckEqual(interaction.Selected(), {"c", "a"},
-               "reconcile filters removed IDs and follows current visible order");
+    CheckEqual(interaction.Selected(), {"c", "a"}, "reconcile filters removed IDs and follows current visible order");
 
     interaction.Select(reordered, "a", false, true);
     CheckEqual(interaction.Selected(), {"c", "d", "a"},
@@ -94,13 +84,11 @@ void ReconcileUsesIdsAndRepairsAnchor() {
     interaction.Select(reordered, "a", false, false);
     interaction.Reconcile({"c", "d"});
     interaction.Select({"c", "d"}, "d", false, true);
-    CheckEqual(interaction.Selected(), {"d"},
-               "shift falls back to the clicked ID when its anchor was removed");
+    CheckEqual(interaction.Selected(), {"d"}, "shift falls back to the clicked ID when its anchor was removed");
 
     interaction.SelectAll({"d", "c"});
     interaction.Reconcile({"c"});
-    CheckEqual(interaction.Selected(), {"c"},
-               "reconcile also handles select-all after removal");
+    CheckEqual(interaction.Selected(), {"c"}, "reconcile also handles select-all after removal");
     interaction.Reconcile({});
     Check(interaction.Selected().empty(), "empty visibility removes all selection");
     interaction.Select(initial, "d", false, true);
@@ -116,28 +104,22 @@ void DragPreviewMovesStableNoncontiguousGroup() {
     const auto before = order;
     Check(interaction.BeginDrag(order, "d"), "drag starts for a selected ID");
     Check(interaction.Dragging(), "dragging state is set");
-    CheckEqual(interaction.Dragged(), {"b", "d"},
-               "dragged group follows original order");
-    CheckEqual(interaction.Preview(), {"a", "b", "c", "d", "e", "f"},
-               "drag preview starts at original order");
+    CheckEqual(interaction.Dragged(), {"b", "d"}, "dragged group follows original order");
+    CheckEqual(interaction.Preview(), {"a", "b", "c", "d", "e", "f"}, "drag preview starts at original order");
     interaction.MoveBefore("b");
     Check(interaction.Preview() == order, "initial self target does not compact the group");
     Check(order == before, "begin drag does not mutate the caller's order");
 
     interaction.MoveBefore("e");
-    CheckEqual(interaction.Preview(), {"a", "c", "b", "d", "e", "f"},
-               "group moves forward before a target");
+    CheckEqual(interaction.Preview(), {"a", "c", "b", "d", "e", "f"}, "group moves forward before a target");
     interaction.MoveBefore("a");
-    CheckEqual(interaction.Preview(), {"b", "d", "a", "c", "e", "f"},
-               "group moves backward before a target");
+    CheckEqual(interaction.Preview(), {"b", "d", "a", "c", "e", "f"}, "group moves backward before a target");
     interaction.MoveBefore(std::nullopt);
-    CheckEqual(interaction.Preview(), {"a", "c", "e", "f", "b", "d"},
-               "no target moves the group to the end");
+    CheckEqual(interaction.Preview(), {"a", "c", "e", "f", "b", "d"}, "no target moves the group to the end");
 
     const auto previewBeforeSelfTarget = interaction.Preview();
     interaction.MoveBefore("d");
-    Check(interaction.Preview() == previewBeforeSelfTarget,
-          "target inside dragged group leaves preview unchanged");
+    Check(interaction.Preview() == previewBeforeSelfTarget, "target inside dragged group leaves preview unchanged");
     interaction.MoveBefore("b");
     Check(interaction.Preview() == previewBeforeSelfTarget,
           "every dragged ID is a self target, including the first one");
@@ -147,11 +129,9 @@ void DragPreviewMovesStableNoncontiguousGroup() {
     Check(order == before, "preview operations never mutate model order");
 
     interaction.EndDrag();
-    Check(!interaction.Dragging() && interaction.Dragged().empty() &&
-              interaction.Preview().empty(),
+    Check(!interaction.Dragging() && interaction.Dragged().empty() && interaction.Preview().empty(),
           "end drag clears drag state");
-    CheckEqual(interaction.Selected(), {"b", "d"},
-               "end drag keeps selection");
+    CheckEqual(interaction.Selected(), {"b", "d"}, "end drag keeps selection");
     Check(order == before, "ending an uncommitted drag leaves model order unchanged");
 }
 
@@ -162,16 +142,12 @@ void DraggingUnselectedIdSelectsOnlyThatId() {
     interaction.Select(order, "c", true, false);
 
     Check(interaction.BeginDrag(order, "b"), "drag starts for an unselected ID");
-    CheckEqual(interaction.Selected(), {"b"},
-               "dragging outside the group selects the grabbed ID");
-    CheckEqual(interaction.Dragged(), {"b"},
-               "dragging outside the group drags only the grabbed ID");
+    CheckEqual(interaction.Selected(), {"b"}, "dragging outside the group selects the grabbed ID");
+    CheckEqual(interaction.Dragged(), {"b"}, "dragging outside the group drags only the grabbed ID");
 
     interaction.EndDrag();
-    Check(!interaction.BeginDrag(order, "removed"),
-          "drag does not start for an ID absent from the order");
-    Check(!interaction.Dragging() && interaction.Dragged().empty(),
-          "failed drag leaves no drag state");
+    Check(!interaction.BeginDrag(order, "removed"), "drag does not start for an ID absent from the order");
+    Check(!interaction.Dragging() && interaction.Dragged().empty(), "failed drag leaves no drag state");
 }
 
 void RepeatedShiftKeepsAnchorAndCtrlShiftAddsRange() {
@@ -181,16 +157,13 @@ void RepeatedShiftKeepsAnchorAndCtrlShiftAddsRange() {
     interaction.Select(visible, "b", false, true);
     CheckEqual(interaction.Selected(), {"b", "c", "d"}, "reverse shift range is inclusive");
     interaction.Select(visible, "f", false, true);
-    CheckEqual(interaction.Selected(), {"d", "e", "f"},
-               "repeated shift replaces the range from the original anchor");
+    CheckEqual(interaction.Selected(), {"d", "e", "f"}, "repeated shift replaces the range from the original anchor");
     interaction.Select(visible, "e", false, true);
     CheckEqual(interaction.Selected(), {"d", "e"}, "shift can contract the range");
     interaction.Select(visible, "b", true, true);
-    CheckEqual(interaction.Selected(), {"b", "c", "d", "e"},
-               "ctrl-shift preserves selection outside the new range");
+    CheckEqual(interaction.Selected(), {"b", "c", "d", "e"}, "ctrl-shift preserves selection outside the new range");
     interaction.Select(visible, "a", true, true);
-    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"},
-               "repeated ctrl-shift has no duplicate IDs");
+    CheckEqual(interaction.Selected(), {"a", "b", "c", "d", "e"}, "repeated ctrl-shift has no duplicate IDs");
 }
 
 void MissingAnchorAndPreserveGroupRespectModifiers() {
@@ -266,8 +239,9 @@ void CancelLeavesModelAndSelectionUntouched() {
 
 void EmptyAndWholeGroupDragAreStable() {
     Interaction interaction;
-    Check(interaction.Selected().empty() && !interaction.Dragging() &&
-              interaction.Dragged().empty() && interaction.Preview().empty(), "default state is idle");
+    Check(interaction.Selected().empty() && !interaction.Dragging() && interaction.Dragged().empty() &&
+              interaction.Preview().empty(),
+          "default state is idle");
     interaction.MoveBefore("missing");
     Check(!interaction.BeginDrag({}, "a") && interaction.Preview().empty(), "empty order cannot begin a drag");
     const std::vector<std::string> order{"a", "b", "c"};
@@ -288,8 +262,7 @@ void ReconcileCancelsStaleDragSnapshots() {
     interaction.MoveBefore("a");
     const auto preview = interaction.Preview();
     interaction.Reconcile(order);
-    Check(interaction.Dragging() && interaction.Preview() == preview,
-          "unchanged visibility does not interrupt a drag");
+    Check(interaction.Dragging() && interaction.Preview() == preview, "unchanged visibility does not interrupt a drag");
     interaction.Reconcile({"c", "d", "a"});
     CheckEqual(interaction.Selected(), {"d"}, "removal filters selection while dragging");
     Check(!interaction.Dragging() && interaction.Dragged().empty() && interaction.Preview().empty(),
@@ -313,22 +286,35 @@ void StringViewsAreCopiedAndComparedByLength() {
           "drag retains a snapshot rather than references to caller storage");
 }
 
-void LargeSelectionKeepsOrder(){
-    std::vector<std::string> order;for(int i=0;i<10000;++i)order.push_back("item-"+std::to_string(i));
-    Interaction interaction;interaction.SelectAll(order);
-    Check(interaction.Selected()==order,"large select-all preserves visible order");
-    std::reverse(order.begin(),order.end());interaction.Reconcile(order);
-    Check(interaction.Selected()==order&&interaction.BeginDrag(order,order.front())&&interaction.Dragged()==order,"large reconcile and ordered selection retain deterministic order");
+void LargeSelectionKeepsOrder() {
+    std::vector<std::string> order;
+    for (int i = 0; i < 10000; ++i)
+        order.push_back("item-" + std::to_string(i));
+    Interaction interaction;
+    interaction.SelectAll(order);
+    Check(interaction.Selected() == order, "large select-all preserves visible order");
+    std::reverse(order.begin(), order.end());
+    interaction.Reconcile(order);
+    Check(interaction.Selected() == order && interaction.BeginDrag(order, order.front()) &&
+              interaction.Dragged() == order,
+          "large reconcile and ordered selection retain deterministic order");
     interaction.EndDrag();
-    interaction.Select(order,order[5000],false,false);interaction.Select(order,order[9999],false,true);
-    Check(interaction.Selected().size()==5000&&interaction.BeginDrag(order,order[5000]),"large shift selection starts drag");
+    interaction.Select(order, order[5000], false, false);
+    interaction.Select(order, order[9999], false, true);
+    Check(interaction.Selected().size() == 5000 && interaction.BeginDrag(order, order[5000]),
+          "large shift selection starts drag");
     interaction.MoveBefore(order.front());
-    Check(interaction.Preview().size()==10000&&interaction.Preview().front()==order[5000]&&interaction.Preview()[5000]==order.front(),"large drag moves the group with stable item order");
+    Check(interaction.Preview().size() == 10000 && interaction.Preview().front() == order[5000] &&
+              interaction.Preview()[5000] == order.front(),
+          "large drag moves the group with stable item order");
 }
-}  // namespace
+} // namespace
 
 int main() {
-    const struct { const char* name; void (*run)(); } tests[] = {
+    const struct {
+        const char* name;
+        void (*run)();
+    } tests[] = {
         {"selection modifiers", SelectionUsesStableIdsAndVisibleOrder},
         {"stable IDs and anchors", ReconcileUsesIdsAndRepairsAnchor},
         {"noncontiguous drag preview", DragPreviewMovesStableNoncontiguousGroup},

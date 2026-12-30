@@ -103,7 +103,7 @@ function Assert-Viewer([bool]$pass, [string]$name) {
 function Invoke-SelfTest {
     $now = [DateTimeOffset]::new(2026, 12, 12, 10, 0, 0, [TimeSpan]::Zero)
     $warmJson = '{"schemaVersion":1,"sampledAt":"2026-12-12T10:00:00.123Z","recordingSince":"2026-12-12T09:40:00.000Z","windows":{"minutes15":{"count":9,"complete":true},"hours24":{"count":18,"complete":false}}}'
-    $liveJson = $warmJson.Replace('2026-12-12T09:40:00.000Z','2026-12-11T09:40:00.000Z').Replace('"complete":false','"complete":true')
+    $liveJson = $warmJson.Replace('2026-12-12T09:40:00.000Z', '2026-12-11T09:40:00.000Z').Replace('"complete":false', '"complete":true')
     $warm = Read-Activity $warmJson $now
     $live = Read-Activity $liveJson $now
     Assert-Viewer ($warm.Short.Count -eq 9 -and $warm.Day.Count -eq 18) 'valid aggregate'
@@ -113,13 +113,13 @@ function Invoke-SelfTest {
     Assert-Viewer ((Get-SampleState $live $now 'ssh failed') -eq 'old') 'failed fetch with last good'
     Assert-Viewer ((Get-SampleState $null $now 'missing') -eq 'missing') 'missing is not zero'
     foreach ($invalid in @(
-        $liveJson.Replace('"count":9','"count":true'),
-        $liveJson.Replace('"count":9','"count":19'),
-        $liveJson.Replace('"count":18','"count":-1'),
-        $liveJson.Replace('2026-12-12T10:00:00.123Z','2026-12-12T11:00:00.123Z'),
-        $warmJson.Replace('"complete":false','"complete":true'),
-        '{}'
-    )) {
+            $liveJson.Replace('"count":9', '"count":true'),
+            $liveJson.Replace('"count":9', '"count":19'),
+            $liveJson.Replace('"count":18', '"count":-1'),
+            $liveJson.Replace('2026-12-12T10:00:00.123Z', '2026-12-12T11:00:00.123Z'),
+            $warmJson.Replace('"complete":false', '"complete":true'),
+            '{}'
+        )) {
         $rejected = $false
         try { $null = Read-Activity $invalid $now } catch { $rejected = $true }
         Assert-Viewer $rejected 'reject invalid sample'
@@ -184,8 +184,8 @@ function Start-Fetch {
     $info.FileName = $ssh
     # Do not apply ambient SSH config or accept an unverified host key.
     $info.Arguments = '-F NUL -n -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes ' +
-        '-o ConnectTimeout=5 -o ConnectionAttempts=1 -i "' + $key + '" root@119.45.170.56 ' +
-        '"cat -- /opt/kongdesktop-account-web/data/activity-v1.json"'
+    '-o ConnectTimeout=5 -o ConnectionAttempts=1 -i "' + $key + '" root@119.45.170.56 ' +
+    '"cat -- /opt/kongdesktop-account-web/data/activity-v1.json"'
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true
@@ -195,11 +195,12 @@ function Start-Fetch {
         $proc = [Diagnostics.Process]::Start($info)
         $session.Job = @{
             Process = $proc
-            Output = $proc.StandardOutput.ReadToEndAsync()
-            Error = $proc.StandardError.ReadToEndAsync()
-            Watch = [Diagnostics.Stopwatch]::StartNew()
+            Output  = $proc.StandardOutput.ReadToEndAsync()
+            Error   = $proc.StandardError.ReadToEndAsync()
+            Watch   = [Diagnostics.Stopwatch]::StartNew()
         }
-    } catch {
+    }
+    catch {
         if ($proc) { try { if (!$proc.HasExited) { $proc.Kill() } } catch {}; $proc.Dispose() }
         $session.Failure = '未能启动 SSH 读取。'
     }
@@ -232,18 +233,20 @@ function Complete-Fetch {
         if ($session.Last -and $reply.Sampled -lt $session.Last.Sampled) { throw 'old reply' }
         $session.Last = $reply
         $session.Failure = ''
-    } catch {
+    }
+    catch {
         $session.Failure = '收到的统计数据无法校验，将自动重试。'
-    } finally { Stop-Fetch }
+    }
+    finally { Stop-Fetch }
 }
 
 $timer = New-Object Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(400)
 $timer.add_Tick({
-    Complete-Fetch
-    if (!$session.Job -and [DateTimeOffset]::UtcNow -ge $session.Next) { Start-Fetch }
-    Update-Viewer
-})
+        Complete-Fetch
+        if (!$session.Job -and [DateTimeOffset]::UtcNow -ge $session.Next) { Start-Fetch }
+        Update-Viewer
+    })
 $refreshButton.add_Click({ Start-Fetch; Update-Viewer })
 $window.add_Loaded({ Start-Fetch; Update-Viewer; $timer.Start() })
 $window.add_Closed({ $timer.Stop(); Stop-Fetch })

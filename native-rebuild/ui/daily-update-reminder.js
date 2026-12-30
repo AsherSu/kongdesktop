@@ -6,7 +6,11 @@ function localDay() {
 }
 
 function browserStorage() {
-  try { return globalThis.localStorage; } catch { return null; }
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function createDailyUpdateReminder(show, storage = browserStorage(), today = localDay) {
@@ -16,7 +20,7 @@ export function createDailyUpdateReminder(show, storage = browserStorage(), toda
 
   function tryShow() {
     if (!waiting || openedDay !== today() || !snapshot || snapshot.busy) return;
-    const {update, enabled} = snapshot;
+    const { update, enabled } = snapshot;
     if (update.status === 'idle' || update.status === 'checking') return;
     const newer = ['available', 'incompatible'].includes(update.status) && update.version;
     if (!enabled || !newer || show(update)) waiting = false;
@@ -29,12 +33,14 @@ export function createDailyUpdateReminder(show, storage = browserStorage(), toda
       try {
         if (storage?.getItem(storageKey) === String(openedDay)) return;
         storage?.setItem(storageKey, String(openedDay));
-      } catch { /* A blocked profile still allows one check in this window. */ }
+      } catch {
+        /* A blocked profile still allows one check in this window. */
+      }
       waiting = true;
       tryShow();
     },
     observe(update, busy, enabled) {
-      snapshot = {update, busy, enabled};
+      snapshot = { update, busy, enabled };
       tryShow();
     },
     tryShow,

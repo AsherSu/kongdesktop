@@ -6,7 +6,11 @@
 
 namespace kongdesktop::ui {
 
-enum class MusicPreferencesAction { Snapshot, Apply, Reset };
+enum class MusicPreferencesAction {
+    Snapshot,
+    Apply,
+    Reset
+};
 
 struct MusicPreferencesCommand {
     MusicPreferencesAction action = MusicPreferencesAction::Snapshot;
@@ -22,10 +26,10 @@ struct MusicPreferencesMessage {
     music::MusicPreferences preferences;
 };
 
-std::optional<MusicPreferencesCommand> DecodeMusicPreferencesCommand(
-    const nlohmann::json&, std::string* error = nullptr);
+std::optional<MusicPreferencesCommand> DecodeMusicPreferencesCommand(const nlohmann::json&,
+                                                                     std::string* error = nullptr);
 std::optional<MusicPreferencesCommand> ParseMusicPreferencesPageJson(std::wstring_view) noexcept;
 nlohmann::json EncodeMusicPreferencesMessage(const MusicPreferencesMessage&);
 std::wstring EncodeMusicPreferencesPageState(const MusicPreferencesMessage&);
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

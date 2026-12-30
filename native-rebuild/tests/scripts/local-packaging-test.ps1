@@ -42,8 +42,8 @@ try {
         if (!$caught) { throw "Expected restart error: $message" }
     }
     $global:KongdesktopLocalTestShells = @([pscustomobject]@{
-        ProcessId = 123; SessionId = $sessionId; ExecutablePath = (Join-Path $testRoot 'other\KongdesktopShell.exe')
-    })
+            ProcessId = 123; SessionId = $sessionId; ExecutablePath = (Join-Path $testRoot 'other\KongdesktopShell.exe')
+        })
     Expect-RestartError 'Another Kongdesktop instance'
     $global:KongdesktopLocalTestShells = @(
         [pscustomobject]@{ ProcessId = 123; SessionId = $sessionId; ExecutablePath = $exe },
@@ -70,8 +70,8 @@ public static class KongdesktopRestartWindow {
         return $true
     }
     $global:KongdesktopLocalTestShells = @([pscustomobject]@{
-        ProcessId = 456; SessionId = $sessionId; ExecutablePath = $exe
-    })
+            ProcessId = 456; SessionId = $sessionId; ExecutablePath = $exe
+        })
     [KongdesktopRestartWindow]::Missing = $true
     Expect-RestartError 'no tray window'
     [KongdesktopRestartWindow]::Missing = $false
@@ -88,13 +88,15 @@ public static class KongdesktopRestartWindow {
     try {
         & (Join-Path $PSScriptRoot 'verify-release-payload.ps1') -Stage $stage -Installer 'unused' `
             -Portable 'unused' -Bootstrapper 'unused' -ShutdownHelper 'unused' -UnpackerArchive $badArchive
-    } catch {
+    }
+    catch {
         if ($_.Exception.Message -notlike '*Unexpected innounp archive*') { throw }
         $caught = $true
     }
     if (!$caught) { throw 'An untrusted unpacker archive was accepted.' }
     Write-Host 'PASS: restart rejects conflicting instances and cached unpacker verification rejects mismatches.'
-} finally {
+}
+finally {
     Remove-Variable -Name KongdesktopLocalTestShells, KongdesktopTestProcess, KongdesktopAllowLaunch, KongdesktopTestLaunch -Scope Global -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $testRoot -Recurse -Force
 }

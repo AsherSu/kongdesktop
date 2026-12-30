@@ -20,4 +20,4 @@ std::shared_ptr<application_settings::IUpdateTransport> CreateApplicationUpdateT
 std::shared_ptr<application_settings::IUpdateInstaller> CreateApplicationUpdateInstaller(bool verification);
 bool VerifyApplicationUpdateFile(const std::wstring& path, const application_settings::ManifestResult& release);
 std::wstring ApplicationSettingsExecutablePath();
-}
+} // namespace kongdesktop::platform::windows

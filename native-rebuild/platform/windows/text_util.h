@@ -10,27 +10,31 @@
 namespace kongdesktop::text {
 
 inline std::string Utf8(std::wstring_view value) {
-    if (value.empty()) return {};
-    const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-        static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
-    if (bytes <= 0) return {};
+    if (value.empty())
+        return {};
+    const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()),
+                                          nullptr, 0, nullptr, nullptr);
+    if (bytes <= 0)
+        return {};
     std::string result(static_cast<std::size_t>(bytes), '\0');
-    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-        static_cast<int>(value.size()), result.data(), bytes, nullptr, nullptr) != bytes)
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), result.data(),
+                            bytes, nullptr, nullptr) != bytes)
         return {};
     return result;
 }
 
 inline std::wstring Wide(std::string_view value) {
-    if (value.empty()) return {};
-    const int chars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-        static_cast<int>(value.size()), nullptr, 0);
-    if (chars <= 0) return {};
+    if (value.empty())
+        return {};
+    const int chars =
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), nullptr, 0);
+    if (chars <= 0)
+        return {};
     std::wstring result(static_cast<std::size_t>(chars), L'\0');
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-        static_cast<int>(value.size()), result.data(), chars) != chars)
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), result.data(),
+                            chars) != chars)
         return {};
     return result;
 }
 
-}  // namespace kongdesktop::text
+} // namespace kongdesktop::text

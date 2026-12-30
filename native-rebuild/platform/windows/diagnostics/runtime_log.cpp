@@ -19,8 +19,14 @@ constexpr std::size_t MaxLineBytes = 2048;
 constexpr std::size_t KeptDumps = 3;
 constexpr std::uintmax_t MaxDumpBytes = 16ull << 20;
 
-std::mutex& Lock() { static std::mutex lock; return lock; }
-std::filesystem::path& Root() { static std::filesystem::path root; return root; }
+std::mutex& Lock() {
+    static std::mutex lock;
+    return lock;
+}
+std::filesystem::path& Root() {
+    static std::filesystem::path root;
+    return root;
+}
 
 std::string Stamp() {
     SYSTEMTIME now{};
@@ -33,15 +39,19 @@ std::string Stamp() {
 
 void AppendLocked(const std::string& line) {
     const auto& root = Root();
-    if (root.empty()) return;
+    if (root.empty())
+        return;
     const auto file = root / L"kongdesktop.log";
     WIN32_FILE_ATTRIBUTE_DATA info{};
     if (GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &info) &&
         ((static_cast<ULONGLONG>(info.nFileSizeHigh) << 32) | info.nFileSizeLow) + line.size() > MaxLogBytes &&
-        !MoveFileExW(file.c_str(), (root / L"kongdesktop.1.log").c_str(), MOVEFILE_REPLACE_EXISTING)) return;
-    const auto handle = CreateFileW(file.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                                    nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) return;
+        !MoveFileExW(file.c_str(), (root / L"kongdesktop.1.log").c_str(), MOVEFILE_REPLACE_EXISTING))
+        return;
+    const auto handle =
+        CreateFileW(file.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                    OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return;
     DWORD written = 0;
     WriteFile(handle, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
     CloseHandle(handle);
@@ -51,8 +61,8 @@ std::wstring DumpName(const wchar_t* kind) {
     SYSTEMTIME now{};
     GetLocalTime(&now);
     wchar_t name[96]{};
-    swprintf_s(name, L"KongdesktopShell-%ls-%04u%02u%02u-%02u%02u%02u-%lu.dmp", kind, now.wYear, now.wMonth, now.wDay, now.wHour,
-               now.wMinute, now.wSecond, GetCurrentProcessId());
+    swprintf_s(name, L"KongdesktopShell-%ls-%04u%02u%02u-%02u%02u%02u-%lu.dmp", kind, now.wYear, now.wMonth, now.wDay,
+               now.wHour, now.wMinute, now.wSecond, GetCurrentProcessId());
     return name;
 }
 
@@ -61,16 +71,23 @@ void PruneDumps(const std::filesystem::path& folder) {
     std::vector<std::filesystem::directory_entry> dumps;
     for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
         if (!entry.is_regular_file(error) || entry.is_symlink(error) ||
-            entry.path().filename().wstring().rfind(L"KongdesktopShell-", 0) != 0 || entry.path().extension() != L".dmp") continue;
+            entry.path().filename().wstring().rfind(L"KongdesktopShell-", 0) != 0 ||
+            entry.path().extension() != L".dmp")
+            continue;
         const auto bytes = entry.file_size(error);
-        if (!error && bytes > MaxDumpBytes) { std::filesystem::remove(entry.path(), error); continue; }
-        if (!error) dumps.push_back(entry);
+        if (!error && bytes > MaxDumpBytes) {
+            std::filesystem::remove(entry.path(), error);
+            continue;
+        }
+        if (!error)
+            dumps.push_back(entry);
     }
     std::sort(dumps.begin(), dumps.end(), [](const auto& a, const auto& b) {
         std::error_code ignored;
         return a.last_write_time(ignored) > b.last_write_time(ignored);
     });
-    for (std::size_t i = KeptDumps; i < dumps.size(); ++i) std::filesystem::remove(dumps[i].path(), error);
+    for (std::size_t i = KeptDumps; i < dumps.size(); ++i)
+        std::filesystem::remove(dumps[i].path(), error);
 }
 
 // The crash may have happened while the lock was held: never wait for it here.
@@ -84,12 +101,14 @@ void CrashLog(const std::string& message) {
 // no full memory, newest KeptDumps files kept.
 void WriteDump(EXCEPTION_POINTERS* exception, const wchar_t* kind) {
     const auto root = Root();
-    if (root.empty()) return;
+    if (root.empty())
+        return;
     const auto folder = root / L"crashes";
     std::error_code error;
     std::filesystem::create_directories(folder, error);
     const auto path = folder / DumpName(kind);
-    const auto file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const auto file =
+        CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file != INVALID_HANDLE_VALUE) {
         MINIDUMP_EXCEPTION_INFORMATION info{GetCurrentThreadId(), exception, FALSE};
         const auto type = static_cast<MINIDUMP_TYPE>(MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory |
@@ -99,8 +118,10 @@ void WriteDump(EXCEPTION_POINTERS* exception, const wchar_t* kind) {
         CloseHandle(file);
         std::error_code sizeError;
         const auto bytes = std::filesystem::file_size(path, sizeError);
-        if (!written || sizeError || bytes > MaxDumpBytes) DeleteFileW(path.c_str());
-        else CrashLog("minidump written: " + path.filename().u8string());
+        if (!written || sizeError || bytes > MaxDumpBytes)
+            DeleteFileW(path.c_str());
+        else
+            CrashLog("minidump written: " + path.filename().u8string());
     }
     PruneDumps(folder);
 }
@@ -115,43 +136,54 @@ void WriteDump(EXCEPTION_POINTERS* exception, const wchar_t* kind) {
     TerminateProcess(GetCurrentProcess(), 3);
     std::abort();
 }
-void OnTerminate() { FatalExit("std::terminate (unhandled C++ exception)"); }
-void OnPureCall() { FatalExit("pure virtual call"); }
+void OnTerminate() {
+    FatalExit("std::terminate (unhandled C++ exception)");
+}
+void OnPureCall() {
+    FatalExit("pure virtual call");
+}
 void OnInvalidParameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
     FatalExit("invalid CRT parameter");
 }
 
 LONG WINAPI CrashFilter(EXCEPTION_POINTERS* exception) {
     static volatile LONG entered = 0;
-    if (InterlockedExchange(&entered, 1)) return EXCEPTION_CONTINUE_SEARCH;
+    if (InterlockedExchange(&entered, 1))
+        return EXCEPTION_CONTINUE_SEARCH;
     const auto code = exception && exception->ExceptionRecord ? exception->ExceptionRecord->ExceptionCode : 0;
-    const auto address = exception && exception->ExceptionRecord ? exception->ExceptionRecord->ExceptionAddress : nullptr;
+    const auto address =
+        exception && exception->ExceptionRecord ? exception->ExceptionRecord->ExceptionAddress : nullptr;
     HMODULE module = nullptr;
     wchar_t moduleName[MAX_PATH]{};
-    if (address && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                                      static_cast<LPCWSTR>(address), &module))
+    if (address &&
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           static_cast<LPCWSTR>(address), &module))
         GetModuleFileNameW(module, moduleName, MAX_PATH);
     char line[640]{};
-    std::snprintf(line, sizeof(line), "KongdesktopShell crashed: %s at %p in %ls (+0x%llx)", ExitCodeText(code).c_str(), address,
-                  moduleName[0] ? std::filesystem::path(moduleName).filename().c_str() : L"?",
-                  module ? static_cast<unsigned long long>(static_cast<const char*>(address) - reinterpret_cast<const char*>(module)) : 0ull);
+    std::snprintf(line, sizeof(line), "KongdesktopShell crashed: %s at %p in %ls (+0x%llx)", ExitCodeText(code).c_str(),
+                  address, moduleName[0] ? std::filesystem::path(moduleName).filename().c_str() : L"?",
+                  module ? static_cast<unsigned long long>(static_cast<const char*>(address) -
+                                                           reinterpret_cast<const char*>(module))
+                         : 0ull);
     CrashLog(line);
     WriteDump(exception, L"crash");
     // Windows Error Reporting still records the crash in the event log.
     return EXCEPTION_CONTINUE_SEARCH;
 }
-}  // namespace
+} // namespace
 
 void Initialize(const std::filesystem::path& directory) {
     std::error_code error;
     std::filesystem::create_directories(directory, error);
-    try { PruneDumps(directory / L"crashes"); } catch (...) {}
+    try {
+        PruneDumps(directory / L"crashes");
+    } catch (...) {}
     std::lock_guard<std::mutex> lock(Lock());
     Root() = directory;
     // The material DLL has its own CRT and cannot call the shell logger. Share
     // only a Unicode output path; detailed timing remains explicitly opt-in.
-    const auto materialLog=directory/L"material.log";
-    SetEnvironmentVariableW(L"KONGDESKTOP_MATERIAL_DIAGNOSTIC_LOG",materialLog.c_str());
+    const auto materialLog = directory / L"material.log";
+    SetEnvironmentVariableW(L"KONGDESKTOP_MATERIAL_DIAGNOSTIC_LOG", materialLog.c_str());
 }
 
 std::filesystem::path Directory() {
@@ -165,7 +197,9 @@ void Log(std::string_view module, std::string_view message) {
         line.append(module.substr(0, 24));
         line.append(": ");
         line.append(message.substr(0, MaxLineBytes));
-        for (auto& c : line) if (c == '\r' || c == '\n') c = ' ';
+        for (auto& c : line)
+            if (c == '\r' || c == '\n')
+                c = ' ';
         line.append("\r\n");
         std::lock_guard<std::mutex> lock(Lock());
         AppendLocked(line);
@@ -181,7 +215,8 @@ void InstallCrashHandler() {
 
 void StartHangWatch(HWND window) {
     static std::atomic_bool started{false};
-    if (!window || started.exchange(true)) return;
+    if (!window || started.exchange(true))
+        return;
     try {
         std::thread([window] {
             constexpr DWORD ProbeMs = 5000, HangMs = 15000;
@@ -191,21 +226,30 @@ void StartHangWatch(HWND window) {
             while (IsWindow(window)) {
                 DWORD_PTR ignored = 0;
                 const auto start = GetTickCount64();
-                const bool answered = SendMessageTimeoutW(window, WM_NULL, 0, 0, SMTO_BLOCK | SMTO_ABORTIFHUNG,
-                                                          ProbeMs, &ignored) != 0;
+                const bool answered =
+                    SendMessageTimeoutW(window, WM_NULL, 0, 0, SMTO_BLOCK | SMTO_ABORTIFHUNG, ProbeMs, &ignored) != 0;
                 if (answered) {
-                    if (hung) Log("hang", "UI thread responsive again after " + std::to_string((GetTickCount64() - since) / 1000) + " s");
-                    hung = false; since = 0;
+                    if (hung)
+                        Log("hang", "UI thread responsive again after " +
+                                        std::to_string((GetTickCount64() - since) / 1000) + " s");
+                    hung = false;
+                    since = 0;
                     Sleep(ProbeMs);
                     continue;
                 }
-                if (!IsWindow(window)) break;
-                if (!since) since = start;
+                if (!IsWindow(window))
+                    break;
+                if (!since)
+                    since = start;
                 if (!hung && GetTickCount64() - since >= HangMs) {
                     hung = true;
-                    Log("hang", "UI thread not responding for " + std::to_string((GetTickCount64() - since) / 1000) + " s");
+                    Log("hang",
+                        "UI thread not responding for " + std::to_string((GetTickCount64() - since) / 1000) + " s");
                     // The dump shows where the UI thread is stuck. Two per run at most.
-                    if (dumps < 2) { ++dumps; WriteDump(nullptr, L"hang"); }
+                    if (dumps < 2) {
+                        ++dumps;
+                        WriteDump(nullptr, L"hang");
+                    }
                 }
                 Sleep(1000);
             }
@@ -216,25 +260,56 @@ void StartHangWatch(HWND window) {
 std::string ExitCodeText(unsigned long code) {
     const char* meaning = nullptr;
     switch (code) {
-    case 0: meaning = "normal"; break;
-    case 0xC0000005: meaning = "access violation"; break;
-    case 0xC0000017: meaning = "out of memory"; break;
-    case 0xC00000FD: meaning = "stack overflow"; break;
-    case 0xC0000374: meaning = "heap corruption"; break;
-    case 0xC0000409: meaning = "fail fast / stack buffer overrun"; break;
-    case 0xC000001D: meaning = "illegal instruction"; break;
-    case 0xC0000135: meaning = "DLL not found"; break;
-    case 0xC0000142: meaning = "DLL initialization failed"; break;
-    case 0x40010004: meaning = "terminated by debugger"; break;
-    case 0xC000013A: meaning = "Ctrl+C / closed"; break;
-    case 0x80000003: meaning = "breakpoint"; break;
-    case 0xE06D7363: meaning = "C++ exception"; break;
-    case 1: meaning = "terminated"; break;
-    default: break;
+    case 0:
+        meaning = "normal";
+        break;
+    case 0xC0000005:
+        meaning = "access violation";
+        break;
+    case 0xC0000017:
+        meaning = "out of memory";
+        break;
+    case 0xC00000FD:
+        meaning = "stack overflow";
+        break;
+    case 0xC0000374:
+        meaning = "heap corruption";
+        break;
+    case 0xC0000409:
+        meaning = "fail fast / stack buffer overrun";
+        break;
+    case 0xC000001D:
+        meaning = "illegal instruction";
+        break;
+    case 0xC0000135:
+        meaning = "DLL not found";
+        break;
+    case 0xC0000142:
+        meaning = "DLL initialization failed";
+        break;
+    case 0x40010004:
+        meaning = "terminated by debugger";
+        break;
+    case 0xC000013A:
+        meaning = "Ctrl+C / closed";
+        break;
+    case 0x80000003:
+        meaning = "breakpoint";
+        break;
+    case 0xE06D7363:
+        meaning = "C++ exception";
+        break;
+    case 1:
+        meaning = "terminated";
+        break;
+    default:
+        break;
     }
     char text[96]{};
-    if (meaning) std::snprintf(text, sizeof(text), "0x%08lX (%s)", code, meaning);
-    else std::snprintf(text, sizeof(text), "0x%08lX", code);
+    if (meaning)
+        std::snprintf(text, sizeof(text), "0x%08lX (%s)", code, meaning);
+    else
+        std::snprintf(text, sizeof(text), "0x%08lX", code);
     return text;
 }
-}  // namespace kongdesktop::platform::windows::diag
+} // namespace kongdesktop::platform::windows::diag

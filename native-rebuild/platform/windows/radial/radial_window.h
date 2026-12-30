@@ -6,21 +6,22 @@
 #include <memory>
 namespace kongdesktop::platform::windows {
 class RadialWindow final {
-public:
-    static constexpr UINT Screenshot=100,Toggle=200,Dismiss=201;
-    RadialWindow(HINSTANCE,std::function<void(UINT)> action,std::function<void()> changed);
+  public:
+    static constexpr UINT Screenshot = 100, Toggle = 200, Dismiss = 201;
+    RadialWindow(HINSTANCE, std::function<void(UINT)> action, std::function<void()> changed);
     ~RadialWindow();
     bool Create();
-    bool Show(POINT,bool frosted,bool transparent=false,bool acrylic=false);
+    bool Show(POINT, bool frosted, bool transparent = false, bool acrylic = false);
     void Hide();
     void Stop();
-    bool Paint(bool frosted,bool transparent=false,bool acrylic=false);
-    HWND Handle()const;
-    bool Visible()const;
-    WidgetMaterialState MaterialState()const;
-    static void Draw(WidgetCanvas&,int hover);
-private:
+    bool Paint(bool frosted, bool transparent = false, bool acrylic = false);
+    HWND Handle() const;
+    bool Visible() const;
+    WidgetMaterialState MaterialState() const;
+    static void Draw(WidgetCanvas&, int hover);
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::platform::windows

@@ -3,7 +3,7 @@ param(
     [string]$OriginalWidgets,
     [string]$OutputDirectory,
     [string]$PlaywrightDirectory,
-    [ValidateSet(96,120,144,192)][int]$Dpi = 96,
+    [ValidateSet(96, 120, 144, 192)][int]$Dpi = 96,
     [switch]$ReferenceOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -35,8 +35,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $OriginalWidgets 'index.html') -Path
 if (-not (Test-Path -LiteralPath (Join-Path $PlaywrightDirectory 'package.json') -PathType Leaf)) {
     throw "Pass an existing Playwright installation: $PlaywrightDirectory"
 }
-if ($OutputDirectory.TrimEnd('\','/').Equals($OriginalWidgets.TrimEnd('\','/'),[StringComparison]::OrdinalIgnoreCase) -or
-    $OutputDirectory.StartsWith($OriginalWidgets.TrimEnd('\','/')+'\',[StringComparison]::OrdinalIgnoreCase)) {
+if ($OutputDirectory.TrimEnd('\', '/').Equals($OriginalWidgets.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase) -or
+    $OutputDirectory.StartsWith($OriginalWidgets.TrimEnd('\', '/') + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Capture output must be outside the read-only original widget directory.'
 }
 $manifestPath = Join-Path $OutputDirectory 'foreground-manifest.json'
@@ -62,12 +62,12 @@ if (-not $ReferenceOnly) {
         $capturedFiles[$captureFile] = (Get-FileHash -LiteralPath (Join-Path $OutputDirectory $captureFile) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     $provenance = [ordered]@{
-        version = 1
-        capturedAtUtc = [DateTime]::UtcNow.ToString('o')
-        nativeExecutable = $NativeProbe
+        version                = 1
+        capturedAtUtc          = [DateTime]::UtcNow.ToString('o')
+        nativeExecutable       = $NativeProbe
         nativeExecutableSha256 = $nativeHash
-        manifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        files = $capturedFiles
+        manifestSha256         = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        files                  = $capturedFiles
     }
     [IO.File]::WriteAllText($provenancePath, ($provenance | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
 }
@@ -82,11 +82,11 @@ $report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom
 $report.results | ForEach-Object {
     $maximum = ($_.geometryDeltas | Measure-Object -Property maxAbsoluteDelta -Maximum).Maximum
     [PSCustomObject]@{
-        Scene = $_.id
-        SizeDip = "$($_.width)x$($_.height)"
-        Dpi = $_.dpi
-        MaxGeometryDeltaDip = $maximum
-        PixelDifferenceRatio = [Math]::Round($_.pixelDifference.changedRatioOver24,4)
+        Scene                = $_.id
+        SizeDip              = "$($_.width)x$($_.height)"
+        Dpi                  = $_.dpi
+        MaxGeometryDeltaDip  = $maximum
+        PixelDifferenceRatio = [Math]::Round($_.pixelDifference.changedRatioOver24, 4)
     }
 } | Format-Table
 Write-Output "Foreground comparison report: $reportPath"

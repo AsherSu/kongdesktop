@@ -10,13 +10,15 @@
 namespace kongdesktop::music {
 
 class MusicHostRuntime {
-public:
+  public:
     explicit MusicHostRuntime(IAudioEngine& audio) : audio_(audio) {}
 
     std::optional<std::string> Handle(std::string_view frame);
-    bool Closed() const noexcept { return closed_; }
+    bool Closed() const noexcept {
+        return closed_;
+    }
 
-private:
+  private:
     std::string Event(std::uint64_t sequence, const char* status, const char* error = "", bool analysis = false) const;
     std::string Error(std::uint64_t sequence, const char* error) const;
 
@@ -30,4 +32,4 @@ private:
     bool muted_ = false;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

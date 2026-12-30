@@ -9,114 +9,138 @@
 #include <map>
 
 namespace {
-using Json=nlohmann::json;
-kongdesktop::platform::windows::WebViewPageWindow* active=nullptr;
-bool failed=false,finished=false;
-void Check(bool pass,const char* reason) {
-    if(!pass){failed=true;std::cerr<<"FAIL: "<<reason<<'\n';}
+using Json = nlohmann::json;
+kongdesktop::platform::windows::WebViewPageWindow* active = nullptr;
+bool failed = false, finished = false;
+void Check(bool pass, const char* reason) {
+    if (!pass) {
+        failed = true;
+        std::cerr << "FAIL: " << reason << '\n';
+    }
 }
-void CALLBACK Timeout(HWND,UINT,UINT_PTR,DWORD) {
-    Check(false,"proportional scale verification deadline");active->RequestClose();
+void CALLBACK Timeout(HWND, UINT, UINT_PTR, DWORD) {
+    Check(false, "proportional scale verification deadline");
+    active->RequestClose();
 }
-std::wstring Wide(const Json& value) {const auto s=value.dump(-1,' ',true);return {s.begin(),s.end()};}
+std::wstring Wide(const Json& value) {
+    const auto s = value.dump(-1, ' ', true);
+    return {s.begin(), s.end()};
 }
-int main(int argc,char** argv) {
-    const unsigned dpi=argc>1?static_cast<unsigned>(std::strtoul(argv[1],nullptr,10)):96;
-    kongdesktop::platform::windows::WebViewPageWindow window;active=&window;
+} // namespace
+int main(int argc, char** argv) {
+    const unsigned dpi = argc > 1 ? static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10)) : 96;
+    kongdesktop::platform::windows::WebViewPageWindow window;
+    active = &window;
     RECT reference{};
-    std::map<std::string,Json> baselines;
-    Json samples=Json::array();
-    unsigned count=0;
+    std::map<std::string, Json> baselines;
+    Json samples = Json::array();
+    unsigned count = 0;
     window.ConfigureApplicationCommands([&](std::wstring_view text) {
-        const auto message=Json::parse(text,nullptr,false);
-        if(!message.is_object())return;
-        if(message.value("scope","")=="diagnostic-report"&&message.value("action","")=="self-check") {
-            window.Post(LR"({"version":1,"type":"diagnostic-report-state","action":"self-check","status":"done","checks":[{"id":"renderer","title":"WebView2","detail":"","status":"ok","fix":""}]})");
+        const auto message = Json::parse(text, nullptr, false);
+        if (!message.is_object())
+            return;
+        if (message.value("scope", "") == "diagnostic-report" && message.value("action", "") == "self-check") {
+            window.Post(
+                LR"({"version":1,"type":"diagnostic-report-state","action":"self-check","status":"done","checks":[{"id":"renderer","title":"WebView2","detail":"","status":"ok","fix":""}]})");
             return;
         }
-        if(message.value("scope","")!="scale-probe")return;
-        const auto action=message.value("action","");
-        if(action=="navigate") {
-            window.Post(message.at("message").is_object()?Wide(message.at("message")):L"");
+        if (message.value("scope", "") != "scale-probe")
+            return;
+        const auto action = message.value("action", "");
+        if (action == "navigate") {
+            window.Post(message.at("message").is_object() ? Wide(message.at("message")) : L"");
             window.Post(L"{\"type\":\"scale-probe-ack\"}");
-        } else if(action=="scale") {
-            if(!reference.right) {
-                GetWindowRect(window.Handle(),&reference);
-                Check(std::abs((reference.right-reference.left)-
-                    (reference.bottom-reference.top)*1.5)<=1.25,
-                    "native manager starts with a 3:2 client window");
+        } else if (action == "scale") {
+            if (!reference.right) {
+                GetWindowRect(window.Handle(), &reference);
+                Check(std::abs((reference.right - reference.left) - (reference.bottom - reference.top) * 1.5) <= 1.25,
+                      "native manager starts with a 3:2 client window");
             }
-            const int percent=message.at("value");
-            Check(window.SetInterfaceScale(percent),"native window accepts a valid scale");
-            RECT current{};GetWindowRect(window.Handle(),&current);
-            const auto expected=kongdesktop::ui::ScaleManagerWindowBounds({reference.left,reference.top,
-                reference.right-reference.left,reference.bottom-reference.top},percent);
-            if(!message.value("fullscreen",false)) {
-                Check(current.left==reference.left&&current.top==reference.top,"native top-left stays fixed");
-                Check(current.right-current.left==expected.width&&current.bottom-current.top==expected.height,
-                    "native width and height use the same scale without cumulative drift");
+            const int percent = message.at("value");
+            Check(window.SetInterfaceScale(percent), "native window accepts a valid scale");
+            RECT current{};
+            GetWindowRect(window.Handle(), &current);
+            const auto expected = kongdesktop::ui::ScaleManagerWindowBounds(
+                {reference.left, reference.top, reference.right - reference.left, reference.bottom - reference.top},
+                percent);
+            if (!message.value("fullscreen", false)) {
+                Check(current.left == reference.left && current.top == reference.top, "native top-left stays fixed");
+                Check(current.right - current.left == expected.width && current.bottom - current.top == expected.height,
+                      "native width and height use the same scale without cumulative drift");
             }
             window.Post(L"{\"type\":\"scale-probe-ack\"}");
-        } else if(action=="sample") {
-            const auto page=message.at("page").get<std::string>();
-            const auto& sample=message.at("sample");
-            if(!baselines.count(page))baselines[page]=sample;
-            const auto& base=baselines.at(page);
-            const auto ratio=message.at("percent").get<double>()/75.0;
-            Check(std::abs(sample.at("dpr").get<double>()/base.at("dpr").get<double>()-ratio)<0.004,
-                "real WebView raster scale follows the native window ratio");
-            Check(sample.at("nodes").size()==base.at("nodes").size(),"scaling preserves the visible control count");
-            if(sample.at("nodes").size()==base.at("nodes").size()) {
-                for(std::size_t index=0;index<base.at("nodes").size();++index) {
-                    const auto& before=base.at("nodes")[index];const auto& after=sample.at("nodes")[index];
-                    Check(before.at("tag")==after.at("tag"),"scale preserves control order");
-                    Check(before.at("font")==after.at("font"),"font CSS size is unchanged at every scale");
-                    const auto pixelTolerance=(std::max)(2.1,1.0/sample.at("dpr").get<double>()+
-                        1.0/base.at("dpr").get<double>());
+        } else if (action == "sample") {
+            const auto page = message.at("page").get<std::string>();
+            const auto& sample = message.at("sample");
+            if (!baselines.count(page))
+                baselines[page] = sample;
+            const auto& base = baselines.at(page);
+            const auto ratio = message.at("percent").get<double>() / 75.0;
+            Check(std::abs(sample.at("dpr").get<double>() / base.at("dpr").get<double>() - ratio) < 0.004,
+                  "real WebView raster scale follows the native window ratio");
+            Check(sample.at("nodes").size() == base.at("nodes").size(), "scaling preserves the visible control count");
+            if (sample.at("nodes").size() == base.at("nodes").size()) {
+                for (std::size_t index = 0; index < base.at("nodes").size(); ++index) {
+                    const auto& before = base.at("nodes")[index];
+                    const auto& after = sample.at("nodes")[index];
+                    Check(before.at("tag") == after.at("tag"), "scale preserves control order");
+                    Check(before.at("font") == after.at("font"), "font CSS size is unchanged at every scale");
+                    const auto pixelTolerance =
+                        (std::max)(2.1, 1.0 / sample.at("dpr").get<double>() + 1.0 / base.at("dpr").get<double>());
                     // WebView renders native scrollbars in physical pixels. A
                     // flexible column can lose up to the observed gutter gain,
                     // while a fixed-size control should not change at all.
-                    const double gutter=after.at("gutter").get<double>()-before.at("gutter").get<double>();
-                    const double shrink=before.at("w").get<double>()-after.at("w").get<double>();
-                    Check(shrink>(std::min)(0.0,gutter)-pixelTolerance&&shrink<(std::max)(0.0,gutter)+pixelTolerance,
-                        "control width only changes within the measured scroll gutter and raster rounding");
-                    Check(std::abs(before.at("h").get<double>()-after.at("h").get<double>())<pixelTolerance,
-                        "control heights retain their proportions within font raster rounding");
-                    for(const auto* key:{"x","y"}) {
+                    const double gutter = after.at("gutter").get<double>() - before.at("gutter").get<double>();
+                    const double shrink = before.at("w").get<double>() - after.at("w").get<double>();
+                    Check(shrink > (std::min)(0.0, gutter) - pixelTolerance &&
+                              shrink < (std::max)(0.0, gutter) + pixelTolerance,
+                          "control width only changes within the measured scroll gutter and raster rounding");
+                    Check(std::abs(before.at("h").get<double>() - after.at("h").get<double>()) < pixelTolerance,
+                          "control heights retain their proportions within font raster rounding");
+                    for (const auto* key : {"x", "y"}) {
                         // Chromium rounds normal font line boxes at each raster
                         // scale. Long settings columns accumulate that rounding;
                         // allow one raster pixel at each scale plus 1.1%.
-                        const auto original=before.at(key).get<double>();
-                        const auto tolerance=(*key=='y'?pixelTolerance:2.1)+std::abs(original)*0.011;
-                        Check(std::abs(original-after.at(key).get<double>())<tolerance,
-                            "scale keeps page layout without responsive reflow");
+                        const auto original = before.at(key).get<double>();
+                        const auto tolerance = (*key == 'y' ? pixelTolerance : 2.1) + std::abs(original) * 0.011;
+                        Check(std::abs(original - after.at(key).get<double>()) < tolerance,
+                              "scale keeps page layout without responsive reflow");
                     }
-                    if(message.at("percent")==75)
-                        Check(before==after,"return to 75 restores exact original layout and text geometry");
+                    if (message.at("percent") == 75)
+                        Check(before == after, "return to 75 restores exact original layout and text geometry");
                 }
             }
-            Check(sample.at("overflow").get<double>()<=1,"scale does not add document horizontal overflow");
-            Check(std::abs(sample.at("viewportWidth").get<double>()-1296)<=2 &&
-                std::abs(sample.at("viewportHeight").get<double>()-864)<=2,
-                "3:2 manager keeps the 1296x864 responsive canvas at every interface scale");
-            samples.push_back(message);++count;
+            Check(sample.at("overflow").get<double>() <= 1, "scale does not add document horizontal overflow");
+            Check(std::abs(sample.at("viewportWidth").get<double>() - 1296) <= 2 &&
+                      std::abs(sample.at("viewportHeight").get<double>() - 864) <= 2,
+                  "3:2 manager keeps the 1296x864 responsive canvas at every interface scale");
+            samples.push_back(message);
+            ++count;
             window.Post(L"{\"type\":\"scale-probe-ack\"}");
-        } else if(action=="restored") {
-            RECT current{};GetWindowRect(window.Handle(),&current);
-            Check(std::abs((current.right-current.left)-(current.bottom-current.top)*1.5)<=1.25,
-                "fullscreen restoration preserves the manager's 3:2 aspect ratio");
-            MONITORINFO monitor{};monitor.cbSize=sizeof(monitor);
-            Check(GetMonitorInfoW(MonitorFromWindow(window.Handle(),MONITOR_DEFAULTTONEAREST),&monitor)!=FALSE,
-                "restored manager has a valid monitor");
-            Check(current.left>=monitor.rcWork.left&&current.top>=monitor.rcWork.top&&
-                current.right<=monitor.rcWork.right&&current.bottom<=monitor.rcWork.bottom,
-                "restored manager stays inside the current work area");
+        } else if (action == "restored") {
+            RECT current{};
+            GetWindowRect(window.Handle(), &current);
+            Check(std::abs((current.right - current.left) - (current.bottom - current.top) * 1.5) <= 1.25,
+                  "fullscreen restoration preserves the manager's 3:2 aspect ratio");
+            MONITORINFO monitor{};
+            monitor.cbSize = sizeof(monitor);
+            Check(GetMonitorInfoW(MonitorFromWindow(window.Handle(), MONITOR_DEFAULTTONEAREST), &monitor) != FALSE,
+                  "restored manager has a valid monitor");
+            Check(current.left >= monitor.rcWork.left && current.top >= monitor.rcWork.top &&
+                      current.right <= monitor.rcWork.right && current.bottom <= monitor.rcWork.bottom,
+                  "restored manager stays inside the current work area");
             window.Post(L"{\"type\":\"scale-probe-ack\"}");
-        } else if(action=="done") {finished=true;window.RequestClose();}
-        else if(action=="error") {Check(false,message.value("detail","").c_str());window.RequestClose();}
+        } else if (action == "done") {
+            finished = true;
+            window.RequestClose();
+        } else if (action == "error") {
+            Check(false, message.value("detail", "").c_str());
+            window.RequestClose();
+        }
     });
-    const auto timeout=SetTimer(nullptr,0,90000,Timeout);
-    const auto result=window.Run(GetModuleHandleW(nullptr),[](auto){return std::wstring{};},true,LR"JS(
+    const auto timeout = SetTimer(nullptr, 0, 90000, Timeout);
+    const auto result = window.Run(
+        GetModuleHandleW(nullptr), [](auto) { return std::wstring{}; }, true, LR"JS(
       (async()=>{
         // Resizing under a stationary pointer changes the hovered card.
         const style=document.createElement('style');
@@ -234,10 +258,15 @@ int main(int argc,char** argv) {
         if(scaleTimeouts.length)throw Error('WebView scale render deadline: '+JSON.stringify(scaleTimeouts));
         chrome.webview.postMessage({scope:'scale-probe',action:'done'});
       })().catch(error=>chrome.webview.postMessage({scope:'scale-probe',action:'error',detail:String(error)}));
-    )JS",dpi);
-    if(timeout)KillTimer(nullptr,timeout);
-    Check(result==0&&finished&&count==100,"all 24 manager routes and the top-layer modal finish four native scale transitions");
-    std::ofstream("interface-scale-"+std::to_string(dpi)+"-evidence.json")<<samples.dump(2);
-    if(!failed)std::cout<<"PASS: "<<count<<" real WebView page samples at DPI "<<dpi<<", anchor and proportional text/control geometry\n";
-    return failed?1:0;
+    )JS",
+        dpi);
+    if (timeout)
+        KillTimer(nullptr, timeout);
+    Check(result == 0 && finished && count == 100,
+          "all 24 manager routes and the top-layer modal finish four native scale transitions");
+    std::ofstream("interface-scale-" + std::to_string(dpi) + "-evidence.json") << samples.dump(2);
+    if (!failed)
+        std::cout << "PASS: " << count << " real WebView page samples at DPI " << dpi
+                  << ", anchor and proportional text/control geometry\n";
+    return failed ? 1 : 0;
 }

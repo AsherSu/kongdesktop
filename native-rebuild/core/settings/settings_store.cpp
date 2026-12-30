@@ -3,7 +3,9 @@
 
 namespace kongdesktop::settings {
 
-SettingsSnapshot SettingsStore::Defaults() { return {}; }
+SettingsSnapshot SettingsStore::Defaults() {
+    return {};
+}
 
 SettingsSnapshot SettingsStore::Load(const std::string& path) const {
     std::string text;
@@ -19,18 +21,22 @@ SettingsSnapshot SettingsStore::Load(const std::string& path) const {
 
 bool SettingsStore::Save(const std::string& path, const SettingsSnapshot& value) {
     std::string encoded;
-    if (!codec_.Encode(value, encoded)) return false;
+    if (!codec_.Encode(value, encoded))
+        return false;
     const std::string temporary = path + ".tmp";
-    if (!files_.Write(temporary, encoded)) return false;
+    if (!files_.Write(temporary, encoded))
+        return false;
     if (files_.Exists(path) && !files_.Rename(path, path + ".bak")) {
-        files_.Remove(temporary); return false;
+        files_.Remove(temporary);
+        return false;
     }
     if (!files_.Rename(temporary, path)) {
         files_.Remove(temporary);
-        if (files_.Exists(path + ".bak")) files_.Rename(path + ".bak", path);
+        if (files_.Exists(path + ".bak"))
+            files_.Rename(path + ".bak", path);
         return false;
     }
     return true;
 }
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

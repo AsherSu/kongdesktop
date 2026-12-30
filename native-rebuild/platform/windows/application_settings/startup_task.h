@@ -15,4 +15,4 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
 bool RemoveStartupTask();
 // Task Manager's Startup tab turned the Run key entry off.
 bool RunEntryDisabledByUser();
-}
+} // namespace kongdesktop::platform::windows

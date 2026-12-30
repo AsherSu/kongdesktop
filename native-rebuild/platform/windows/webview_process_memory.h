@@ -8,4 +8,4 @@ namespace kongdesktop::platform::windows {
 // The shell and native component processes remain untouched.
 void TrimWebViewProcessWorkingSets(DWORD rootProcessId) noexcept;
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

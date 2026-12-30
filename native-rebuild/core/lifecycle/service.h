@@ -3,7 +3,7 @@
 namespace kongdesktop {
 
 class IService {
-public:
+  public:
     virtual ~IService() = default;
 
     virtual bool Start() = 0;
@@ -13,4 +13,4 @@ public:
     virtual void Dispose() = 0;
 };
 
-}  // namespace kongdesktop
+} // namespace kongdesktop

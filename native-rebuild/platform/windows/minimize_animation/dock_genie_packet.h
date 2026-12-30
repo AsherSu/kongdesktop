@@ -2,7 +2,13 @@
 #include <windows.h>
 
 namespace kongdesktop::platform::windows::dock_genie {
-enum class Motion : DWORD { Minimize, Restore, Launch, Close, Zoom };
+enum class Motion : DWORD {
+    Minimize,
+    Restore,
+    Launch,
+    Close,
+    Zoom
+};
 constexpr UINT CancelPlayback = WM_APP + 23;
 constexpr wchar_t OverlayClass[] = L"KongdesktopDockGenieOverlay";
 constexpr wchar_t LastFrameProperty[] = L"Kongdesktop.Dock.Genie.FinalFrame";
@@ -14,4 +20,4 @@ struct Packet {
     LONG edge;
     Motion motion;
 };
-}
+} // namespace kongdesktop::platform::windows::dock_genie

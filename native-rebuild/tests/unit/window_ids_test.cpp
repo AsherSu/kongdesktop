@@ -16,7 +16,8 @@ constexpr UINT CrossWindow[] = {ids::TrayOpenMessage, ids::ShellWakeMessage, sna
 constexpr bool Distinct() {
     for (std::size_t i = 0; i < std::size(CrossWindow); ++i)
         for (std::size_t j = i + 1; j < std::size(CrossWindow); ++j)
-            if (CrossWindow[i] == CrossWindow[j]) return false;
+            if (CrossWindow[i] == CrossWindow[j])
+                return false;
     return true;
 }
 static_assert(Distinct(), "cross-window messages must be distinct");
@@ -24,8 +25,13 @@ static_assert(ids::TrayOpenMessage == WM_APP + 42 && ids::ShellWakeMessage == WM
 
 namespace {
 int failures = 0;
-void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; ++failures; } }
+void Check(bool ok, const char* what) {
+    if (!ok) {
+        std::cerr << "FAIL: " << what << '\n';
+        ++failures;
+    }
 }
+} // namespace
 
 int main() {
     Check(!wcscmp(ids::DesktopWidgetProp, L"KongdesktopDesktopWidget"), "desktop widget property");
@@ -36,10 +42,13 @@ int main() {
     Check(!wcscmp(ids::ManagerClass, L"KongdesktopOriginalPageWindow"), "manager class (installer finds it)");
     Check(!wcscmp(ids::GlassSurfaceClass, L"KongdesktopSharedMaterialSurfaceV1"), "glass surface class");
     Check(ids::HasDesktopClassPrefix(ids::DockIconsClass) && ids::HasDesktopClassPrefix(ids::DockBarClass) &&
-          ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopClock") && ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopWidget"),
+              ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopClock") &&
+              ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopWidget"),
           "desktop surfaces carry the prefix");
     Check(!ids::HasDesktopClassPrefix(ids::LaunchpadClass) && !ids::HasDesktopClassPrefix(L"KongdesktopNativeDesk") &&
-          !ids::HasDesktopClassPrefix(nullptr), "other classes do not");
-    if (!failures) std::cout << "window ids passed\n";
+              !ids::HasDesktopClassPrefix(nullptr),
+          "other classes do not");
+    if (!failures)
+        std::cout << "window ids passed\n";
     return failures ? 1 : 0;
 }

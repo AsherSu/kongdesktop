@@ -34,7 +34,8 @@ void Pump(DWORD ms) {
     do {
         MSG m{};
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-            if (m.message == WM_MOUSELEAVE) continue;
+            if (m.message == WM_MOUSELEAVE)
+                continue;
             DispatchMessageW(&m);
         }
         Sleep(2);
@@ -59,7 +60,8 @@ int Ink(RECT r, bool foreground = false) {
     for (int i = 0; i < w * h; i += 3) {
         const int b = p[i] & 255, g = (p[i] >> 8) & 255, rr = (p[i] >> 16) & 255;
         if (foreground ? (rr > 230 && g > 230 && b > 230)
-                       : (std::abs(rr - 40) + std::abs(g - 70) + std::abs(b - 80) > 120)) ++ink;
+                       : (std::abs(rr - 40) + std::abs(g - 70) + std::abs(b - 80) > 120))
+            ++ink;
     }
     SelectObject(memory, old);
     DeleteObject(bitmap);
@@ -72,14 +74,15 @@ void Stack(const char* label) {
     for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT)) {
         DWORD pid = 0;
         GetWindowThreadProcessId(w, &pid);
-        if (pid != GetCurrentProcessId() || !IsWindowVisible(w)) continue;
+        if (pid != GetCurrentProcessId() || !IsWindowVisible(w))
+            continue;
         wchar_t c[64]{};
         GetClassNameW(w, c, 64);
         std::wcout << c << L" > ";
     }
     std::cout << std::endl;
 }
-}  // namespace
+} // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -97,8 +100,9 @@ int main() {
     view.lpfnWndProc = DefWindowProcW;
     view.lpszClassName = L"SHELLDLL_DefView";
     RegisterClassW(&view);
-    HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
-                                work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
+    HWND host =
+        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
+                        work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
     CreateWindowExW(0, view.lpszClassName, L"", WS_CHILD, 0, 0, 1, 1, host, nullptr, wc.hInstance, nullptr);
     ShowWindow(host, SW_SHOWNOACTIVATE);
     Pump(150);
@@ -106,7 +110,8 @@ int main() {
     const kongdesktop::widget::Limits limits{340, 216, 320, 204, 720, 720};
     WidgetWindowPorts ports;
     ports.draw = [](WidgetCanvas& canvas, float w, float h) {
-        for (int i = 0; i < 6; ++i) canvas.Rounded({20.f, 20.f + i * 28.f, w - 40, 14}, 4, 0xffffff, 1);
+        for (int i = 0; i < 6; ++i)
+            canvas.Rounded({20.f, 20.f + i * 28.f, w - 40, 14}, 4, 0xffffff, 1);
         (void)h;
     };
     NativeWidgetWindow widget(wc.hInstance, L"probe widget", limits, ports);
@@ -116,17 +121,31 @@ int main() {
     prefs.y = work.top + 60;
     widget.Configure(prefs);
     widget.Start();
-    std::vector<kongdesktop::dock::Item> items{{kongdesktop::dock::Kind::Launchpad, {}, "L", false}, {kongdesktop::dock::Kind::Kongdesktop, {}, "Kongdesktop", false},
-                                        {kongdesktop::dock::Kind::Pinned, "C:\\A\\a.exe", "A", false}};
+    std::vector<kongdesktop::dock::Item> items{{kongdesktop::dock::Kind::Launchpad, {}, "L", false},
+                                               {kongdesktop::dock::Kind::Kongdesktop, {}, "Kongdesktop", false},
+                                               {kongdesktop::dock::Kind::Pinned, "C:\\A\\a.exe", "A", false}};
     DockWindow dock(wc.hInstance, {});
     dock.Show(items, true);
     std::vector<kongdesktop::dock::Entry> entries;
-    for (int i = 0; i < 25; ++i) entries.push_back({"C:\\I\\" + std::to_string(i), "item " + std::to_string(i), false});
-    LaunchpadWindow launchpad(wc.hInstance, {[&] { return entries; }, [](const auto& all, const std::string&) { return all; },
-                                             {}, {}, {}, {}, {}, {}, {}, {}, {}});
+    for (int i = 0; i < 25; ++i)
+        entries.push_back({"C:\\I\\" + std::to_string(i), "item " + std::to_string(i), false});
+    LaunchpadWindow launchpad(wc.hInstance, {[&] { return entries; },
+                                             [](const auto& all, const std::string&) { return all; },
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {}});
     desktop_level::Watcher watcher;
-    if (!watcher.Start(wc.hInstance)) { std::cerr << "desktop watcher start failed\n"; return 1; }
-    Pump(200);  // sample during the startup restack window, not after warm-up
+    if (!watcher.Start(wc.hInstance)) {
+        std::cerr << "desktop watcher start failed\n";
+        return 1;
+    }
+    Pump(200); // sample during the startup restack window, not after warm-up
     RECT bar = dock.ScreenBounds(), widgetRect{};
     GetWindowRect(widget.Handle(), &widgetRect);
     InflateRect(&widgetRect, -10, -10);
@@ -134,7 +153,8 @@ int main() {
     int failures = widgetBase < 100 ? 1 : 0;
     std::cout << "baseline dockInk=" << dockBase << " widgetInk=" << widgetBase << "\n";
     for (int round = 0; round < 6; ++round) {
-        if (round == 0) launchpad.Prepare(bar, true);
+        if (round == 0)
+            launchpad.Prepare(bar, true);
         Pump(round == 0 ? 1200 : 300);
         launchpad.Show(bar, true);
         int worstDock = dockBase, worstWidget = widgetBase, frames = 0;
@@ -142,7 +162,8 @@ int main() {
         while (GetTickCount64() < end) {
             MSG m{};
             while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-                if (m.message == WM_MOUSELEAVE || m.message == WM_ACTIVATEAPP) continue;
+                if (m.message == WM_MOUSELEAVE || m.message == WM_ACTIVATEAPP)
+                    continue;
                 DispatchMessageW(&m);
             }
             DwmFlush();
@@ -151,11 +172,13 @@ int main() {
             worstWidget = std::min(worstWidget, Ink(widgetRect, true));
         }
         Stack("stack while open");
-        std::cout << "round " << round << ": frames=" << frames << " minDockInk=" << worstDock << " minWidgetInk=" << worstWidget << "\n";
+        std::cout << "round " << round << ": frames=" << frames << " minDockInk=" << worstDock
+                  << " minWidgetInk=" << worstWidget << "\n";
         launchpad.Hide();
         Pump(500);
         std::cout << "  after hide dockInk=" << Ink(bar) << " widgetInk=" << Ink(widgetRect, true) << std::endl;
-        if (worstWidget * 2 < widgetBase) ++failures;
+        if (worstWidget * 2 < widgetBase)
+            ++failures;
         Stack("stack after hide");
     }
     launchpad.Stop();
@@ -163,6 +186,7 @@ int main() {
     dock.Stop();
     widget.Stop();
     DestroyWindow(host);
-    if (failures) std::cerr << "FAIL: startup launchpad lost a widget foreground frame\n";
+    if (failures)
+        std::cerr << "FAIL: startup launchpad lost a widget foreground frame\n";
     return failures ? 1 : 0;
 }

@@ -29,8 +29,8 @@ void Expect(bool value, const char* message) {
 
 struct TemporaryMedia {
     std::filesystem::path root = std::filesystem::temp_directory_path() /
-        (L"kongdesktop-mpv-controller-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
-         std::to_wstring(GetTickCount64()));
+                                 (L"kongdesktop-mpv-controller-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+                                  std::to_wstring(GetTickCount64()));
     std::filesystem::path executable = root / L"not-a-player.exe";
     std::filesystem::path media = root / L"wallpaper.mp4";
 
@@ -43,7 +43,8 @@ struct TemporaryMedia {
         std::error_code error;
         // This directory contains only this test's flat, generated fixtures.
         for (const auto& entry : std::filesystem::directory_iterator(root, error)) {
-            if (entry.is_regular_file(error)) std::filesystem::remove(entry.path(), error);
+            if (entry.is_regular_file(error))
+                std::filesystem::remove(entry.path(), error);
         }
         std::filesystem::remove(root, error);
     }
@@ -56,11 +57,15 @@ std::uint64_t Display() {
 }
 
 struct VerificationWindow {
-    HWND handle = CreateWindowExW(0, L"STATIC", L"Kongdesktop mpv controller verification",
-                                  WS_POPUP, -30000, -30000, 320, 180, nullptr, nullptr,
-                                  GetModuleHandleW(nullptr), nullptr);
-    VerificationWindow() { Expect(handle != nullptr, "verification window created"); }
-    ~VerificationWindow() { if (handle) DestroyWindow(handle); }
+    HWND handle = CreateWindowExW(0, L"STATIC", L"Kongdesktop mpv controller verification", WS_POPUP, -30000, -30000,
+                                  320, 180, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    VerificationWindow() {
+        Expect(handle != nullptr, "verification window created");
+    }
+    ~VerificationWindow() {
+        if (handle)
+            DestroyWindow(handle);
+    }
 };
 
 std::wstring ThisExecutable() {
@@ -71,46 +76,52 @@ std::wstring ThisExecutable() {
 
 std::vector<DWORD> ChildProcesses(HWND parent) {
     std::vector<DWORD> processes;
-    EnumChildWindows(parent, [](HWND child, LPARAM context) -> BOOL {
-        DWORD processId = 0;
-        GetWindowThreadProcessId(child, &processId);
-        auto& result = *reinterpret_cast<std::vector<DWORD>*>(context);
-        if (processId != GetCurrentProcessId() &&
-            std::find(result.begin(), result.end(), processId) == result.end()) result.push_back(processId);
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&processes));
+    EnumChildWindows(
+        parent,
+        [](HWND child, LPARAM context) -> BOOL {
+            DWORD processId = 0;
+            GetWindowThreadProcessId(child, &processId);
+            auto& result = *reinterpret_cast<std::vector<DWORD>*>(context);
+            if (processId != GetCurrentProcessId() &&
+                std::find(result.begin(), result.end(), processId) == result.end())
+                result.push_back(processId);
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&processes));
     return processes;
 }
 
 bool PipeWrite(HANDLE pipe, const Json& message) {
     const auto text = message.dump() + "\n";
     DWORD written = 0;
-    return WriteFile(pipe, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) &&
-        written == text.size();
+    return WriteFile(pipe, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) && written == text.size();
 }
 
 int RunControlledPlayer(const std::vector<std::string>& arguments) {
     std::string pipeName;
     HWND parent = nullptr;
     for (const auto& argument : arguments) {
-        if (argument.find("--input-ipc-server=") == 0) pipeName = argument.substr(19);
+        if (argument.find("--input-ipc-server=") == 0)
+            pipeName = argument.substr(19);
         if (argument.find("--wid=") == 0)
             parent = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(std::stoull(argument.substr(6))));
     }
-    if (pipeName.empty() || !IsWindow(parent)) return 2;
-    bool hostVisibleBeforeFrame=IsWindowVisible(parent)!=FALSE;
-    bool firstFrameReported=false;
-    bool hostVisibleAtPlaybackProgress=false;
+    if (pipeName.empty() || !IsWindow(parent))
+        return 2;
+    bool hostVisibleBeforeFrame = IsWindowVisible(parent) != FALSE;
+    bool firstFrameReported = false;
+    bool hostVisibleAtPlaybackProgress = false;
     if (const auto* output = std::getenv("KONGDESKTOP_TEST_MPV_ARGUMENTS"); output && *output)
         std::ofstream(std::filesystem::u8path(output)) << Json(arguments).dump();
-    const auto child = CreateWindowExW(0, L"STATIC", L"Controlled mpv",
-                                      WS_CHILD | WS_VISIBLE, 0, 0, 320, 180,
-                                      parent, nullptr, GetModuleHandleW(nullptr), nullptr);
-    if (!child) return 3;
+    const auto child = CreateWindowExW(0, L"STATIC", L"Controlled mpv", WS_CHILD | WS_VISIBLE, 0, 0, 320, 180, parent,
+                                       nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!child)
+        return 3;
     const auto pipe = CreateNamedPipeA(pipeName.c_str(), PIPE_ACCESS_DUPLEX,
-                                      PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                                      1, 65536, 65536, 0, nullptr);
-    if (pipe == INVALID_HANDLE_VALUE) return 4;
+                                       PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
+                                       65536, 65536, 0, nullptr);
+    if (pipe == INVALID_HANDLE_VALUE)
+        return 4;
     if (!ConnectNamedPipe(pipe, nullptr) && GetLastError() != ERROR_PIPE_CONNECTED) {
         CloseHandle(pipe);
         return 5;
@@ -125,46 +136,54 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
     auto timelineTick = GetTickCount64();
     Json filters = Json::array({{{"name", "hflip"}, {"label", "fixture-other"}}});
     // Match the packaged MPV defaults so missing launch options remain visible.
-    Json properties = {{"scale", "lanczos"}, {"cscale", ""},
-        {"dscale", "hermite"}, {"tscale", "oversample"}, {"volume", 0},
-        {"panscan", 1.0}, {"mute", true}, {"aid", "no"}};
+    Json properties = {{"scale", "lanczos"}, {"cscale", ""},   {"dscale", "hermite"}, {"tscale", "oversample"},
+                       {"volume", 0},        {"panscan", 1.0}, {"mute", true},        {"aid", "no"}};
     for (const auto& argument : arguments) {
         if (argument == "--vf-add=@kongdesktop-balanced:fps=30")
             filters.push_back({{"name", "fps"}, {"label", "kongdesktop-balanced"}, {"params", {{"fps", "30"}}}});
         for (const auto* property : {"scale", "cscale", "dscale", "tscale"}) {
             const auto prefix = std::string("--") + property + "=";
-            if (argument.find(prefix) == 0) properties[property] = argument.substr(prefix.size());
+            if (argument.find(prefix) == 0)
+                properties[property] = argument.substr(prefix.size());
         }
     }
     for (;;) {
         std::array<char, 4096> buffer{};
         DWORD read = 0;
-        if (!ReadFile(pipe, buffer.data(), static_cast<DWORD>(buffer.size()), &read, nullptr) || !read) break;
+        if (!ReadFile(pipe, buffer.data(), static_cast<DWORD>(buffer.size()), &read, nullptr) || !read)
+            break;
         input.append(buffer.data(), read);
         while (input.find('\n') != std::string::npos) {
             const auto newline = input.find('\n');
             const auto line = input.substr(0, newline);
             input.erase(0, newline + 1);
             const auto request = Json::parse(line, nullptr, false);
-            if (!request.is_object()) continue;
+            if (!request.is_object())
+                continue;
             const auto command = request.at("command");
             auto id = request.at("request_id").get<std::uint64_t>();
-            if (mismatch) ++id;
+            if (mismatch)
+                ++id;
             Json response{{"request_id", id}, {"error", "success"}};
             const auto name = command.at(0).get<std::string>();
-            if(!firstFrameReported)hostVisibleBeforeFrame|=IsWindowVisible(parent)!=FALSE;
+            if (!firstFrameReported)
+                hostVisibleBeforeFrame |= IsWindowVisible(parent) != FALSE;
             const auto now = GetTickCount64();
-            if (!pause && !timelineFrozen) timelineSeconds += static_cast<double>(now - timelineTick) / 1000;
+            if (!pause && !timelineFrozen)
+                timelineSeconds += static_cast<double>(now - timelineTick) / 1000;
             timelineTick = now;
             if (!media.empty() && media.find("http://") != 0) {
                 const auto control = std::filesystem::path(media + ".control.json");
                 if (std::filesystem::is_regular_file(control)) {
                     std::ifstream source(control);
                     const auto injected = Json::parse(source, nullptr, false);
-                    source.close();std::filesystem::remove(control);
+                    source.close();
+                    std::filesystem::remove(control);
                     if (injected.is_object()) {
-                        if (injected.contains("pause") && injected["pause"].is_boolean()) pause = injected["pause"].get<bool>();
-                        if (injected.contains("frozen") && injected["frozen"].is_boolean()) timelineFrozen = injected["frozen"].get<bool>();
+                        if (injected.contains("pause") && injected["pause"].is_boolean())
+                            pause = injected["pause"].get<bool>();
+                        if (injected.contains("frozen") && injected["frozen"].is_boolean())
+                            timelineFrozen = injected["frozen"].get<bool>();
                     }
                 }
             }
@@ -184,13 +203,16 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
                         if (series && expected.size() > 1) {
                             expected.erase(expected.begin());
                             std::ofstream(failure) << expected.dump();
-                        } else std::filesystem::remove(failure);
+                        } else
+                            std::filesystem::remove(failure);
                     }
                 }
                 const auto delay = root / "delay-balanced";
                 if (std::filesystem::is_regular_file(delay)) {
                     std::ifstream source(delay);
-                    unsigned millis = 0; source >> millis; source.close();
+                    unsigned millis = 0;
+                    source >> millis;
+                    source.close();
                     std::filesystem::remove(delay);
                     std::ofstream(root / "balanced-entered") << "entered";
                     Sleep((std::min)(millis, 3000u));
@@ -207,7 +229,8 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
                     std::ifstream source(file.parent_path() / "sampling.json");
                     properties.update(Json::parse(source));
                 }
-                if (file.filename() == "slow-load.mp4") Sleep(1000);
+                if (file.filename() == "slow-load.mp4")
+                    Sleep(1000);
                 if (file.filename() == "reject.mp4") {
                     response["error"] = "loading failed";
                 } else if (file.filename() == "mismatch.mp4") {
@@ -223,41 +246,43 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
                         std::filesystem::remove(deferred);
                         pendingMedia = media;
                         media = previousMedia;
-                    } else PipeWrite(pipe, {{"event", "file-loaded"}});
+                    } else
+                        PipeWrite(pipe, {{"event", "file-loaded"}});
                 }
             } else if (name == "get_property") {
                 const auto property = command.at(1).get<std::string>();
                 if (property == "path") {
                     response["data"] = media;
                     finishLoad = !pendingMedia.empty();
-                }
-                else if (property == "pause") {
+                } else if (property == "pause") {
                     const auto failure = std::filesystem::path(media + ".reject-pause-read");
                     if (std::filesystem::is_regular_file(failure)) {
                         std::filesystem::remove(failure);
                         response["error"] = "controlled pause read failure";
-                    } else response["data"] = pause;
-                }
-                else if (property == "time-pos") {
+                    } else
+                        response["data"] = pause;
+                } else if (property == "time-pos") {
                     response["data"] = timelineSeconds;
                     if (timelineSeconds >= 0.12)
                         hostVisibleAtPlaybackProgress |= IsWindowVisible(parent) != FALSE;
-                }
-                else if (property == "vf") response["data"] = filters;
-                else if (properties.contains(property)) response["data"] = properties[property];
+                } else if (property == "vf")
+                    response["data"] = filters;
+                else if (properties.contains(property))
+                    response["data"] = properties[property];
                 else if (property == "video-frame-info") {
                     response["data"] = Json{{"picture-type", "I"}};
-                    firstFrameReported=true;
-                }
-                else response["error"] = "property not found";
+                    firstFrameReported = true;
+                } else
+                    response["error"] = "property not found";
             } else if (name == "set_property") {
                 if (command.at(1) == "pause") {
-                    if (std::filesystem::u8path(media).filename() == "slow-command.mp4" &&
-                        command.at(2).get<bool>()) Sleep(1000);
+                    if (std::filesystem::u8path(media).filename() == "slow-command.mp4" && command.at(2).get<bool>())
+                        Sleep(1000);
                     pause = command.at(2).get<bool>();
                 } else if (properties.contains(command.at(1).get<std::string>()))
                     properties[command.at(1).get<std::string>()] = command.at(2);
-                else response["error"] = "property not found";
+                else
+                    response["error"] = "property not found";
             } else if (name == "set" && properties.contains(command.at(1).get<std::string>())) {
                 properties[command.at(1).get<std::string>()] = command.at(2);
             } else if (name == "vf") {
@@ -267,34 +292,47 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
                     const auto found = std::find_if(filters.begin(), filters.end(), [](const auto& filter) {
                         return filter.value("label", "") == "kongdesktop-balanced";
                     });
-                    if (found == filters.end()) response["error"] = "filter not found";
-                    else filters.erase(found);
+                    if (found == filters.end())
+                        response["error"] = "filter not found";
+                    else
+                        filters.erase(found);
                 } else if (operation == "add" && value == "@kongdesktop-balanced:fps=30") {
-                    filters.push_back({{"name", "fps"}, {"label", "kongdesktop-balanced"}, {"params", {{"fps", "30"}}}});
-                } else response["error"] = "unsupported filter command";
+                    filters.push_back(
+                        {{"name", "fps"}, {"label", "kongdesktop-balanced"}, {"params", {{"fps", "30"}}}});
+                } else
+                    response["error"] = "unsupported filter command";
             } else if (name == "quit") {
                 quit = true;
-            } else response["error"] = "unsupported command";
+            } else
+                response["error"] = "unsupported command";
             if (!media.empty() && media.find("http://") != 0) {
                 const auto file = std::filesystem::u8path(media);
                 std::ofstream(file.parent_path() / "commands.jsonl", std::ios::app) << command.dump() << '\n';
                 const auto statePath = file.wstring() + L".state.json";
                 {
                     std::ofstream output(std::filesystem::path(statePath + L".tmp"));
-                    output << Json{{"media", media}, {"running", !quit}, {"vf", filters},
-                                   {"properties", properties}, {"pause", pause},
+                    output << Json{{"media", media},
+                                   {"running", !quit},
+                                   {"vf", filters},
+                                   {"properties", properties},
+                                   {"pause", pause},
                                    {"time-pos", timelineSeconds},
-                                   {"hostVisibleBeforeFrame",hostVisibleBeforeFrame},
-                                   {"hostVisibleAtPlaybackProgress",hostVisibleAtPlaybackProgress}}.dump();
+                                   {"hostVisibleBeforeFrame", hostVisibleBeforeFrame},
+                                   {"hostVisibleAtPlaybackProgress", hostVisibleAtPlaybackProgress}}
+                                  .dump();
                 }
                 MoveFileExW((statePath + L".tmp").c_str(), statePath.c_str(), MOVEFILE_REPLACE_EXISTING);
                 std::ofstream runtime(file.parent_path() / "runtime-state.json.tmp");
-                runtime << Json{{"media", media}, {"running", !quit}, {"vf", filters},
-                                {"properties", properties}, {"pause", pause}}.dump();
+                runtime << Json{
+                    {"media", media},
+                    {"running", !quit},
+                    {"vf", filters},
+                    {"properties", properties},
+                    {"pause",
+                     pause}}.dump();
                 runtime.close();
                 MoveFileExW((file.parent_path() / "runtime-state.json.tmp").c_str(),
-                            (file.parent_path() / "runtime-state.json").c_str(),
-                            MOVEFILE_REPLACE_EXISTING);
+                            (file.parent_path() / "runtime-state.json").c_str(), MOVEFILE_REPLACE_EXISTING);
             }
             if (!PipeWrite(pipe, response) || quit) {
                 FlushFileBuffers(pipe);
@@ -320,28 +358,28 @@ Json PlayerState(const std::filesystem::path& media) {
 }
 
 bool HasBalanced(const Json& state) {
-    if (!state.is_object() || !state.contains("vf")) return false;
-    return std::count_if(state["vf"].begin(), state["vf"].end(), [](const auto& filter) {
-        return filter.value("label", "") == "kongdesktop-balanced";
-    }) == 1;
+    if (!state.is_object() || !state.contains("vf"))
+        return false;
+    return std::count_if(state["vf"].begin(), state["vf"].end(),
+                         [](const auto& filter) { return filter.value("label", "") == "kongdesktop-balanced"; }) == 1;
 }
 
 bool HasOriginalSampling(const Json& state) {
-    if (!state.is_object() || !state.contains("properties") || !state["properties"].is_object()) return false;
+    if (!state.is_object() || !state.contains("properties") || !state["properties"].is_object())
+        return false;
     const auto& properties = state["properties"];
-    return properties.value("scale", "") == "bilinear" &&
-        properties.value("cscale", "") == "bilinear" &&
-        properties.value("dscale", "") == "mitchell" &&
-        properties.value("tscale", "") == "oversample";
+    return properties.value("scale", "") == "bilinear" && properties.value("cscale", "") == "bilinear" &&
+           properties.value("dscale", "") == "mitchell" && properties.value("tscale", "") == "oversample";
 }
 
 bool HasUnbalancedLaunchOptions(const TemporaryMedia& files) {
     std::ifstream source(files.root / "arguments.json");
     const auto arguments = Json::parse(source, nullptr, false);
-    if (!arguments.is_array()) return false;
-    for (const auto* option : {"--scale=bilinear", "--cscale=bilinear",
-                              "--dscale=mitchell", "--tscale=oversample"}) {
-        if (std::count(arguments.begin(), arguments.end(), Json(option)) != 1) return false;
+    if (!arguments.is_array())
+        return false;
+    for (const auto* option : {"--scale=bilinear", "--cscale=bilinear", "--dscale=mitchell", "--tscale=oversample"}) {
+        if (std::count(arguments.begin(), arguments.end(), Json(option)) != 1)
+            return false;
     }
     return std::none_of(arguments.begin(), arguments.end(), [](const auto& argument) {
         return argument.template get<std::string>().find("fps=") != std::string::npos;
@@ -358,7 +396,8 @@ void TestUnbalancedStartup() {
     const auto state = PlayerState(files.media);
     Expect(HasOriginalSampling(state), "initial unbalanced player applies original sampling instead of MPV defaults");
     Expect(!HasBalanced(state), "initial unbalanced player has no balanced filter");
-    Expect(HasUnbalancedLaunchOptions(files), "initial unbalanced launch explicitly sets all four samplers without a frame cap");
+    Expect(HasUnbalancedLaunchOptions(files),
+           "initial unbalanced launch explicitly sets all four samplers without a frame cap");
 }
 
 void TestUnbalancedRecoveryAndRestart() {
@@ -367,7 +406,7 @@ void TestUnbalancedRecoveryAndRestart() {
     Controller controller(ThisExecutable(), window.handle);
     const auto display = Display();
     Expect(controller.SetBalancedMode(true) && controller.Start(display, files.media.u8string()),
-        "balanced player starts for disabled-mode recovery");
+           "balanced player starts for disabled-mode recovery");
     Expect(controller.SetBalancedMode(false), "disable mode before recovery");
     const auto disabled = PlayerState(files.media);
     Expect(HasOriginalSampling(disabled) && !HasBalanced(disabled), "disabled player confirms original sampling");
@@ -380,7 +419,7 @@ void TestUnbalancedRecoveryAndRestart() {
     Expect(controller.Start(display, files.media.u8string()), "start a new player after disabling and stopping");
     const auto restarted = PlayerState(files.media);
     Expect(HasOriginalSampling(restarted) && !HasBalanced(restarted),
-        "later unbalanced starts retain confirmed sampling without a frame cap");
+           "later unbalanced starts retain confirmed sampling without a frame cap");
     Expect(HasUnbalancedLaunchOptions(files), "later unbalanced starts explicitly set all four samplers");
 }
 
@@ -390,47 +429,49 @@ void TestBalancedMode() {
     const auto display = Display();
     Controller controller(ThisExecutable(), window.handle);
     Expect(controller.Start(display, files.media.u8string()), "balanced fixture starts");
-    if (!controller.IsRunning(display)) return;
+    if (!controller.IsRunning(display))
+        return;
     Expect(controller.SetVolume(display, 27) && controller.SetFit(display, false) &&
-        controller.Command(display, MpvCommand::Pause), "seed independent playback options");
+               controller.Command(display, MpvCommand::Pause),
+           "seed independent playback options");
     Expect(controller.SetBalancedMode(true), "enable balanced runtime API");
     auto state = PlayerState(files.media);
     Expect(HasBalanced(state), "balanced adds exactly one labelled fps filter");
     if (state.is_object()) {
         Expect(state["vf"][0]["label"] == "fixture-other", "balanced preserves unrelated filters");
         Expect(state["properties"]["scale"] == "bilinear" && state["properties"]["cscale"] == "bilinear" &&
-            state["properties"]["dscale"] == "bilinear" && state["properties"]["tscale"] == "linear",
-            "balanced uses the original four sampling settings");
-        Expect(state["pause"] == true && state["properties"]["volume"] == 27 &&
-            state["properties"]["panscan"] == 0.0, "balanced retains pause, volume and fit");
+                   state["properties"]["dscale"] == "bilinear" && state["properties"]["tscale"] == "linear",
+               "balanced uses the original four sampling settings");
+        Expect(state["pause"] == true && state["properties"]["volume"] == 27 && state["properties"]["panscan"] == 0.0,
+               "balanced retains pause, volume and fit");
     }
     const auto log = files.root / "commands.jsonl";
     const auto length = std::filesystem::file_size(log);
     Expect(controller.SetBalancedMode(true) && std::filesystem::file_size(log) == length,
-        "repeated enable is an IPC no-op");
+           "repeated enable is an IPC no-op");
     Expect(controller.Recover(display) && HasBalanced(PlayerState(files.media)),
-        "recover applies balanced mode before the first frame");
+           "recover applies balanced mode before the first frame");
     std::ifstream source(files.root / "arguments.json");
     const auto arguments = Json::parse(source, nullptr, false);
-    Expect(arguments.is_array() &&
-        std::find(arguments.begin(), arguments.end(), "--vf-add=@kongdesktop-balanced:fps=30") != arguments.end(),
-        "balanced filter is present in actual recovery launch arguments");
+    Expect(arguments.is_array() && std::find(arguments.begin(), arguments.end(),
+                                             "--vf-add=@kongdesktop-balanced:fps=30") != arguments.end(),
+           "balanced filter is present in actual recovery launch arguments");
     Expect(controller.SetBalancedMode(false), "disable balanced runtime API");
     state = PlayerState(files.media);
-    Expect(!HasBalanced(state) && state["vf"].size() == 1 &&
-        state["vf"][0]["label"] == "fixture-other", "disable removes only the owned filter");
-    Expect(HasOriginalSampling(state),
-        "disable restores original sampling mode");
+    Expect(!HasBalanced(state) && state["vf"].size() == 1 && state["vf"][0]["label"] == "fixture-other",
+           "disable removes only the owned filter");
+    Expect(HasOriginalSampling(state), "disable restores original sampling mode");
     const auto disabledLength = std::filesystem::file_size(log);
     Expect(controller.SetBalancedMode(false) && std::filesystem::file_size(log) == disabledLength,
-        "repeated disable is an IPC no-op");
+           "repeated disable is an IPC no-op");
     bool wrongThread = true;
     std::thread other([&] { wrongThread = controller.SetBalancedMode(true); });
     other.join();
     Expect(!wrongThread && !HasBalanced(PlayerState(files.media)), "wrong-thread mode update cannot touch MPV");
     controller.Stop(display);
     Expect(controller.SetBalancedMode(true) && controller.Start(display, files.media.u8string()) &&
-        HasBalanced(PlayerState(files.media)), "mode set while idle applies to later starts");
+               HasBalanced(PlayerState(files.media)),
+           "mode set while idle applies to later starts");
 }
 
 void TestBalancedRollback() {
@@ -438,8 +479,8 @@ void TestBalancedRollback() {
     VerificationWindow window;
     const auto displays = kongdesktop::platform::windows::EnumerateMpvDisplays();
     Controller controller(ThisExecutable(), window.handle);
-    const Json sampling = {{"scale", "lanczos"}, {"cscale", "spline36"},
-        {"dscale", "catmull_rom"}, {"tscale", "oversample"}};
+    const Json sampling = {
+        {"scale", "lanczos"}, {"cscale", "spline36"}, {"dscale", "catmull_rom"}, {"tscale", "oversample"}};
     std::ofstream(files.root / "sampling.json") << sampling.dump();
     std::vector<std::pair<std::uint64_t, std::filesystem::path>> started;
     for (const auto& display : displays) {
@@ -448,19 +489,20 @@ void TestBalancedRollback() {
         Expect(controller.Start(display.id, media.u8string()), "rollback display starts");
         started.push_back({display.id, media});
     }
-    if (started.empty()) return;
+    if (started.empty())
+        return;
     std::sort(started.begin(), started.end());
     const auto failure = std::filesystem::path(started.back().second.wstring() + L".reject-command.json");
     std::ofstream(failure) << Json::array({"set", "tscale", "linear"}).dump();
     Expect(!controller.SetBalancedMode(true), "last display's rejected sampler fails the mode transaction");
     for (const auto& item : started) {
         const auto state = PlayerState(item.second);
-        Expect(controller.IsRunning(item.first) && !HasBalanced(state) &&
-            state["vf"].size() == 1 && state["properties"]["scale"] == sampling["scale"] &&
-            state["properties"]["cscale"] == sampling["cscale"] &&
-            state["properties"]["dscale"] == sampling["dscale"] &&
-            state["properties"]["tscale"] == sampling["tscale"],
-            "failed enable restores exact prior samplers on every changed display");
+        Expect(controller.IsRunning(item.first) && !HasBalanced(state) && state["vf"].size() == 1 &&
+                   state["properties"]["scale"] == sampling["scale"] &&
+                   state["properties"]["cscale"] == sampling["cscale"] &&
+                   state["properties"]["dscale"] == sampling["dscale"] &&
+                   state["properties"]["tscale"] == sampling["tscale"],
+               "failed enable restores exact prior samplers on every changed display");
     }
     std::filesystem::remove(files.root / "sampling.json");
     Expect(controller.SetBalancedMode(true), "mode can be retried after rollback");
@@ -468,10 +510,10 @@ void TestBalancedRollback() {
     Expect(!controller.SetBalancedMode(false), "rejected disable fails without committing its boolean");
     for (const auto& item : started)
         Expect(controller.IsRunning(item.first) && HasBalanced(PlayerState(item.second)),
-            "failed disable restores the previously enabled filter");
+               "failed disable restores the previously enabled filter");
     for (const auto& item : started)
         Expect(controller.Recover(item.first) && HasBalanced(PlayerState(item.second)),
-            "recover retains the last successfully committed mode");
+               "recover retains the last successfully committed mode");
     std::cout << "PASS: balanced rollback across " << started.size() << " display(s)\n";
 }
 
@@ -495,10 +537,10 @@ void TestBalancedCancellation() {
     trigger.join();
     Expect(!result && GetTickCount64() - before < 3000, "in-flight mode cancellation has a bounded rollback");
     Expect(!controller.IsRunning(display) || !HasBalanced(PlayerState(files.media)),
-        "cancellation restores the old mode or stops the unresponsive owned player");
+           "cancellation restores the old mode or stops the unresponsive owned player");
     cancelled = false;
     Expect(controller.Recover(display) && !HasBalanced(PlayerState(files.media)),
-        "cancelled mode cannot leak into recovery");
+           "cancelled mode cannot leak into recovery");
 }
 
 void TestBalancedTimeoutAndFailedRollback() {
@@ -510,21 +552,20 @@ void TestBalancedTimeoutAndFailedRollback() {
     std::ofstream(files.root / "delay-balanced") << 1500;
     const auto before = GetTickCount64();
     Expect(!controller.SetBalancedMode(true) && GetTickCount64() - before < 4000,
-        "timed-out filter command completes a bounded rollback before returning false");
+           "timed-out filter command completes a bounded rollback before returning false");
     Expect(!HasBalanced(PlayerState(files.media)), "late filter acknowledgement is compensated before failure returns");
     Expect(controller.Recover(display) && !HasBalanced(PlayerState(files.media)),
-        "IPC timeout never changes the mode inherited by recovery");
+           "IPC timeout never changes the mode inherited by recovery");
     const auto failure = std::filesystem::path(files.media.wstring() + L".reject-command.json");
-    std::ofstream(failure) << Json::array({
-        Json::array({"set", "tscale", "linear"}),
-        Json::array({"vf", "remove", "@kongdesktop-balanced"})
-    }).dump();
+    std::ofstream(failure) << Json::array({Json::array({"set", "tscale", "linear"}),
+                                           Json::array({"vf", "remove", "@kongdesktop-balanced"})})
+                                  .dump();
     Expect(!controller.SetBalancedMode(true), "rollback rejection still returns a failed mode transaction");
     Expect(!controller.IsRunning(display) && controller.ActiveDisplays().empty() &&
-        GetWindow(window.handle, GW_CHILD) == nullptr,
-        "a player refusing rollback is stopped instead of playing an inconsistent mode");
+               GetWindow(window.handle, GW_CHILD) == nullptr,
+           "a player refusing rollback is stopped instead of playing an inconsistent mode");
     Expect(controller.Recover(display) && !HasBalanced(PlayerState(files.media)),
-        "failed rollback preserves remembered media and the previous committed mode");
+           "failed rollback preserves remembered media and the previous committed mode");
 }
 
 void TestUnavailableMpv() {
@@ -541,12 +582,10 @@ void TestExistingFileIsNotAPlayer() {
     Expect(!controller.Start(display, files.media.u8string()),
            "an existing non-executable file must not report successful playback");
     Expect(controller.LastError() == "MPV_PROCESS_START_FAILED", "invalid executable fails at process creation");
-    Expect(!controller.Command(display, MpvCommand::Pause),
-           "a failed startup must not leave a commandable player");
+    Expect(!controller.Command(display, MpvCommand::Pause), "a failed startup must not leave a commandable player");
     controller.Stop(display);
     controller.Stop(display);
-    Expect(!controller.Command(display, MpvCommand::Resume),
-           "stopping twice must leave the player stopped");
+    Expect(!controller.Command(display, MpvCommand::Resume), "stopping twice must leave the player stopped");
     Expect(controller.ActiveDisplays().empty(), "failed startup owns no live display");
     Expect(GetWindow(window.handle, GW_CHILD) == nullptr, "failed startup destroys its native container");
 }
@@ -556,30 +595,30 @@ void TestCommandRequiresStartedPlayer() {
     kongdesktop::platform::windows::MpvProcessController controller(files.executable.wstring());
     Expect(!controller.Command(1, kongdesktop::wallpaper::MpvCommand::Pause),
            "commands must fail before any player has started");
-    Expect(!controller.Recover(1),
-           "recovery must fail when there is no owned display or remembered media");
+    Expect(!controller.Recover(1), "recovery must fail when there is no owned display or remembered media");
 }
 
 void ExpectWallpaperHostInputSafety(HWND parent) {
     const auto host = GetWindow(parent, GW_CHILD);
     DWORD process = 0;
-    if (host) GetWindowThreadProcessId(host, &process);
+    if (host)
+        GetWindowThreadProcessId(host, &process);
     Expect(host && process == GetCurrentProcessId() && GetParent(host) == parent,
-        "wallpaper host stays embedded in its owned verification parent");
-    if (!host || process != GetCurrentProcessId()) return;
+           "wallpaper host stays embedded in its owned verification parent");
+    if (!host || process != GetCurrentProcessId())
+        return;
     const auto style = GetWindowLongPtrW(host, GWL_STYLE);
     const auto extended = GetWindowLongPtrW(host, GWL_EXSTYLE);
-    Expect((style & WS_CHILD) && !(style & WS_POPUP) &&
-           (extended & WS_EX_NOACTIVATE) && !(extended & WS_EX_TOPMOST),
-        "wallpaper host is a nonactivating child without global topmost");
+    Expect((style & WS_CHILD) && !(style & WS_POPUP) && (extended & WS_EX_NOACTIVATE) && !(extended & WS_EX_TOPMOST),
+           "wallpaper host is a nonactivating child without global topmost");
     const auto active = GetActiveWindow(), focus = GetFocus(), capture = GetCapture();
     Expect(SendMessageW(host, WM_NCHITTEST, 0, MAKELPARAM(-30000, -30000)) == HTTRANSPARENT,
-        "actual wallpaper host declines mouse hit testing");
+           "actual wallpaper host declines mouse hit testing");
     Expect(SendMessageW(host, WM_MOUSEACTIVATE, reinterpret_cast<WPARAM>(parent),
-                       MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN)) == MA_NOACTIVATE,
-        "actual wallpaper host declines pointer activation");
+                        MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN)) == MA_NOACTIVATE,
+           "actual wallpaper host declines pointer activation");
     Expect(GetActiveWindow() == active && GetFocus() == focus && GetCapture() == capture,
-        "wallpaper pointer queries do not take activation focus or capture");
+           "wallpaper pointer queries do not take activation focus or capture");
 }
 
 void TestControlledPlayerLifecycle() {
@@ -617,12 +656,14 @@ void TestControlledPlayerLifecycle() {
         const auto contains = [&](const char* value) {
             return std::find(arguments.begin(), arguments.end(), Json(value)) != arguments.end();
         };
-        Expect(contains("--audio=no") && contains("--hwdec=auto-safe"), "original silent hardware-decoded defaults retained");
+        Expect(contains("--audio=no") && contains("--hwdec=auto-safe"),
+               "original silent hardware-decoded defaults retained");
         Expect(contains("--d3d11va-zero-copy=yes"), "ordinary local video retains zero-copy");
-        Expect(contains("--access-references=no") && contains("--load-scripts=no"), "external references and scripts disabled");
+        Expect(contains("--access-references=no") && contains("--load-scripts=no"),
+               "external references and scripts disabled");
         Expect(contains("--cursor-autohide=no") && contains("--input-cursor=no") &&
-               contains("--input-default-bindings=no") && contains("--no-window-dragging") && contains("--no-osc"),
-            "actual player launch disables automatic cursor hiding and wallpaper input controls");
+                   contains("--input-default-bindings=no") && contains("--no-window-dragging") && contains("--no-osc"),
+               "actual player launch disables automatic cursor hiding and wallpaper input controls");
         for (const auto& argument : arguments) {
             Expect(argument.get<std::string>().find("fps=") == std::string::npos, "no implicit frame-rate downgrade");
         }
@@ -642,47 +683,46 @@ void TestStartupPresentationGate() {
     VerificationWindow window;
     // Show only the offscreen test parent so IsWindowVisible observes the
     // child's real effective visibility, not a hidden-ancestor false positive.
-    ShowWindow(window.handle,SW_SHOWNOACTIVATE);
-    const auto display=Display();
-    Controller controller(ThisExecutable(),window.handle);
-    for(int cycle=0;cycle<2;++cycle){
-        Expect(controller.Start(display,files.media.u8string()),"startup visibility fixture obtains a decoded frame");
-        const auto state=PlayerState(files.media);
-        Expect(state.is_object()&&state.contains("hostVisibleBeforeFrame")&&
-               !state["hostVisibleBeforeFrame"].get<bool>(),
+    ShowWindow(window.handle, SW_SHOWNOACTIVATE);
+    const auto display = Display();
+    Controller controller(ThisExecutable(), window.handle);
+    for (int cycle = 0; cycle < 2; ++cycle) {
+        Expect(controller.Start(display, files.media.u8string()), "startup visibility fixture obtains a decoded frame");
+        const auto state = PlayerState(files.media);
+        Expect(state.is_object() && state.contains("hostVisibleBeforeFrame") &&
+                   !state["hostVisibleBeforeFrame"].get<bool>(),
                "wallpaper host stays hidden until the first decoded frame is ready");
-        Expect(state.is_object()&&state.contains("hostVisibleAtPlaybackProgress")&&
-               !state["hostVisibleAtPlaybackProgress"].get<bool>(),
+        Expect(state.is_object() && state.contains("hostVisibleAtPlaybackProgress") &&
+                   !state["hostVisibleAtPlaybackProgress"].get<bool>(),
                "video host stays hidden until playback has advanced");
-        const auto host=GetWindow(window.handle,GW_CHILD);
-        Expect(host&&IsWindowVisible(host),"ready wallpaper is visible after startup");
+        const auto host = GetWindow(window.handle, GW_CHILD);
+        Expect(host && IsWindowVisible(host), "ready wallpaper is visible after startup");
         controller.Stop(display);
-        Expect(!GetWindow(window.handle,GW_CHILD),"startup and stop remove the owned wallpaper host");
+        Expect(!GetWindow(window.handle, GW_CHILD), "startup and stop remove the owned wallpaper host");
     }
-    const auto rejected=files.root/L"reject.mp4";
-    std::ofstream(rejected)<<"rejected first frame fixture";
-    Expect(!controller.Start(display,rejected.u8string()),"first-frame load failure is returned");
-    const auto failed=PlayerState(rejected);
-    Expect(failed.is_object()&&failed.contains("hostVisibleBeforeFrame")&&
-           !failed["hostVisibleBeforeFrame"].get<bool>(),"failed startup never exposes a blank wallpaper host");
-    Expect(!GetWindow(window.handle,GW_CHILD),"failed startup cleans its hidden host");
+    const auto rejected = files.root / L"reject.mp4";
+    std::ofstream(rejected) << "rejected first frame fixture";
+    Expect(!controller.Start(display, rejected.u8string()), "first-frame load failure is returned");
+    const auto failed = PlayerState(rejected);
+    Expect(failed.is_object() && failed.contains("hostVisibleBeforeFrame") &&
+               !failed["hostVisibleBeforeFrame"].get<bool>(),
+           "failed startup never exposes a blank wallpaper host");
+    Expect(!GetWindow(window.handle, GW_CHILD), "failed startup cleans its hidden host");
 
-    const auto stalled=files.root/L"stalled.mp4";
-    std::ofstream(stalled)<<"stalled playback fixture";
-    std::ofstream(std::filesystem::path(stalled.wstring()+L".control.json"))
-        <<Json{{"frozen",true}}.dump();
-    Expect(!controller.Start(display,stalled.u8string()),
+    const auto stalled = files.root / L"stalled.mp4";
+    std::ofstream(stalled) << "stalled playback fixture";
+    std::ofstream(std::filesystem::path(stalled.wstring() + L".control.json")) << Json{{"frozen", true}}.dump();
+    Expect(!controller.Start(display, stalled.u8string()),
            "video with a decoded frame but a stalled timeline is rejected");
-    if(controller.LastError()!="MPV_FIRST_PRESENTATION_STALLED")
-        std::cerr<<"stalled first presentation error: "<<controller.LastError()<<'\n';
-    Expect(controller.LastError()=="MPV_FIRST_PRESENTATION_STALLED",
+    if (controller.LastError() != "MPV_FIRST_PRESENTATION_STALLED")
+        std::cerr << "stalled first presentation error: " << controller.LastError() << '\n';
+    Expect(controller.LastError() == "MPV_FIRST_PRESENTATION_STALLED",
            "stalled first presentation has a distinct failure");
-    const auto stalledState=PlayerState(stalled);
-    Expect(stalledState.is_object()&&stalledState.contains("hostVisibleBeforeFrame")&&
-           !stalledState["hostVisibleBeforeFrame"].get<bool>(),
+    const auto stalledState = PlayerState(stalled);
+    Expect(stalledState.is_object() && stalledState.contains("hostVisibleBeforeFrame") &&
+               !stalledState["hostVisibleBeforeFrame"].get<bool>(),
            "stalled first presentation never exposes the wallpaper host");
-    Expect(!GetWindow(window.handle,GW_CHILD),
-           "stalled first presentation cleans its hidden host");
+    Expect(!GetWindow(window.handle, GW_CHILD), "stalled first presentation cleans its hidden host");
 }
 
 void TestFailuresAndRecovery() {
@@ -724,7 +764,8 @@ void TestPlaybackHealthAndPauseDrift() {
     const auto display = Display();
     Controller controller(ThisExecutable(), window.handle);
     Expect(controller.Start(display, files.media.u8string()), "playback health fixture starts");
-    if (!controller.IsRunning(display)) return;
+    if (!controller.IsRunning(display))
+        return;
     const auto processes = ChildProcesses(window.handle);
     const auto inject = [&](const Json& state) {
         std::ofstream(std::filesystem::path(files.media.wstring() + L".control.json")) << state.dump();
@@ -734,36 +775,37 @@ void TestPlaybackHealthAndPauseDrift() {
     Expect(controller.EnsurePlayback(display, false), "advancing playback remains healthy");
     inject({{"pause", true}});
     Expect(controller.EnsurePlayback(display, false) && PlayerState(files.media)["pause"] == false,
-        "an external pause is corrected when desktop playback is expected");
+           "an external pause is corrected when desktop playback is expected");
     inject({{"pause", false}});
     Expect(controller.EnsurePlayback(display, true) && PlayerState(files.media)["pause"] == true,
-        "manual pause remains authoritative when the player drifts to playing");
+           "manual pause remains authoritative when the player drifts to playing");
     Expect(controller.EnsurePlayback(display, false), "desktop return resumes expected playback");
     // mpv can apply set_property before the confirming read fails. Its actual
     // pause must still be reconciled even though the cached flag stayed false.
     std::ofstream(std::filesystem::path(files.media.wstring() + L".reject-pause-read")) << "fail once";
     Expect(!controller.Command(display, MpvCommand::Pause) && PlayerState(files.media)["pause"] == true,
-        "a rejected confirming read can leave the actual player paused");
+           "a rejected confirming read can leave the actual player paused");
     Expect(controller.EnsurePlayback(display, false) && PlayerState(files.media)["pause"] == false,
-        "desktop playback recovers after a pause applied without acknowledgement");
+           "desktop playback recovers after a pause applied without acknowledgement");
     inject({{"frozen", true}});
     Expect(controller.EnsurePlayback(display, false), "a single stationary sample is not a stalled player");
     const auto before = GetTickCount64();
-    while (GetTickCount64() - before < 12200) Sleep(20);
+    while (GetTickCount64() - before < 12200)
+        Sleep(20);
     Expect(!controller.EnsurePlayback(display, false) && controller.LastError() == "MPV_PLAYBACK_STALLED",
-        "a live IPC player with no timeline progress for twelve seconds is stalled");
+           "a live IPC player with no timeline progress for twelve seconds is stalled");
     Expect(controller.IsRunning(display) && ChildProcesses(window.handle) == processes,
-        "health detection reports the owned frozen player without creating duplicates");
+           "health detection reports the owned frozen player without creating duplicates");
     Expect(controller.EnsurePlayback(display, true), "pausing a frozen timeline clears its progress baseline");
     Expect(controller.EnsurePlayback(display, false), "resuming clears the old stall before observing new progress");
     inject({{"frozen", false}});
     Sleep(80);
     Expect(controller.EnsurePlayback(display, false), "new timeline progress clears the frozen sample");
     Expect(controller.Recover(display) && controller.EnsurePlayback(display, false),
-        "player recovery starts a new timeline baseline");
+           "player recovery starts a new timeline baseline");
     controller.Stop(display);
     Expect(controller.ActiveDisplays().empty() && GetWindow(window.handle, GW_CHILD) == nullptr,
-        "health tests reclaim only their own player and container");
+           "health tests reclaim only their own player and container");
 }
 
 void TestUrlCapabilityAndDestructor() {
@@ -773,13 +815,20 @@ void TestUrlCapabilityAndDestructor() {
     HANDLE process = nullptr;
     {
         Controller controller(ThisExecutable(), window.handle);
-        Expect(!controller.AllowMediaUrlPrefix("http://localhost:1234/abcdefghijklmnop/"), "DNS loopback aliases are not accepted");
-        Expect(!controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/"), "non-capability root prefixes are not accepted");
-        Expect(controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/abcdefghijklmnop/"), "opaque loopback capability is accepted");
-        Expect(controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/qrstuvwxyz012345/"), "second opaque media capability is accepted");
-        Expect(!controller.Start(display, "http://127.0.0.1:1234/other-token/movie.mp4"), "URLs outside the registered capability rejected");
-        Expect(!controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/../movie.mp4"), "URL traversal rejected");
-        Expect(!controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/movie.mp4?next=x"), "URL query redirects rejected");
+        Expect(!controller.AllowMediaUrlPrefix("http://localhost:1234/abcdefghijklmnop/"),
+               "DNS loopback aliases are not accepted");
+        Expect(!controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/"),
+               "non-capability root prefixes are not accepted");
+        Expect(controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/abcdefghijklmnop/"),
+               "opaque loopback capability is accepted");
+        Expect(controller.AllowMediaUrlPrefix("http://127.0.0.1:1234/qrstuvwxyz012345/"),
+               "second opaque media capability is accepted");
+        Expect(!controller.Start(display, "http://127.0.0.1:1234/other-token/movie.mp4"),
+               "URLs outside the registered capability rejected");
+        Expect(!controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/../movie.mp4"),
+               "URL traversal rejected");
+        Expect(!controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/movie.mp4?next=x"),
+               "URL query redirects rejected");
         Expect(!controller.Start(display, "\\\\server\\share\\movie.mp4"), "UNC media cannot trigger network access");
         Expect(controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/media.mp4"),
                "earlier registered media capability remains allowed");
@@ -787,18 +836,19 @@ void TestUrlCapabilityAndDestructor() {
                "different registered media capability can reuse the player");
         controller.Stop(display);
         controller.RevokeMediaUrlPrefix("http://127.0.0.1:1234/abcdefghijklmnop/");
-        Expect(!controller.Start(display,"http://127.0.0.1:1234/abcdefghijklmnop/media.mp4"),
+        Expect(!controller.Start(display, "http://127.0.0.1:1234/abcdefghijklmnop/media.mp4"),
                "released media capability cannot be reused for a later launch");
-        bool recycled=true;
-        for(unsigned cycle=0;cycle<4200&&recycled;++cycle){
-            const auto prefix="http://127.0.0.1:1234/abcdefghijklmnop"+std::to_string(cycle)+"/";
-            recycled=controller.AllowMediaUrlPrefix(prefix);
+        bool recycled = true;
+        for (unsigned cycle = 0; cycle < 4200 && recycled; ++cycle) {
+            const auto prefix = "http://127.0.0.1:1234/abcdefghijklmnop" + std::to_string(cycle) + "/";
+            recycled = controller.AllowMediaUrlPrefix(prefix);
             controller.RevokeMediaUrlPrefix(prefix);
         }
-        Expect(recycled,"released capabilities do not accumulate toward a session lifetime limit");
+        Expect(recycled, "released capabilities do not accumulate toward a session lifetime limit");
         Expect(controller.Start(display, files.media.u8string()), "player starts for destructor cleanup");
         const auto children = ChildProcesses(window.handle);
-        if (!children.empty()) process = OpenProcess(SYNCHRONIZE, FALSE, children.front());
+        if (!children.empty())
+            process = OpenProcess(SYNCHRONIZE, FALSE, children.front());
     }
     if (process) {
         Expect(WaitForSingleObject(process, 1000) == WAIT_OBJECT_0, "destructor terminates its job-owned child");
@@ -821,12 +871,12 @@ void TestProtectedVideoUsesVideoPolicy() {
     Expect(controller.Start(display, url), "protected video starts through the controlled player");
     std::ifstream launchSource(launchArguments);
     const auto arguments = Json::parse(launchSource, nullptr, false);
+    Expect(arguments.is_array() && std::find(arguments.begin(), arguments.end(),
+                                             "--vf-add=@kongdesktop-balanced:fps=30") != arguments.end(),
+           "protected video receives the balanced frame-rate filter");
     Expect(arguments.is_array() &&
-        std::find(arguments.begin(), arguments.end(), "--vf-add=@kongdesktop-balanced:fps=30") != arguments.end(),
-        "protected video receives the balanced frame-rate filter");
-    Expect(arguments.is_array() &&
-        std::find(arguments.begin(), arguments.end(), "--d3d11va-zero-copy=yes") == arguments.end(),
-        "protected video does not inherit the local-file zero-copy option");
+               std::find(arguments.begin(), arguments.end(), "--d3d11va-zero-copy=yes") == arguments.end(),
+           "protected video does not inherit the local-file zero-copy option");
     controller.Stop(display);
     _putenv_s("KONGDESKTOP_TEST_MPV_ARGUMENTS", "");
 }
@@ -848,11 +898,11 @@ void TestFailedMediaSwitchKeepsPreviousPlayer() {
     std::ifstream runtimeSource(files.root / "runtime-state.json");
     const auto runtime = Json::parse(runtimeSource, nullptr, false);
     Expect(controller.IsRunning(display), "failed media switch keeps the previous player alive");
-    Expect(controller.LastError() == "MPV_COMMAND_REJECTED",
-        "failed media switch keeps the original switch error");
+    Expect(controller.LastError() == "MPV_COMMAND_REJECTED", "failed media switch keeps the original switch error");
     Expect(runtime.is_object() && runtime.value("running", false) &&
-        runtime.value("media", std::string{}) == std::filesystem::absolute(previous).lexically_normal().u8string(),
-        "failed media switch restores the previous wallpaper");
+               runtime.value("media", std::string{}) ==
+                   std::filesystem::absolute(previous).lexically_normal().u8string(),
+           "failed media switch restores the previous wallpaper");
     controller.Stop(display);
 }
 
@@ -865,7 +915,8 @@ void TestMediaKindSwitchesAndRecovery() {
     std::ofstream(image) << "static fixture";
     Expect(controller.Start(display, image.u8string()), "static policy fixture starts");
     Expect(controller.SetVolume(display, 23) && controller.SetFit(display, false) &&
-        controller.Command(display, MpvCommand::Pause), "seed media switch playback options");
+               controller.Command(display, MpvCommand::Pause),
+           "seed media switch playback options");
     const auto processes = ChildProcesses(window.handle);
     for (const bool enabled : {true, false, true}) {
         Expect(controller.SetBalancedMode(enabled), "static media accepts either sampling policy");
@@ -874,13 +925,13 @@ void TestMediaKindSwitchesAndRecovery() {
         Expect(HasBalanced(PlayerState(files.media)) == enabled, "video receives the committed frame-rate policy");
         Expect(controller.Start(display, image.u8string()), "video switches back to a static image");
         const auto state = PlayerState(image);
-        Expect(!HasBalanced(state) && state["vf"].size() == 1 &&
-            state["pause"] == true && state["properties"]["volume"] == 23 &&
-            state["properties"]["panscan"] == 0.0, "switches retain independent player options");
+        Expect(!HasBalanced(state) && state["vf"].size() == 1 && state["pause"] == true &&
+                   state["properties"]["volume"] == 23 && state["properties"]["panscan"] == 0.0,
+               "switches retain independent player options");
         Expect(ChildProcesses(window.handle) == processes, "media kind changes reuse the existing player");
     }
     Expect(controller.Recover(display) && !HasBalanced(PlayerState(image)),
-        "balanced static recovery does not reintroduce the video filter");
+           "balanced static recovery does not reintroduce the video filter");
 }
 
 void TestMediaSwitchTimeoutAndFailedRestore() {
@@ -892,27 +943,27 @@ void TestMediaSwitchTimeoutAndFailedRestore() {
         const auto image = files.root / "previous.webp";
         std::ofstream(image) << "previous static fixture";
         Expect(controller.SetBalancedMode(true) && controller.Start(display, image.u8string()),
-            "static timeout fixture starts");
+               "static timeout fixture starts");
         std::ofstream(files.root / "delay-balanced") << 1500;
         if (rejectRestore)
             std::ofstream(std::filesystem::path(files.media.wstring() + L".reject-command.json"))
                 << Json::array({"vf", "remove", "@kongdesktop-balanced"}).dump();
         const auto before = GetTickCount64();
-        Expect(!controller.Start(display, files.media.u8string()) &&
-            GetTickCount64() - before < 4000, "late filter application has a bounded failed switch");
+        Expect(!controller.Start(display, files.media.u8string()) && GetTickCount64() - before < 4000,
+               "late filter application has a bounded failed switch");
         Expect(controller.LastError() == "MPV_IPC_TIMEOUT", "restore preserves the original filter timeout");
         std::ifstream runtimeSource(files.root / "runtime-state.json");
         const auto state = Json::parse(runtimeSource, nullptr, false);
         if (rejectRestore) {
             Expect(!controller.IsRunning(display) && GetWindow(window.handle, GW_CHILD) == nullptr,
-                "rejected compensating removal stops the inconsistent player");
+                   "rejected compensating removal stops the inconsistent player");
         } else {
             Expect(controller.IsRunning(display) && !HasBalanced(state) &&
-                state.value("media", std::string{}) == image.u8string(),
-                "late video filter is removed before restoring the previous static image");
+                       state.value("media", std::string{}) == image.u8string(),
+                   "late video filter is removed before restoring the previous static image");
         }
         Expect(controller.Recover(display) && !HasBalanced(PlayerState(image)),
-            "recovery remembers the old image even if a post-load switch rollback failed");
+               "recovery remembers the old image even if a post-load switch rollback failed");
     }
 }
 
@@ -924,31 +975,31 @@ void TestMediaSwitchRemovalAndCancellation() {
     const auto image = files.root / "next.webp";
     std::ofstream(image) << "next static fixture";
     Expect(controller.SetBalancedMode(true) && controller.Start(display, files.media.u8string()),
-        "video removal fixture starts");
+           "video removal fixture starts");
     std::ofstream(std::filesystem::path(files.media.wstring() + L".reject-command.json"))
         << Json::array({"vf", "remove", "@kongdesktop-balanced"}).dump();
-    Expect(!controller.Start(display, image.u8string()) &&
-        controller.LastError() == "MPV_COMMAND_REJECTED", "rejected pre-load removal preserves its failure");
+    Expect(!controller.Start(display, image.u8string()) && controller.LastError() == "MPV_COMMAND_REJECTED",
+           "rejected pre-load removal preserves its failure");
     Expect(controller.IsRunning(display) && HasBalanced(PlayerState(files.media)),
-        "failed pre-load removal reconfirms the previous video policy");
+           "failed pre-load removal reconfirms the previous video policy");
     std::atomic<bool> cancelled{false};
     controller.SetCancellation(&cancelled);
     std::ofstream(files.root / "delay-balanced") << 1500;
     std::thread trigger([&] {
         const auto until = GetTickCount64() + 3000;
-        while (!std::filesystem::is_regular_file(files.root / "balanced-entered") &&
-               GetTickCount64() < until) Sleep(5);
+        while (!std::filesystem::is_regular_file(files.root / "balanced-entered") && GetTickCount64() < until)
+            Sleep(5);
         cancelled = true;
     });
     const auto before = GetTickCount64();
     const auto switched = controller.Start(display, image.u8string());
     trigger.join();
-    Expect(!switched && controller.LastError() == "MPV_CANCELLED" &&
-        GetTickCount64() - before < 1200, "cancelled switch stops promptly without starting a long restoration");
+    Expect(!switched && controller.LastError() == "MPV_CANCELLED" && GetTickCount64() - before < 1200,
+           "cancelled switch stops promptly without starting a long restoration");
     Expect(!controller.IsRunning(display), "cancelled switch leaves no uncertain active media");
     cancelled = false;
     Expect(controller.Recover(display) && HasBalanced(PlayerState(files.media)),
-        "cancelled switch retains the previously confirmed video for recovery");
+           "cancelled switch retains the previously confirmed video for recovery");
     controller.SetCancellation(nullptr);
 }
 
@@ -961,23 +1012,24 @@ void TestDelayedRestoreAfterFilterTimeout() {
     const auto deferred = std::filesystem::path(image.wstring() + L".defer-load");
     std::ofstream(image) << "previous static fixture";
     Expect(controller.SetBalancedMode(true) && controller.Start(display, image.u8string()),
-        "delayed restoration starts with the previous static image");
+           "delayed restoration starts with the previous static image");
     Expect(controller.SetVolume(display, 23) && controller.SetFit(display, false) &&
-        controller.Command(display, MpvCommand::Pause), "seed delayed restoration playback options");
+               controller.Command(display, MpvCommand::Pause),
+           "seed delayed restoration playback options");
     const auto processes = ChildProcesses(window.handle);
     std::ofstream(deferred) << "acknowledge before publishing the restored path";
     std::ofstream(files.root / "delay-balanced") << 1500;
-    Expect(!controller.Start(display, files.media.u8string()) &&
-        controller.LastError() == "MPV_IPC_TIMEOUT", "delayed restoration retains the original switch timeout");
+    Expect(!controller.Start(display, files.media.u8string()) && controller.LastError() == "MPV_IPC_TIMEOUT",
+           "delayed restoration retains the original switch timeout");
     Expect(!std::filesystem::exists(deferred), "restoration exercised the deferred load response");
     Expect(controller.IsRunning(display) && ChildProcesses(window.handle) == processes,
-        "a pending restored path must not reuse the old timeout and stop the player");
+           "a pending restored path must not reuse the old timeout and stop the player");
     std::ifstream runtimeSource(files.root / "runtime-state.json");
     const auto state = Json::parse(runtimeSource, nullptr, false);
     Expect(state.is_object() && state.value("running", false) && !HasBalanced(state) &&
-        state.value("media", std::string{}) == image.u8string() && state["pause"] == true &&
-        state["properties"]["volume"] == 23 && state["properties"]["panscan"] == 0.0,
-        "deferred restoration preserves the old image and independent playback options");
+               state.value("media", std::string{}) == image.u8string() && state["pause"] == true &&
+               state["properties"]["volume"] == 23 && state["properties"]["panscan"] == 0.0,
+           "deferred restoration preserves the old image and independent playback options");
 }
 
 void TestCancellation() {
@@ -991,7 +1043,10 @@ void TestCancellation() {
     std::atomic<bool> cancelled{false};
     Controller controller(ThisExecutable(), window.handle);
     controller.SetCancellation(&cancelled);
-    auto trigger = std::thread([&] { Sleep(80); cancelled = true; });
+    auto trigger = std::thread([&] {
+        Sleep(80);
+        cancelled = true;
+    });
     auto before = GetTickCount64();
     Expect(!controller.Start(display, slowLoad.u8string()), "cancellation interrupts startup");
     Expect(GetTickCount64() - before < 600, "cancelled startup returns without waiting for the IPC timeout");
@@ -1002,7 +1057,10 @@ void TestCancellation() {
            "cancelled startup leaves no process or window");
     cancelled = false;
     Expect(controller.Start(display, slowCommand.u8string()), "uncancelled controlled player still starts");
-    trigger = std::thread([&] { Sleep(80); cancelled = true; });
+    trigger = std::thread([&] {
+        Sleep(80);
+        cancelled = true;
+    });
     before = GetTickCount64();
     Expect(!controller.Command(display, MpvCommand::Pause), "cancellation interrupts an in-flight IPC command");
     Expect(GetTickCount64() - before < 500, "cancelled IPC returns promptly");
@@ -1025,9 +1083,16 @@ std::string SplitBmp() {
         for (int index = 0; index < bytes; ++index)
             data[offset + index] = static_cast<char>((value >> (8 * index)) & 0xffu);
     };
-    data[0] = 'B'; data[1] = 'M';
-    put(2, 54 + pixels, 4); put(10, 54, 4); put(14, 40, 4);
-    put(18, width, 4); put(22, height, 4); put(26, 1, 2); put(28, 24, 2); put(34, pixels, 4);
+    data[0] = 'B';
+    data[1] = 'M';
+    put(2, 54 + pixels, 4);
+    put(10, 54, 4);
+    put(14, 40, 4);
+    put(18, width, 4);
+    put(22, height, 4);
+    put(26, 1, 2);
+    put(28, 24, 2);
+    put(34, pixels, 4);
     for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x)
             put(54 + y * stride + x * 3, x < width / 2 ? kRed : kBlue, 3);
@@ -1043,7 +1108,8 @@ std::filesystem::path WriteSplitBmp(const std::filesystem::path& path) {
 HWND OwnHost(HWND parent) {
     const auto host = GetWindow(parent, GW_CHILD);
     DWORD process = 0;
-    if (host) GetWindowThreadProcessId(host, &process);
+    if (host)
+        GetWindowThreadProcessId(host, &process);
     return process == GetCurrentProcessId() ? host : nullptr;
 }
 
@@ -1051,7 +1117,8 @@ HWND OwnHost(HWND parent) {
 std::uint32_t HostPixel(HWND parent, int x, int y) {
     const auto host = OwnHost(parent);
     RECT bounds{};
-    if (!host || !GetClientRect(host, &bounds) || x >= bounds.right || y >= bounds.bottom) return 0x1000000u;
+    if (!host || !GetClientRect(host, &bounds) || x >= bounds.right || y >= bounds.bottom)
+        return 0x1000000u;
     BITMAPINFO info{};
     info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth = bounds.right;
@@ -1065,15 +1132,17 @@ std::uint32_t HostPixel(HWND parent, int x, int y) {
     std::uint32_t result = 0x1000000u;
     if (bitmap && dc && bits) {
         const auto old = SelectObject(dc, bitmap);
-        std::fill_n(static_cast<std::uint32_t*>(bits),
-                    static_cast<std::size_t>(bounds.right) * bounds.bottom, 0x00ff00ffu);
+        std::fill_n(static_cast<std::uint32_t*>(bits), static_cast<std::size_t>(bounds.right) * bounds.bottom,
+                    0x00ff00ffu);
         SendMessageW(host, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(dc), PRF_CLIENT);
         GdiFlush();
         result = static_cast<const std::uint32_t*>(bits)[y * bounds.right + x] & 0xffffffu;
         SelectObject(dc, old);
     }
-    if (dc) DeleteDC(dc);
-    if (bitmap) DeleteObject(bitmap);
+    if (dc)
+        DeleteDC(dc);
+    if (bitmap)
+        DeleteObject(bitmap);
     return result;
 }
 
@@ -1082,8 +1151,8 @@ bool CoverPixels(HWND parent) {
 }
 
 bool ContainPixels(HWND parent) {
-    return HostPixel(parent, 10, 90) == kRed && HostPixel(parent, 310, 90) == kBlue &&
-        HostPixel(parent, 160, 2) == 0 && HostPixel(parent, 160, 177) == 0;
+    return HostPixel(parent, 10, 90) == kRed && HostPixel(parent, 310, 90) == kBlue && HostPixel(parent, 160, 2) == 0 &&
+           HostPixel(parent, 160, 177) == 0;
 }
 
 void TestNativeStaticWithoutPlayer() {
@@ -1094,33 +1163,35 @@ void TestNativeStaticWithoutPlayer() {
     const auto image = WriteSplitBmp(files.root / L"split.bmp");
     Expect(controller.Start(display, image.u8string()), "a decodable BMP starts without any mpv executable");
     Expect(controller.IsRunning(display) && controller.ActiveDisplays().size() == 1,
-        "the native static host counts as an active display");
+           "the native static host counts as an active display");
     Expect(OwnHost(window.handle) && ChildProcesses(window.handle).empty(),
-        "native static wallpaper uses an in-process host and no player process");
+           "native static wallpaper uses an in-process host and no player process");
     Expect(CoverPixels(window.handle), "native host paints the cover-fitted image");
     Expect(controller.EnsureAttached(display) && CoverPixels(window.handle),
-        "native attachment check does not need IPC");
+           "native attachment check does not need IPC");
     Expect(controller.EnsurePlayback(display, false) && controller.EnsurePlayback(display, true) &&
-        ChildProcesses(window.handle).empty(), "native static images need no moving timeline or IPC health sample");
+               ChildProcesses(window.handle).empty(),
+           "native static images need no moving timeline or IPC health sample");
     Expect(controller.Command(display, MpvCommand::Pause) && controller.Command(display, MpvCommand::Resume),
-        "pause and resume are accepted as remembered state");
+           "pause and resume are accepted as remembered state");
     Expect(controller.SetVolume(display, 30) && !controller.SetVolume(display, 101),
-        "native volume keeps range validation");
+           "native volume keeps range validation");
     Expect(controller.SetFit(display, false) && ContainPixels(window.handle), "contain re-fits the bitmap");
     Expect(controller.SetBalancedMode(true), "balanced mode with a native image needs no IPC");
     Expect(controller.Recover(display) && ContainPixels(window.handle) && ChildProcesses(window.handle).empty(),
-        "recovery restores the native image with the remembered fit");
+           "recovery restores the native image with the remembered fit");
     const auto corrupt = files.root / L"corrupt.png";
     std::ofstream(corrupt) << "not a png";
-    Expect(!controller.Start(display, corrupt.u8string()) &&
-        controller.LastError() == "STATIC_IMAGE_DECODE_FAILED", "corrupt PNG fails as corrupt, not as missing mpv");
+    Expect(!controller.Start(display, corrupt.u8string()) && controller.LastError() == "STATIC_IMAGE_DECODE_FAILED",
+           "corrupt PNG fails as corrupt, not as missing mpv");
     Expect(controller.IsRunning(display) && ContainPixels(window.handle), "failed image switch keeps the old image");
-    Expect(!controller.Start(display, files.media.u8string()) &&
-        controller.LastError() == "MPV_EXECUTABLE_NOT_FOUND", "video still requires the player");
+    Expect(!controller.Start(display, files.media.u8string()) && controller.LastError() == "MPV_EXECUTABLE_NOT_FOUND",
+           "video still requires the player");
     Expect(controller.IsRunning(display) && ContainPixels(window.handle), "failed video switch keeps the old image");
     controller.Stop(display);
     Expect(!controller.IsRunning(display) && controller.ActiveDisplays().empty() &&
-        GetWindow(window.handle, GW_CHILD) == nullptr, "stop destroys the native host");
+               GetWindow(window.handle, GW_CHILD) == nullptr,
+           "stop destroys the native host");
 }
 
 void TestNativeStaticCallbackSource() {
@@ -1133,8 +1204,12 @@ void TestNativeStaticCallbackSource() {
     kongdesktop::platform::windows::wallpaper::StaticImageSource source;
     source.bytes = bytes->size();
     source.read = [bytes, outOfRange](std::uint64_t offset, char* output, std::size_t size, std::size_t& read) {
-        if (offset > bytes->size() || size > bytes->size() - offset) *outOfRange = true;
-        if (offset >= bytes->size()) { read = 0; return true; }
+        if (offset > bytes->size() || size > bytes->size() - offset)
+            *outOfRange = true;
+        if (offset >= bytes->size()) {
+            read = 0;
+            return true;
+        }
         read = (std::min)(size, static_cast<std::size_t>(bytes->size() - offset));
         std::copy_n(bytes->data() + offset, read, output);
         return true;
@@ -1144,20 +1219,21 @@ void TestNativeStaticCallbackSource() {
     Expect(!controller.AllowStaticImageSource(url, source), "a reader needs a registered capability");
     Expect(controller.AllowMediaUrlPrefix(prefix), "static image capability accepted");
     Expect(!controller.AllowStaticImageSource(prefix + "video.mp4", source), "video URLs cannot register readers");
-    Expect(!controller.AllowStaticImageSource(prefix + "../image.bmp", source), "traversal URLs cannot register readers");
+    Expect(!controller.AllowStaticImageSource(prefix + "../image.bmp", source),
+           "traversal URLs cannot register readers");
     Expect(!controller.AllowStaticImageSource(url, {}), "an empty reader is rejected");
     Expect(controller.AllowStaticImageSource(url, source), "registered static image reader accepted");
     Expect(controller.Start(display, url) && OwnHost(window.handle) && ChildProcesses(window.handle).empty(),
-        "registered encrypted image starts natively without mpv");
+           "registered encrypted image starts natively without mpv");
     Expect(CoverPixels(window.handle) && !*outOfRange, "callback decode stays inside the declared bytes");
     controller.RevokeMediaUrlPrefix(prefix);
     Expect(controller.SetFit(display, false) && ContainPixels(window.handle),
-        "a running native host keeps its reader for re-fitting after revocation");
+           "a running native host keeps its reader for re-fitting after revocation");
     Expect(!controller.Start(display, url) && controller.IsRunning(display),
-        "revoked capability rejects new starts and keeps the current image");
+           "revoked capability rejects new starts and keeps the current image");
     Expect(controller.AllowMediaUrlPrefix(prefix) && !controller.Start(display, url) &&
-        controller.LastError() == "MPV_EXECUTABLE_NOT_FOUND",
-        "revocation removed the reader, so the URL falls back to the missing player");
+               controller.LastError() == "MPV_EXECUTABLE_NOT_FOUND",
+           "revocation removed the reader, so the URL falls back to the missing player");
     controller.Stop(display);
 }
 
@@ -1168,18 +1244,20 @@ void TestNativeAndPlayerSwitches() {
     const auto display = Display();
     const auto image = WriteSplitBmp(files.root / L"split.bmp");
     Expect(controller.SetBalancedMode(true) && controller.Start(display, image.u8string()) &&
-        ChildProcesses(window.handle).empty(), "native image starts with a player available");
+               ChildProcesses(window.handle).empty(),
+           "native image starts with a player available");
     Expect(controller.SetVolume(display, 23) && controller.SetFit(display, false) &&
-        controller.Command(display, MpvCommand::Pause), "seed options on the native image");
+               controller.Command(display, MpvCommand::Pause),
+           "seed options on the native image");
     Expect(controller.Start(display, files.media.u8string()), "native image switches to video");
     const auto processes = ChildProcesses(window.handle);
     const auto state = PlayerState(files.media);
     Expect(processes.size() == 1 && state.is_object() && state["pause"] == true &&
-        state["properties"]["volume"] == 23 && state["properties"]["panscan"] == 0.0 && HasBalanced(state),
-        "video inherits options remembered by the native image");
+               state["properties"]["volume"] == 23 && state["properties"]["panscan"] == 0.0 && HasBalanced(state),
+           "video inherits options remembered by the native image");
     const auto process = processes.empty() ? nullptr : OpenProcess(SYNCHRONIZE, FALSE, processes.front());
     Expect(controller.Start(display, image.u8string()) && ContainPixels(window.handle),
-        "video switches back to a native image with the remembered fit");
+           "video switches back to a native image with the remembered fit");
     Expect(ChildProcesses(window.handle).empty(), "native switch stops the player");
     if (process) {
         Expect(WaitForSingleObject(process, 1000) == WAIT_OBJECT_0, "previous player process exits");
@@ -1188,25 +1266,26 @@ void TestNativeAndPlayerSwitches() {
     const auto compat = files.root / L"compat.webp";
     std::ofstream(compat) << "no system decoder recognizes this";
     Expect(controller.Start(display, compat.u8string()) && ChildProcesses(window.handle).size() == 1,
-        "images without a usable decoder keep the player compatibility path");
+           "images without a usable decoder keep the player compatibility path");
     const auto compatState = PlayerState(compat);
     Expect(compatState.is_object() && !HasBalanced(compatState) && compatState["pause"] == true,
-        "compatibility image keeps static policy and remembered pause");
+           "compatibility image keeps static policy and remembered pause");
     controller.Stop(display);
     Expect(controller.ActiveDisplays().empty() && GetWindow(window.handle, GW_CHILD) == nullptr,
-        "stop reclaims the compatibility player");
+           "stop reclaims the compatibility player");
 }
-}
+} // namespace
 int main(int argc, char** argv) {
     std::vector<std::string> arguments;
-    for (auto index = 1; index < argc; ++index) arguments.emplace_back(argv[index]);
-    if (std::any_of(arguments.begin(), arguments.end(), [](const auto& argument) {
-        return argument.find("--input-ipc-server=") == 0;
-    })) return RunControlledPlayer(arguments);
-    if(arguments==std::vector<std::string>{"--startup-visibility-only"}){
+    for (auto index = 1; index < argc; ++index)
+        arguments.emplace_back(argv[index]);
+    if (std::any_of(arguments.begin(), arguments.end(),
+                    [](const auto& argument) { return argument.find("--input-ipc-server=") == 0; }))
+        return RunControlledPlayer(arguments);
+    if (arguments == std::vector<std::string>{"--startup-visibility-only"}) {
         TestStartupPresentationGate();
-        std::cout<<"startup presentation gate: "<<failures<<" failure(s)\n";
-        return failures?1:0;
+        std::cout << "startup presentation gate: " << failures << " failure(s)\n";
+        return failures ? 1 : 0;
     }
     TestStartupPresentationGate();
     TestUnavailableMpv();

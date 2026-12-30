@@ -20,16 +20,22 @@ struct LocalReminderPorts {
     std::function<void(const ReminderNotice&)> presented{};
 };
 enum class LocalReminderError {
-    None, InvalidPorts, WindowCreationFailed, LedgerLoadFailed,
-    LedgerWriteFailed, PresenterFailed, TimerFailed, RepositoryUnavailable
+    None,
+    InvalidPorts,
+    WindowCreationFailed,
+    LedgerLoadFailed,
+    LedgerWriteFailed,
+    PresenterFailed,
+    TimerFailed,
+    RepositoryUnavailable
 };
 
 // UI-thread owned, event-driven local delivery. The caller creates the ledger's
 // parent directory. No calendar window, shell, account or network dependency.
 class LocalReminderRuntime {
-public:
-    LocalReminderRuntime(HINSTANCE, settings::IFileStore&, std::string ledgerPath,
-                         LocalReminderPorts, ReminderAppearance = {});
+  public:
+    LocalReminderRuntime(HINSTANCE, settings::IFileStore&, std::string ledgerPath, LocalReminderPorts,
+                         ReminderAppearance = {});
     ~LocalReminderRuntime();
     LocalReminderRuntime(const LocalReminderRuntime&) = delete;
     LocalReminderRuntime& operator=(const LocalReminderRuntime&) = delete;
@@ -48,7 +54,8 @@ public:
     std::optional<todo::Millis> NextAt() const;
     LocalReminderError Error() const;
     reminder::ErrorCode LedgerError() const;
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };

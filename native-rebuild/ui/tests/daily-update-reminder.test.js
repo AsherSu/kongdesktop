@@ -1,25 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDailyUpdateReminder} from '../daily-update-reminder.js';
+import { createDailyUpdateReminder } from '../daily-update-reminder.js';
 
 function fixture() {
   let day = 20261205;
   const shown = [];
   const values = new Map();
-  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
-  const create = () => createDailyUpdateReminder(update => {
-    shown.push(update.version);
-    return true;
-  }, storage, () => day);
-  return {create, shown, nextDay: () => ++day};
+  const storage = {
+    getItem: (key) => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+  };
+  const create = () =>
+    createDailyUpdateReminder(
+      (update) => {
+        shown.push(update.version);
+        return true;
+      },
+      storage,
+      () => day,
+    );
+  return { create, shown, nextDay: () => ++day };
 }
-const available = {status: 'available', version: '1.2.0'};
+const available = { status: 'available', version: '1.2.0' };
 
 test('first manager open can wait for its update result, then stays silent until the next day', () => {
-  const {create, shown, nextDay} = fixture();
+  const { create, shown, nextDay } = fixture();
   const first = create();
   first.open();
-  first.observe({status: 'checking'}, true, true);
+  first.observe({ status: 'checking' }, true, true);
   assert.deepEqual(shown, []);
   first.observe(available, false, true);
   first.observe(available, false, true);
@@ -36,8 +44,12 @@ test('first manager open can wait for its update result, then stays silent until
 });
 
 test('no update, a check failure or a disabled reminder stays silent on first open and later the same day', () => {
-  for (const [result, enabled] of [[{status: 'current'}, true], [{status: 'error'}, true], [available, false]]) {
-    const {create, shown} = fixture();
+  for (const [result, enabled] of [
+    [{ status: 'current' }, true],
+    [{ status: 'error' }, true],
+    [available, false],
+  ]) {
+    const { create, shown } = fixture();
     const first = create();
     first.open();
     first.observe(result, false, enabled);
@@ -50,7 +62,7 @@ test('no update, a check failure or a disabled reminder stays silent on first op
 });
 
 test('a manager left open overnight does not display a reminder from a later check', () => {
-  const {create, shown, nextDay} = fixture();
+  const { create, shown, nextDay } = fixture();
   const first = create();
   first.open();
   nextDay();

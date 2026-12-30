@@ -7,7 +7,10 @@
 namespace {
 bool passed = true;
 void Check(bool value, const char* message) {
-    if (!value) { passed = false; std::cerr << "FAIL: " << message << '\n'; }
+    if (!value) {
+        passed = false;
+        std::cerr << "FAIL: " << message << '\n';
+    }
 }
 kongdesktop::music::LibraryEntry Entry(unsigned number) {
     kongdesktop::music::LibraryEntry entry;
@@ -20,7 +23,7 @@ kongdesktop::music::LibraryEntry Entry(unsigned number) {
     entry.modified = 123;
     return entry;
 }
-}
+} // namespace
 
 int main() {
     using namespace kongdesktop::music;
@@ -60,21 +63,21 @@ int main() {
     queue.volume = 0.4;
     queue.muted = true;
     const auto saved = restored.EncodeQueue(queue);
-    Check(saved && saved->find("source") == std::string::npos &&
-        saved->find("C:") == std::string::npos, "queue stores IDs, never file paths");
+    Check(saved && saved->find("source") == std::string::npos && saved->find("C:") == std::string::npos,
+          "queue stores IDs, never file paths");
     auto resumed = saved ? restored.DecodeQueue(*saved) : std::nullopt;
-    Check(resumed && resumed->current && resumed->current->id == "local-3" &&
-        resumed->position == 20 && !resumed->playing && resumed->shuffle &&
-        resumed->repeat == RepeatMode::All && resumed->volume == 0.4 && resumed->muted,
-        "queue restores identity and preferences without autoplay");
+    Check(resumed && resumed->current && resumed->current->id == "local-3" && resumed->position == 20 &&
+              !resumed->playing && resumed->shuffle && resumed->repeat == RepeatMode::All && resumed->volume == 0.4 &&
+              resumed->muted,
+          "queue restores identity and preferences without autoplay");
     restored.SetAvailability("local-1", "missing");
     resumed = restored.DecodeQueue(*saved);
-    Check(resumed && resumed->queue.size() == 1 && resumed->currentIndex == 0 &&
-        resumed->position == 20, "unavailable predecessor does not change current identity");
+    Check(resumed && resumed->queue.size() == 1 && resumed->currentIndex == 0 && resumed->position == 20,
+          "unavailable predecessor does not change current identity");
     Check(restored.Remove("local-3"), "remove by ID");
     resumed = restored.DecodeQueue(*saved);
     Check(resumed && resumed->queue.empty() && !resumed->current && resumed->position == 0,
-        "removed and unavailable queue references are dropped");
+          "removed and unavailable queue references are dropped");
     queue.position = std::numeric_limits<double>::infinity();
     Check(!restored.EncodeQueue(queue), "invalid queue timeline rejected");
 
@@ -99,48 +102,46 @@ int main() {
     };
     Check(filtered.Remove("local-1"), "remove noncurrent queued item");
     resumed = roundTrip();
-    Check(resumed && resumed->queue.size() == 3 &&
-        resumed->queue[0].id == "local-4" && resumed->queue[1].id == "local-3" &&
-        resumed->queue[2].id == "local-2" && resumed->currentIndex == 1 &&
-        resumed->current && resumed->current->id == "local-3" && resumed->position == 37,
-        "filtering preserves queue order, surviving current identity and progress");
+    Check(resumed && resumed->queue.size() == 3 && resumed->queue[0].id == "local-4" &&
+              resumed->queue[1].id == "local-3" && resumed->queue[2].id == "local-2" && resumed->currentIndex == 1 &&
+              resumed->current && resumed->current->id == "local-3" && resumed->position == 37,
+          "filtering preserves queue order, surviving current identity and progress");
     live.position = 51;
     resumed = roundTrip();
     Check(resumed && resumed->position == 51, "later progress still saves after deletion");
     Check(filtered.Remove("local-3"), "remove current library item without changing runtime queue");
     resumed = roundTrip();
     Check(resumed && resumed->queue.size() == 2 && resumed->queue[0].id == "local-4" &&
-        resumed->queue[1].id == "local-2" && resumed->current &&
-        resumed->current->id == "local-2" && resumed->position == 0 &&
-        resumed->volume == live.volume && resumed->muted && resumed->shuffle &&
-        resumed->repeat == live.repeat && !resumed->playing,
-        "removed current selects next survivor at zero while preserving preferences");
+              resumed->queue[1].id == "local-2" && resumed->current && resumed->current->id == "local-2" &&
+              resumed->position == 0 && resumed->volume == live.volume && resumed->muted && resumed->shuffle &&
+              resumed->repeat == live.repeat && !resumed->playing,
+          "removed current selects next survivor at zero while preserving preferences");
     auto compact = live;
     compact.current.reset();
     const auto compactBytes = filtered.EncodeQueue(compact);
     const auto compactRestored = compactBytes ? filtered.DecodeQueue(*compactBytes) : std::nullopt;
-    Check(compactRestored && compactRestored->current &&
-        compactRestored->current->id == "local-2" && compactRestored->position == 0,
-        "worker snapshot without current object remains supported");
+    Check(compactRestored && compactRestored->current && compactRestored->current->id == "local-2" &&
+              compactRestored->position == 0,
+          "worker snapshot without current object remains supported");
     Check(filtered.Remove("local-2"), "remove last successor");
     resumed = roundTrip();
-    Check(resumed && resumed->queue.size() == 1 && resumed->current &&
-        resumed->current->id == "local-4" && resumed->position == 0,
-        "removed current falls back to preceding survivor when no successor remains");
+    Check(resumed && resumed->queue.size() == 1 && resumed->current && resumed->current->id == "local-4" &&
+              resumed->position == 0,
+          "removed current falls back to preceding survivor when no successor remains");
     Check(filtered.Remove("local-4"), "remove all remaining queued library items");
     resumed = roundTrip();
-    Check(resumed && resumed->queue.empty() && !resumed->current &&
-        resumed->currentIndex == 0 && resumed->position == 0 &&
-        resumed->volume == live.volume && resumed->muted && resumed->shuffle &&
-        resumed->repeat == live.repeat, "all deleted items encode a valid empty queue with preferences");
-    Check(live.queue.size() == 4 && live.queue[1].id == "local-1" &&
-        live.current && live.current->id == "local-3" && live.currentIndex == 2 &&
-        live.position == 51 && live.playing, "encoding never mutates current playback or runtime queue");
+    Check(resumed && resumed->queue.empty() && !resumed->current && resumed->currentIndex == 0 &&
+              resumed->position == 0 && resumed->volume == live.volume && resumed->muted && resumed->shuffle &&
+              resumed->repeat == live.repeat,
+          "all deleted items encode a valid empty queue with preferences");
+    Check(live.queue.size() == 4 && live.queue[1].id == "local-1" && live.current && live.current->id == "local-3" &&
+              live.currentIndex == 2 && live.position == 51 && live.playing,
+          "encoding never mutates current playback or runtime queue");
     Check(filtered.Upsert(Entry(5)) == LibraryChange::Added, "add new track after deletions");
     live.queue.push_back(Entry(5).track);
     resumed = roundTrip();
-    Check(resumed && resumed->queue.size() == 1 && resumed->current &&
-        resumed->current->id == "local-5", "subsequent queue additions save and restore despite deleted IDs");
+    Check(resumed && resumed->queue.size() == 1 && resumed->current && resumed->current->id == "local-5",
+          "subsequent queue additions save and restore despite deleted IDs");
 
     auto badQueue = live;
     badQueue.queue.push_back(live.queue[0]);
@@ -183,7 +184,8 @@ int main() {
     NativeTrackOwner owner;
     owner.Replace(library.Tracks(), true);
     Check(owner.Tracks().size() == kMaxMusicTracks && owner.IsImported(owner.Tracks().front()),
-        "existing NativeTrackOwner remains compatible and bounded");
-    if (!passed) return 1;
+          "existing NativeTrackOwner remains compatible and bounded");
+    if (!passed)
+        return 1;
     std::cout << "music library model/index/queue checks passed\n";
 }

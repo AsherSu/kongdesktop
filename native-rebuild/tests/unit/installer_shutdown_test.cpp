@@ -12,16 +12,22 @@ namespace fs = std::filesystem;
 using namespace kongdesktop::platform::windows;
 bool passed = true;
 void Check(bool value, const char* reason) {
-    if (!value) { passed = false; std::cerr << "FAIL: " << reason << '\n'; }
+    if (!value) {
+        passed = false;
+        std::cerr << "FAIL: " << reason << '\n';
+    }
 }
-std::wstring Quoted(const fs::path& value) { return L"\"" + value.wstring() + L"\""; }
+std::wstring Quoted(const fs::path& value) {
+    return L"\"" + value.wstring() + L"\"";
+}
 struct Child {
     HANDLE process = nullptr;
     Child() = default;
     Child(const Child&) = delete;
     Child& operator=(const Child&) = delete;
     ~Child() {
-        if (!process) return;
+        if (!process)
+            return;
         if (WaitForSingleObject(process, 0) == WAIT_TIMEOUT) {
             TerminateProcess(process, 99);
             WaitForSingleObject(process, 3000);
@@ -30,20 +36,24 @@ struct Child {
     }
     void Start(const fs::path& executable, const std::wstring& arguments) {
         std::wstring command = Quoted(executable) + L" " + arguments;
-        STARTUPINFOW startup{}; startup.cb = sizeof(startup);
+        STARTUPINFOW startup{};
+        startup.cb = sizeof(startup);
         PROCESS_INFORMATION info{};
-        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
-            CREATE_NO_WINDOW, nullptr, executable.parent_path().c_str(), &startup, &info))
+        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+                            executable.parent_path().c_str(), &startup, &info))
             throw std::runtime_error("start isolated fixture");
         process = info.hProcess;
         CloseHandle(info.hThread);
     }
-    bool Live() const { return WaitForSingleObject(process, 0) == WAIT_TIMEOUT; }
+    bool Live() const {
+        return WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+    }
 };
 bool Ready(const fs::path& marker) {
     const auto until = GetTickCount64() + 5000;
     while (GetTickCount64() < until) {
-        if (fs::exists(marker)) return true;
+        if (fs::exists(marker))
+            return true;
         Sleep(20);
     }
     return false;
@@ -54,18 +64,23 @@ int Fixture(const std::wstring& mode, const fs::path& marker) {
         Sleep(INFINITE);
         return 9;
     }
-    WNDCLASSW klass{}; klass.lpfnWndProc = DefWindowProcW;
-    klass.hInstance = GetModuleHandleW(nullptr); klass.lpszClassName = L"KongdesktopNativeApplicationTray";
-    if (!RegisterClassW(&klass)) return 3;
-    const auto window = CreateWindowW(klass.lpszClassName, L"isolated", WS_POPUP, 0, 0, 0, 0,
-        nullptr, nullptr, klass.hInstance, nullptr);
-    if (!window) return 4;
+    WNDCLASSW klass{};
+    klass.lpfnWndProc = DefWindowProcW;
+    klass.hInstance = GetModuleHandleW(nullptr);
+    klass.lpszClassName = L"KongdesktopNativeApplicationTray";
+    if (!RegisterClassW(&klass))
+        return 3;
+    const auto window = CreateWindowW(klass.lpszClassName, L"isolated", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                      klass.hInstance, nullptr);
+    if (!window)
+        return 4;
     std::ofstream(marker) << "ready";
     // Older shells consume the first WM_QUIT in WebView and retain a native loop.
     for (int loop = 0; loop < (mode == L"legacy" ? 2 : 1); ++loop) {
         MSG message{};
         while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-            TranslateMessage(&message); DispatchMessageW(&message);
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
         }
     }
     DestroyWindow(window);
@@ -79,15 +94,16 @@ void CopyFixture(const fs::path& self, const fs::path& target) {
 void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& root) {
     const auto workerStarted = GetTickCount64();
     Check(RunInstallShutdownWorker(self, root, 600) == InstallShutdownResult::Failed,
-        "outer watchdog rejects a stalled path-query worker");
+          "outer watchdog rejects a stalled path-query worker");
     Check(fs::exists(root / L"worker.ready") && GetTickCount64() - workerStarted < 2000,
-        "outer deadline covers a worker that never returns from its operation");
+          "outer deadline covers a worker that never returns from its operation");
     DWORD workerId = 0;
     std::ifstream(root / L"worker.ready") >> workerId;
     const auto worker = OpenProcess(SYNCHRONIZE, FALSE, workerId);
     Check(workerId != 0 && (!worker || WaitForSingleObject(worker, 0) == WAIT_OBJECT_0),
-        "timed-out worker does not remain running");
-    if (worker) CloseHandle(worker);
+          "timed-out worker does not remain running");
+    if (worker)
+        CloseHandle(worker);
     const auto abandoned = root / L"supervisor stopped";
     fs::create_directories(abandoned);
     Child supervisor;
@@ -112,11 +128,12 @@ void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& roo
     fs::create_directories(quotedDirectory);
     for (const auto code : {0, 10, 2, 3, 99}) {
         std::ofstream(quotedDirectory / L"worker.exit-code") << code;
-        const auto expected = code == 0 ? InstallShutdownResult::Stopped :
-            code == 10 ? InstallShutdownResult::Forced :
-            code == 2 ? InstallShutdownResult::InvalidDirectory : InstallShutdownResult::Failed;
+        const auto expected = code == 0    ? InstallShutdownResult::Stopped
+                              : code == 10 ? InstallShutdownResult::Forced
+                              : code == 2  ? InstallShutdownResult::InvalidDirectory
+                                           : InstallShutdownResult::Failed;
         Check(RunInstallShutdownWorker(self, fs::path(quotedDirectory.wstring() + L"\\"), 2000) == expected,
-            "supervisor preserves known results, rejects unknown codes and quotes directory arguments");
+              "supervisor preserves known results, rejects unknown codes and quotes directory arguments");
     }
     const auto target = root / L"installed Kongdesktop";
     const auto foreign = root / L"installed Kongdesktop-other";
@@ -143,28 +160,32 @@ void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& roo
     {
         Child shell, player;
         shell.Start(target / L"KongdesktopShell.exe", L"--fixture stubborn " + Quoted(root / L"stubborn.ready"));
-        player.Start(target / L"wallpaper-runtime" / L"mpv.exe", L"--fixture stubborn " + Quoted(root / L"player.ready"));
+        player.Start(target / L"wallpaper-runtime" / L"mpv.exe",
+                     L"--fixture stubborn " + Quoted(root / L"player.ready"));
         Check(Ready(root / L"stubborn.ready") && Ready(root / L"player.ready"), "unresponsive fixtures ready");
         const auto started = GetTickCount64();
-        Check(StopInstalledKongdesktop(target, {300, 1000}) == InstallShutdownResult::Forced, "unresponsive owned processes receive bounded fallback");
+        Check(StopInstalledKongdesktop(target, {300, 1000}) == InstallShutdownResult::Forced,
+              "unresponsive owned processes receive bounded fallback");
         Check(!shell.Live() && !player.Live(), "shell and installed player release their image files");
         Check(GetTickCount64() - started < 1800, "fallback shares one deadline instead of waiting per process");
         Check(otherShell.Live() && otherPlayer.Live(), "fallback does not terminate other Kongdesktop or mpv");
     }
     Check(StopInstalledKongdesktop(target) == InstallShutdownResult::Stopped, "repeat shutdown is idempotent");
-    Check(StopInstalledKongdesktop(root / L"not-created") == InstallShutdownResult::Stopped, "first installation has no previous process");
+    Check(StopInstalledKongdesktop(root / L"not-created") == InstallShutdownResult::Stopped,
+          "first installation has no previous process");
     for (const auto& missing : {root / L"new Kongdesktop", root / L"new parent" / L"Kongdesktop \u6d4b\u8bd5"}) {
         for (const auto& path : {missing, missing / L".", fs::path(missing.wstring() + L"\\")}) {
             Check(StopInstalledKongdesktop(path) == InstallShutdownResult::Stopped,
-                "absent install directory accepts installer dot and trailing separator forms");
+                  "absent install directory accepts installer dot and trailing separator forms");
             Check(RunInstallShutdownWorker(helper, path) == InstallShutdownResult::Stopped,
-                "packaged worker accepts first-install directory before Inno creates it");
+                  "packaged worker accepts first-install directory before Inno creates it");
             Check(!fs::exists(missing), "pre-install shutdown does not create the install directory");
         }
     }
     Check(StopInstalledKongdesktop({}) == InstallShutdownResult::InvalidDirectory, "empty directory rejected");
     Check(StopInstalledKongdesktop(L".") == InstallShutdownResult::InvalidDirectory, "relative directory rejected");
-    Check(StopInstalledKongdesktop(root.root_path()) == InstallShutdownResult::InvalidDirectory, "volume root rejected");
+    Check(StopInstalledKongdesktop(root.root_path()) == InstallShutdownResult::InvalidDirectory,
+          "volume root rejected");
     Child cli;
     cli.Start(helper, L"--directory " + Quoted(target / L"."));
     Check(WaitForSingleObject(cli.process, 3000) == WAIT_OBJECT_0, "packaged helper command returns");
@@ -178,38 +199,46 @@ void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& roo
     Check(code == 2, "unknown helper arguments are rejected");
     Check(otherShell.Live() && otherPlayer.Live(), "all checks preserve unrelated fixtures");
 }
-}
+} // namespace
 int main() {
     int count = 0;
     const auto args = CommandLineToArgvW(GetCommandLineW(), &count);
-    if (!args) return 2;
+    if (!args)
+        return 2;
     std::vector<std::wstring> values(args, args + count);
     LocalFree(args);
     if (values.size() == 3 && values[1] == L"--supervisor")
         return static_cast<int>(RunInstallShutdownWorker(fs::absolute(values[0]), values[2]));
     if (values.size() == 3 && values[1] == L"--worker") {
         int exitCode = 0;
-        if (std::ifstream(fs::path(values[2]) / L"worker.exit-code") >> exitCode) return exitCode;
+        if (std::ifstream(fs::path(values[2]) / L"worker.exit-code") >> exitCode)
+            return exitCode;
         // Existence is the fixture's readiness signal. Publish only after the
         // PID has been written and closed, so the supervisor cannot read an
         // empty file between creation and the stream's destructor.
         const auto marker = fs::path(values[2]) / L"worker.ready";
         const auto pending = fs::path(marker.wstring() + L".pending");
-        { std::ofstream output(pending); output << GetCurrentProcessId(); }
+        {
+            std::ofstream output(pending);
+            output << GetCurrentProcessId();
+        }
         fs::rename(pending, marker);
         Sleep(INFINITE);
         return 3;
     }
-    if (values.size() == 4 && values[1] == L"--fixture") return Fixture(values[2], values[3]);
-    if (values.size() != 2) return 2;
-    const auto root = fs::current_path() /
-        (L"installer-shutdown-fixture-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    if (values.size() == 4 && values[1] == L"--fixture")
+        return Fixture(values[2], values[3]);
+    if (values.size() != 2)
+        return 2;
+    const auto root = fs::current_path() / (L"installer-shutdown-fixture-" + std::to_wstring(GetCurrentProcessId()) +
+                                            L"-" + std::to_wstring(GetTickCount64()));
     try {
         fs::create_directories(root);
         Scenarios(fs::absolute(values[0]), fs::absolute(values[1]), root);
     } catch (const std::exception& error) {
         Check(false, error.what());
     }
-    if (passed) std::cout << "PASS: isolated installer shutdown, legacy loops, timeout and path ownership\n";
+    if (passed)
+        std::cout << "PASS: isolated installer shutdown, legacy loops, timeout and path ownership\n";
     return passed ? 0 : 1;
 }

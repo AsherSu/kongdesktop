@@ -15,9 +15,10 @@ namespace kongdesktop::shell::template_zip {
 namespace {
 constexpr uint32_t Local = 0x04034b50, Central = 0x02014b50, End = 0x06054b50;
 void Require(bool ok) {
-    if (!ok) throw std::runtime_error("ZIP 模板无效、已损坏或使用了不支持的压缩方式");
+    if (!ok)
+        throw std::runtime_error("ZIP 模板无效、已损坏或使用了不支持的压缩方式");
 }
-uint32_t Crc(uint32_t current, const char *data, size_t count) {
+uint32_t Crc(uint32_t current, const char* data, size_t count) {
     static const auto table = [] {
         std::array<uint32_t, 256> values{};
         for (uint32_t i = 0; i < 256; ++i) {
@@ -32,20 +33,23 @@ uint32_t Crc(uint32_t current, const char *data, size_t count) {
         current = (current >> 8) ^ table[(current ^ static_cast<unsigned char>(data[i])) & 255];
     return current;
 }
-uint32_t U16(const std::string &data, size_t pos) {
+uint32_t U16(const std::string& data, size_t pos) {
     return static_cast<uint8_t>(data.at(pos)) | (uint32_t(static_cast<uint8_t>(data.at(pos + 1))) << 8);
 }
-uint32_t U32(const std::string &data, size_t pos) { return U16(data, pos) | (U16(data, pos + 2) << 16); }
-uint64_t U64(const std::string &data, size_t pos) {
+uint32_t U32(const std::string& data, size_t pos) {
+    return U16(data, pos) | (U16(data, pos + 2) << 16);
+}
+uint64_t U64(const std::string& data, size_t pos) {
     return U32(data, pos) | (uint64_t(U32(data, pos + 4)) << 32);
 }
-void Put(std::ostream &out, uint64_t value, unsigned bytes = 4) {
+void Put(std::ostream& out, uint64_t value, unsigned bytes = 4) {
     for (unsigned i = 0; i < bytes; ++i)
         out.put(static_cast<char>((value >> (8 * i)) & 255));
 }
-uint64_t Position(std::ostream &out, Format format) {
+uint64_t Position(std::ostream& out, Format format) {
     const auto position = static_cast<std::streamoff>(out.tellp());
-    if (position < 0 || !out) throw std::runtime_error("写入 ZIP 失败");
+    if (position < 0 || !out)
+        throw std::runtime_error("写入 ZIP 失败");
     if (format == Format::Template && static_cast<uint64_t>(position) > MaxBytes)
         throw std::runtime_error("模板超过 ZIP 的 4 GiB 限制");
     return static_cast<uint64_t>(position);
@@ -53,7 +57,7 @@ uint64_t Position(std::ostream &out, Format format) {
 constexpr uint64_t MaxBackupFiles = 100000;
 } // namespace
 
-std::string Digest(const Source &source) {
+std::string Digest(const Source& source) {
     struct Hash {
         BCRYPT_HASH_HANDLE value{};
         ~Hash() {
@@ -62,8 +66,8 @@ std::string Digest(const Source &source) {
         }
     } hash;
     Require(BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &hash.value, nullptr, 0, nullptr, 0, 0) >= 0);
-    source([&](const char *data, size_t n) {
-        Require(n <= MAXDWORD && BCryptHashData(hash.value, reinterpret_cast<PUCHAR>(const_cast<char *>(data)),
+    source([&](const char* data, size_t n) {
+        Require(n <= MAXDWORD && BCryptHashData(hash.value, reinterpret_cast<PUCHAR>(const_cast<char*>(data)),
                                                 static_cast<ULONG>(n), 0) >= 0);
     });
     unsigned char digest[32];
@@ -75,14 +79,15 @@ std::string Digest(const Source &source) {
     }
     return hex;
 }
-std::string StreamFile(const std::filesystem::path &path, uint64_t size, const Sink &sink) {
+std::string StreamFile(const std::filesystem::path& path, uint64_t size, const Sink& sink) {
     std::ifstream input(path, std::ios::binary);
     Require(bool(input));
-    return Digest([&](const Sink &hash) {
+    return Digest([&](const Sink& hash) {
         std::array<char, 65536> buffer;
         while (size) {
             auto n = static_cast<size_t>(std::min<uint64_t>(size, buffer.size()));
-            if (!input.read(buffer.data(), n)) throw std::runtime_error("模板资源读取失败");
+            if (!input.read(buffer.data(), n))
+                throw std::runtime_error("模板资源读取失败");
             hash(buffer.data(), n);
             if (sink)
                 sink(buffer.data(), n);
@@ -92,7 +97,7 @@ std::string StreamFile(const std::filesystem::path &path, uint64_t size, const S
     });
 }
 
-Reader::Reader(const std::filesystem::path &path, Format format) : input_(path, std::ios::binary) {
+Reader::Reader(const std::filesystem::path& path, Format format) : input_(path, std::ios::binary) {
     const bool backup = format == Format::Backup;
     const auto size = std::filesystem::file_size(path);
     Require(size >= 22 && (backup || size <= MaxBytes));
@@ -116,7 +121,8 @@ Reader::Reader(const std::filesystem::path &path, Format format) : input_(path, 
         stop -= 76;
         const auto record = read(stop, 76);
         Require(U32(record, 0) == 0x06064b50 && U64(record, 4) == 44 && U64(record, 16) == 0 &&
-                U32(record, 56) == 0x07064b50 && U32(record, 60) == 0 && U64(record, 64) == stop && U32(record, 72) == 1);
+                U32(record, 56) == 0x07064b50 && U32(record, 60) == 0 && U64(record, 64) == stop &&
+                U32(record, 72) == 1);
         count = U64(record, 32);
         Require(count == U64(record, 24));
         bytes = U64(record, 40);
@@ -144,7 +150,8 @@ Reader::Reader(const std::filesystem::path &path, Format format) : input_(path, 
                     plain = U64(field, 4);
                     packed = U64(field, 12);
                 }
-                if (local > MaxBytes) local = U64(field, extra - 4);
+                if (local > MaxBytes)
+                    local = U64(field, extra - 4);
             }
             Require(local == nextLocal);
         }
@@ -157,10 +164,12 @@ Reader::Reader(const std::filesystem::path &path, Format format) : input_(path, 
         if (!(flags & 8)) {
             Require(U32(header, 14) == entry.crc);
             if (plain > MaxBytes) {
-                Require(backup && U16(header, 28) == 20 && U32(header, 18) == UINT32_MAX && U32(header, 22) == UINT32_MAX);
+                Require(backup && U16(header, 28) == 20 && U32(header, 18) == UINT32_MAX &&
+                        U32(header, 22) == UINT32_MAX);
                 const auto field = read(entry.offset - 20, 20);
                 Require(U32(field, 0) == 0x00100001 && U64(field, 4) == plain && U64(field, 12) == packed);
-            } else Require(U32(header, 18) == packed && U32(header, 22) == plain);
+            } else
+                Require(U32(header, 18) == packed && U32(header, 22) == plain);
         }
         if (backup) {
             nextLocal = entry.offset + packed;
@@ -178,17 +187,19 @@ Reader::Reader(const std::filesystem::path &path, Format format) : input_(path, 
         Require(mode != 0040000 && (name == "template.json" || name.rfind("assets/", 0) == 0) &&
                 entries_.emplace(name, entry).second);
     }
-    Require(cursor == stop && (backup ? nextLocal == central && entries_.count("backup.json") : entries_.count("template.json") != 0));
+    Require(cursor == stop &&
+            (backup ? nextLocal == central && entries_.count("backup.json") : entries_.count("template.json") != 0));
 }
 
-void Reader::Extract(const std::string &name, uint64_t limit, const Sink &sink) {
+void Reader::Extract(const std::string& name, uint64_t limit, const Sink& sink) {
     auto found = entries_.find(name);
-    if (found == entries_.end()) throw std::runtime_error("ZIP 中缺少模板资源");
-    const auto &e = found->second;
+    if (found == entries_.end())
+        throw std::runtime_error("ZIP 中缺少模板资源");
+    const auto& e = found->second;
     Require(e.size <= limit && bool(input_.seekg(e.offset)));
     uint32_t crc = ~0u;
     uint64_t remaining = e.packed, written = 0;
-    auto emit = [&](const char *data, size_t n) {
+    auto emit = [&](const char* data, size_t n) {
         Require(n <= e.size - written);
         crc = Crc(crc, data, n);
         written += n;
@@ -197,14 +208,14 @@ void Reader::Extract(const std::string &name, uint64_t limit, const Sink &sink) 
     std::array<mz_uint8, 65536> buffer;
     auto refill = [&]() {
         auto n = static_cast<size_t>(std::min<uint64_t>(remaining, buffer.size()));
-        Require(bool(input_.read(reinterpret_cast<char *>(buffer.data()), n)));
+        Require(bool(input_.read(reinterpret_cast<char*>(buffer.data()), n)));
         remaining -= n;
         return n;
     };
     if (!e.deflated) {
         while (remaining) {
             const auto n = refill();
-            emit(reinterpret_cast<const char *>(buffer.data()), n);
+            emit(reinterpret_cast<const char*>(buffer.data()), n);
         }
     } else {
         tinfl_decompressor decoder{};
@@ -220,7 +231,7 @@ void Reader::Extract(const std::string &name, uint64_t limit, const Sink &sink) 
             const auto status = tinfl_decompress(&decoder, buffer.data() + pos, &used, output.data(),
                                                  output.data() + at, &n, remaining ? TINFL_FLAG_HAS_MORE_INPUT : 0);
             pos += used;
-            emit(reinterpret_cast<const char *>(output.data() + at), n);
+            emit(reinterpret_cast<const char*>(output.data() + at), n);
             at = (at + n) % output.size();
             if (status == TINFL_STATUS_DONE) {
                 Require(pos == available && remaining == 0);
@@ -235,13 +246,14 @@ void Reader::Extract(const std::string &name, uint64_t limit, const Sink &sink) 
 
 // Media is already compressed. Store entries verbatim and backfill the CRC
 // so ordinary ZIP tools can read the archive without a data descriptor.
-Writer::Writer(const std::filesystem::path &path, Format format) : output_(path, std::ios::binary), format_(format) {}
-void Writer::Header(const Entry &e, bool central) {
-    auto &out = output_;
+Writer::Writer(const std::filesystem::path& path, Format format) : output_(path, std::ios::binary), format_(format) {}
+void Writer::Header(const Entry& e, bool central) {
+    auto& out = output_;
     const bool big = e.size > MaxBytes, farOffset = central && e.offset > MaxBytes;
     const unsigned extra = (big ? 16u : 0u) + (farOffset ? 8u : 0u);
     Put(out, central ? Central : Local);
-    if (central) Put(out, extra ? 45 : 20, 2);
+    if (central)
+        Put(out, extra ? 45 : 20, 2);
     Put(out, extra ? 45 : 20, 2);
     Put(out, 0x800, 2);
     Put(out, 0, 2);
@@ -261,23 +273,31 @@ void Writer::Header(const Entry &e, bool central) {
     if (extra) {
         Put(out, 1, 2);
         Put(out, extra, 2);
-        if (big) { Put(out, e.size, 8); Put(out, e.size, 8); }
-        if (farOffset) Put(out, e.offset, 8);
+        if (big) {
+            Put(out, e.size, 8);
+            Put(out, e.size, 8);
+        }
+        if (farOffset)
+            Put(out, e.offset, 8);
     }
 }
-void Writer::Add(const std::string &name, const Source &source, uint64_t expectedSize) {
+void Writer::Add(const std::string& name, const Source& source, uint64_t expectedSize) {
     const bool backup = format_ == Format::Backup;
-    Require(!name.empty() && name.size() <= (backup ? 1024u : 160u) && entries_.size() < (backup ? MaxBackupFiles : 2049));
+    Require(!name.empty() && name.size() <= (backup ? 1024u : 160u) &&
+            entries_.size() < (backup ? MaxBackupFiles : 2049));
     Entry e{name, Position(output_, format_), expectedSize, ~0u};
     Header(e, false);
     e.size = 0;
-    source([&](const char *data, size_t n) {
-        if (!backup && n > MaxBytes - e.size) throw std::runtime_error("模板资源过大");
+    source([&](const char* data, size_t n) {
+        if (!backup && n > MaxBytes - e.size)
+            throw std::runtime_error("模板资源过大");
         e.size += n;
         e.crc = Crc(e.crc, data, n);
-        if (!output_.write(data, n)) throw std::runtime_error("写入 ZIP 失败");
+        if (!output_.write(data, n))
+            throw std::runtime_error("写入 ZIP 失败");
     });
-    if (backup) Require(e.size == expectedSize);
+    if (backup)
+        Require(e.size == expectedSize);
     e.crc = ~e.crc;
     const auto end = Position(output_, format_);
     output_.seekp(e.offset);
@@ -287,15 +307,24 @@ void Writer::Add(const std::string &name, const Source &source, uint64_t expecte
 }
 void Writer::Finish() {
     const auto start = Position(output_, format_);
-    for (const auto &e : entries_) Header(e, true);
+    for (const auto& e : entries_)
+        Header(e, true);
     const auto finish = Position(output_, format_), size = finish - start;
     const auto count = entries_.size();
     if (start > MaxBytes || size > MaxBytes || count >= 0xffff) {
-        Put(output_, 0x06064b50); Put(output_, 44, 8);
-        Put(output_, 45, 2); Put(output_, 45, 2); Put(output_, 0, 8);
-        Put(output_, count, 8); Put(output_, count, 8);
-        Put(output_, size, 8); Put(output_, start, 8);
-        Put(output_, 0x07064b50); Put(output_, 0); Put(output_, finish, 8); Put(output_, 1);
+        Put(output_, 0x06064b50);
+        Put(output_, 44, 8);
+        Put(output_, 45, 2);
+        Put(output_, 45, 2);
+        Put(output_, 0, 8);
+        Put(output_, count, 8);
+        Put(output_, count, 8);
+        Put(output_, size, 8);
+        Put(output_, start, 8);
+        Put(output_, 0x07064b50);
+        Put(output_, 0);
+        Put(output_, finish, 8);
+        Put(output_, 1);
     }
     Put(output_, End);
     Put(output_, 0);
@@ -306,6 +335,7 @@ void Writer::Finish() {
     Put(output_, 0, 2);
     Position(output_, format_);
     output_.close();
-    if (!output_) throw std::runtime_error("保存 ZIP 失败");
+    if (!output_)
+        throw std::runtime_error("保存 ZIP 失败");
 }
 } // namespace kongdesktop::shell::template_zip

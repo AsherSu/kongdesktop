@@ -2,7 +2,7 @@ function Initialize-KongdesktopIdentityPowerShellModules {
     # Installer children may inherit pwsh's module search path. Load the current
     # Windows PowerShell host's own modules before any JSON, signature or
     # Add-Type use, avoiding incompatible format/type data from another host.
-    foreach ($name in @('Microsoft.PowerShell.Management','Microsoft.PowerShell.Utility','Microsoft.PowerShell.Security')) {
+    foreach ($name in @('Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Security')) {
         # No Join-Path/Test-Path before the first import: those commands can
         # themselves auto-load the incompatible Management module being avoided.
         $manifest = $PSHOME + '\Modules\' + $name + '\' + $name + '.psd1'
@@ -64,7 +64,7 @@ function Test-KongdesktopIdentityExternalPath([string]$ExternalPath, [string]$In
 }
 function Test-KongdesktopIdentityOwner($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory) {
     return $Package.Name -ceq $Config.name -and $Package.Publisher -ceq $Config.publisher -and
-        (Test-KongdesktopIdentityExternalPath $ExternalPath $InstallDirectory)
+    (Test-KongdesktopIdentityExternalPath $ExternalPath $InstallDirectory)
 }
 function Get-KongdesktopIdentityRegistrationAction($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory, [bool]$Production) {
     if (-not (Test-KongdesktopIdentityOwner $Package $Config $ExternalPath $InstallDirectory)) {
@@ -129,7 +129,7 @@ function Read-KongdesktopIdentityXml([IO.Stream]$Stream) {
     $settings.XmlResolver = $null
     $settings.MaxCharactersInDocument = 65536
     $reader = [Xml.XmlReader]::Create($Stream, $settings)
-    try { $document = [Xml.XmlDocument]::new(); $document.XmlResolver = $null; $document.Load($reader); return ,$document }
+    try { $document = [Xml.XmlDocument]::new(); $document.XmlResolver = $null; $document.Load($reader); return , $document }
     finally { $reader.Dispose() }
 }
 function Assert-KongdesktopIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [string]$ExpectedVersion = $Config.version) {
@@ -150,13 +150,13 @@ function Assert-KongdesktopIdentityManifest([Xml.XmlDocument]$Manifest, $Config,
         throw 'The identity package does not match this Kongdesktop build.'
     }
     foreach ($required in @(
-        '/p:Package/p:Properties/uap10:AllowExternalContent[text()="true"]',
-        '/p:Package/p:Properties/desktop6:RegistryWriteVirtualization[text()="disabled"]',
-        '/p:Package/p:Properties/desktop6:FileSystemWriteVirtualization[text()="disabled"]',
-        '/p:Package/p:Capabilities/rescap:Capability[@Name="runFullTrust"]',
-        '/p:Package/p:Capabilities/rescap:Capability[@Name="unvirtualizedResources"]',
-        '/p:Package/p:Capabilities/uap3:Capability[@Name="userNotificationListener"]',
-        '/p:Package/p:Capabilities/uap11:Capability[@Name="graphicsCaptureWithoutBorder"]')) {
+            '/p:Package/p:Properties/uap10:AllowExternalContent[text()="true"]',
+            '/p:Package/p:Properties/desktop6:RegistryWriteVirtualization[text()="disabled"]',
+            '/p:Package/p:Properties/desktop6:FileSystemWriteVirtualization[text()="disabled"]',
+            '/p:Package/p:Capabilities/rescap:Capability[@Name="runFullTrust"]',
+            '/p:Package/p:Capabilities/rescap:Capability[@Name="unvirtualizedResources"]',
+            '/p:Package/p:Capabilities/uap3:Capability[@Name="userNotificationListener"]',
+            '/p:Package/p:Capabilities/uap11:Capability[@Name="graphicsCaptureWithoutBorder"]')) {
         if (-not $Manifest.SelectSingleNode($required, $namespaces)) { throw 'Identity manifest is missing its required desktop capabilities or virtualization policy.' }
     }
 }
@@ -168,9 +168,9 @@ function Copy-KongdesktopIdentityExternalAssets([Xml.XmlDocument]$Manifest, [str
     $visual = $Manifest.SelectSingleNode('/p:Package/p:Applications/p:Application/uap:VisualElements', $namespaces)
     if (-not $logo -or -not $visual) { throw 'The identity manifest is missing its visual asset references.' }
     $assets = @(
-        @{Name='StoreLogo.png';Relative=$logo.InnerText},
-        @{Name='Square44x44Logo.png';Relative=$visual.GetAttribute('Square44x44Logo')},
-        @{Name='Square150x150Logo.png';Relative=$visual.GetAttribute('Square150x150Logo')}
+        @{Name = 'StoreLogo.png'; Relative = $logo.InnerText },
+        @{Name = 'Square44x44Logo.png'; Relative = $visual.GetAttribute('Square44x44Logo') },
+        @{Name = 'Square150x150Logo.png'; Relative = $visual.GetAttribute('Square150x150Logo') }
     )
     # Validate the entire plan before copying anything. Only the two supported
     # manifest layouts are allowed, including for externally supplied packages.
@@ -208,6 +208,7 @@ function Assert-KongdesktopSignedIdentityPackage([string]$Path, $Config) {
         $manifestStream = $entries[0].Open()
         try { $manifest = Read-KongdesktopIdentityXml $manifestStream } finally { $manifestStream.Dispose() }
         Assert-KongdesktopIdentityManifest $manifest $Config
-    } finally { $archive.Dispose() }
+    }
+    finally { $archive.Dispose() }
     return $signedPackage
 }

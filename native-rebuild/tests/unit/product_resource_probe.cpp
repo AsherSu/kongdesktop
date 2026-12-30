@@ -18,7 +18,8 @@ using kongdesktop::ui::PageCommand;
 using json = nlohmann::json;
 
 void Check(bool value, const char* reason) {
-    if (!value) throw std::runtime_error(reason);
+    if (!value)
+        throw std::runtime_error(reason);
 }
 
 void Pump(DWORD milliseconds) {
@@ -34,32 +35,44 @@ void Pump(DWORD milliseconds) {
 }
 
 class ProcessTreeAccounting final {
-public:
+  public:
     ProcessTreeAccounting() {
         job_ = CreateJobObjectW(nullptr, nullptr);
-        Check(job_ != nullptr && AssignProcessToJobObject(job_, GetCurrentProcess()) != FALSE,
-              "create accounting job");
+        Check(job_ != nullptr && AssignProcessToJobObject(job_, GetCurrentProcess()) != FALSE, "create accounting job");
     }
-    ~ProcessTreeAccounting() { if (job_) CloseHandle(job_); }
+    ~ProcessTreeAccounting() {
+        if (job_)
+            CloseHandle(job_);
+    }
     ProcessTreeAccounting(const ProcessTreeAccounting&) = delete;
 
     json Snapshot(const char* phase, int round) const {
         JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION memory{};
-        const bool timeOk = QueryInformationJobObject(
-            job_, JobObjectBasicAccountingInformation, &accounting, sizeof(accounting), nullptr) != FALSE;
+        const bool timeOk = QueryInformationJobObject(job_, JobObjectBasicAccountingInformation, &accounting,
+                                                      sizeof(accounting), nullptr) != FALSE;
         const DWORD timeError = timeOk ? ERROR_SUCCESS : GetLastError();
-        const bool memoryOk = QueryInformationJobObject(
-            job_, JobObjectExtendedLimitInformation, &memory, sizeof(memory), nullptr) != FALSE;
+        const bool memoryOk = QueryInformationJobObject(job_, JobObjectExtendedLimitInformation, &memory,
+                                                        sizeof(memory), nullptr) != FALSE;
         const DWORD memoryError = memoryOk ? ERROR_SUCCESS : GetLastError();
-        json result{{"schemaVersion", 1}, {"phase", phase}, {"round", round},
-            {"pid", GetCurrentProcessId()}, {"tickMs", GetTickCount64()},
-            {"source", "QueryInformationJobObject"},
-            {"coverage", "probe_and_all_future_descendants_including_nested_icon_jobs"},
-            {"complete", timeOk && memoryOk}, {"timeError", timeError}, {"memoryError", memoryError},
-            {"limitFlags", nullptr}, {"totalProcesses", nullptr}, {"activeProcesses", nullptr},
-            {"terminatedByLimit", nullptr}, {"kernelTime100ns", nullptr}, {"userTime100ns", nullptr},
-            {"peakProcessCommitBytes", nullptr}, {"peakJobCommitBytes", nullptr}};
+        json result{{"schemaVersion", 1},
+                    {"phase", phase},
+                    {"round", round},
+                    {"pid", GetCurrentProcessId()},
+                    {"tickMs", GetTickCount64()},
+                    {"source", "QueryInformationJobObject"},
+                    {"coverage", "probe_and_all_future_descendants_including_nested_icon_jobs"},
+                    {"complete", timeOk && memoryOk},
+                    {"timeError", timeError},
+                    {"memoryError", memoryError},
+                    {"limitFlags", nullptr},
+                    {"totalProcesses", nullptr},
+                    {"activeProcesses", nullptr},
+                    {"terminatedByLimit", nullptr},
+                    {"kernelTime100ns", nullptr},
+                    {"userTime100ns", nullptr},
+                    {"peakProcessCommitBytes", nullptr},
+                    {"peakJobCommitBytes", nullptr}};
         if (timeOk) {
             result["totalProcesses"] = accounting.TotalProcesses;
             result["activeProcesses"] = accounting.ActiveProcesses;
@@ -74,7 +87,8 @@ public:
         }
         return result;
     }
-private:
+
+  private:
     HANDLE job_ = nullptr;
 };
 
@@ -94,12 +108,13 @@ struct Probe {
         const auto temporary = std::filesystem::path(phasePath.wstring() + L".tmp");
         {
             std::ofstream output(temporary);
-            output << json{{"phase", name}, {"round", round}, {"pid", GetCurrentProcessId()},
-                {"tickMs", stageAt}}.dump();
+            output
+                << json{{"phase", name}, {"round", round}, {"pid", GetCurrentProcessId()}, {"tickMs", stageAt}}.dump();
             Check(output.good(), "write phase marker");
         }
-        Check(MoveFileExW(temporary.c_str(), phasePath.c_str(),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE, "publish phase marker");
+        Check(MoveFileExW(temporary.c_str(), phasePath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) !=
+                  FALSE,
+              "publish phase marker");
         std::cout << "PHASE " << name << " round=" << round << " tick=" << stageAt << std::endl;
     }
 
@@ -136,7 +151,8 @@ void EnableComponents(DesktopApplication& app) {
 }
 
 void CALLBACK Drive(HWND, UINT, UINT_PTR timer, DWORD) {
-    if (!active || !active->app) return;
+    if (!active || !active->app)
+        return;
     auto& probe = *active;
     const auto elapsed = GetTickCount64() - probe.stageAt;
     if (probe.stage == 0) {
@@ -152,7 +168,8 @@ void CALLBACK Drive(HWND, UINT, UINT_PTR timer, DWORD) {
         probe.stageAt = GetTickCount64();
         return;
     }
-    if (probe.stage == 10) return;
+    if (probe.stage == 10)
+        return;
     if (probe.stage == 1 && probe.app->ManagerReady()) {
         probe.stage = 11;
         probe.Observe("manager_open");
@@ -248,21 +265,24 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwell, DWORD c
     probe.Phase("complete");
     return 0;
 }
-}
+} // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 6) return 2;
+    if (argc != 6)
+        return 2;
     try {
         const int rounds = std::stoi(argv[2]);
         const int dwell = std::stoi(argv[3]);
         const int cooldown = std::stoi(argv[5]);
         if (rounds < 1 || rounds > 100 || dwell < 2000 || dwell > 30000 || cooldown < 0 || cooldown > 600 ||
-            std::string(argv[4]) != "product-combined") return 2;
+            std::string(argv[4]) != "product-combined")
+            return 2;
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         const auto com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (FAILED(com)) return 1;
+        if (FAILED(com))
+            return 1;
         const int result = Run(std::filesystem::u8path(argv[1]), rounds, static_cast<DWORD>(dwell),
-            static_cast<DWORD>(cooldown) * 1000);
+                               static_cast<DWORD>(cooldown) * 1000);
         CoUninitialize();
         return result;
     } catch (const std::exception& error) {

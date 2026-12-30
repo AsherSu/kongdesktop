@@ -10,13 +10,13 @@
 
 namespace kongdesktop::platform::windows {
 struct LaunchpadPorts {
-    std::function<std::vector<dock::Entry>()> entries;  // desktop and added items, arranged
+    std::function<std::vector<dock::Entry>()> entries; // desktop and added items, arranged
     std::function<std::vector<dock::Entry>(const std::vector<dock::Entry>&, const std::string& query)> filter;
     std::function<std::shared_ptr<const WidgetBitmap>(const std::string& path)> icon;
     std::function<void(const dock::Entry&)> open;
     std::function<void(const dock::Entry&, POINT screen)> context;
     std::function<void(POINT screen)> add;
-    std::function<void()> visibility;  // shown or hidden
+    std::function<void()> visibility; // shown or hidden
     // Collection sub-page: back to the flat grid, rename the open collection,
     // and accept files dropped on a collection tile / into the open collection.
     std::function<void()> back;
@@ -43,25 +43,38 @@ struct LaunchpadPorts {
 // turning pages at the grid edges. It is an activated window: it closes on
 // Escape or when another program activates.
 class LaunchpadWindow final {
-public:
+  public:
     static constexpr float CornerRadius = 32, PreferredWidth = 900, PreferredHeight = 540;
     struct Layout {
         float width = 0, height = 0;
         int columns = 7, rows = 3;
         WidgetRect panel, search, add, grid, previous, next, page, back, maximize;
     };
-    enum class HitKind { None, Item, Add, Previous, Next, Back, Maximize };
+    enum class HitKind {
+        None,
+        Item,
+        Add,
+        Previous,
+        Next,
+        Back,
+        Maximize
+    };
     struct HitResult {
         HitKind kind = HitKind::None;
         int index = -1;
     };
-    enum class Presentation { Launchpad, CollectionPopup };
+    enum class Presentation {
+        Launchpad,
+        CollectionPopup
+    };
     LaunchpadWindow(HINSTANCE, LaunchpadPorts, Presentation = Presentation::Launchpad);
     ~LaunchpadWindow();
-    bool Show(RECT dock, bool frosted, dock::Edge edge = dock::Edge::Bottom, bool transparent = false, bool acrylic = false);
+    bool Show(RECT dock, bool frosted, dock::Edge edge = dock::Edge::Bottom, bool transparent = false,
+              bool acrylic = false);
     // Creates the window and its glass while hidden, so the first Show does not
     // pay the material start-up during its opening animation.
-    bool Prepare(RECT dock, bool frosted, dock::Edge edge = dock::Edge::Bottom, bool transparent = false, bool acrylic = false);
+    bool Prepare(RECT dock, bool frosted, dock::Edge edge = dock::Edge::Bottom, bool transparent = false,
+                 bool acrylic = false);
     // Animated close; Visible() is false immediately.
     void Hide();
     bool Visible() const;
@@ -69,7 +82,7 @@ public:
     void Refresh();
     void SetFrosted(bool);
     void SetMaterial(bool frosted, bool transparent, bool acrylic = false);
-    bool SetAppearance(int panelScale,int iconScale);
+    bool SetAppearance(int panelScale, int iconScale);
     // Maximized, the launchpad fills the monitor's work area above the Dock
     // with square corners; otherwise it is the centred panel.
     bool SetMaximized(bool);
@@ -106,13 +119,15 @@ public:
     // The maximize button is hidden for now (2026-11-06): no button, and a
     // saved maximized preference is ignored. Flip to true to bring it back.
     static constexpr bool MaximizeAvailable = false;
-    static Layout LayoutFor(float width, float height, bool collection = false,int iconScale = 100, bool maximized = false);
+    static Layout LayoutFor(float width, float height, bool collection = false, int iconScale = 100,
+                            bool maximized = false);
     static Layout PopupLayoutFor(float width, float height);
     static WidgetRect Cell(const Layout&, int index);
     static HitResult Hit(const Layout&, std::size_t itemsOnPage, int page, int pages, float x, float y,
                          bool collection = false);
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

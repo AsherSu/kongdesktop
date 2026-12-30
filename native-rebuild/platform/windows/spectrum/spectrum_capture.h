@@ -9,22 +9,26 @@ namespace kongdesktop::platform::windows {
 // publishes magnitudes and a notification (post a message, touch no UI).
 // Stop joins the worker.
 class SpectrumCapture final {
-public:
+  public:
     explicit SpectrumCapture(std::function<void()> notify);
     ~SpectrumCapture();
-    SpectrumCapture(const SpectrumCapture&)=delete;
-    SpectrumCapture& operator=(const SpectrumCapture&)=delete;
+    SpectrumCapture(const SpectrumCapture&) = delete;
+    SpectrumCapture& operator=(const SpectrumCapture&) = delete;
     bool Start();
     // Pauses loopback/FFT while hidden; resume starts with fresh samples.
     void SetActive(bool active);
     void Stop();
-    bool Running()const;
-    struct Frame { std::vector<float> left,right; unsigned sampleRate=0; };
+    bool Running() const;
+    struct Frame {
+        std::vector<float> left, right;
+        unsigned sampleRate = 0;
+    };
     // Latest FFT magnitudes of the left and right channel; empty while
     // nothing has been heard yet.
-    Frame Latest()const;
-private:
+    Frame Latest() const;
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
-}
+} // namespace kongdesktop::platform::windows

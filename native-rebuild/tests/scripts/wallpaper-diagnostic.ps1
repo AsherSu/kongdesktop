@@ -1,7 +1,7 @@
 param(
     [string]$InstallDirectory,
     [string]$OutputDirectory = [Environment]::GetFolderPath("Desktop"),
-    [ValidateRange(1,10)][int]$Samples = 3
+    [ValidateRange(1, 10)][int]$Samples = 3
 )
 $ErrorActionPreference = "Stop"
 # Passive only. No Explorer messages, SetParent, playback, settings changes,
@@ -62,56 +62,57 @@ public static class KongdesktopWallpaperPassiveProbe {
     }
 }
 '@
-if(-not ("KongdesktopWallpaperPassiveProbe" -as [type])) { Add-Type -TypeDefinition $source }
-$warnings=New-Object System.Collections.Generic.List[string]
-function Read-Cim([string]$Class,[string[]]$Fields) {
+if (-not ("KongdesktopWallpaperPassiveProbe" -as [type])) { Add-Type -TypeDefinition $source }
+$warnings = New-Object System.Collections.Generic.List[string]
+function Read-Cim([string]$Class, [string[]]$Fields) {
     try { Get-CimInstance -ClassName $Class | Select-Object -Property $Fields }
-    catch { $warnings.Add("CIM_UNAVAILABLE:"+$Class) }
+    catch { $warnings.Add("CIM_UNAVAILABLE:" + $Class) }
 }
-$processes=@(Get-Process -Name KongdesktopShell,mpv,explorer -ErrorAction SilentlyContinue | ForEach-Object {
-    $directory=$null;$version=$null
-    try { $directory=Split-Path -Parent $_.Path;$version=$_.MainModule.FileVersionInfo.FileVersion } catch {}
-    [pscustomobject]@{name=$_.ProcessName;id=$_.Id;session=$_.SessionId;version=$version;directory=$directory}
-})
-$folders=@($InstallDirectory)+@($processes | Where-Object name -eq "KongdesktopShell" | ForEach-Object directory)
-foreach($key in @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*","HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*","HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*")) {
-    $folders+=@(Get-ItemProperty $key -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match "^Kongdesktop(?:\s|$)" } | ForEach-Object InstallLocation)
+$processes = @(Get-Process -Name KongdesktopShell, mpv, explorer -ErrorAction SilentlyContinue | ForEach-Object {
+        $directory = $null; $version = $null
+        try { $directory = Split-Path -Parent $_.Path; $version = $_.MainModule.FileVersionInfo.FileVersion } catch {}
+        [pscustomobject]@{name = $_.ProcessName; id = $_.Id; session = $_.SessionId; version = $version; directory = $directory }
+    })
+$folders = @($InstallDirectory) + @($processes | Where-Object name -EQ "KongdesktopShell" | ForEach-Object directory)
+foreach ($key in @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*")) {
+    $folders += @(Get-ItemProperty $key -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match "^Kongdesktop(?:\s|$)" } | ForEach-Object InstallLocation)
 }
-$folders=@($folders | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique)
-$runtime=@(foreach($folder in $folders) {
-    foreach($name in @("KongdesktopShell.exe","wallpaper-runtime\mpv.exe","wallpaper-runtime\d3dcompiler_43.dll")) {
-        $path=Join-Path $folder $name;$exists=Test-Path -LiteralPath $path -PathType Leaf;$size=$null;$hash=$null
-        if($exists){try{$size=(Get-Item -LiteralPath $path).Length;$hash=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}catch{$warnings.Add("FILE_READ_FAILED:"+$name)}}
-        [pscustomobject]@{directory=$folder;file=$name;exists=$exists;bytes=$size;sha256=$hash}
-    }
-})
-$desktop=@(for($i=0;$i -lt $Samples;$i++) {
-    [pscustomobject]@{at=[DateTime]::UtcNow.ToString("o");passiveCandidate=[KongdesktopWallpaperPassiveProbe]::Candidate();windows=@([KongdesktopWallpaperPassiveProbe]::Snapshot())}
-    if($i+1 -lt $Samples){Start-Sleep -Milliseconds 600}
-})
-$codes=@();$readStatus="missing";$diagnostic=Join-Path $env:LOCALAPPDATA "Kongdesktop\diagnostics.json"
-if(Test-Path -LiteralPath $diagnostic -PathType Leaf) {
-    try {
-        if((Get-Item -LiteralPath $diagnostic).Length -gt 4MB){$readStatus="too-large"}
-        else {
-            $raw=[IO.File]::ReadAllText($diagnostic)
-            $codes=@([regex]::Matches($raw,"\b(?:MPV_[A-Z0-9_]+|WALLPAPER_(?:PLAYER|MEDIA|PROTECTION|PROTECTED_FILE|SYSTEM_EFFECTS)[A-Z0-9_]*)\b") | ForEach-Object Value | Select-Object -Unique)
-            $readStatus="read"
+$folders = @($folders | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique)
+$runtime = @(foreach ($folder in $folders) {
+        foreach ($name in @("KongdesktopShell.exe", "wallpaper-runtime\mpv.exe", "wallpaper-runtime\d3dcompiler_43.dll")) {
+            $path = Join-Path $folder $name; $exists = Test-Path -LiteralPath $path -PathType Leaf; $size = $null; $hash = $null
+            if ($exists) { try { $size = (Get-Item -LiteralPath $path).Length; $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }catch { $warnings.Add("FILE_READ_FAILED:" + $name) } }
+            [pscustomobject]@{directory = $folder; file = $name; exists = $exists; bytes = $size; sha256 = $hash }
         }
-    } catch {$readStatus="unreadable"}
+    })
+$desktop = @(for ($i = 0; $i -lt $Samples; $i++) {
+        [pscustomobject]@{at = [DateTime]::UtcNow.ToString("o"); passiveCandidate = [KongdesktopWallpaperPassiveProbe]::Candidate(); windows = @([KongdesktopWallpaperPassiveProbe]::Snapshot()) }
+        if ($i + 1 -lt $Samples) { Start-Sleep -Milliseconds 600 }
+    })
+$codes = @(); $readStatus = "missing"; $diagnostic = Join-Path $env:LOCALAPPDATA "Kongdesktop\diagnostics.json"
+if (Test-Path -LiteralPath $diagnostic -PathType Leaf) {
+    try {
+        if ((Get-Item -LiteralPath $diagnostic).Length -gt 4MB) { $readStatus = "too-large" }
+        else {
+            $raw = [IO.File]::ReadAllText($diagnostic)
+            $codes = @([regex]::Matches($raw, "\b(?:MPV_[A-Z0-9_]+|WALLPAPER_(?:PLAYER|MEDIA|PROTECTION|PROTECTED_FILE|SYSTEM_EFFECTS)[A-Z0-9_]*)\b") | ForEach-Object Value | Select-Object -Unique)
+            $readStatus = "read"
+        }
+    }
+    catch { $readStatus = "unreadable" }
 }
-$report=[ordered]@{
-    schema="kongdesktop-wallpaper-readonly-v1";createdUtc=[DateTime]::UtcNow.ToString("o");
-    limitations=@("Passive observation only; does not test SetParent or playback.","NO_PASSIVE_CANDIDATE is inconclusive: no desktop creation message is sent.","Error codes are historical, not necessarily from the latest attempt.","Window existence does not prove pixels are rendering.");
-    os=@(Read-Cim "Win32_OperatingSystem" @("Caption","Version","BuildNumber","OSArchitecture"));
-    computer=@(Read-Cim "Win32_ComputerSystem" @("Manufacturer","Model"));
-    gpu=@(Read-Cim "Win32_VideoController" @("Name","DriverVersion","DriverDate","VideoModeDescription","Status"));
-    processArchitecture=([IntPtr]::Size*8);processes=@($processes | Select-Object name,id,session,version);
-    runtime=$runtime;desktop=$desktop;diagnosticRead=$readStatus;historicalErrorCodes=$codes;warnings=@($warnings);
-    privacy="No titles, command lines, credentials or raw logs. Installation paths may contain a username; review before sharing."
+$report = [ordered]@{
+    schema="kongdesktop-wallpaper-readonly-v1"; createdUtc=[DateTime]::UtcNow.ToString("o");
+    limitations =@("Passive observation only; does not test SetParent or playback.", "NO_PASSIVE_CANDIDATE is inconclusive: no desktop creation message is sent.", "Error codes are historical, not necessarily from the latest attempt.", "Window existence does not prove pixels are rendering.");
+    os          =@(Read-Cim "Win32_OperatingSystem" @("Caption", "Version", "BuildNumber", "OSArchitecture"));
+    computer    =@(Read-Cim "Win32_ComputerSystem" @("Manufacturer", "Model"));
+    gpu         =@(Read-Cim "Win32_VideoController" @("Name", "DriverVersion", "DriverDate", "VideoModeDescription", "Status"));
+    processArchitecture=([IntPtr]::Size * 8); processes=@($processes | Select-Object name, id, session, version);
+    runtime=$runtime; desktop=$desktop; diagnosticRead=$readStatus; historicalErrorCodes=$codes; warnings=@($warnings);
+    privacy     ="No titles, command lines, credentials or raw logs. Installation paths may contain a username; review before sharing."
 }
-if(-not(Test-Path -LiteralPath $OutputDirectory -PathType Container)){throw "OutputDirectory must already exist."}
-$file=Join-Path $OutputDirectory ("Kongdesktop-Wallpaper-Diagnostic-"+(Get-Date -Format "yyyyMMdd-HHmmss")+"-"+[Guid]::NewGuid().ToString("N").Substring(0,6)+".json")
+if (-not(Test-Path -LiteralPath $OutputDirectory -PathType Container)) { throw "OutputDirectory must already exist." }
+$file = Join-Path $OutputDirectory ("Kongdesktop-Wallpaper-Diagnostic-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + [Guid]::NewGuid().ToString("N").Substring(0, 6) + ".json")
 $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $file -Encoding UTF8
-Write-Host ("REPORT="+$file)
+Write-Host ("REPORT=" + $file)
 Write-Host "Read-only collection completed. No system settings changed. Review JSON before sharing."

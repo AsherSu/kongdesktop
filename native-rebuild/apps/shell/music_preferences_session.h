@@ -7,15 +7,15 @@ namespace kongdesktop::shell {
 
 // UI-thread owned, independent of playback and MusicHost lifetime.
 class MusicPreferencesSession final {
-public:
+  public:
     MusicPreferencesSession(std::filesystem::path, settings::IFileStore&);
     std::wstring State() const;
     std::wstring HandlePage(const ui::MusicPreferencesCommand&);
 
-private:
+  private:
     std::wstring Message(std::uint64_t request) const;
     music::MusicPreferencesStore store_;
     music::MusicPreferencesResult result_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

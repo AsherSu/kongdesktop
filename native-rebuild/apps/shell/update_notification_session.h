@@ -29,7 +29,7 @@ struct UpdateNotificationOptions {
     std::function<bool()> automaticEnabled;
 };
 class UpdateNotificationSession final {
-public:
+  public:
     using RequestCheck = std::function<bool(bool manual)>;
     using Changed = std::function<void()>;
     UpdateNotificationSession(HINSTANCE, UpdateNotificationOptions, RequestCheck, Changed = {});
@@ -48,8 +48,9 @@ public:
     bool HasVisible() const;
     HWND Handle() const;
     std::string Error() const;
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

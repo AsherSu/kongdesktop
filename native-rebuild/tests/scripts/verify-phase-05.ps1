@@ -20,7 +20,8 @@ try {
     Invoke-Checked 'cmake' @('--preset', 'windows-release')
     Invoke-Checked 'cmake' @('--build', '--preset', 'windows-release')
     Invoke-Checked 'ctest' @('--preset', 'windows-release', '--output-on-failure')
-} finally { Pop-Location }
+}
+finally { Pop-Location }
 foreach ($configuration in @('debug', 'release')) {
     $shellPath = Join-Path $repoRoot "build-artifacts\native-rebuild\$configuration\KongdesktopShell.exe"
     if (-not (Test-Path -LiteralPath $shellPath -PathType Leaf)) { throw "Missing Shell executable: $shellPath" }

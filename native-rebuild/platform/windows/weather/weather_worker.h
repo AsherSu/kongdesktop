@@ -16,7 +16,7 @@ struct WeatherFetch {
 // Created, used and destroyed on the single weather worker. Implementations
 // own their provider/location caches, HTTP and timezone resources.
 class IWeatherBackend {
-public:
+  public:
     virtual ~IWeatherBackend() = default;
     virtual std::optional<weather::Snapshot> Load(std::string_view city) = 0;
     virtual WeatherFetch Fetch(std::string_view city, const weather::Cancellation&) = 0;
@@ -27,9 +27,9 @@ using WeatherBackendFactory = std::function<std::unique_ptr<IWeatherBackend>()>;
 // post to its owner, never manipulate UI or call Stop. Stop joins and clears
 // all data: no notification/resource survives its return.
 class WeatherWorker final {
-public:
+  public:
     WeatherWorker(WeatherBackendFactory, std::function<void()> notify, weather::Clock,
-        std::chrono::milliseconds interval = std::chrono::milliseconds{0});
+                  std::chrono::milliseconds interval = std::chrono::milliseconds{0});
     ~WeatherWorker();
     WeatherWorker(const WeatherWorker&) = delete;
     WeatherWorker& operator=(const WeatherWorker&) = delete;
@@ -39,8 +39,9 @@ public:
     void Stop();
     bool Running() const;
     WeatherReading Latest() const;
-private:
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
-}
+} // namespace kongdesktop::platform::windows

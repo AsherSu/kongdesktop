@@ -6,4 +6,4 @@ Json NeteasePlaybackRequest(const Json& data, const Json& credentials, const Can
 // Protocol boundaries also exercised by the offline interoperability fixtures.
 Json NeteaseXeapiEnvelope(const Json& data, const Json& publicKey);
 Json DecodeNeteaseXeapiResponse(std::string_view body);
-}
+} // namespace kongdesktop::music::auth

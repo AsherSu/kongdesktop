@@ -27,7 +27,7 @@ struct FakeControls {
     int failShow = 0, failConfigure = 0;
     HRESULT result = S_FALSE;
 } fake;
-}
+} // namespace
 namespace kongdesktop::platform::windows {
 struct MusicDesktopControls::Impl {};
 MusicDesktopControls::MusicDesktopControls(HINSTANCE, CommandHandler command, WidgetHandler widget, WakeHandler)
@@ -36,39 +36,72 @@ MusicDesktopControls::MusicDesktopControls(HINSTANCE, CommandHandler command, Wi
     fake.command = std::move(command);
     fake.widget = std::move(widget);
 }
-MusicDesktopControls::~MusicDesktopControls() { if (fake.window) DestroyWindow(fake.window); }
-void MusicDesktopControls::Update(const music::MusicSnapshot&) { ++fake.updates; }
+MusicDesktopControls::~MusicDesktopControls() {
+    if (fake.window)
+        DestroyWindow(fake.window);
+}
+void MusicDesktopControls::Update(const music::MusicSnapshot&) {
+    ++fake.updates;
+}
 void MusicDesktopControls::SetExternal(bool) {}
 bool MusicDesktopControls::Configure(const widget::Preferences& prefs) {
-    if (fake.failConfigure > 0) { --fake.failConfigure; return false; }
+    if (fake.failConfigure > 0) {
+        --fake.failConfigure;
+        return false;
+    }
     fake.prefs = prefs;
     return true;
 }
-void MusicDesktopControls::SetMaterialSelectionHandler(MaterialHandler handler) { fake.material = std::move(handler); }
+void MusicDesktopControls::SetMaterialSelectionHandler(MaterialHandler handler) {
+    fake.material = std::move(handler);
+}
 void MusicDesktopControls::SetGlassScope(std::uint32_t) {}
 bool MusicDesktopControls::Show() {
     ++fake.shows;
-    if (fake.failShow > 0) { --fake.failShow; return false; }
-    if (!fake.window) fake.window = CreateWindowExW(0,L"STATIC",L"music-session-fixture",0,0,0,0,0,HWND_MESSAGE,nullptr,GetModuleHandleW(nullptr),nullptr);
+    if (fake.failShow > 0) {
+        --fake.failShow;
+        return false;
+    }
+    if (!fake.window)
+        fake.window = CreateWindowExW(0, L"STATIC", L"music-session-fixture", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
+                                      GetModuleHandleW(nullptr), nullptr);
     fake.visible = fake.prefs.enabled = true;
     return true;
 }
-void MusicDesktopControls::Hide() { if (fake.window) DestroyWindow(fake.window); fake.window = nullptr; fake.visible = fake.prefs.enabled = false; }
-bool MusicDesktopControls::Visible() const { return fake.visible; }
-HWND MusicDesktopControls::Handle() const { return fake.window; }
-widget::Preferences MusicDesktopControls::Bounds() const { return fake.prefs; }
-widget::Preferences MusicDesktopControls::PreferredBounds() const { return fake.prefs; }
+void MusicDesktopControls::Hide() {
+    if (fake.window)
+        DestroyWindow(fake.window);
+    fake.window = nullptr;
+    fake.visible = fake.prefs.enabled = false;
+}
+bool MusicDesktopControls::Visible() const {
+    return fake.visible;
+}
+HWND MusicDesktopControls::Handle() const {
+    return fake.window;
+}
+widget::Preferences MusicDesktopControls::Bounds() const {
+    return fake.prefs;
+}
+widget::Preferences MusicDesktopControls::PreferredBounds() const {
+    return fake.prefs;
+}
 HRESULT MusicDesktopControls::EnableSystemMediaControls() {
     ++fake.enables;
     fake.registered = !fake.failMedia;
     return fake.result = fake.failMedia ? E_FAIL : S_OK;
 }
-bool MusicDesktopControls::SystemMediaControlsEnabled() const { return fake.registered; }
-HRESULT MusicDesktopControls::SystemMediaResult() const { return fake.result; }
+bool MusicDesktopControls::SystemMediaControlsEnabled() const {
+    return fake.registered;
+}
+HRESULT MusicDesktopControls::SystemMediaResult() const {
+    return fake.result;
+}
 void MusicDesktopControls::Shutdown() {
     ++fake.shutdowns;
     fake.visible = fake.registered = false;
-    if (fake.window) DestroyWindow(fake.window);
+    if (fake.window)
+        DestroyWindow(fake.window);
     fake.window = nullptr;
 }
 } // namespace kongdesktop::platform::windows
@@ -76,49 +109,60 @@ void MusicDesktopControls::Shutdown() {
 
 namespace {
 using Json = nlohmann::json;
-using kongdesktop::shell::MusicDesktopSession;
-using kongdesktop::shell::MusicDesktopSessionOptions;
 using kongdesktop::platform::windows::MusicDesktopControls;
 using kongdesktop::platform::windows::WidgetAction;
+using kongdesktop::shell::MusicDesktopSession;
+using kongdesktop::shell::MusicDesktopSessionOptions;
 constexpr auto Path = "isolated/music-widget.json";
 const std::wstring Snapshot = LR"({"version":1,"scope":"music-desktop","action":"snapshot"})";
 const std::wstring Enable = LR"({"version":1,"scope":"music-desktop","action":"setEnabled","value":true})";
 const std::wstring Disable = LR"({"version":1,"scope":"music-desktop","action":"setEnabled","value":false})";
 
 void Expect(bool ok, const char* message) {
-    if (!ok) { std::cerr << message << '\n'; std::exit(1); }
+    if (!ok) {
+        std::cerr << message << '\n';
+        std::exit(1);
+    }
 }
 Json State(const MusicDesktopSession& session) {
     const auto text = session.State();
     return Json::parse(text.begin(), text.end());
 }
 class Files final : public kongdesktop::settings::IFileStore {
-public:
+  public:
     bool Read(const std::string& path, std::string& out) const override {
         ++reads;
         const auto it = values.find(path);
-        if (it == values.end()) return false;
+        if (it == values.end())
+            return false;
         out = it->second;
         return true;
     }
     bool Exists(const std::string& path) const override {
-        if (throwRead) throw std::runtime_error("private storage detail");
+        if (throwRead)
+            throw std::runtime_error("private storage detail");
         return values.count(path) != 0;
     }
     bool Write(const std::string& path, const std::string& text) override {
         ++writes;
-        if (throwWrite) throw std::runtime_error("private storage detail");
-        if (failWrite) return false;
+        if (throwWrite)
+            throw std::runtime_error("private storage detail");
+        if (failWrite)
+            return false;
         values[path] = text;
         return true;
     }
     bool Rename(const std::string& from, const std::string& to) override {
-        if (failRename || !values.count(from)) return false;
+        if (failRename || !values.count(from))
+            return false;
         values[to] = values[from];
         values.erase(from);
         return true;
     }
-    bool Remove(const std::string& path) override { values.erase(path); return true; }
+    bool Remove(const std::string& path) override {
+        values.erase(path);
+        return true;
+    }
     void Seed(bool enabled) {
         auto prefs = kongdesktop::widget::Defaults(MusicDesktopControls::Limits);
         prefs.enabled = enabled;
@@ -142,11 +186,12 @@ void Verification() {
         std::vector<std::wstring> notifications;
         const auto thread = GetCurrentThreadId();
         MusicDesktopSessionOptions options{Path, true, &files, [&](const auto& state) {
-            notifications.push_back(state);
-            Expect(GetCurrentThreadId() == thread, "notification stays on test thread");
-        }};
-        MusicDesktopSession session(GetModuleHandleW(nullptr), std::move(options),
-            [&](const auto&) { ++commands; }, {});
+                                               notifications.push_back(state);
+                                               Expect(GetCurrentThreadId() == thread,
+                                                      "notification stays on test thread");
+                                           }};
+        MusicDesktopSession session(GetModuleHandleW(nullptr), std::move(options), [&](const auto&) { ++commands; },
+                                    {});
         Expect(files.reads == 0 && files.writes == 0 && !session.Running(), "constructor is inert");
         Expect(State(session)["loadStatus"] == "not-restored", "explicit restore boundary");
         session.HandleMessage(Enable);
@@ -160,7 +205,8 @@ void Verification() {
         Expect(notifications.size() == 2, "snapshot and repeated restore do not notify");
         session.HandleMessage(Enable);
         Expect(notifications.size() == 3 && Json::parse(notifications.back())["result"] == "snapshot" &&
-               Json::parse(notifications.back())["saved"] == false, "notification is not command ACK");
+                   Json::parse(notifications.back())["saved"] == false,
+               "notification is not command ACK");
         session.HandleMessage(Enable);
         Expect(notifications.size() == 3, "identical successful state does not notify");
         Expect(files.Saved().enabled && State(session)["enabled"] == true && !session.Running(),
@@ -170,7 +216,8 @@ void Verification() {
         auto reply = session.HandleMessage(Disable);
         Expect(reply && Json::parse(*reply)["saved"] == false, "failed acknowledgement");
         Expect(State(session)["error"] == "save" && State(session)["enabled"] == true &&
-               files.values.at(Path) == original, "write failure rolls back");
+                   files.values.at(Path) == original,
+               "write failure rolls back");
         files.failWrite = false;
         files.failRename = true;
         session.HandleMessage(Disable);
@@ -185,14 +232,15 @@ void Verification() {
 
         kongdesktop::music::MusicSnapshot snapshot;
         snapshot.session = 7;
-        snapshot.current = kongdesktop::music::Track{"id", "private title", "artist", "album",
-                                             "C:/private/audio.mp3", "", 60, false, ""};
+        snapshot.current = kongdesktop::music::Track{
+            "id", "private title", "artist", "album", "C:/private/audio.mp3", "", 60, false, ""};
         session.Update(snapshot);
         const auto state = State(session);
-        Expect(state.size() == 14 && state["smtc"].size() == 2 &&
-               state["type"] == "music-desktop-state", "bounded public state schema");
+        Expect(state.size() == 14 && state["smtc"].size() == 2 && state["type"] == "music-desktop-state",
+               "bounded public state schema");
         Expect(session.State().find(L"private") == std::wstring::npos &&
-               session.State().find(L"isolated") == std::wstring::npos, "no source/path/metadata disclosure");
+                   session.State().find(L"isolated") == std::wstring::npos,
+               "no source/path/metadata disclosure");
         Expect(commands == 0, "update and visibility never issue playback commands");
 #ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
         Expect(fake.shows == 0 && fake.enables == 0, "verification never calls native activation");
@@ -203,7 +251,8 @@ void Verification() {
         session.Shutdown();
         Expect(notifications.size() == beforeStop + 1 && notifications.back() == session.State(),
                "shutdown only notifies once");
-        Expect(!session.Running() && !session.Restore() && files.Saved().enabled, "shutdown preserves enabled preference");
+        Expect(!session.Running() && !session.Restore() && files.Saved().enabled,
+               "shutdown preserves enabled preference");
         Expect(!session.HandleMessage(Disable) && session.HandleMessage(Snapshot), "stop cannot resurrect");
         Expect(State(session)["smtc"]["status"] == "stopped", "stopped media state");
     }
@@ -254,7 +303,12 @@ void Protocol() {
     Expect(session.Restore(), "protocol restore");
     const auto before = session.State();
     const std::vector<std::wstring> invalid{
-        L"", L"null", L"[]", L"{}", L"true", L"{",
+        L"",
+        L"null",
+        L"[]",
+        L"{}",
+        L"true",
+        L"{",
         LR"({"version":1.0,"scope":"music-desktop","action":"snapshot"})",
         LR"({"version":true,"scope":"music-desktop","action":"snapshot"})",
         LR"({"version":2,"scope":"music-desktop","action":"snapshot"})",
@@ -273,25 +327,28 @@ void Protocol() {
         LR"({"version":1,"version":1,"scope":"music-desktop","action":"snapshot"})",
         LR"({"version":1,"scope":"music-desktop","action":"setEnabled","value":false,"value":true})",
         LR"({"version":1,"scope":"music-desktop","action":"setEnabled","value":true,"\u0076alue":false})",
-        Snapshot + L"junk", Snapshot + L"{}", Snapshot + std::wstring(1, L'\0') + L"junk",
-        std::wstring(1025, L' '), std::wstring(500, L'[') + std::wstring(500, L']'),
-        std::wstring(1, static_cast<wchar_t>(0xD800))
-    };
+        Snapshot + L"junk",
+        Snapshot + L"{}",
+        Snapshot + std::wstring(1, L'\0') + L"junk",
+        std::wstring(1025, L' '),
+        std::wstring(500, L'[') + std::wstring(500, L']'),
+        std::wstring(1, static_cast<wchar_t>(0xD800))};
     for (const auto& message : invalid) {
         Expect(!session.HandleMessage(message), "malformed or unrelated message accepted");
         Expect(files.writes == 0 && session.State() == before, "invalid message had side effects");
     }
     Expect(session.HandleMessage(L" \n" + Snapshot + L"\t ").has_value(), "JSON whitespace");
-    Expect(session.HandleMessage(
-        LR"({"action":"setEnabled","value":true,"scope":"music-desktop","version":1})").has_value(),
-        "field order independent");
+    Expect(session.HandleMessage(LR"({"action":"setEnabled","value":true,"scope":"music-desktop","version":1})")
+               .has_value(),
+           "field order independent");
     Expect(files.Saved().enabled, "valid protocol persists");
 }
 
 #ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
 void Emit(WidgetAction action, const kongdesktop::widget::Preferences& value) {
     fake.prefs = value;
-    if (action == WidgetAction::Close) fake.visible = false;
+    if (action == WidgetAction::Close)
+        fake.visible = false;
     const auto callback = fake.widget;
     callback(action, value);
 }
@@ -306,7 +363,8 @@ void AddedWidget() {
     options.mediaControls = false;
     options.create = [&] { ++created; };
     MusicDesktopSession session(GetModuleHandleW(nullptr), std::move(options), {}, {});
-    Expect(session.Restore() && fake.enables == enablesBefore, "an added music widget does not register the media controls again");
+    Expect(session.Restore() && fake.enables == enablesBefore,
+           "an added music widget does not register the media controls again");
     Expect(!session.Enabled() && State(session)["smtc"]["status"] == "inactive" && State(session)["error"] == "",
            "and reports no media control failure of its own");
     session.HandleMessage(Enable);
@@ -322,14 +380,15 @@ void NativeLifecycle() {
     int settings = 0, commands = 0;
     std::vector<std::wstring> notifications;
     {
-        MusicDesktopSessionOptions options{Path, false, &files, [&](const auto& state) {
-            notifications.push_back(state);
-        }};
-        MusicDesktopSession session(GetModuleHandleW(nullptr), std::move(options),
+        MusicDesktopSessionOptions options{Path, false, &files,
+                                           [&](const auto& state) { notifications.push_back(state); }};
+        MusicDesktopSession session(
+            GetModuleHandleW(nullptr), std::move(options),
             [&](const kongdesktop::ui::MusicPageCommand& command) {
                 Expect(command.session == 42 && command.id == "track", "identity forwarded");
                 ++commands;
-            }, [&] { ++settings; });
+            },
+            [&] { ++settings; });
         Expect(session.Restore() && fake.enables == 1 && fake.shows == 0, "production enables media only");
         Expect(session.Restore() && fake.enables == 1, "single SMTC registration");
         Expect(State(session)["smtc"]["registered"] == true, "registered status");
@@ -344,7 +403,11 @@ void NativeLifecycle() {
         prefs.frosted = true;
         Emit(WidgetAction::Frosted, prefs);
         Expect(files.Saved().frosted, "native material saved");
-        prefs.x = -420; prefs.y = 80; prefs.width = 400; prefs.height = 190; prefs.placed = true;
+        prefs.x = -420;
+        prefs.y = 80;
+        prefs.width = 400;
+        prefs.height = 190;
+        prefs.placed = true;
         Emit(WidgetAction::Bounds, prefs);
         Expect(files.Saved().x == -420 && files.Saved().width == 400 && files.Saved().placed, "bounds saved");
         const auto committed = files.values.at(Path);
@@ -369,15 +432,17 @@ void NativeLifecycle() {
         Emit(WidgetAction::Refresh, prefs);
         Expect(settings == 1 && files.writes == writes, "settings callback only");
         kongdesktop::ui::MusicPageCommand command;
-        command.action = kongdesktop::ui::MusicAction::Next; command.id = "track"; command.session = 42;
+        command.action = kongdesktop::ui::MusicAction::Next;
+        command.id = "track";
+        command.session = 42;
         fake.command(command);
         Expect(commands == 1, "playback callback forwarded");
         prefs.enabled = false;
         Emit(WidgetAction::Close, prefs);
         Expect(!session.Running() && !files.Saved().enabled && fake.registered,
                "close hides widget without disabling SMTC");
-        Expect(notifications.back() == session.State() &&
-               Json::parse(notifications.back())["enabled"] == false, "native close updates page toggle");
+        Expect(notifications.back() == session.State() && Json::parse(notifications.back())["enabled"] == false,
+               "native close updates page toggle");
         fake.failShow = 1;
         const auto old = files.values.at(Path);
         session.HandleMessage(Enable);
@@ -414,11 +479,15 @@ void NativeLifecycle() {
     {
         MusicDesktopSession* current = nullptr;
         int changed = 0;
-        MusicDesktopSession session(GetModuleHandleW(nullptr), {Path, false, &files, [&](const auto&) {
-            ++changed;
-            Expect(current->HandleMessage(Snapshot).has_value(), "notification permits state read");
-            throw std::runtime_error("ignored observer failure");
-        }}, {}, {});
+        MusicDesktopSession session(GetModuleHandleW(nullptr),
+                                    {Path, false, &files,
+                                     [&](const auto&) {
+                                         ++changed;
+                                         Expect(current->HandleMessage(Snapshot).has_value(),
+                                                "notification permits state read");
+                                         throw std::runtime_error("ignored observer failure");
+                                     }},
+                                    {}, {});
         current = &session;
         Expect(session.Restore() && changed == 1, "observer failure cannot undo restore");
         session.HandleMessage(Disable);
@@ -428,53 +497,64 @@ void NativeLifecycle() {
     }
     const auto count = notifications.size();
     {
-        MusicDesktopSession session(GetModuleHandleW(nullptr), {Path, true, &files,
-            [&](const auto& state) { notifications.push_back(state); }}, {}, {});
+        MusicDesktopSession session(GetModuleHandleW(nullptr),
+                                    {Path, true, &files, [&](const auto& state) { notifications.push_back(state); }},
+                                    {}, {});
     }
     Expect(notifications.size() == count, "destructor does not call parent observer");
 }
 void MaterialSelection() {
     Files files;
-    MusicDesktopSession session(GetModuleHandleW(nullptr), {Path,false,&files}, {}, {});
+    MusicDesktopSession session(GetModuleHandleW(nullptr), {Path, false, &files}, {}, {});
     Expect(session.Restore(), "material fixture restore");
     session.HandleMessage(Enable);
     Expect(session.Running() && IsWindow(fake.window), "material fixture has a live source");
     unsigned requests = 0;
     kongdesktop::shell::NativeMaterialRequest selected;
-    session.SetMaterialSelectionHandler([&](auto request) { ++requests; selected = std::move(request); });
+    session.SetMaterialSelectionHandler([&](auto request) {
+        ++requests;
+        selected = std::move(request);
+    });
     const auto before = files.values.at(Path);
     const bool previousMaterial = files.Saved().frosted;
     fake.material(previousMaterial ? WidgetAction::Liquid : WidgetAction::Frosted, fake.window);
     Expect(requests == 1 && selected.target == kongdesktop::shell::NativeMaterialTarget::MusicDesktop &&
-        selected.source == fake.window && selected.id.empty() && files.values.at(Path) == before &&
-        fake.prefs.frosted == previousMaterial, "native material intent does not apply or persist before host replay");
+               selected.source == fake.window && selected.id.empty() && files.values.at(Path) == before &&
+               fake.prefs.frosted == previousMaterial,
+           "native material intent does not apply or persist before host replay");
     auto moved = fake.prefs;
-    moved.x = -520; moved.y = 75; moved.width = 410; moved.height = 200; moved.placed = true; moved.locked = true;
+    moved.x = -520;
+    moved.y = 75;
+    moved.width = 410;
+    moved.height = 200;
+    moved.placed = true;
+    moved.locked = true;
     Emit(WidgetAction::Bounds, moved);
     auto result = session.HandleMaterialSelection(selected);
-    Expect(result.has_value() && Json::parse(*result)["saved"] == true &&
-        files.Saved().frosted == !previousMaterial && files.Saved().x == -520 &&
-        files.Saved().width == 410 && files.Saved().locked && requests == 1,
-        "replay changes material on latest geometry/lock without recursive request");
+    Expect(result.has_value() && Json::parse(*result)["saved"] == true && files.Saved().frosted == !previousMaterial &&
+               files.Saved().x == -520 && files.Saved().width == 410 && files.Saved().locked && requests == 1,
+           "replay changes material on latest geometry/lock without recursive request");
     const auto saved = files.values.at(Path);
     selected.frosted = previousMaterial;
     files.failWrite = true;
     result = session.HandleMaterialSelection(selected);
     Expect(result && Json::parse(*result)["error"] == "save" && files.values.at(Path) == saved &&
-        fake.prefs.frosted == !previousMaterial && fake.prefs.x == -520,
-        "failed material persistence rolls back only the uncommitted appearance");
+               fake.prefs.frosted == !previousMaterial && fake.prefs.x == -520,
+           "failed material persistence rolls back only the uncommitted appearance");
     files.failWrite = false;
-    auto wrong = selected; wrong.target = kongdesktop::shell::NativeMaterialTarget::Note;
+    auto wrong = selected;
+    wrong.target = kongdesktop::shell::NativeMaterialTarget::Note;
     Expect(!session.HandleMaterialSelection(wrong), "other typed target rejected");
-    wrong = selected; wrong.id = "n-other";
+    wrong = selected;
+    wrong.id = "n-other";
     Expect(!session.HandleMaterialSelection(wrong), "singleton rejects foreign note identity");
     const auto setAcrylic = LR"({"version":1,"scope":"music-desktop","action":"setMaterial","value":"acrylic"})";
     const auto deferred = session.HandleMessage(setAcrylic);
     Expect(deferred && deferred->empty() && selected.acrylic && requests == 2 && !files.Saved().acrylic,
-        "desktop settings and native menu send Acrylic through the same typed selection");
+           "desktop settings and native menu send Acrylic through the same typed selection");
     result = session.HandleMaterialSelection(selected);
     Expect(result && Json::parse(*result)["material"] == "acrylic" && files.Saved().acrylic && !files.Saved().frosted,
-        "Acrylic is committed to native music preferences");
+           "Acrylic is committed to native music preferences");
     session.HandleMessage(Disable);
     Expect(!session.HandleMaterialSelection(selected), "hidden or closed source cannot receive delayed replay");
     session.SetMaterialSelectionHandler({});
@@ -486,7 +566,8 @@ void MaterialSelection() {
 BOOL CALLBACK NoNativeWindow(HWND window, LPARAM count) {
     wchar_t name[128]{};
     GetClassNameW(window, name, 128);
-    if (std::wstring(name) == L"KongdesktopMusicMediaDispatch" || std::wstring(name) == L"KongdesktopNativeDesktopWidget")
+    if (std::wstring(name) == L"KongdesktopMusicMediaDispatch" ||
+        std::wstring(name) == L"KongdesktopNativeDesktopWidget")
         ++*reinterpret_cast<int*>(count);
     return TRUE;
 }

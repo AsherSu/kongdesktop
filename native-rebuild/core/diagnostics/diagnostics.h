@@ -41,7 +41,7 @@ struct Event final {
 // Native diagnostic state is deliberately small and redacted. It stores only
 // the latest bounded event history and one compact health record per module.
 class Collector final {
-public:
+  public:
     static constexpr std::uint32_t kSchemaVersion = 1;
     static constexpr std::size_t kMaxEvents = 80;
     static constexpr std::size_t kMaxHealthEntries = 64;
@@ -66,9 +66,8 @@ public:
     // Records a terminal operation. Successful operations are retained only
     // in the in-memory active-operation table; failures and mismatches become
     // bounded events.
-    bool CompleteOperation(std::string_view operationId, std::string_view status,
-                           std::string_view module = {}, std::string_view action = {},
-                           std::string_view expected = {}, std::string_view actual = {},
+    bool CompleteOperation(std::string_view operationId, std::string_view status, std::string_view module = {},
+                           std::string_view action = {}, std::string_view expected = {}, std::string_view actual = {},
                            std::string_view error = {});
 
     // Consumes a structured native state message. Only the documented
@@ -94,7 +93,7 @@ public:
     // Shared by protocol adapters when they need the same bounded text rule.
     static std::string BoundedText(std::string_view value);
 
-private:
+  private:
     struct Operation {
         std::string module;
         std::string action;
@@ -123,4 +122,4 @@ private:
     bool storageAvailable_ = true;
 };
 
-}  // namespace kongdesktop::diagnostics
+} // namespace kongdesktop::diagnostics

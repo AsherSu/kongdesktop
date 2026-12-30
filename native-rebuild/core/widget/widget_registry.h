@@ -8,7 +8,7 @@
 namespace kongdesktop::widget {
 
 class IWidget {
-public:
+  public:
     virtual ~IWidget() = default;
     virtual bool Start() = 0;
     virtual void Stop() = 0;
@@ -20,12 +20,12 @@ public:
 using WidgetFactory = std::function<std::unique_ptr<IWidget>()>;
 
 class WidgetRegistry final {
-public:
+  public:
     bool Register(std::string id, WidgetFactory factory);
     const WidgetFactory* Find(const std::string& id) const;
 
-private:
+  private:
     std::unordered_map<std::string, WidgetFactory> factories_;
 };
 
-}  // namespace kongdesktop::widget
+} // namespace kongdesktop::widget

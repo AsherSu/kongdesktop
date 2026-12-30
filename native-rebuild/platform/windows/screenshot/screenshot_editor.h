@@ -5,24 +5,26 @@
 
 namespace kongdesktop::platform::windows::capture {
 struct EditorPorts {
-    std::function<bool(Image&,POINT&)> capture;
-    std::function<bool(HWND,const Image&)> copy;
-    std::function<bool(HWND,const Image&)> save;
+    std::function<bool(Image&, POINT&)> capture;
+    std::function<bool(HWND, const Image&)> copy;
+    std::function<bool(HWND, const Image&)> save;
 };
 class ScreenshotEditor final {
-public:
+  public:
     // WM_COMMAND IDs follow capture::Command order for native automation/accessibility.
-    static constexpr UINT CommandFirst=4200;
-    explicit ScreenshotEditor(HINSTANCE,EditorPorts ports={});
+    static constexpr UINT CommandFirst = 4200;
+    explicit ScreenshotEditor(HINSTANCE, EditorPorts ports = {});
     ~ScreenshotEditor();
-    ScreenshotEditor(const ScreenshotEditor&)=delete;
-    ScreenshotEditor& operator=(const ScreenshotEditor&)=delete;
+    ScreenshotEditor(const ScreenshotEditor&) = delete;
+    ScreenshotEditor& operator=(const ScreenshotEditor&) = delete;
     bool Start();
     void Stop();
-    bool Active()const;
-    HWND Handle()const;
-    Image Result()const;
-private:
-    struct Impl;std::unique_ptr<Impl> impl_;
+    bool Active() const;
+    HWND Handle() const;
+    Image Result() const;
+
+  private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::platform::windows::capture

@@ -12,7 +12,8 @@ bool ReadExact(HANDLE pipe, void* buffer, DWORD bytes) {
     auto* output = static_cast<std::uint8_t*>(buffer);
     while (bytes > 0) {
         DWORD read = 0;
-        if (!ReadFile(pipe, output, bytes, &read, nullptr) || read == 0) return false;
+        if (!ReadFile(pipe, output, bytes, &read, nullptr) || read == 0)
+            return false;
         output += read;
         bytes -= read;
     }
@@ -23,7 +24,8 @@ bool WriteExact(HANDLE pipe, const void* buffer, DWORD bytes) {
     const auto* input = static_cast<const std::uint8_t*>(buffer);
     while (bytes > 0) {
         DWORD written = 0;
-        if (!WriteFile(pipe, input, bytes, &written, nullptr) || written == 0) return false;
+        if (!WriteFile(pipe, input, bytes, &written, nullptr) || written == 0)
+            return false;
         input += written;
         bytes -= written;
     }
@@ -31,9 +33,11 @@ bool WriteExact(HANDLE pipe, const void* buffer, DWORD bytes) {
 }
 
 int RunPipe(const wchar_t* pipeName) {
-    if (!pipeName || !*pipeName) return 2;
+    if (!pipeName || !*pipeName)
+        return 2;
     HANDLE pipe = CreateFileW(pipeName, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (pipe == INVALID_HANDLE_VALUE) return 2;
+    if (pipe == INVALID_HANDLE_VALUE)
+        return 2;
     DWORD mode = PIPE_READMODE_BYTE;
     SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr);
 
@@ -41,28 +45,34 @@ int RunPipe(const wchar_t* pipeName) {
     kongdesktop::music::MusicHostRuntime runtime(audio);
     for (;;) {
         std::uint32_t size = 0;
-        if (!ReadExact(pipe, &size, sizeof(size))) break;
-        if (size == 0 || size > kongdesktop::music::kMaxMusicHostFrameBytes) break;
+        if (!ReadExact(pipe, &size, sizeof(size)))
+            break;
+        if (size == 0 || size > kongdesktop::music::kMaxMusicHostFrameBytes)
+            break;
         std::string frame(size, '\0');
-        if (!ReadExact(pipe, frame.data(), size)) break;
+        if (!ReadExact(pipe, frame.data(), size))
+            break;
         const auto response = runtime.Handle(frame);
         if (response) {
             const auto responseSize = static_cast<std::uint32_t>(response->size());
             if (responseSize > kongdesktop::music::kMaxMusicHostFrameBytes ||
                 !WriteExact(pipe, &responseSize, sizeof(responseSize)) ||
-                !WriteExact(pipe, response->data(), responseSize)) break;
+                !WriteExact(pipe, response->data(), responseSize))
+                break;
         }
-        if (runtime.Closed()) break;
+        if (runtime.Closed())
+            break;
     }
     CloseHandle(pipe);
     audio.Stop();
     return 0;
 }
-}
+} // namespace
 
 int RunMusicHost(int argc, wchar_t** argv) {
     for (int index = 1; index + 1 < argc; ++index) {
-        if (argv[index] && wcscmp(argv[index], L"--pipe") == 0) return RunPipe(argv[index + 1]);
+        if (argv[index] && wcscmp(argv[index], L"--pipe") == 0)
+            return RunPipe(argv[index + 1]);
     }
     return 0;
 }

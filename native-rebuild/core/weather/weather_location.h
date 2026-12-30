@@ -3,7 +3,14 @@
 #include <vector>
 namespace kongdesktop::weather {
 using PlaceNormalizer = std::function<std::string(std::string_view)>;
-enum class DeviceLocationSource { Unknown, Satellite, Wifi, Cellular, Ip, Default };
+enum class DeviceLocationSource {
+    Unknown,
+    Satellite,
+    Wifi,
+    Cellular,
+    Ip,
+    Default
+};
 struct DeviceFix {
     Location location;
     DeviceLocationSource source = DeviceLocationSource::Unknown;
@@ -11,7 +18,7 @@ struct DeviceFix {
     Millis sampledAt = 0;
 };
 bool ReliableDeviceFix(const DeviceFix&, Millis now);
-using DeviceLocation = std::function<std::optional<DeviceFix>(Millis,const Cancellation&)>;
+using DeviceLocation = std::function<std::optional<DeviceFix>(Millis, const Cancellation&)>;
 struct LocationResult {
     std::optional<Location> location;
     ProviderError error = ProviderError::Unavailable;
@@ -22,8 +29,8 @@ struct LocationResult {
 // countries (ISO 3166-1 alpha-2, upper case) and the system wall clock.
 struct LocationEnvironment {
     std::vector<std::string> countries;
-    std::function<std::optional<std::string>(Millis)> localTime;  // YYYY-MM-DDTHH:mm
-    std::function<std::string()> timezone;  // Current Windows IANA zone, for device fixes without a zone.
+    std::function<std::optional<std::string>(Millis)> localTime; // YYYY-MM-DDTHH:mm
+    std::function<std::string()> timezone; // Current Windows IANA zone, for device fixes without a zone.
 };
 // Persists the last trusted automatic location across restarts.
 struct LocationStore {
@@ -35,14 +42,18 @@ struct LocationStore {
 // system proxy and compare providers; a far move needs independent agreement
 // or a second recent observation. Saved fallback locations expire after a day.
 class WeatherLocation final {
-public:
-    WeatherLocation(HttpTransport, Clock, LocalTime, PlaceNormalizer, DeviceLocation = {},
-                    LocationEnvironment = {}, LocationStore = {});
+  public:
+    WeatherLocation(HttpTransport, Clock, LocalTime, PlaceNormalizer, DeviceLocation = {}, LocationEnvironment = {},
+                    LocationStore = {});
     LocationResult Resolve(std::string_view cityId, const Cancellation&);
     // Forces the next Resolve to look again; the trusted location is kept.
     void Invalidate();
-private:
-    enum class Origin { Device, Ip };
+
+  private:
+    enum class Origin {
+        Device,
+        Ip
+    };
     struct Trusted {
         Location location;
         Origin origin = Origin::Ip;
@@ -64,4 +75,4 @@ private:
     Millis checkedAt_ = 0, validUntil_ = 0;
     bool restored_ = false;
 };
-}
+} // namespace kongdesktop::weather

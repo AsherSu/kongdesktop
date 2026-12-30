@@ -2,8 +2,17 @@
 
 namespace kongdesktop::ui {
 
-enum class HomePage { Home, DesktopBeauty, ClockSettings, WallpaperPlaceholder };
-enum class ClockStyle { Welfare, Mond, InsideDream };
+enum class HomePage {
+    Home,
+    DesktopBeauty,
+    ClockSettings,
+    WallpaperPlaceholder
+};
+enum class ClockStyle {
+    Welfare,
+    Mond,
+    InsideDream
+};
 
 struct HomeScreenSnapshot {
     HomePage page = HomePage::Home;
@@ -13,19 +22,23 @@ struct HomeScreenSnapshot {
 };
 
 class HomeScreenModel final {
-public:
+  public:
     HomeScreenModel() = default;
     explicit HomeScreenModel(bool clockEnabled, ClockStyle clockStyle);
 
-    const HomeScreenSnapshot& Snapshot() const noexcept { return state_; }
+    const HomeScreenSnapshot& Snapshot() const noexcept {
+        return state_;
+    }
     void Navigate(HomePage page) noexcept;
     void SetClockEnabled(bool enabled) noexcept;
     void SetClockStyle(ClockStyle style) noexcept;
     void LoadClockSettings(bool enabled, ClockStyle style) noexcept;
-    void MarkSaved() noexcept { state_.dirty = false; }
+    void MarkSaved() noexcept {
+        state_.dirty = false;
+    }
 
-private:
+  private:
     HomeScreenSnapshot state_{};
 };
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

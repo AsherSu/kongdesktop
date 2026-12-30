@@ -8,9 +8,10 @@
 
 namespace {
 class FakeCodec final : public kongdesktop::settings::ISettingsCodec {
-public:
+  public:
     bool Decode(const std::string& text, kongdesktop::settings::SettingsSnapshot& out) const override {
-        if (text == "corrupt") return false;
+        if (text == "corrupt")
+            return false;
         out.schemaVersion = text == "legacy" ? 1u : kongdesktop::settings::kCurrentSchemaVersion;
         out.clock.enabled = text != "disabled";
         return true;
@@ -22,34 +23,53 @@ public:
 };
 
 class FakeFiles final : public kongdesktop::settings::IFileStore {
-public:
+  public:
     bool Read(const std::string& path, std::string& out) const override {
-        auto it = files.find(path); if (it == files.end()) return false; out = it->second; return true;
+        auto it = files.find(path);
+        if (it == files.end())
+            return false;
+        out = it->second;
+        return true;
     }
-    bool Exists(const std::string& path) const override { return files.count(path) != 0; }
+    bool Exists(const std::string& path) const override {
+        return files.count(path) != 0;
+    }
     bool Write(const std::string& path, const std::string& value) override {
-        if (failWrite) return false;
+        if (failWrite)
+            return false;
         files[path] = value;
         return true;
     }
     bool Rename(const std::string& from, const std::string& to) override {
-        if (failRename) return false;
+        if (failRename)
+            return false;
         auto it = files.find(from);
-        if (it == files.end()) return false;
+        if (it == files.end())
+            return false;
         files[to] = it->second;
         files.erase(it);
         return true;
     }
-    bool Remove(const std::string& path) override { files.erase(path); return true; }
+    bool Remove(const std::string& path) override {
+        files.erase(path);
+        return true;
+    }
     mutable std::map<std::string, std::string> files;
     bool failWrite = false;
     bool failRename = false;
 };
 
-void Expect(bool value, const char* message) { if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
+void Expect(bool value, const char* message) {
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
 
 void TestDefaultsAndCorruptIsolation() {
-    FakeFiles files; FakeCodec codec; kongdesktop::settings::SettingsStore store(files, codec);
+    FakeFiles files;
+    FakeCodec codec;
+    kongdesktop::settings::SettingsStore store(files, codec);
     const auto defaults = store.Load("settings.json");
     Expect(!defaults.clock.enabled, "time widget defaults disabled");
     files.files["settings.json"] = "corrupt";
@@ -59,7 +79,9 @@ void TestDefaultsAndCorruptIsolation() {
 }
 
 void TestBackupAndAtomicWrite() {
-    FakeFiles files; FakeCodec codec; kongdesktop::settings::SettingsStore store(files, codec);
+    FakeFiles files;
+    FakeCodec codec;
+    kongdesktop::settings::SettingsStore store(files, codec);
     files.files["settings.json"] = "legacy";
     auto current = store.Load("settings.json");
     Expect(store.Save("settings.json", current), "save settings");
@@ -80,6 +102,11 @@ void TestMigrationNormalizesLegacyValues() {
     Expect(migrated.clock.Active().alpha == 255 && migrated.clock.style == "welfare", "migration clock values");
     Expect(migrated.widgets.front().width == 320 && migrated.widgets.front().height == 152, "migration widget size");
 }
-}
+} // namespace
 
-int main() { TestDefaultsAndCorruptIsolation(); TestBackupAndAtomicWrite(); TestMigrationNormalizesLegacyValues(); return 0; }
+int main() {
+    TestDefaultsAndCorruptIsolation();
+    TestBackupAndAtomicWrite();
+    TestMigrationNormalizesLegacyValues();
+    return 0;
+}

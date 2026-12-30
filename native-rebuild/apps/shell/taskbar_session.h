@@ -6,10 +6,9 @@
 
 namespace kongdesktop::shell {
 class TaskbarSession final {
-public:
+  public:
     using Notify = std::function<void(const std::wstring&, bool)>;
-    TaskbarSession(HINSTANCE, platform::windows::TaskbarPaths, Notify,
-                   settings::IFileStore* = nullptr,
+    TaskbarSession(HINSTANCE, platform::windows::TaskbarPaths, Notify, settings::IFileStore* = nullptr,
                    platform::windows::TaskbarRuntime::PortFactory = {});
     ~TaskbarSession();
     bool Restore();
@@ -21,8 +20,9 @@ public:
     bool HasWork() const;
     bool HasRecovery() const;
     bool Shutdown();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

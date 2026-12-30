@@ -173,7 +173,7 @@ try {
             $vram = if ($null -ne $record.gpuDedicatedMB) { $record.gpuDedicatedMB } else { 0 }
             $cpu = if ($null -ne $cpuPercent) { $cpuPercent } else { 0 }
             Write-Host ('t={0,6:N0}s  priv={1,6:N1}MB  gdi/user={2}/{3}  vram={4,7:N1}MB  ping={5,6:N2}ms  cpu={6,5:N2}%' -f `
-                $record.elapsedSeconds, $record.shellPrivateMB, $record.gdi, $record.user, $vram, $ping, $cpu)
+                    $record.elapsedSeconds, $record.shellPrivateMB, $record.gdi, $record.user, $vram, $ping, $cpu)
         }
         if ($watch.Elapsed.TotalSeconds -ge $DurationSeconds) { break }
         Start-Sleep -Seconds $IntervalSeconds

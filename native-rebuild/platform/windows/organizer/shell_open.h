@@ -10,18 +10,22 @@ namespace kongdesktop::platform::windows {
 // Called in the disposable helper, or on a dedicated Kongdesktop thread when the
 // helper cannot start; never on the manager's UI thread. Explorer
 // and Shell extension verbs can require an STA even for ordinary directories.
-inline bool OpenShellTarget(const wchar_t* path,
-    BOOL (WINAPI* execute)(SHELLEXECUTEINFOW*) = ShellExecuteExW) {
-    if (!path || !*path) return false;
+inline bool OpenShellTarget(const wchar_t* path, BOOL(WINAPI* execute)(SHELLEXECUTEINFOW*) = ShellExecuteExW) {
+    if (!path || !*path)
+        return false;
     const auto apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    if (FAILED(apartment)) return false;
-    struct Apartment { ~Apartment() { CoUninitialize(); } } lease;
+    if (FAILED(apartment))
+        return false;
+    struct Apartment {
+        ~Apartment() {
+            CoUninitialize();
+        }
+    } lease;
     std::wstring target = path;
     const auto length = target.size();
     if (length >= 4 && _wcsicmp(target.c_str() + length - 4, L".lnk") == 0) {
         IShellLinkW* shortcut = nullptr;
-        if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
-                IID_PPV_ARGS(&shortcut)))) {
+        if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shortcut)))) {
             IPersistFile* file = nullptr;
             if (SUCCEEDED(shortcut->QueryInterface(IID_PPV_ARGS(&file)))) {
                 if (SUCCEEDED(file->Load(target.c_str(), STGM_READ))) {
@@ -42,8 +46,8 @@ inline bool OpenShellTarget(const wchar_t* path,
     std::wstring workingDirectory;
     const std::filesystem::path file(target);
     const auto extension = file.extension().wstring();
-    if (file.is_absolute() && (_wcsicmp(extension.c_str(), L".exe") == 0 ||
-            _wcsicmp(extension.c_str(), L".lnk") == 0)) {
+    if (file.is_absolute() &&
+        (_wcsicmp(extension.c_str(), L".exe") == 0 || _wcsicmp(extension.c_str(), L".lnk") == 0)) {
         const auto attributes = GetFileAttributesW(target.c_str());
         if (attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY))
             workingDirectory = file.parent_path().wstring();
@@ -56,7 +60,8 @@ inline bool OpenShellTarget(const wchar_t* path,
     request.lpDirectory = workingDirectory.empty() ? nullptr : workingDirectory.c_str();
     request.nShow = SW_SHOWNORMAL;
     const bool opened = execute(&request) != FALSE;
-    if (request.hProcess) CloseHandle(request.hProcess);
+    if (request.hProcess)
+        CloseHandle(request.hProcess);
     return opened;
 }
-}
+} // namespace kongdesktop::platform::windows

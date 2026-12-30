@@ -22,7 +22,7 @@ dynamic_island::LyricCues LyricCuesOf(const std::vector<music::LyricLine>& lines
 // a measured position keep their track information and transport controls;
 // synchronized lyrics require a real timeline, including after a seek.
 class ExternalLyrics final {
-public:
+  public:
     ExternalLyrics();
     ~ExternalLyrics();
     ExternalLyrics(const ExternalLyrics&) = delete;
@@ -32,10 +32,11 @@ public:
     // Call from one thread.
     void Apply(dynamic_island::Media& media);
     void Clear();
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
     std::thread worker_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

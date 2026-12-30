@@ -25,14 +25,15 @@ try {
     '{broken' | Set-Content -LiteralPath $cache
     Assert-Cache ($null -eq (Get-PackageCachedPass $cache 'key' $root)) 'Corrupt cache must fall back to execution'
     Assert-Cache ((Get-PackageProbeContext 'kongdesktop-music-background-session-test' 'runtime' 'ui-one') -eq
-                  (Get-PackageProbeContext 'kongdesktop-music-background-session-test' 'runtime' 'ui-two')) 'UI-only edits must not invalidate self-contained background tests'
+        (Get-PackageProbeContext 'kongdesktop-music-background-session-test' 'runtime' 'ui-two')) 'UI-only edits must not invalidate self-contained background tests'
     Assert-Cache ((Get-PackageProbeContext 'kongdesktop-desktop-music-library-test' 'runtime' 'ui-one') -ne
-                  (Get-PackageProbeContext 'kongdesktop-desktop-music-library-test' 'runtime' 'ui-two')) 'UI edits must invalidate desktop/WebView tests'
+        (Get-PackageProbeContext 'kongdesktop-desktop-music-library-test' 'runtime' 'ui-two')) 'UI edits must invalidate desktop/WebView tests'
     $firstHash = Get-PackageFileSetHash $root @(Get-Item -LiteralPath $log)
     'new dependency' | Set-Content -LiteralPath $log
     Assert-Cache ($firstHash -ne (Get-PackageFileSetHash $root @(Get-Item -LiteralPath $log))) 'Payload hashes must use contents, not timestamps'
     Write-Output 'PASS: packaging cache invalidation, evidence integrity, age and dependency selection'
-} finally {
+}
+finally {
     $safePrefix = [IO.Path]::GetFullPath((Join-Path $repo 'build-artifacts')).TrimEnd('\') + '\'
     if (-not ([IO.Path]::GetFullPath($root)).StartsWith($safePrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Invalid test cleanup path' }
     Remove-Item -LiteralPath $root -Recurse -Force

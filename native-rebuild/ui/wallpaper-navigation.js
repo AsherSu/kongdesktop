@@ -1,34 +1,41 @@
 function listContext(state) {
-  if (["desktopDesign","desktopBeauty","widgets"].includes(state.view))
-    return {view:state.view==="widgets"?"widgets":"desktopDesign",key:"components",selector:".CardGrid"};
-  if (state.view==="search")
-    return {view:state.view,key:JSON.stringify([state.query,state.wallpaperSearchPage])};
-  const source={wallpaperLocal:"local",wallpaperLibrary:"local",wallpaperOfficial:"official"}[state.view];
+  if (['desktopDesign', 'desktopBeauty', 'widgets'].includes(state.view))
+    return {
+      view: state.view === 'widgets' ? 'widgets' : 'desktopDesign',
+      key: 'components',
+      selector: '.CardGrid',
+    };
+  if (state.view === 'search')
+    return { view: state.view, key: JSON.stringify([state.query, state.wallpaperSearchPage]) };
+  const source = {
+    wallpaperLocal: 'local',
+    wallpaperLibrary: 'local',
+    wallpaperOfficial: 'official',
+  }[state.view];
   if (!source) return null;
-  const {kind,query,page}=state.wallpaperBrowse[source];
-  return {view:state.view,key:JSON.stringify([kind,query,page])};
+  const { kind, query, page } = state.wallpaperBrowse[source];
+  return { view: state.view, key: JSON.stringify([kind, query, page]) };
 }
 
 export function createWallpaperScrollMemory() {
   // Retain only the latest position of each list, not detached media nodes.
-  const positions=new Map();
-  let current=null;
+  const positions = new Map();
+  let current = null;
   return {
     capture(root) {
-      const grid=root.querySelector(current?.selector||".wallpaper-grid");
-      if (current && grid)
-        positions.set(current.view,{key:current.key,top:grid.scrollTop});
+      const grid = root.querySelector(current?.selector || '.wallpaper-grid');
+      if (current && grid) positions.set(current.view, { key: current.key, top: grid.scrollTop });
     },
-    restore(root,state) {
-      current=listContext(state);
-      const grid=root.querySelector(current?.selector||".wallpaper-grid");
+    restore(root, state) {
+      current = listContext(state);
+      const grid = root.querySelector(current?.selector || '.wallpaper-grid');
       if (!current || !grid) return;
-      const saved=positions.get(current.view);
-      grid.scrollTop=saved?.key===current.key ? saved.top : 0;
+      const saved = positions.get(current.view);
+      grid.scrollTop = saved?.key === current.key ? saved.top : 0;
     },
     reset() {
       if (current) positions.delete(current.view);
-      current=null;
+      current = null;
     },
   };
 }

@@ -25,4 +25,4 @@ PhysicalRect FitInside(PhysicalRect bounds, const PhysicalRect& work, int minWid
 PhysicalRect FreeSlot(const PhysicalRect& work, int width, int height, int margin, int gap,
                       const std::vector<PhysicalRect>& occupied);
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

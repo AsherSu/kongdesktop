@@ -6,4 +6,4 @@ namespace kongdesktop::weather {
 // resolver. Use the original OpenCC t->cn data unconditionally: the user's
 // Simplified Chinese requirement also covers names skipped by the old trigger.
 std::string SimplifyWeatherPlaceName(std::string_view);
-}
+} // namespace kongdesktop::weather

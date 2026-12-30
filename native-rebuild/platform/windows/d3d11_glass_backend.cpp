@@ -14,17 +14,9 @@ bool D3D11GlassBackend::Start() {
     }
 
     D3D_FEATURE_LEVEL featureLevel = D3D_FEATURE_LEVEL_11_0;
-    const HRESULT deviceResult = D3D11CreateDevice(
-        nullptr,
-        D3D_DRIVER_TYPE_HARDWARE,
-        nullptr,
-        D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-        nullptr,
-        0,
-        D3D11_SDK_VERSION,
-        device_.GetAddressOf(),
-        &featureLevel,
-        context_.GetAddressOf());
+    const HRESULT deviceResult =
+        D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0,
+                          D3D11_SDK_VERSION, device_.GetAddressOf(), &featureLevel, context_.GetAddressOf());
     if (FAILED(deviceResult)) {
         device_.Reset();
         context_.Reset();
@@ -38,10 +30,8 @@ bool D3D11GlassBackend::Start() {
         return false;
     }
 
-    if (FAILED(DCompositionCreateDevice(
-            dxgiDevice.Get(),
-            __uuidof(IDCompositionDevice),
-            reinterpret_cast<void**>(compositionDevice_.GetAddressOf())))) {
+    if (FAILED(DCompositionCreateDevice(dxgiDevice.Get(), __uuidof(IDCompositionDevice),
+                                        reinterpret_cast<void**>(compositionDevice_.GetAddressOf())))) {
         device_.Reset();
         context_.Reset();
         compositionDevice_.Reset();
@@ -69,9 +59,7 @@ BackendHandle D3D11GlassBackend::Create(const GlassSnapshot& snapshot) {
     return handle;
 }
 
-bool D3D11GlassBackend::Update(BackendHandle handle,
-                               const GlassSnapshot& snapshot,
-                               GlassMode mode) {
+bool D3D11GlassBackend::Update(BackendHandle handle, const GlassSnapshot& snapshot, GlassMode mode) {
     if (!started_) {
         return false;
     }
@@ -88,4 +76,4 @@ void D3D11GlassBackend::Destroy(BackendHandle handle) {
     instances_.erase(handle);
 }
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

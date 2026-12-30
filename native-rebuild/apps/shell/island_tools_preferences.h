@@ -10,18 +10,23 @@ struct IslandToolsSettings {
 };
 
 class IslandToolsPreferences final {
-public:
+  public:
     static bool ValidFile(const std::string& data);
     IslandToolsPreferences(settings::IFileStore&, const std::string& islandPreferencesPath);
-    const IslandToolsSettings& Snapshot() const { return preferences_; }
-    const std::string& Error() const { return error_; }
+    const IslandToolsSettings& Snapshot() const {
+        return preferences_;
+    }
+    const std::string& Error() const {
+        return error_;
+    }
     // Failed writes preserve both the confirmed preferences and source file.
     bool Commit(const IslandToolsSettings&);
-private:
+
+  private:
     void Load();
     settings::IFileStore& files_;
     std::string path_;
     IslandToolsSettings preferences_;
     std::string error_;
 };
-}
+} // namespace kongdesktop::shell

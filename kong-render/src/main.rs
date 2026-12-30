@@ -2,8 +2,8 @@
 use kong_render::Renderer;
 use rquickjs::{Context, Function, Runtime};
 use serde::Deserialize;
-mod patch_wire;
 mod fields;
+mod patch_wire;
 use std::{
     cell::Cell,
     io::{self, BufRead, Read, Write},
@@ -21,7 +21,7 @@ struct Input {
     height: f32,
     data: serde_json::Value,
     target: Option<u32>,
-    game: Option<(f32,f32,u16,bool,bool,bool,i8)>,
+    game: Option<(f32, f32, u16, bool, bool, bool, i8)>,
     #[serde(rename = "gameEdges")]
     game_edges: Option<(u16, u16, bool, bool, bool, i16)>,
     #[serde(rename = "gameWork")]
@@ -60,9 +60,17 @@ fn filter(data: &mut serde_json::Value, mask: u32) {
             .iter()
             .find(|&&(id, wire, _, _)| key == wire && mask & (1 << (id - 1)) != 0);
         let valid = property.is_some_and(|&(_, wire, kind, max)| match kind {
-            "string" => value
-                .as_str()
-                .is_some_and(|v| v.len() <= (if wire == "docker" { 49152 } else if wire == "storage" { 4096 } else { 512 }) && (wire != "mediaCover" || v == "media:cover")),
+            "string" => value.as_str().is_some_and(|v| {
+                v.len()
+                    <= (if wire == "docker" {
+                        49152
+                    } else if wire == "storage" {
+                        4096
+                    } else {
+                        512
+                    })
+                    && (wire != "mediaCover" || v == "media:cover")
+            }),
             "boolean" => value.is_boolean(),
             _ => value.as_f64().is_some_and(|v| match wire {
                 "weather" => (-100.0..=max).contains(&v),
@@ -121,7 +129,9 @@ fn read_package(
                 .ok_or("invalid grants")? as u32,
         );
         binary = local_render && package["patchWire"] == 1;
-        if binary { contract["patchWire"] = serde_json::json!(1); }
+        if binary {
+            contract["patchWire"] = serde_json::json!(1);
+        }
         writeln!(output, "{contract}")
             .and_then(|_| output.flush())
             .map_err(|e| e.to_string())?;

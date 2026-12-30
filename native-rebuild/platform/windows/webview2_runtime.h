@@ -5,14 +5,18 @@
 namespace kongdesktop::platform::windows {
 
 class WebView2Runtime final : public kongdesktop::webview::IWebViewRuntime {
-public:
+  public:
     explicit WebView2Runtime(bool available) : available_(available) {}
-    bool Create() override { return available_; }
+    bool Create() override {
+        return available_;
+    }
     void Close() override {}
-    bool available() const noexcept { return available_; }
+    bool available() const noexcept {
+        return available_;
+    }
 
-private:
+  private:
     bool available_ = false;
 };
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

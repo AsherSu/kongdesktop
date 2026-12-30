@@ -22,21 +22,25 @@ void Expect(bool result, const char* check, const Controller* controller = nullp
     std::cout << (result ? "PASS: " : "FAIL: ") << check;
     if (!result) {
         ++failures;
-        if (controller) std::cout << " [" << controller->LastError() << "]";
+        if (controller)
+            std::cout << " [" << controller->LastError() << "]";
     }
     std::cout << std::endl;
 }
 
 std::vector<DWORD> PlayerProcesses(HWND parent) {
     std::vector<DWORD> result;
-    EnumChildWindows(parent, [](HWND child, LPARAM context) -> BOOL {
-        DWORD id = 0;
-        GetWindowThreadProcessId(child, &id);
-        auto& values = *reinterpret_cast<std::vector<DWORD>*>(context);
-        if (id != GetCurrentProcessId() && std::find(values.begin(), values.end(), id) == values.end())
-            values.push_back(id);
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&result));
+    EnumChildWindows(
+        parent,
+        [](HWND child, LPARAM context) -> BOOL {
+            DWORD id = 0;
+            GetWindowThreadProcessId(child, &id);
+            auto& values = *reinterpret_cast<std::vector<DWORD>*>(context);
+            if (id != GetCurrentProcessId() && std::find(values.begin(), values.end(), id) == values.end())
+                values.push_back(id);
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&result));
     return result;
 }
 
@@ -70,8 +74,7 @@ bool WriteBitmap(const std::filesystem::path& path, bool alternate) {
     for (LONG y = 0; y < height; ++y) {
         for (LONG x = 0; x < width; ++x) {
             pixels[static_cast<std::size_t>(y * width + x)] =
-                alternate ? (x < width / 2 ? 0x001C38F0u : 0x00EE9B19u)
-                          : (x < width / 2 ? 0x00EB3023u : 0x001FD08Du);
+                alternate ? (x < width / 2 ? 0x001C38F0u : 0x00EE9B19u) : (x < width / 2 ? 0x00EB3023u : 0x001FD08Du);
         }
     }
     std::ofstream stream(path, std::ios::binary);
@@ -86,16 +89,21 @@ struct ProbePipe {
     HANDLE pipe = INVALID_HANDLE_VALUE;
     std::string pending;
     std::uint64_t sequence = 90000;
-    ~ProbePipe() { if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe); }
+    ~ProbePipe() {
+        if (pipe != INVALID_HANDLE_VALUE)
+            CloseHandle(pipe);
+    }
     bool Open(DWORD processId) {
         WIN32_FIND_DATAW entry{};
         const auto search = FindFirstFileW(L"\\\\.\\pipe\\kongdesktop-native-mpv-*", &entry);
-        if (search == INVALID_HANDLE_VALUE) return false;
+        if (search == INVALID_HANDLE_VALUE)
+            return false;
         do {
             const auto name = L"\\\\.\\pipe\\" + std::wstring(entry.cFileName);
-            const auto candidate = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE,
-                                               0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
-            if (candidate == INVALID_HANDLE_VALUE) continue;
+            const auto candidate = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                                               FILE_FLAG_OVERLAPPED, nullptr);
+            if (candidate == INVALID_HANDLE_VALUE)
+                continue;
             ULONG owner = 0;
             if (GetNamedPipeServerProcessId(candidate, &owner) && owner == processId) {
                 pipe = candidate;
@@ -109,7 +117,8 @@ struct ProbePipe {
     bool Transfer(bool write, void* data, DWORD size, DWORD& transferred) {
         OVERLAPPED overlapped{};
         overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        if (!overlapped.hEvent) return false;
+        if (!overlapped.hEvent)
+            return false;
         auto done = write ? WriteFile(pipe, data, size, &transferred, &overlapped)
                           : ReadFile(pipe, data, size, &transferred, &overlapped);
         if (!done && GetLastError() == ERROR_IO_PENDING) {
@@ -128,35 +137,41 @@ struct ProbePipe {
         return done != FALSE;
     }
     Json Request(const Json& command) {
-        if (pipe == INVALID_HANDLE_VALUE) return {};
+        if (pipe == INVALID_HANDLE_VALUE)
+            return {};
         const auto id = ++sequence;
         auto message = Json{{"command", command}, {"request_id", id}}.dump() + "\n";
         DWORD written = 0;
-        if (!Transfer(true, message.data(), static_cast<DWORD>(message.size()), written)) return {};
+        if (!Transfer(true, message.data(), static_cast<DWORD>(message.size()), written))
+            return {};
         const auto end = GetTickCount64() + 3000;
         while (GetTickCount64() < end) {
             const auto newline = pending.find('\n');
             if (newline == std::string::npos) {
                 std::array<char, 4096> bytes{};
                 DWORD read = 0;
-                if (!Transfer(false, bytes.data(), static_cast<DWORD>(bytes.size()), read) || !read) return {};
+                if (!Transfer(false, bytes.data(), static_cast<DWORD>(bytes.size()), read) || !read)
+                    return {};
                 pending.append(bytes.data(), read);
-                if (pending.size() > 65536) return {};
+                if (pending.size() > 65536)
+                    return {};
                 continue;
             }
             const auto reply = Json::parse(pending.substr(0, newline), nullptr, false);
             pending.erase(0, newline + 1);
-            if (reply.is_object() && reply.value("request_id", std::uint64_t{0}) == id) return reply;
+            if (reply.is_object() && reply.value("request_id", std::uint64_t{0}) == id)
+                return reply;
         }
         return {};
     }
     Json Property(const char* name) {
         const auto reply = Request(Json::array({"get_property", name}));
         return reply.is_object() && reply.value("error", std::string{}) == "success" && reply.contains("data")
-            ? reply["data"] : Json{};
+                   ? reply["data"]
+                   : Json{};
     }
 };
-}  // namespace
+} // namespace
 
 int main(int argc, char** argv) {
     if (argc != 4) {
@@ -172,23 +187,25 @@ int main(int argc, char** argv) {
     Expect(WriteBitmap(first, false) && WriteBitmap(second, true), "generated static fixtures");
     const auto displays = kongdesktop::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(), "one display enumerated");
-    if (displays.empty()) return 1;
-    const auto window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
-                                        L"Kongdesktop wallpaper isolated verification", WS_POPUP,
-                                        -30000, -30000, 640, 360, nullptr, nullptr,
-                                        GetModuleHandleW(nullptr), nullptr);
+    if (displays.empty())
+        return 1;
+    const auto window =
+        CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", L"Kongdesktop wallpaper isolated verification",
+                        WS_POPUP, -30000, -30000, 640, 360, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Expect(window != nullptr, "owned off-screen verification window");
-    if (!window) return 1;
+    if (!window)
+        return 1;
     ShowWindow(window, SW_SHOWNOACTIVATE);
-    Json evidence{{"executable", executable.u8string()}, {"verification_only", true},
-                  {"display_id", displays.front().id}};
+    Json evidence{
+        {"executable", executable.u8string()}, {"verification_only", true}, {"display_id", displays.front().id}};
     {
         Controller controller(executable.wstring(), window);
         const auto id = displays.front().id;
         Expect(controller.Start(id, first.u8string()), "native static image first frame", &controller);
         if (controller.IsRunning(id)) {
             const auto nativeHost = GetWindow(window, GW_CHILD);
-            Expect(nativeHost && PlayerProcesses(window).empty() && controller.PlaybackDiagnostics(id) == "backend=static",
+            Expect(nativeHost && PlayerProcesses(window).empty() &&
+                       controller.PlaybackDiagnostics(id) == "backend=static",
                    "static BMP renders in the native host without launching mpv");
             Expect(controller.EnsureAttached(id), "native static host remains attached", &controller);
             Expect(controller.Command(id, MpvCommand::Pause), "native static pause", &controller);
@@ -208,8 +225,8 @@ int main(int argc, char** argv) {
             const auto start = probe.Property("time-pos");
             Pump(450);
             const auto advancing = probe.Property("time-pos");
-            Expect(start.is_number() && advancing.is_number() &&
-                   advancing.get<double>() != start.get<double>(), "video timeline really advances");
+            Expect(start.is_number() && advancing.is_number() && advancing.get<double>() != start.get<double>(),
+                   "video timeline really advances");
             Expect(controller.Command(id, MpvCommand::Pause), "real video pause", &controller);
             const auto paused = probe.Property("time-pos");
             Pump(350);
@@ -220,7 +237,8 @@ int main(int argc, char** argv) {
             Expect(controller.SetFit(id, true), "real cover fit", &controller);
             Expect(probe.Property("panscan") == Json(1.0), "cover reaches actual mpv property");
             // Keep the test acoustically silent while exercising the audio-track API.
-            Expect(probe.Request(Json::array({"set_property", "ao", "null"})).value("error", std::string{}) == "success",
+            Expect(probe.Request(Json::array({"set_property", "ao", "null"})).value("error", std::string{}) ==
+                       "success",
                    "test-only null audio output");
             Expect(controller.SetVolume(id, 25), "positive volume enables real audio", &controller);
             Expect(probe.Property("volume") == Json(25.0), "volume reaches real mpv property");
@@ -234,7 +252,8 @@ int main(int argc, char** argv) {
             const auto screenshot = output / L"real-video-frame.png";
             const auto capture = probe.Request(Json::array({"screenshot-to-file", screenshot.u8string(), "video"}));
             Expect(capture.is_object() && capture.value("error", std::string{}) == "success" &&
-                   std::filesystem::is_regular_file(screenshot), "own decoded video frame captured");
+                       std::filesystem::is_regular_file(screenshot),
+                   "own decoded video frame captured");
             HANDLE process = children.empty() ? nullptr : OpenProcess(SYNCHRONIZE, FALSE, children.front());
             Expect(process != nullptr, "track the decoder process before switching to an image");
             Expect(controller.Start(id, first.u8string()), "video switches to the native static backend", &controller);

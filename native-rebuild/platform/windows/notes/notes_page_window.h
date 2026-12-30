@@ -19,15 +19,16 @@ struct NotesPageOptions {
 class NotesPageWindow final {
   public:
     // Trusted page messages, delivered after the WebView2 event returns.
-    using MessageHandler = std::function<void(const std::wstring &)>;
+    using MessageHandler = std::function<void(const std::wstring&)>;
     NotesPageWindow();
     ~NotesPageWindow();
-    NotesPageWindow(const NotesPageWindow &) = delete;
-    NotesPageWindow &operator=(const NotesPageWindow &) = delete;
+    NotesPageWindow(const NotesPageWindow&) = delete;
+    NotesPageWindow& operator=(const NotesPageWindow&) = delete;
     // Creates the window, or restores and focuses an open one.
     // An empty profile uses the manager's WebView2 profile (shared browser process).
-    bool Open(HINSTANCE, MessageHandler, std::function<void()> closed, const std::wstring &profile = {}, NotesPageOptions options = {});
-    void Configure(const widget::Preferences &);
+    bool Open(HINSTANCE, MessageHandler, std::function<void()> closed, const std::wstring& profile = {},
+              NotesPageOptions options = {});
+    void Configure(const widget::Preferences&);
     widget::Preferences Bounds() const;
     // Asks the page to finish saving, then closes. Save failure keeps it open.
     void RequestClose();
@@ -35,7 +36,7 @@ class NotesPageWindow final {
     // Immediate close without the save handshake (application exit).
     void Close();
     // Dropped until the page has loaded; the page requests a snapshot itself.
-    void Post(const std::wstring &json);
+    void Post(const std::wstring& json);
     bool IsOpen() const;
     HWND Handle() const;
 

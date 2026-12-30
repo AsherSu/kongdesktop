@@ -17,23 +17,29 @@ struct Candidate {
     bool fullScreenAboveDesktop = true;
 };
 inline bool CanRepair(const Candidate& c, bool autoHide, bool suppressed) {
-    return !autoHide && !suppressed && c.explorerTray && c.visible && c.opaque &&
-        !c.iconic && !c.cloaked && !c.topmost && c.belowDesktop &&
-        c.exposedMonitorEdge && !c.fullScreenAboveDesktop;
+    return !autoHide && !suppressed && c.explorerTray && c.visible && c.opaque && !c.iconic && !c.cloaked &&
+           !c.topmost && c.belowDesktop && c.exposedMonitorEdge && !c.fullScreenAboveDesktop;
 }
 bool ExposedMonitorEdge(const RECT& taskbar, const RECT& monitor);
 // Uses the actual foreground and current Explorer identity, never a remembered
 // foreground-desktop flag from an animation or an earlier input event.
 HWND CurrentDesktop();
 class Recovery final {
-public:
+  public:
     // Checks actual state after a queued request on the following tick. The
     // return value counts verified results, never asynchronous API acceptance.
     // Changes only Z-order, never show/position/size/opacity/settings.
     int Tick(HWND settledDesktop, bool suppressed);
-    void Reset() { pending_.clear(); }
-private:
-    struct Request { HWND window, desktop; DWORD shell; ULONGLONG at; };
+    void Reset() {
+        pending_.clear();
+    }
+
+  private:
+    struct Request {
+        HWND window, desktop;
+        DWORD shell;
+        ULONGLONG at;
+    };
     std::vector<Request> pending_;
 };
-}  // namespace kongdesktop::platform::windows::taskbar_desktop_recovery
+} // namespace kongdesktop::platform::windows::taskbar_desktop_recovery

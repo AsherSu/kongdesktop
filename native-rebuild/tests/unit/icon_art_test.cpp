@@ -12,7 +12,10 @@ using kongdesktop::platform::windows::icon_art::IconCount;
 
 namespace {
 void Check(bool ok, const char* message) {
-    if (!ok) { std::cerr << message << '\n'; std::exit(1); }
+    if (!ok) {
+        std::cerr << message << '\n';
+        std::exit(1);
+    }
 }
 
 struct Rendered {
@@ -30,19 +33,21 @@ Rendered Render(Icon icon, float dpi, Gdiplus::Color tint) {
     graphics.ScaleTransform(dpi, dpi);
     Draw(graphics, icon, 8, 8, 24, tint);
     Rendered result{side, std::vector<Gdiplus::Color>(static_cast<std::size_t>(side) * side)};
-    for (int y = 0; y < side; ++y) for (int x = 0; x < side; ++x) {
-        auto& pixel = result.pixels[static_cast<std::size_t>(y) * side + x];
-        Check(bitmap.GetPixel(x, y, &pixel) == Gdiplus::Ok, "read rendered icon pixel");
-        if (!pixel.GetA()) continue;
-        ++result.covered;
-        result.strongest = std::max(result.strongest, static_cast<int>(pixel.GetA()));
-        Check(x >= static_cast<int>(std::floor(9 * dpi)) && x < static_cast<int>(std::ceil(31 * dpi)) &&
-              y >= static_cast<int>(std::floor(9 * dpi)) && y < static_cast<int>(std::ceil(31 * dpi)),
-              "icon ink stays within a one-DIP inset");
-    }
+    for (int y = 0; y < side; ++y)
+        for (int x = 0; x < side; ++x) {
+            auto& pixel = result.pixels[static_cast<std::size_t>(y) * side + x];
+            Check(bitmap.GetPixel(x, y, &pixel) == Gdiplus::Ok, "read rendered icon pixel");
+            if (!pixel.GetA())
+                continue;
+            ++result.covered;
+            result.strongest = std::max(result.strongest, static_cast<int>(pixel.GetA()));
+            Check(x >= static_cast<int>(std::floor(9 * dpi)) && x < static_cast<int>(std::ceil(31 * dpi)) &&
+                      y >= static_cast<int>(std::floor(9 * dpi)) && y < static_cast<int>(std::ceil(31 * dpi)),
+                  "icon ink stays within a one-DIP inset");
+        }
     return result;
 }
-}
+} // namespace
 
 int main() {
     Gdiplus::GdiplusStartupInput input;
@@ -54,11 +59,12 @@ int main() {
         for (float dpi : {1.f, 1.25f, 1.5f, 2.f}) {
             const auto normal = Render(icon, dpi, Gdiplus::Color(255, 0, 0, 0));
             if (!(normal.covered > 18 * dpi * dpi && normal.strongest >= 100))
-                std::cerr << "icon=" << i << " dpi=" << dpi << " covered=" << normal.covered << " strongest=" << normal.strongest << '\n';
+                std::cerr << "icon=" << i << " dpi=" << dpi << " covered=" << normal.covered
+                          << " strongest=" << normal.strongest << '\n';
             Check(normal.covered > 18 * dpi * dpi && normal.strongest >= 100,
                   "every icon has visible antialiased geometry at each DPI");
-            if (previous) Check(normal.covered > previous,
-                                "higher DPI increases the rendered icon footprint");
+            if (previous)
+                Check(normal.covered > previous, "higher DPI increases the rendered icon footprint");
             previous = normal.covered;
             const auto selected = Render(icon, dpi, Gdiplus::Color(255, 0, 0, 0));
             const auto disabled = Render(icon, dpi, Gdiplus::Color(105, 0, 0, 0));
@@ -69,10 +75,11 @@ int main() {
                 const auto a = normal.pixels[p].GetA();
                 Check(a == selected.pixels[p].GetA() && disabled.pixels[p].GetA() <= a,
                       "disabled ink reduces alpha without increasing coverage");
-                if (a < 120) continue;
+                if (a < 120)
+                    continue;
                 sawVisibleInk = true;
                 Check(normal.pixels[p].GetR() == 0 && normal.pixels[p].GetG() == 0 && normal.pixels[p].GetB() == 0 &&
-                      selected.pixels[p].GetR() == 0 && disabled.pixels[p].GetR() == 0,
+                          selected.pixels[p].GetR() == 0 && disabled.pixels[p].GetR() == 0,
                       "selected and disabled icon ink remains black");
                 Check(disabled.pixels[p].GetA() > 0 && disabled.pixels[p].GetA() < a,
                       "disabled icon uses translucent black ink");

@@ -6,11 +6,15 @@
 #include <string>
 
 namespace kongdesktop::ui {
-enum class CalendarPageResult { Snapshot, Applied, Cancelled };
+enum class CalendarPageResult {
+    Snapshot,
+    Applied,
+    Cancelled
+};
 std::optional<calendar::Action> CalendarActionForPage(PageCommand command);
 // Only an Applied response can claim persistence. Cancellation returns the current
 // snapshot and controller error without changing either one.
 std::wstring CalendarPageState(const calendar::CalendarController& controller,
-    calendar::LoadStatus loadStatus = calendar::LoadStatus::Loaded,
-    CalendarPageResult result = CalendarPageResult::Snapshot);
-}
+                               calendar::LoadStatus loadStatus = calendar::LoadStatus::Loaded,
+                               CalendarPageResult result = CalendarPageResult::Snapshot);
+} // namespace kongdesktop::ui

@@ -4,6 +4,7 @@
 Reads only CDN media fragments needed for each preview; no cloud keys required.
 Only validated clips are referenced. Publication is through the logged-in console.
 """
+
 import argparse
 import copy
 import hashlib
@@ -27,8 +28,16 @@ ORIGIN = BUCKET + ".cos." + REGION + ".myqcloud.com"
 MANIFEST_KEY = "lume/wallpapers/official/manifest.json"
 PREFIX = "lume/wallpapers/official/previews/"
 PUBLIC = "https://static.lumedesktop.com/"
-PROFILE = {"version": 1, "seconds": 8, "width": 1280, "height": 720,
-           "fps": 24, "crf": 28, "maxrate": "800k", "preset": "veryfast"}
+PROFILE = {
+    "version": 1,
+    "seconds": 8,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "crf": 28,
+    "maxrate": "800k",
+    "preset": "veryfast",
+}
 PROFILE_ID = hashlib.sha256(json.dumps(PROFILE, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -49,8 +58,11 @@ def digest(data):
 
 def safe_error(error):
     text = re.sub(r"https?://[^\s\"']+", "<media-url>", str(error))
-    text = re.sub(r"(?i)(secret[_-]?(?:key|id)|authorization|q-signature|q-ak)[=:][^\s,]+",
-                  r"\1=<redacted>", text)
+    text = re.sub(
+        r"(?i)(secret[_-]?(?:key|id)|authorization|q-signature|q-ak)[=:][^\s,]+",
+        r"\1=<redacted>",
+        text,
+    )
     return text[-1400:]
 
 
@@ -89,10 +101,13 @@ def candidate_manifest(before, records):
         if ident not in records:
             continue
         record = records[ident]
-        if (record.get("status") not in ("uploaded", "staged", "reused") or
-                record.get("key") != preview_key(item) or
-                record.get("sourceSha256") != item["sha256"].lower() or
-                record.get("profile") != PROFILE_ID or record.get("bytes", 0) <= 0):
+        if (
+            record.get("status") not in ("uploaded", "staged", "reused")
+            or record.get("key") != preview_key(item)
+            or record.get("sourceSha256") != item["sha256"].lower()
+            or record.get("profile") != PROFILE_ID
+            or record.get("bytes", 0) <= 0
+        ):
             raise ValueError("Cannot reference an unverified or stale preview: " + ident)
         item["previewUrl"] = PUBLIC + record["key"]
     return candidate
@@ -100,6 +115,7 @@ def candidate_manifest(before, records):
 
 class FolderStore:
     """No cloud credentials: read CDN fragments and stage a browser-upload folder."""
+
     def __init__(self, root, manifest):
         self.root = root
         self.manifest = manifest
@@ -127,8 +143,10 @@ class FolderStore:
         pending = path.with_suffix(".pending")
         pending.write_bytes(data)
         os.replace(pending, path)
-        write_json(self.root / "state" / (digest(key.encode()) + ".json"),
-                   {"x-cos-meta-" + k: str(v) for k, v in metadata.items()})
+        write_json(
+            self.root / "state" / (digest(key.encode()) + ".json"),
+            {"x-cos-meta-" + k: str(v) for k, v in metadata.items()},
+        )
 
     def signed_input(self, key):
         return PUBLIC + quote(key, safe="/-_.~")
@@ -157,15 +175,45 @@ def mp4_faststart(path):
 def verify_clip(ffmpeg, path):
     if not 2048 <= path.stat().st_size <= 2 * 1024 * 1024 or not mp4_faststart(path):
         raise ValueError("Preview size/MP4 faststart validation failed")
-    result = subprocess.run([str(ffmpeg), "-nostdin", "-hide_banner", "-v", "error", "-threads", "1",
-                             "-i", str(path), "-map", "0:v:0", "-an", "-f", "null", "-",
-                             "-progress", "pipe:1", "-nostats"],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
+    result = subprocess.run(
+        [
+            str(ffmpeg),
+            "-nostdin",
+            "-hide_banner",
+            "-v",
+            "error",
+            "-threads",
+            "1",
+            "-i",
+            str(path),
+            "-map",
+            "0:v:0",
+            "-an",
+            "-f",
+            "null",
+            "-",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=90,
+    )
     progress = result.stdout.decode("utf-8", "replace")
     frames = [int(v) for v in re.findall(r"(?m)^frame=(\d+)$", progress)]
     times = [int(v) / 1000000 for v in re.findall(r"(?m)^out_time_us=(\d+)$", progress)]
-    if result.returncode or not frames or max(frames) < 1 or not times or not 0 < max(times) <= 8.25:
-        raise ValueError("Preview decode/duration validation failed: " + safe_error(result.stderr.decode("utf-8", "replace")))
+    if (
+        result.returncode
+        or not frames
+        or max(frames) < 1
+        or not times
+        or not 0 < max(times) <= 8.25
+    ):
+        raise ValueError(
+            "Preview decode/duration validation failed: "
+            + safe_error(result.stderr.decode("utf-8", "replace"))
+        )
     return {"frames": max(frames), "seconds": max(times)}
 
 
@@ -175,7 +223,11 @@ class SourceDecodeError(ValueError):
 
 def cached_source(root, item):
     path = root / "source-media" / (item["sha256"].lower() + ".media")
-    if path.is_file() and path.stat().st_size == item["sizeBytes"] and digest(path.read_bytes()) == item["sha256"].lower():
+    if (
+        path.is_file()
+        and path.stat().st_size == item["sizeBytes"]
+        and digest(path.read_bytes()) == item["sha256"].lower()
+    ):
         return path
     return None
 
@@ -189,7 +241,9 @@ def cache_original(store, root, item):
     path = root / "source-media" / (item["sha256"].lower() + ".media")
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_suffix(".download")
-    request = urllib.request.Request(store.signed_input(source_key(item)), headers={"Accept-Encoding": "identity"})
+    request = urllib.request.Request(
+        store.signed_input(source_key(item)), headers={"Accept-Encoding": "identity"}
+    )
     sha256, total = hashlib.sha256(), 0
     with urllib.request.urlopen(request, timeout=25) as response, pending.open("wb") as out:
         while chunk := response.read(1024 * 1024):
@@ -205,15 +259,26 @@ def cache_original(store, root, item):
 
 def produce(store, item, ffmpeg, root, encoder="libx264"):
     key = preview_key(item)
-    base = {"id": item["id"], "key": key, "sourceSha256": item["sha256"].lower(), "profile": PROFILE_ID}
+    base = {
+        "id": item["id"],
+        "key": key,
+        "sourceSha256": item["sha256"].lower(),
+        "profile": PROFILE_ID,
+    }
     head = store.head(key)
     if head is not None:
-        if (head.get("x-cos-meta-preview-source") != base["sourceSha256"] or
-                head.get("x-cos-meta-preview-profile") != PROFILE_ID or
-                not re.fullmatch("[0-9a-f]{64}", head.get("x-cos-meta-preview-sha256", ""))):
+        if (
+            head.get("x-cos-meta-preview-source") != base["sourceSha256"]
+            or head.get("x-cos-meta-preview-profile") != PROFILE_ID
+            or not re.fullmatch("[0-9a-f]{64}", head.get("x-cos-meta-preview-sha256", ""))
+        ):
             raise ValueError("Existing preview metadata conflict; object was preserved")
-        return {**base, "status": "reused", "bytes": int(head["content-length"]),
-                "sha256": head["x-cos-meta-preview-sha256"]}
+        return {
+            **base,
+            "status": "reused",
+            "bytes": int(head["content-length"]),
+            "sha256": head["x-cos-meta-preview-sha256"],
+        }
     path = root / "clips" / Path(key).name
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_suffix(".pending.mp4")
@@ -221,28 +286,93 @@ def produce(store, item, ffmpeg, root, encoder="libx264"):
         details = verify_clip(ffmpeg, path)
     else:
         source = cached_source(root, item)
-        encoding = (["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "30", "-b:v", "700k"]
-                    if encoder == "nvenc" else ["-c:v", "libx264", "-preset", PROFILE["preset"],
-                                                "-threads", "2", "-crf", str(PROFILE["crf"])])
-        args = [str(ffmpeg), "-nostdin", "-hide_banner", "-v", "error", "-y",
-                "-rw_timeout", "20000000", "-threads", "2", "-t", str(PROFILE["seconds"]),
-                "-i", str(source) if source else store.signed_input(source_key(item)), "-map", "0:v:0", "-an", "-sn", "-dn",
-                "-filter_threads", "1", "-vf",
-                "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24,setsar=1",
-                *encoding, "-maxrate", PROFILE["maxrate"], "-bufsize", "1600k", "-pix_fmt", "yuv420p",
-                "-profile:v", "main", "-level:v", "3.1", "-g", "48", "-movflags", "+faststart",
-                "-t", str(PROFILE["seconds"]), "-f", "mp4", str(pending)]
-        result = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240)
+        encoding = (
+            ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "30", "-b:v", "700k"]
+            if encoder == "nvenc"
+            else [
+                "-c:v",
+                "libx264",
+                "-preset",
+                PROFILE["preset"],
+                "-threads",
+                "2",
+                "-crf",
+                str(PROFILE["crf"]),
+            ]
+        )
+        args = [
+            str(ffmpeg),
+            "-nostdin",
+            "-hide_banner",
+            "-v",
+            "error",
+            "-y",
+            "-rw_timeout",
+            "20000000",
+            "-threads",
+            "2",
+            "-t",
+            str(PROFILE["seconds"]),
+            "-i",
+            str(source) if source else store.signed_input(source_key(item)),
+            "-map",
+            "0:v:0",
+            "-an",
+            "-sn",
+            "-dn",
+            "-filter_threads",
+            "1",
+            "-vf",
+            "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24,setsar=1",
+            *encoding,
+            "-maxrate",
+            PROFILE["maxrate"],
+            "-bufsize",
+            "1600k",
+            "-pix_fmt",
+            "yuv420p",
+            "-profile:v",
+            "main",
+            "-level:v",
+            "3.1",
+            "-g",
+            "48",
+            "-movflags",
+            "+faststart",
+            "-t",
+            str(PROFILE["seconds"]),
+            "-f",
+            "mp4",
+            str(pending),
+        ]
+        result = subprocess.run(
+            args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240
+        )
         if result.returncode:
-            raise SourceDecodeError("FFmpeg failed: " + safe_error(result.stderr.decode("utf-8", "replace")))
+            raise SourceDecodeError(
+                "FFmpeg failed: " + safe_error(result.stderr.decode("utf-8", "replace"))
+            )
         details = verify_clip(ffmpeg, pending)
         os.replace(pending, path)
     content = path.read_bytes()
     sha256 = digest(content)
-    store.put(key, content, "video/mp4", {"preview-source": base["sourceSha256"],
-              "preview-profile": PROFILE_ID, "preview-sha256": sha256}, IfNoneMatch="*")
+    store.put(
+        key,
+        content,
+        "video/mp4",
+        {
+            "preview-source": base["sourceSha256"],
+            "preview-profile": PROFILE_ID,
+            "preview-sha256": sha256,
+        },
+        IfNoneMatch="*",
+    )
     head = store.head(key)
-    if not head or int(head["content-length"]) != len(content) or head.get("x-cos-meta-preview-sha256") != sha256:
+    if (
+        not head
+        or int(head["content-length"]) != len(content)
+        or head.get("x-cos-meta-preview-sha256") != sha256
+    ):
         raise ValueError("Uploaded preview failed metadata/size verification")
     return {**base, "status": "staged", "bytes": len(content), "sha256": sha256, **details}
 
@@ -251,13 +381,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd() / "wallpaper-previews")
     parser.add_argument("--ffmpeg", type=Path)
-    parser.add_argument("--offline", action="store_true", help="Generate a local batch-upload folder using CDN input")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Generate a local batch-upload folder using CDN input",
+    )
     parser.add_argument("--manifest", type=Path, required=True, help="Official manifest snapshot")
     parser.add_argument("--encoder", choices=("libx264", "nvenc"), default="libx264")
     parser.add_argument("--workers", type=int, choices=(1, 2, 3), default=1)
-    parser.add_argument("--limit", type=int, default=0, help="Pilot only; zero processes the full catalog")
+    parser.add_argument(
+        "--limit", type=int, default=0, help="Pilot only; zero processes the full catalog"
+    )
     parser.add_argument("--ids", default="", help="Comma-separated pilot wallpaper ids")
-    parser.add_argument("--run", action="store_true", help="Encode and stage previews; otherwise only print a plan")
+    parser.add_argument(
+        "--run", action="store_true", help="Encode and stage previews; otherwise only print a plan"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.ERROR)
     for logger in ("qcloud_cos", "urllib3", "requests"):
@@ -266,12 +404,14 @@ def main():
     lock = (args.root / "worker.lock").open("a+b")
     if os.name == "nt":
         import msvcrt
+
         lock.write(b"\0")
         lock.flush()
         lock.seek(0)
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
     else:
         import fcntl
+
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     store = FolderStore(args.root, args.manifest)
     raw, etag = store.read(MANIFEST_KEY)
@@ -288,10 +428,17 @@ def main():
         if {item["id"] for item in selected} != wanted:
             raise ValueError("Pilot id was not found")
     if args.limit:
-        selected = selected[:args.limit]
-    plan = {"event": "plan", "videos": len(videos), "selected": len(selected), "profile": PROFILE,
-            "sourceBytes": sum(item.get("sizeBytes", 0) for item in selected), "internalCos": False,
-            "encoder": args.encoder, "workers": args.workers}
+        selected = selected[: args.limit]
+    plan = {
+        "event": "plan",
+        "videos": len(videos),
+        "selected": len(selected),
+        "profile": PROFILE,
+        "sourceBytes": sum(item.get("sizeBytes", 0) for item in selected),
+        "internalCos": False,
+        "encoder": args.encoder,
+        "workers": args.workers,
+    }
     print(json.dumps(plan), flush=True)
     if not args.run:
         return 0
@@ -303,6 +450,7 @@ def main():
     (run_dir / "manifest-before.json").write_bytes(raw)
     started = time.monotonic()
     records, failures = {}, []
+
     def run_one(item):
         started_one = time.monotonic()
         for attempt in range(2):
@@ -315,6 +463,7 @@ def main():
                     raise
                 if isinstance(error, SourceDecodeError):
                     cache_original(store, args.root, item)
+
     executor = ThreadPoolExecutor(max_workers=args.workers)
     futures = {executor.submit(run_one, item): item for item in selected}
     for index, future in enumerate(as_completed(futures), 1):
@@ -330,16 +479,30 @@ def main():
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")
         print(json.dumps(record, ensure_ascii=False), flush=True)
         if index % 10 == 0 or index == len(selected):
-            write_json(run_dir / "progress.json", {"done": index, "total": len(selected),
-                       "failed": len(failures), "seconds": round(time.monotonic() - started, 2)})
+            write_json(
+                run_dir / "progress.json",
+                {
+                    "done": index,
+                    "total": len(selected),
+                    "failed": len(failures),
+                    "seconds": round(time.monotonic() - started, 2),
+                },
+            )
     executor.shutdown()
     candidate = candidate_manifest(before, records)
     write_json(run_dir / "manifest-candidate.json", candidate)
-    report = {"profile": PROFILE, "profileId": PROFILE_ID, "selected": len(selected), "verified": len(records),
-              "failed": failures, "previewBytes": sum(rec["bytes"] for rec in records.values()),
-              "originalBytes": sum(item.get("sizeBytes", 0) for item in selected),
-              "seconds": round(time.monotonic() - started, 2), "runDirectory": str(run_dir),
-              "publication": {"status": "not-requested"}}
+    report = {
+        "profile": PROFILE,
+        "profileId": PROFILE_ID,
+        "selected": len(selected),
+        "verified": len(records),
+        "failed": failures,
+        "previewBytes": sum(rec["bytes"] for rec in records.values()),
+        "originalBytes": sum(item.get("sizeBytes", 0) for item in selected),
+        "seconds": round(time.monotonic() - started, 2),
+        "runDirectory": str(run_dir),
+        "publication": {"status": "not-requested"},
+    }
     write_json(run_dir / "report.json", report)
     staged = args.root / "upload" / MANIFEST_KEY
     if not failures and not args.limit and not args.ids and len(records) == len(videos):

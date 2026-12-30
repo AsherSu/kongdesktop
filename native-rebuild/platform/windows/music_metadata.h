@@ -23,4 +23,4 @@ struct MusicMetadata {
 // is between files, not a hard deadline for an individual installed handler.
 MusicMetadata ReadMusicMetadata(const std::wstring& path) noexcept;
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

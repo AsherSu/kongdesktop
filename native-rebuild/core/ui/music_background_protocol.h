@@ -7,7 +7,13 @@ namespace kongdesktop::ui {
 
 inline constexpr std::size_t kMusicBackgroundMaxCommandCharacters = 1024;
 inline constexpr std::size_t kMusicBackgroundMaxCatalogItems = 120;
-enum class MusicBackgroundAction { Snapshot, Choose, Clear, Catalog, Select };
+enum class MusicBackgroundAction {
+    Snapshot,
+    Choose,
+    Clear,
+    Catalog,
+    Select
+};
 struct MusicBackgroundCommand {
     MusicBackgroundAction action = MusicBackgroundAction::Snapshot;
     std::uint64_t request = 0;
@@ -42,4 +48,4 @@ nlohmann::json EncodeMusicBackgroundMessage(const MusicBackgroundMessage&);
 std::wstring EncodeMusicBackgroundPageState(const MusicBackgroundMessage&);
 std::wstring EncodeMusicBackgroundCatalog(const MusicBackgroundCatalogMessage&);
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

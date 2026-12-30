@@ -13,16 +13,19 @@
 namespace kongdesktop::shell {
 
 class IslandTodoAdapter final {
-public:
+  public:
     explicit IslandTodoAdapter(std::shared_ptr<TodoSession> todos) : todos_(std::move(todos)) {}
     std::vector<platform::windows::IslandTodo> ForDay(calendar::Date day) const;
     std::optional<platform::windows::IslandTodo> Find(const std::string& id) const;
     // Days with todos are cached until the store reports a change.
     bool HasTodos(calendar::Date day);
-    void Changed() { dirty_ = true; }
+    void Changed() {
+        dirty_ = true;
+    }
     void Toggle(const platform::windows::IslandTodo& row) const;
     void Remove(const platform::windows::IslandTodo& row) const;
-private:
+
+  private:
     std::shared_ptr<TodoSession> todos_;
     bool dirty_ = true;
     std::set<int> days_;
@@ -31,4 +34,4 @@ private:
 // A bounded projection of the weather component's current reading.
 dynamic_island::Weather IslandWeather(const platform::windows::WeatherReading& reading);
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

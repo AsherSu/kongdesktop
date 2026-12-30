@@ -8,13 +8,18 @@ namespace kongdesktop::platform::windows::control_center {
 // Wi-Fi networks in range (strongest first, one row per SSID).
 struct Network {
     std::wstring ssid;
-    int signal = 0;              // 0-100
-    bool secured = false, connected = false, known = false;  // known: a saved profile exists
+    int signal = 0;                                         // 0-100
+    bool secured = false, connected = false, known = false; // known: a saved profile exists
 };
 std::vector<Network> Networks(DWORD* error = nullptr);
 // Asks the adapter for a fresh scan; Networks() reflects it a few seconds later.
 void ScanNetworks();
-enum class ConnectResult { Started, NeedsPassword, Unsupported, Failed };
+enum class ConnectResult {
+    Started,
+    NeedsPassword,
+    Unsupported,
+    Failed
+};
 // Saved networks connect with their profile; open networks and secured ones
 // with a password get a new per-user profile (WPA2/WPA3 personal).
 ConnectResult Connect(const std::wstring& ssid, const std::wstring& password);
@@ -41,4 +46,4 @@ bool PairDevice(const std::wstring& id);
 // The Windows accent color the panel uses for "on" (0xRRGGBB): the darker
 // accent shade Windows uses for filled controls, default blue when unknown.
 std::uint32_t AccentColor();
-}  // namespace kongdesktop::platform::windows::control_center
+} // namespace kongdesktop::platform::windows::control_center

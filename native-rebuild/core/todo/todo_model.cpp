@@ -4,7 +4,7 @@
 
 namespace kongdesktop::todo {
 namespace {
-bool ReadCodepoint(const std::string &text, std::size_t &at, std::uint32_t &cp) noexcept {
+bool ReadCodepoint(const std::string& text, std::size_t& at, std::uint32_t& cp) noexcept {
     const auto first = static_cast<unsigned char>(text[at++]);
     if (first < 0x80) {
         cp = first;
@@ -37,13 +37,12 @@ bool ReadCodepoint(const std::string &text, std::size_t &at, std::uint32_t &cp) 
     return cp >= minimum && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
 }
 bool Space(std::uint32_t cp) noexcept {
-    return (cp >= 9 && cp <= 13) || cp == 32 || cp == 0xa0 || cp == 0x1680 ||
-           (cp >= 0x2000 && cp <= 0x200a) || cp == 0x2028 || cp == 0x2029 || cp == 0x202f || cp == 0x205f ||
-           cp == 0x3000 || cp == 0xfeff;
+    return (cp >= 9 && cp <= 13) || cp == 32 || cp == 0xa0 || cp == 0x1680 || (cp >= 0x2000 && cp <= 0x200a) ||
+           cp == 0x2028 || cp == 0x2029 || cp == 0x202f || cp == 0x205f || cp == 0x3000 || cp == 0xfeff;
 }
-constexpr const char *schedulePrefix = "lume:calendar-schedule:";
-constexpr const char *colorPrefix = "lume:calendar-color:";
-const char *ColorName(Color value) {
+constexpr const char* schedulePrefix = "lume:calendar-schedule:";
+constexpr const char* colorPrefix = "lume:calendar-color:";
+const char* ColorName(Color value) {
     switch (value) {
     case Color::None:
         return "none";
@@ -60,20 +59,19 @@ const char *ColorName(Color value) {
     }
     return nullptr;
 }
-void ReplaceTag(std::vector<std::string> &tags, const char *prefix, const std::string &value) {
-    tags.erase(
-        std::remove_if(tags.begin(), tags.end(), [&](const auto &tag) { return tag.rfind(prefix, 0) == 0; }),
-        tags.end());
+void ReplaceTag(std::vector<std::string>& tags, const char* prefix, const std::string& value) {
+    tags.erase(std::remove_if(tags.begin(), tags.end(), [&](const auto& tag) { return tag.rfind(prefix, 0) == 0; }),
+               tags.end());
     if (!value.empty())
         tags.push_back(std::string(prefix) + value);
 }
-void ScheduleTag(TaskRecord &task) {
+void ScheduleTag(TaskRecord& task) {
     const auto schedule = *task.view.schedule;
     ReplaceTag(task.tags, schedulePrefix,
                "[" + std::to_string(schedule.startAt) + "," + std::to_string(schedule.endAt) + "]");
 }
 } // namespace
-bool ValidUtf8Length(const std::string &text, std::size_t maximum) noexcept {
+bool ValidUtf8Length(const std::string& text, std::size_t maximum) noexcept {
     std::size_t at = 0, units = 0;
     std::uint32_t cp = 0;
     while (at < text.size()) {
@@ -85,7 +83,7 @@ bool ValidUtf8Length(const std::string &text, std::size_t maximum) noexcept {
     }
     return true;
 }
-std::string Trim(const std::string &text) {
+std::string Trim(const std::string& text) {
     std::size_t at = 0, start = text.size(), end = 0;
     std::uint32_t cp = 0;
     while (at < text.size()) {
@@ -99,12 +97,12 @@ std::string Trim(const std::string &text) {
     }
     return start == text.size() ? std::string{} : text.substr(start, end - start);
 }
-void RefreshView(TaskRecord &task, const ILocalTimePort &port) {
+void RefreshView(TaskRecord& task, const ILocalTimePort& port) {
     task.view.day = GroupDay(task.view, port);
     task.view.reminder = ReminderFor(task.view);
     task.view.recurrence = task.recurrence;
 }
-std::optional<TaskView> NextInstance(const TaskView &task, const Recurrence &recurrence, const ILocalTimePort &port) {
+std::optional<TaskView> NextInstance(const TaskView& task, const Recurrence& recurrence, const ILocalTimePort& port) {
     if (!task.dueAt)
         return {};
     auto plan = *task.dueAt;
@@ -143,23 +141,30 @@ std::optional<TaskView> NextInstance(const TaskView &task, const Recurrence &rec
     return next;
 }
 namespace {
-bool Repeating(const TaskView &task) {
+bool Repeating(const TaskView& task) {
     return task.recurrence && task.dueAt && !task.completed && !task.deletedAt && !task.projected;
 }
 TaskView ProjectionCursor(const TaskView& task) {
     TaskView cursor;
-    cursor.dueAt=task.dueAt;cursor.reminderAt=task.reminderAt;cursor.schedule=task.schedule;cursor.day=task.day;
+    cursor.dueAt = task.dueAt;
+    cursor.reminderAt = task.reminderAt;
+    cursor.schedule = task.schedule;
+    cursor.day = task.day;
     return cursor;
 }
-TaskView ProjectionRow(const TaskView& source,const TaskView& cursor) {
-    auto row=source;
-    row.dueAt=cursor.dueAt;row.reminderAt=cursor.reminderAt;row.schedule=cursor.schedule;
-    row.day=cursor.day;row.reminder=cursor.reminder;row.projected=true;
+TaskView ProjectionRow(const TaskView& source, const TaskView& cursor) {
+    auto row = source;
+    row.dueAt = cursor.dueAt;
+    row.reminderAt = cursor.reminderAt;
+    row.schedule = cursor.schedule;
+    row.day = cursor.day;
+    row.reminder = cursor.reminder;
+    row.projected = true;
     return row;
 }
 } // namespace
-std::vector<TaskView> ProjectOccurrences(const TaskView &task, Millis until, std::size_t limit,
-                                         const ILocalTimePort &port) {
+std::vector<TaskView> ProjectOccurrences(const TaskView& task, Millis until, std::size_t limit,
+                                         const ILocalTimePort& port) {
     std::vector<TaskView> out;
     if (!Repeating(task))
         return out;
@@ -174,15 +179,18 @@ std::vector<TaskView> ProjectOccurrences(const TaskView &task, Millis until, std
     }
     return out;
 }
-std::vector<TaskView> ProjectOccurrencesForDays(const TaskView &task, const std::vector<calendar::Date>& days,
-                                              const ILocalTimePort &port) {
+std::vector<TaskView> ProjectOccurrencesForDays(const TaskView& task, const std::vector<calendar::Date>& days,
+                                                const ILocalTimePort& port) {
     std::vector<TaskView> out;
-    if (!Repeating(task) || days.empty()) return out;
+    if (!Repeating(task) || days.empty())
+        return out;
     auto wanted = days;
-    wanted.erase(std::remove_if(wanted.begin(), wanted.end(), [](auto day) { return !calendar::IsValidDate(day); }), wanted.end());
+    wanted.erase(std::remove_if(wanted.begin(), wanted.end(), [](auto day) { return !calendar::IsValidDate(day); }),
+                 wanted.end());
     std::sort(wanted.begin(), wanted.end());
     wanted.erase(std::unique(wanted.begin(), wanted.end()), wanted.end());
-    if (wanted.empty()) return out;
+    if (wanted.empty())
+        return out;
     auto current = ProjectionCursor(task);
     current.day = GroupDay(task, port);
     const auto recurrence = *task.recurrence;
@@ -197,23 +205,26 @@ std::vector<TaskView> ProjectOccurrencesForDays(const TaskView &task, const std:
         auto skip = first && *first > start ? std::max<Millis>(0, (*first - start) / step - 2) : 0;
         while (skip > 0) {
             const auto count = std::min<Millis>(skip, 365 / recurrence.interval);
-            auto next = NextInstance(current, {recurrence.frequency, recurrence.interval * static_cast<int>(count)}, port);
-            if (!next) break;
+            auto next =
+                NextInstance(current, {recurrence.frequency, recurrence.interval * static_cast<int>(count)}, port);
+            if (!next)
+                break;
             current = std::move(*next);
             skip -= count;
         }
     }
     for (;;) {
         auto next = NextInstance(current, recurrence, port);
-        if (!next || !next->day || !next->dueAt || *next->dueAt <= *current.dueAt || *next->day > wanted.back()) break;
+        if (!next || !next->day || !next->dueAt || *next->dueAt <= *current.dueAt || *next->day > wanted.back())
+            break;
         if (std::binary_search(wanted.begin(), wanted.end(), *next->day)) {
-            out.push_back(ProjectionRow(task,*next));
+            out.push_back(ProjectionRow(task, *next));
         }
         current = std::move(*next);
     }
     return out;
 }
-void AppendReminderOccurrences(std::vector<TaskView> &tasks, Millis now, const ILocalTimePort &port) {
+void AppendReminderOccurrences(std::vector<TaskView>& tasks, Millis now, const ILocalTimePort& port) {
     const auto count = tasks.size();
     for (std::size_t i = 0; i < count; ++i) {
         if (!Repeating(tasks[i]) || !tasks[i].reminderAt || *tasks[i].reminderAt > now)
@@ -226,7 +237,7 @@ void AppendReminderOccurrences(std::vector<TaskView> &tasks, Millis now, const I
             if (!next || !next->reminderAt)
                 break;
             if (*next->reminderAt >= now - 86400000) {
-                tasks.push_back(ProjectionRow(tasks[i],*next));
+                tasks.push_back(ProjectionRow(tasks[i], *next));
                 if (*next->reminderAt > now)
                     break;
             }
@@ -234,7 +245,7 @@ void AppendReminderOccurrences(std::vector<TaskView> &tasks, Millis now, const I
         }
     }
 }
-Error ApplyPatch(TaskRecord &target, const TaskPatch &patch, bool creating, const ILocalTimePort &port) {
+Error ApplyPatch(TaskRecord& target, const TaskPatch& patch, bool creating, const ILocalTimePort& port) {
     TaskRecord task = target;
     const auto oldReminder = ReminderFor(task.view);
     if (patch.title)
@@ -273,8 +284,8 @@ Error ApplyPatch(TaskRecord &target, const TaskPatch &patch, bool creating, cons
         if (reminder.kind == ReminderKind::None)
             task.view.reminderAt.reset();
         else if (reminder.kind == ReminderKind::Relative) {
-            if (!task.view.schedule || reminder.leadMilliseconds < 0 ||
-                reminder.leadMilliseconds > 525600LL * 60000 || reminder.leadMilliseconds % 60000)
+            if (!task.view.schedule || reminder.leadMilliseconds < 0 || reminder.leadMilliseconds > 525600LL * 60000 ||
+                reminder.leadMilliseconds % 60000)
                 return Error::InvalidReminder;
             const auto at = CheckedAdd(task.view.schedule->startAt, -reminder.leadMilliseconds);
             if (!at || !ValidTimestamp(*at, port))
@@ -289,7 +300,7 @@ Error ApplyPatch(TaskRecord &target, const TaskPatch &patch, bool creating, cons
             return Error::InvalidReminder;
     }
     if (patch.recurrence) {
-        const auto &recurrence = *patch.recurrence;
+        const auto& recurrence = *patch.recurrence;
         if (recurrence && (recurrence->interval < 1 || recurrence->interval > 365 || !task.view.schedule))
             return Error::InvalidTask;
         task.recurrence = recurrence;
@@ -299,11 +310,11 @@ Error ApplyPatch(TaskRecord &target, const TaskPatch &patch, bool creating, cons
         if (patch.subtasks->size() > 100)
             return Error::LimitExceeded;
         std::vector<Subtask> steps;
-        for (const auto &step : *patch.subtasks) {
+        for (const auto& step : *patch.subtasks) {
             auto title = Trim(step.title);
             if (step.id.empty() || !ValidUtf8Length(step.id, 200) || title.empty() || !ValidUtf8Length(title, 500))
                 return Error::InvalidTask;
-            for (const auto &other : steps)
+            for (const auto& other : steps)
                 if (other.id == step.id)
                     return Error::InvalidTask;
             steps.push_back({step.id, std::move(title), step.completed});
@@ -317,8 +328,8 @@ Error ApplyPatch(TaskRecord &target, const TaskPatch &patch, bool creating, cons
     target = std::move(task);
     return Error::None;
 }
-Error CompleteTask(TaskRecord &target, Millis now, const std::string &nextId, std::optional<TaskRecord> &next,
-                   const ILocalTimePort &port) {
+Error CompleteTask(TaskRecord& target, Millis now, const std::string& nextId, std::optional<TaskRecord>& next,
+                   const ILocalTimePort& port) {
     if (target.view.completed) {
         next.reset();
         return Error::None;
@@ -345,7 +356,7 @@ Error CompleteTask(TaskRecord &target, Millis now, const std::string &nextId, st
         following->completedAt.reset();
         following->view.deletedAt.reset();
         following->resetSubtasks = true;
-        for (auto &step : following->view.subtasks)
+        for (auto& step : following->view.subtasks)
             step.completed = false;
         if (following->view.schedule)
             ScheduleTag(*following);

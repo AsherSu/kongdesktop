@@ -11,5 +11,4 @@
 // Heap coverage is ONLY the default process heap, never all process allocators.
 // Collection locks that heap briefly and must run outside steady CPU sampling.
 // Does not create directories, trim working sets, compact heaps, or read config.
-bool WriteProcessMemorySnapshot(const std::filesystem::path& output,
-    const char* phase, int round);
+bool WriteProcessMemorySnapshot(const std::filesystem::path& output, const char* phase, int round);

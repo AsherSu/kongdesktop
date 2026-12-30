@@ -32,7 +32,7 @@ struct MusicLibraryImportResult {
 };
 
 class MusicLibrarySession final {
-public:
+  public:
     explicit MusicLibrarySession(MusicLibrarySessionOptions options);
     ~MusicLibrarySession();
     MusicLibrarySession(const MusicLibrarySession&) = delete;
@@ -56,9 +56,9 @@ public:
     std::optional<std::string> Artwork(std::string_view id);
     const std::string& LastError() const noexcept;
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

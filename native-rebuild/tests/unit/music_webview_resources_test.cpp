@@ -16,7 +16,8 @@ using Json = nlohmann::json;
 kongdesktop::platform::windows::WebViewPageWindow* active = nullptr;
 bool timedOut = false;
 void Require(bool ok, const char* why) {
-    if (!ok) throw std::runtime_error(why);
+    if (!ok)
+        throw std::runtime_error(why);
 }
 std::string Read(const fs::path& path) {
     const auto size = fs::file_size(path);
@@ -35,24 +36,25 @@ Json Message(kongdesktop::shell::MusicFontAssetSession& session, std::wstring_vi
 void CALLBACK Deadline(HWND, UINT, UINT_PTR timer, DWORD) {
     KillTimer(nullptr, timer);
     timedOut = true;
-    if (active) active->RequestClose();
+    if (active)
+        active->RequestClose();
 }
 bool Run(const fs::path& root) {
     // A complete 1x1 red PNG, served by an independent music-owned lease.
     static constexpr unsigned char png[] = {
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
-        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-        0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
-        0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0,
-        0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
-        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
-    };
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00,
+        0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
+        0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff,
+        0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82};
     kongdesktop::platform::windows::WallpaperMediaServer mediaServer("https://kongdesktop.local");
     kongdesktop::platform::windows::WallpaperMediaSource media;
-    media.bytes = sizeof(png); media.contentType = "image/png"; media.extension = "png";
+    media.bytes = sizeof(png);
+    media.contentType = "image/png";
+    media.extension = "png";
     media.read = [](std::uint64_t offset, char* output, std::size_t capacity, std::size_t& read) {
         read = 0;
-        if (offset > sizeof(png)) return false;
+        if (offset > sizeof(png))
+            return false;
         read = std::min(capacity, sizeof(png) - static_cast<std::size_t>(offset));
         std::memcpy(output, png + offset, read);
         return true;
@@ -65,7 +67,10 @@ bool Run(const fs::path& root) {
     fs::path systemFont;
     for (const auto* name : {L"arial.ttf", L"segoeui.ttf", L"tahoma.ttf"}) {
         const auto path = fs::path(windows) / "Fonts" / name;
-        if (fs::is_regular_file(path)) { systemFont = path; break; }
+        if (fs::is_regular_file(path)) {
+            systemFont = path;
+            break;
+        }
     }
     Require(!systemFont.empty(), "real installed TrueType font required");
     const auto sourceWriteTime = fs::last_write_time(systemFont);
@@ -82,28 +87,31 @@ bool Run(const fs::path& root) {
     options.root = root / "owned";
     options.verification = true;
     int picks = 0;
-    options.chooseFont = [&](HWND) { ++picks; return source; };
+    options.chooseFont = [&](HWND) {
+        ++picks;
+        return source;
+    };
     Json asset;
     {
         kongdesktop::shell::MusicFontAssetSession importing(options);
-        const auto reply = Message(importing,
-            LR"({"version":1,"scope":"music-font-assets","action":"choose","request":1})");
-        Require(reply.at("error") == "" && reply.at("candidate").is_object() && picks == 1,
-            "native real font import");
+        const auto reply =
+            Message(importing, LR"({"version":1,"scope":"music-font-assets","action":"choose","request":1})");
+        Require(reply.at("error") == "" && reply.at("candidate").is_object() && picks == 1, "native real font import");
         asset = reply.at("candidate");
-        Require(asset.size() == 5 && asset.at("extension") == "ttf" &&
-            asset.at("label") == "SystemFont" && asset.at("size") == bytes.size() &&
-            asset.at("family") == "KongdesktopImportedFont_" + asset.at("id").get<std::string>() &&
-            reply.at("assets") == Json::array({asset}), "metadata-only real font candidate");
+        Require(asset.size() == 5 && asset.at("extension") == "ttf" && asset.at("label") == "SystemFont" &&
+                    asset.at("size") == bytes.size() &&
+                    asset.at("family") == "KongdesktopImportedFont_" + asset.at("id").get<std::string>() &&
+                    reply.at("assets") == Json::array({asset}),
+                "metadata-only real font candidate");
     }
     const auto manifest = Read(options.root / "font-assets.json");
     Require(Json::parse(manifest).at("assets") == Json::array({asset}), "persisted font metadata");
     fs::remove(source);
     kongdesktop::shell::MusicFontAssetSession restored(options);
-    const auto snapshot = Message(restored,
-        LR"({"version":1,"scope":"music-font-assets","action":"snapshot"})");
+    const auto snapshot = Message(restored, LR"({"version":1,"scope":"music-font-assets","action":"snapshot"})");
     Require(snapshot.at("error") == "" && snapshot.at("assets") == Json::array({asset}) &&
-        snapshot.at("candidate").is_null() && picks == 1, "new session restores without source or chooser");
+                snapshot.at("candidate").is_null() && picks == 1,
+            "new session restores without source or chooser");
     const auto font = restored.AssetDirectory() / (asset.at("id").get<std::string>() + ".ttf");
     Require(Read(font) == bytes, "restored immutable file matches system font bytes");
     const auto unregistered = restored.AssetDirectory() / "00000000000000000000000000000000.ttf";
@@ -124,7 +132,8 @@ bool Run(const fs::path& root) {
     std::string exceptionName, exceptionMessage;
     window.ConfigureApplicationCommands([&](std::wstring_view message) {
         const auto json = Json::parse(message.begin(), message.end(), nullptr, false);
-        if (!json.is_object()) return;
+        if (!json.is_object())
+            return;
         if (json.value("scope", "") == "music-font-assets") {
             if (const auto reply = restored.HandleMessage(message)) {
                 ++snapshots;
@@ -132,7 +141,8 @@ bool Run(const fs::path& root) {
             }
             return;
         }
-        if (json.value("scope", "") != "resource-fixture") return;
+        if (json.value("scope", "") != "resource-fixture")
+            return;
         const auto action = json.value("action", "");
         if (action == "resize") {
             const int width = json.value("width", 960), height = json.value("height", 540);
@@ -140,12 +150,11 @@ bool Run(const fs::path& root) {
             return;
         }
         if (action == "link" || action == "unlink") {
-            const bool ok = action == "link" ?
-                CreateHardLinkW(extraLink.c_str(), font.c_str(), nullptr) != FALSE :
-                DeleteFileW(extraLink.c_str()) != FALSE;
+            const bool ok = action == "link" ? CreateHardLinkW(extraLink.c_str(), font.c_str(), nullptr) != FALSE
+                                             : DeleteFileW(extraLink.c_str()) != FALSE;
             ++linkSteps;
-            const auto response = Json{{"type", "resource-fixture-step"},
-                {"request", json.at("request")}, {"ok", ok}}.dump();
+            const auto response =
+                Json{{"type", "resource-fixture-step"}, {"request", json.at("request")}, {"ok", ok}}.dump();
             window.Post(std::wstring(response.begin(), response.end()));
             return;
         }
@@ -153,9 +162,9 @@ bool Run(const fs::path& root) {
         phase = json.value("phase", "");
         exceptionName = json.value("exceptionName", "").substr(0, 256);
         exceptionMessage = json.value("exceptionMessage", "").substr(0, 256);
-        passed = json.value("metadata", false) && json.value("image", false) &&
-            json.value("font", false) && json.value("iframe", false) &&
-            json.value("guard", false) && json.value("hardlink", false) && json.value("lumiere", false);
+        passed = json.value("metadata", false) && json.value("image", false) && json.value("font", false) &&
+                 json.value("iframe", false) && json.value("guard", false) && json.value("hardlink", false) &&
+                 json.value("lumiere", false);
         window.RequestClose();
     });
     const auto timer = SetTimer(nullptr, 0, 25000, Deadline);
@@ -281,29 +290,31 @@ bool Run(const fs::path& root) {
           frame?.remove();if(face)document.fonts.delete(face);
         }
         chrome.webview.postMessage(result);
-      })()JS" + std::wstring(expected.begin(), expected.end()) + L"," +
-        std::wstring(imageArgument.begin(), imageArgument.end()) + L");";
-    const auto result = window.Run(GetModuleHandleW(nullptr), [](kongdesktop::ui::PageCommand) {
-        return std::wstring{};
-    }, true, script);
-    KillTimer(nullptr, timer);active = nullptr;
+      })()JS" + std::wstring(expected.begin(), expected.end()) +
+                                L"," + std::wstring(imageArgument.begin(), imageArgument.end()) + L");";
+    const auto result = window.Run(
+        GetModuleHandleW(nullptr), [](kongdesktop::ui::PageCommand) { return std::wstring{}; }, true, script);
+    KillTimer(nullptr, timer);
+    active = nullptr;
     mediaServer.Remove("local-music-resource-fixture");
     Require(mediaServer.Origin().empty() && mediaServer.Clients() == 0, "image lease releases server resources");
-    Require(Read(systemFont) == bytes && fs::last_write_time(systemFont) == sourceWriteTime &&
-        Read(font) == bytes && Read(options.root / "font-assets.json") == manifest && picks == 1,
-        "WebView decoding does not modify source, persisted metadata or font bytes");
-    passed = passed && complete && !timedOut && !result && snapshots >= 1 && fontLookups >= 3 &&
-        linkSteps == 2 && !fs::exists(extraLink);
+    Require(Read(systemFont) == bytes && fs::last_write_time(systemFont) == sourceWriteTime && Read(font) == bytes &&
+                Read(options.root / "font-assets.json") == manifest && picks == 1,
+            "WebView decoding does not modify source, persisted metadata or font bytes");
+    passed = passed && complete && !timedOut && !result && snapshots >= 1 && fontLookups >= 3 && linkSteps == 2 &&
+             !fs::exists(extraLink);
     if (!exceptionName.empty() || !exceptionMessage.empty()) {
-        std::cout << "resource-fixture exception=" << Json{{"name", exceptionName}, {"message", exceptionMessage}}
-            .dump(-1, ' ', false, Json::error_handler_t::replace) << '\n';
+        std::cout << "resource-fixture exception="
+                  << Json{{"name", exceptionName}, {"message", exceptionMessage}}.dump(-1, ' ', false,
+                                                                                       Json::error_handler_t::replace)
+                  << '\n';
     }
     std::cout << (passed ? "PASS" : "FAIL")
-        << ": native real font import/persistence/restore, WebView mapping, parent/iframe decode"
-        << ", guarded routes/hardlink read and origin-clean loopback image (phase=" << phase << ")\n";
+              << ": native real font import/persistence/restore, WebView mapping, parent/iframe decode"
+              << ", guarded routes/hardlink read and origin-clean loopback image (phase=" << phase << ")\n";
     return passed;
 }
-}
+} // namespace
 
 int main() {
     fs::path root;
@@ -319,7 +330,10 @@ int main() {
         root.filename().u8string().find("music-webview-resources-") == 0) {
         std::error_code error;
         fs::remove_all(root, error);
-        if (error) { std::cerr << "FAIL: isolated fixture cleanup\n"; passed = false; }
+        if (error) {
+            std::cerr << "FAIL: isolated fixture cleanup\n";
+            passed = false;
+        }
     }
     return passed ? 0 : 1;
 }

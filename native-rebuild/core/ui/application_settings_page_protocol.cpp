@@ -6,11 +6,13 @@
 
 namespace kongdesktop::ui {
 std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(std::wstring_view input) noexcept {
-    if (input.empty() || input.size() > 1024) return {};
+    if (input.empty() || input.size() > 1024)
+        return {};
     try {
         std::string text;
         for (const auto c : input) {
-            if (static_cast<unsigned int>(c) > 127) return {};
+            if (static_cast<unsigned int>(c) > 127)
+                return {};
             text.push_back(static_cast<char>(c));
         }
         using Json = nlohmann::json;
@@ -26,50 +28,82 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
             return true;
         });
         if (!json.is_object() || !json.contains("version") || !json["version"].is_number_integer() ||
-            json["version"] != 1 || json.value("scope", std::string{}) != "app-settings") return {};
+            json["version"] != 1 || json.value("scope", std::string{}) != "app-settings")
+            return {};
         const auto action = json.at("action").get<std::string>();
         ApplicationSettingsPageCommand command;
         bool hasValue = false;
-        if (action == "snapshot") command.action = ApplicationSettingsAction::Snapshot;
-        else if (action == "checkUpdate") command.action = ApplicationSettingsAction::CheckUpdate;
-        else if (action == "downloadUpdate") command.action = ApplicationSettingsAction::DownloadUpdate;
-        else if (action == "installUpdate") command.action = ApplicationSettingsAction::InstallUpdate;
-        else if (action == "chooseWallpaperDirectory") command.action = ApplicationSettingsAction::ChooseWallpaperDirectory;
-        else if (action == "chooseDataDirectory") command.action = ApplicationSettingsAction::ChooseDataDirectory;
-        else if (action == "language") { command.action = ApplicationSettingsAction::Language; hasValue = true; }
-        else if (action == "uiTheme") { command.action = ApplicationSettingsAction::UiTheme; hasValue = true; }
-        else if (action == "performanceSettings") { command.action = ApplicationSettingsAction::PerformanceSettings; hasValue = true; }
-        else if (action == "chooseGame") command.action=ApplicationSettingsAction::ChooseGame;
-        else if (action == "removeGame") { command.action=ApplicationSettingsAction::RemoveGame; hasValue=true; }
-        else if (action == "autostart") { command.action = ApplicationSettingsAction::Autostart; hasValue = true; }
-        else if (action == "updateReminders") { command.action = ApplicationSettingsAction::UpdateReminders; hasValue = true; }
-        else if (action == "interfaceScale") { command.action = ApplicationSettingsAction::InterfaceScale; hasValue = true; }
-        else if (action == "previewInterfaceScale") { command.action = ApplicationSettingsAction::PreviewInterfaceScale; hasValue = true; }
-        else return {};
-        if (json.size() != (hasValue ? 4u : 3u)) return {};
+        if (action == "snapshot")
+            command.action = ApplicationSettingsAction::Snapshot;
+        else if (action == "checkUpdate")
+            command.action = ApplicationSettingsAction::CheckUpdate;
+        else if (action == "downloadUpdate")
+            command.action = ApplicationSettingsAction::DownloadUpdate;
+        else if (action == "installUpdate")
+            command.action = ApplicationSettingsAction::InstallUpdate;
+        else if (action == "chooseWallpaperDirectory")
+            command.action = ApplicationSettingsAction::ChooseWallpaperDirectory;
+        else if (action == "chooseDataDirectory")
+            command.action = ApplicationSettingsAction::ChooseDataDirectory;
+        else if (action == "language") {
+            command.action = ApplicationSettingsAction::Language;
+            hasValue = true;
+        } else if (action == "uiTheme") {
+            command.action = ApplicationSettingsAction::UiTheme;
+            hasValue = true;
+        } else if (action == "performanceSettings") {
+            command.action = ApplicationSettingsAction::PerformanceSettings;
+            hasValue = true;
+        } else if (action == "chooseGame")
+            command.action = ApplicationSettingsAction::ChooseGame;
+        else if (action == "removeGame") {
+            command.action = ApplicationSettingsAction::RemoveGame;
+            hasValue = true;
+        } else if (action == "autostart") {
+            command.action = ApplicationSettingsAction::Autostart;
+            hasValue = true;
+        } else if (action == "updateReminders") {
+            command.action = ApplicationSettingsAction::UpdateReminders;
+            hasValue = true;
+        } else if (action == "interfaceScale") {
+            command.action = ApplicationSettingsAction::InterfaceScale;
+            hasValue = true;
+        } else if (action == "previewInterfaceScale") {
+            command.action = ApplicationSettingsAction::PreviewInterfaceScale;
+            hasValue = true;
+        } else
+            return {};
+        if (json.size() != (hasValue ? 4u : 3u))
+            return {};
         if (hasValue) {
             const auto& value = json.at("value");
             if (command.action == ApplicationSettingsAction::Language) {
-                if (!value.is_string()) return {};
+                if (!value.is_string())
+                    return {};
                 command.language = value.get<std::string>();
-                if (command.language != "zh-CN" && command.language != "zh-TW" && command.language != "en") return {};
+                if (command.language != "zh-CN" && command.language != "zh-TW" && command.language != "en")
+                    return {};
             } else if (command.action == ApplicationSettingsAction::UiTheme) {
-                if (!value.is_string()) return {};
+                if (!value.is_string())
+                    return {};
                 command.uiTheme = value.get<std::string>();
-                if (command.uiTheme != "dark-violet" && command.uiTheme != "light-blue") return {};
+                if (command.uiTheme != "dark-violet" && command.uiTheme != "light-blue")
+                    return {};
             } else if (command.action == ApplicationSettingsAction::RemoveGame) {
-                if (!value.is_number_unsigned() || value>=16) return {};
-                command.gameIndex=value.get<unsigned>();
+                if (!value.is_number_unsigned() || value >= 16)
+                    return {};
+                command.gameIndex = value.get<unsigned>();
             } else if (command.action == ApplicationSettingsAction::PerformanceSettings) {
-                if (!value.is_object() || value.size() != 8 ||
-                    !value.contains("fullscreenBehavior") || !value["fullscreenBehavior"].is_string() ||
-                    !value.contains("focusBehavior") || !value["focusBehavior"].is_string() ||
-                    !value.contains("batteryBehavior") || !value["batteryBehavior"].is_string() ||
-                    !value.contains("powerSaverBehavior") || !value["powerSaverBehavior"].is_string() ||
-                    !value.contains("remoteDesktopBehavior") || !value["remoteDesktopBehavior"].is_string() ||
-                    !value.contains("restartAfterLockScreen") || !value["restartAfterLockScreen"].is_boolean() ||
-                    !value.contains("displayPausePolicy") || !value["displayPausePolicy"].is_string() ||
-                    !value.contains("algorithm") || !value["algorithm"].is_string()) return {};
+                if (!value.is_object() || value.size() != 8 || !value.contains("fullscreenBehavior") ||
+                    !value["fullscreenBehavior"].is_string() || !value.contains("focusBehavior") ||
+                    !value["focusBehavior"].is_string() || !value.contains("batteryBehavior") ||
+                    !value["batteryBehavior"].is_string() || !value.contains("powerSaverBehavior") ||
+                    !value["powerSaverBehavior"].is_string() || !value.contains("remoteDesktopBehavior") ||
+                    !value["remoteDesktopBehavior"].is_string() || !value.contains("restartAfterLockScreen") ||
+                    !value["restartAfterLockScreen"].is_boolean() || !value.contains("displayPausePolicy") ||
+                    !value["displayPausePolicy"].is_string() || !value.contains("algorithm") ||
+                    !value["algorithm"].is_string())
+                    return {};
                 auto& settings = command.performanceSettings;
                 settings.fullscreenBehavior = value["fullscreenBehavior"].get<std::string>();
                 settings.focusBehavior = value["focusBehavior"].get<std::string>();
@@ -79,17 +113,22 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
                 settings.restartAfterLockScreen = value["restartAfterLockScreen"].get<bool>();
                 settings.displayPausePolicy = value["displayPausePolicy"].get<std::string>();
                 settings.algorithm = value["algorithm"].get<std::string>();
-                if (!application_settings::IsValidPerformanceSettings(settings)) return {};
+                if (!application_settings::IsValidPerformanceSettings(settings))
+                    return {};
             } else if (command.action == ApplicationSettingsAction::InterfaceScale ||
                        command.action == ApplicationSettingsAction::PreviewInterfaceScale) {
-                if (!value.is_number_integer() || value < interface_scale::Minimum || value > interface_scale::Maximum) return {};
+                if (!value.is_number_integer() || value < interface_scale::Minimum || value > interface_scale::Maximum)
+                    return {};
                 command.scalePercent = value.get<int>();
             } else {
-                if (!value.is_boolean()) return {};
+                if (!value.is_boolean())
+                    return {};
                 command.flag = value.get<bool>();
             }
         }
         return command;
-    } catch (...) { return {}; }
+    } catch (...) {
+        return {};
+    }
 }
-}
+} // namespace kongdesktop::ui

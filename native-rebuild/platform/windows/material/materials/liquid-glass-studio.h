@@ -205,7 +205,8 @@ float continuousRoundedRectSDF(float2 p, float2 halfSize, float radius) {
   }
   return sqrt(max(nearest.x, 0.0)) * (nearest.y < 0.0 ? -1.0 : 1.0) * radius;
 }
-)" R"(
+)"
+                                                 R"(
 float roundedBoxDistance(float2 p, float2 halfSize, float radius) {
   float2 d = abs(p) - halfSize + radius;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
@@ -323,7 +324,8 @@ float2 rectangleContourPhase(float2 cssPoint) {
 float2 doublePhase(float2 v, float denominator) {
   return float2(v.x * v.x - v.y * v.y, 2.0 * v.x * v.y) / max(denominator, 1e-12);
 }
-)" R"(
+)"
+                                                 R"(
 float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
   float2 screenPoint = surfaceOrigin + uv * surfaceSize;
   float2 halfSize = lensSize * 0.5;
@@ -452,9 +454,9 @@ float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
 )";
 
 inline constexpr MaterialDefinition kLiquidGlassStudioMaterial = {
-  "liquid-glass-studio",
-  kLiquidGlassVertexShader,
-  kLiquidGlassStudioPixelShader,
+    "liquid-glass-studio",
+    kLiquidGlassVertexShader,
+    kLiquidGlassStudioPixelShader,
 };
 
-}  // namespace kongdesktop_materials
+} // namespace kongdesktop_materials

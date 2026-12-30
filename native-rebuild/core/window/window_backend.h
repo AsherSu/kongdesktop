@@ -5,7 +5,7 @@
 namespace kongdesktop::window {
 
 class IWindowBackend {
-public:
+  public:
     virtual ~IWindowBackend() = default;
 
     virtual bool Start() = 0;
@@ -18,4 +18,4 @@ public:
     virtual void Destroy(WindowId id) = 0;
 };
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

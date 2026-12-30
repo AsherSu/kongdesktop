@@ -1,6 +1,7 @@
 foreach(name model window reflection interaction)
   add_executable(kongdesktop-dock-${name}-test dock_${name}_test.cpp)
-  target_compile_definitions(kongdesktop-dock-${name}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_compile_definitions(kongdesktop-dock-${name}-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                   _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   target_link_libraries(kongdesktop-dock-${name}-test PRIVATE kongdesktop-dock-runtime ole32)
   set_target_properties(kongdesktop-dock-${name}-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
   kongdesktop_enable_native_warnings(kongdesktop-dock-${name}-test)
@@ -12,7 +13,8 @@ set_tests_properties(kongdesktop-dock-window-test PROPERTIES TIMEOUT 90)
 add_test(NAME kongdesktop-dock-plugin-icons-test COMMAND kongdesktop-dock-window-test --plugin-only)
 set_tests_properties(kongdesktop-dock-plugin-icons-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS "dock;plugin")
 add_executable(kongdesktop-dock-snapshot-cache-test dock_snapshot_cache_test.cpp)
-target_compile_definitions(kongdesktop-dock-snapshot-cache-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-dock-snapshot-cache-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                        _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-dock-snapshot-cache-test PRIVATE kongdesktop-dock-runtime ole32)
 set_target_properties(kongdesktop-dock-snapshot-cache-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-snapshot-cache-test)
@@ -25,9 +27,11 @@ target_link_libraries(kongdesktop-window-layer-policy-test PRIVATE user32 gdi32 
 set_target_properties(kongdesktop-window-layer-policy-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-window-layer-policy-test)
 add_test(NAME kongdesktop-window-layer-policy-test COMMAND kongdesktop-window-layer-policy-test)
-set_tests_properties(kongdesktop-window-layer-policy-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS "isolated;window-policy")
+set_tests_properties(kongdesktop-window-layer-policy-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS
+                                                                     "isolated;window-policy")
 add_executable(kongdesktop-dock-context-menu-test dock_context_menu_test.cpp)
-target_compile_definitions(kongdesktop-dock-context-menu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-dock-context-menu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                      _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-dock-context-menu-test PRIVATE kongdesktop-dock-session ole32)
 set_target_properties(kongdesktop-dock-context-menu-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-context-menu-test)
@@ -35,25 +39,31 @@ add_dependencies(kongdesktop-dock-context-menu-test kongdesktop-material-dll Kon
 add_test(NAME kongdesktop-dock-context-menu-test COMMAND kongdesktop-dock-context-menu-test)
 set_tests_properties(kongdesktop-dock-context-menu-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE LABELS "isolated;dock")
 add_executable(kongdesktop-desktop-dock-settings-test desktop_dock_settings_test.cpp)
-target_compile_definitions(kongdesktop-desktop-dock-settings-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-desktop-dock-settings-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-desktop-dock-settings-test PRIVATE kongdesktop-desktop-application)
 set_target_properties(kongdesktop-desktop-dock-settings-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-desktop-dock-settings-test)
-add_dependencies(kongdesktop-desktop-dock-settings-test kongdesktop-ui-assets kongdesktop-material-dll KongdesktopIconHost)
+add_dependencies(kongdesktop-desktop-dock-settings-test kongdesktop-ui-assets kongdesktop-material-dll
+                 KongdesktopIconHost)
 add_test(NAME kongdesktop-desktop-dock-settings-test COMMAND kongdesktop-desktop-dock-settings-test)
-set_tests_properties(kongdesktop-desktop-dock-settings-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS "isolated;dock")
+set_tests_properties(kongdesktop-desktop-dock-settings-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS
+                                                                       "isolated;dock")
 add_test(NAME kongdesktop-desktop-dock-acrylic-test COMMAND kongdesktop-desktop-dock-settings-test --acrylic-only)
-set_tests_properties(kongdesktop-desktop-dock-acrylic-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS "isolated;dock;material")
+set_tests_properties(kongdesktop-desktop-dock-acrylic-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS
+                                                                      "isolated;dock;material")
 add_test(NAME kongdesktop-desktop-dock-summon-test COMMAND kongdesktop-desktop-dock-settings-test --summon-only)
 set_tests_properties(kongdesktop-desktop-dock-summon-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE LABELS "isolated;dock")
 add_test(NAME kongdesktop-launchpad-diagnostics-test COMMAND kongdesktop-dock-context-menu-test --drag-diagnostics)
-set_tests_properties(kongdesktop-launchpad-diagnostics-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE LABELS "isolated;dock;diagnostics")
+set_tests_properties(kongdesktop-launchpad-diagnostics-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE LABELS
+                                                                       "isolated;dock;diagnostics")
 add_dependencies(kongdesktop-dock-window-test kongdesktop-material-dll)
 add_test(NAME kongdesktop-dock-system-items-test COMMAND kongdesktop-dock-window-test --system-items-only)
 set_tests_properties(kongdesktop-dock-system-items-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS "isolated;dock")
 add_dependencies(kongdesktop-dock-interaction-test kongdesktop-material-dll)
 add_executable(kongdesktop-dock-application-layer-test dock_application_layer_test.cpp)
-target_compile_definitions(kongdesktop-dock-application-layer-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-dock-application-layer-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
+                                                                           NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-dock-application-layer-test PRIVATE kongdesktop-dock-runtime ole32)
 set_target_properties(kongdesktop-dock-application-layer-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-application-layer-test)
@@ -69,14 +79,16 @@ add_dependencies(kongdesktop-launchpad-collection-test kongdesktop-material-dll)
 add_test(NAME kongdesktop-launchpad-collection-test COMMAND kongdesktop-launchpad-collection-test)
 set_tests_properties(kongdesktop-launchpad-collection-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
 add_executable(kongdesktop-frame-clock-test frame_clock_test.cpp)
-target_compile_definitions(kongdesktop-frame-clock-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-frame-clock-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-frame-clock-test PRIVATE kongdesktop-dock-runtime dwmapi)
 set_target_properties(kongdesktop-frame-clock-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-frame-clock-test)
 add_test(NAME kongdesktop-frame-clock-test COMMAND kongdesktop-frame-clock-test)
 set_tests_properties(kongdesktop-frame-clock-test PROPERTIES TIMEOUT 15 RUN_SERIAL TRUE)
 add_executable(kongdesktop-dock-preview EXCLUDE_FROM_ALL dock_preview.cpp)
-target_compile_definitions(kongdesktop-dock-preview PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-dock-preview PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                            _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-dock-preview PRIVATE kongdesktop-dock-runtime ole32 dwmapi)
 set_target_properties(kongdesktop-dock-preview PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-preview)
@@ -93,31 +105,42 @@ target_link_libraries(kongdesktop-dock-taskbar-probe PRIVATE kongdesktop-dock-se
 set_target_properties(kongdesktop-dock-taskbar-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-taskbar-probe)
 add_executable(kongdesktop-dock-stacking-probe EXCLUDE_FROM_ALL dock_stacking_probe.cpp)
-target_compile_definitions(kongdesktop-dock-stacking-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-dock-stacking-probe PRIVATE kongdesktop-dock-runtime kongdesktop-widget-window ole32 dwmapi)
+target_compile_definitions(kongdesktop-dock-stacking-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                   _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-dock-stacking-probe PRIVATE kongdesktop-dock-runtime kongdesktop-widget-window ole32
+                                                              dwmapi)
 set_target_properties(kongdesktop-dock-stacking-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-dock-stacking-probe kongdesktop-material-dll KongdesktopIconHost)
 add_executable(kongdesktop-dock-layer-recovery-probe EXCLUDE_FROM_ALL dock_layer_recovery_probe.cpp)
-target_compile_definitions(kongdesktop-dock-layer-recovery-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_definitions(kongdesktop-dock-layer-recovery-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                         _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(kongdesktop-dock-layer-recovery-probe PRIVATE kongdesktop-dock-runtime ole32)
 set_target_properties(kongdesktop-dock-layer-recovery-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-dock-layer-recovery-probe kongdesktop-material-dll)
 
 add_executable(kongdesktop-dock-spectrum-probe EXCLUDE_FROM_ALL dock_spectrum_probe.cpp)
-target_compile_definitions(kongdesktop-dock-spectrum-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-dock-spectrum-probe PRIVATE kongdesktop-dock-runtime kongdesktop-widget-window ole32 dwmapi)
+target_compile_definitions(kongdesktop-dock-spectrum-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                   _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-dock-spectrum-probe PRIVATE kongdesktop-dock-runtime kongdesktop-widget-window ole32
+                                                              dwmapi)
 set_target_properties(kongdesktop-dock-spectrum-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_dependencies(kongdesktop-dock-spectrum-probe kongdesktop-material-dll KongdesktopIconHost)
 add_executable(kongdesktop-launchpad-open-probe EXCLUDE_FROM_ALL launchpad_open_probe.cpp)
-target_compile_definitions(kongdesktop-launchpad-open-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-launchpad-open-probe PRIVATE kongdesktop-dock-runtime kongdesktop-organizer-view kongdesktop-spectrum-view kongdesktop-widget-window ole32 dwmapi d3d11 dxgi)
+target_compile_definitions(kongdesktop-launchpad-open-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+                                                                    _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(
+  kongdesktop-launchpad-open-probe PRIVATE kongdesktop-dock-runtime kongdesktop-organizer-view
+                                           kongdesktop-spectrum-view kongdesktop-widget-window ole32 dwmapi d3d11 dxgi)
 set_target_properties(kongdesktop-launchpad-open-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 target_compile_options(kongdesktop-launchpad-open-probe PRIVATE /utf-8)
 add_dependencies(kongdesktop-launchpad-open-probe kongdesktop-material-dll KongdesktopIconHost)
 
 add_executable(kongdesktop-dock-launchpad-lifecycle-probe EXCLUDE_FROM_ALL dock_launchpad_lifecycle_probe.cpp)
-target_compile_definitions(kongdesktop-dock-launchpad-lifecycle-probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-dock-launchpad-lifecycle-probe PRIVATE kongdesktop-dock-runtime ole32 dwmapi psapi bcrypt comctl32)
-set_target_properties(kongdesktop-dock-launchpad-lifecycle-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-dock-launchpad-lifecycle-probe
+                           PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(kongdesktop-dock-launchpad-lifecycle-probe PRIVATE kongdesktop-dock-runtime ole32 dwmapi psapi
+                                                                         bcrypt comctl32)
+set_target_properties(kongdesktop-dock-launchpad-lifecycle-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                            "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-dock-launchpad-lifecycle-probe)
 add_dependencies(kongdesktop-dock-launchpad-lifecycle-probe kongdesktop-material-dll)

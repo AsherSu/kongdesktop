@@ -14,4 +14,4 @@ inline bool ValidPublicationCover(std::string_view bytes) noexcept {
         length |= static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[4 + i])) << (8 * i);
     return length == bytes.size() - 8;
 }
-}
+} // namespace kongdesktop::wallpaper

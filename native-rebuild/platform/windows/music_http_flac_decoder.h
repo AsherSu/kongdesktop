@@ -11,7 +11,7 @@ namespace kongdesktop::music {
 // Only HTTP FLAC uses this decoder. Frame numbers come from the FLAC stream,
 // avoiding estimated timestamps when the Windows decoder seeks over HTTP.
 class HttpFlacDecoder {
-public:
+  public:
     HttpFlacDecoder();
     ~HttpFlacDecoder();
     bool Open(const std::wstring& url);
@@ -20,8 +20,9 @@ public:
     std::uint64_t Frames() const;
     HRESULT Seek(double seconds);
     HRESULT Read(IMFSample** sample, DWORD* flags, LONGLONG* timestamp);
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::music

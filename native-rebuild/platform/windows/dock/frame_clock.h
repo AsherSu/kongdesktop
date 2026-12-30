@@ -17,7 +17,7 @@ namespace kongdesktop::platform::windows {
 // Consumed() when it handles it. Pause() is cheap; the thread idles on a
 // condition variable until the next Start().
 class FrameClock final {
-public:
+  public:
     FrameClock() = default;
     FrameClock(const FrameClock&) = delete;
     FrameClock& operator=(const FrameClock&) = delete;
@@ -28,7 +28,8 @@ public:
             active_ = false;
         }
         wake_.notify_all();
-        if (thread_.joinable()) thread_.join();
+        if (thread_.joinable())
+            thread_.join();
     }
     void Start(HWND window, UINT message) {
         {
@@ -42,7 +43,8 @@ public:
             pending_ = false;
             ++generation_;
         }
-        if (!thread_.joinable()) thread_ = std::thread([this] { Run(); });
+        if (!thread_.joinable())
+            thread_ = std::thread([this] { Run(); });
         wake_.notify_all();
     }
     void Pause() {
@@ -50,12 +52,19 @@ public:
         active_ = false;
         pending_ = false;
     }
-    void Consumed() { pending_ = false; }
-    bool Running() const { return active_; }
+    void Consumed() {
+        pending_ = false;
+    }
+    bool Running() const {
+        return active_;
+    }
     // QueryPerformanceCounter value of the last vblank of the window's display
     // the clock waited for; 0 before the first one, or while only DwmFlush works.
-    std::int64_t LastVBlank() const { return lastVBlank_; }
-private:
+    std::int64_t LastVBlank() const {
+        return lastVBlank_;
+    }
+
+  private:
     void Run() {
         for (;;) {
             HWND window = nullptr;
@@ -64,7 +73,8 @@ private:
             {
                 std::unique_lock<std::mutex> lock(mutex_);
                 wake_.wait(lock, [this] { return quit_ || active_; });
-                if (quit_) return;
+                if (quit_)
+                    return;
                 window = window_;
                 message = message_;
                 generation = generation_;
@@ -72,40 +82,67 @@ private:
             // Blocks until the window's display refreshes; falls back to the
             // next composition, then to ~120 Hz.
             const bool synced = vblank_.Wait(window);
-            if (synced) { LARGE_INTEGER at{}; QueryPerformanceCounter(&at); lastVBlank_ = at.QuadPart; }
-            else if (FAILED(DwmFlush())) Sleep(8);
+            if (synced) {
+                LARGE_INTEGER at{};
+                QueryPerformanceCounter(&at);
+                lastVBlank_ = at.QuadPart;
+            } else if (FAILED(DwmFlush()))
+                Sleep(8);
             // Retargeting while DwmFlush blocks must not post to the old
             // (possibly destroyed) window. The next loop will read the new
             // target and generation.
-            if (!active_ || generation_.load() != generation) continue;
-            if (!pending_.exchange(true) && !PostMessageW(window, message, 0, 0)) pending_ = false;
+            if (!active_ || generation_.load() != generation)
+                continue;
+            if (!pending_.exchange(true) && !PostMessageW(window, message, 0, 0))
+                pending_ = false;
         }
     }
     // The vblank of the output showing a window. Used only on the clock
     // thread; DXGI is loaded on demand so users need no extra link library.
     class VBlank final {
-    public:
+      public:
         VBlank() = default;
         VBlank(const VBlank&) = delete;
         VBlank& operator=(const VBlank&) = delete;
-        ~VBlank() { Reset(); if (factory_) factory_->Release(); if (dxgi_) FreeLibrary(dxgi_); }
+        ~VBlank() {
+            Reset();
+            if (factory_)
+                factory_->Release();
+            if (dxgi_)
+                FreeLibrary(dxgi_);
+        }
         bool Wait(HWND window) {
             const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY);
-            if (!output_ || monitor != monitor_ || (factory_ && !factory_->IsCurrent())) Resolve(monitor);
-            if (output_ && SUCCEEDED(output_->WaitForVBlank())) return true;
-            Reset();  // a removed or changed display: resolve again next frame
+            if (!output_ || monitor != monitor_ || (factory_ && !factory_->IsCurrent()))
+                Resolve(monitor);
+            if (output_ && SUCCEEDED(output_->WaitForVBlank()))
+                return true;
+            Reset(); // a removed or changed display: resolve again next frame
             return false;
         }
-    private:
-        void Reset() { if (output_) { output_->Release(); output_ = nullptr; } monitor_ = nullptr; }
+
+      private:
+        void Reset() {
+            if (output_) {
+                output_->Release();
+                output_ = nullptr;
+            }
+            monitor_ = nullptr;
+        }
         void Resolve(HMONITOR monitor) {
             Reset();
-            if (factory_ && !factory_->IsCurrent()) { factory_->Release(); factory_ = nullptr; }
+            if (factory_ && !factory_->IsCurrent()) {
+                factory_->Release();
+                factory_ = nullptr;
+            }
             if (!factory_) {
-                if (!dxgi_) dxgi_ = LoadLibraryW(L"dxgi.dll");
+                if (!dxgi_)
+                    dxgi_ = LoadLibraryW(L"dxgi.dll");
                 using Create = HRESULT(WINAPI*)(REFIID, void**);
-                const auto create = dxgi_ ? reinterpret_cast<Create>(
-                    reinterpret_cast<void*>(GetProcAddress(dxgi_, "CreateDXGIFactory1"))) : nullptr;
+                const auto create =
+                    dxgi_
+                        ? reinterpret_cast<Create>(reinterpret_cast<void*>(GetProcAddress(dxgi_, "CreateDXGIFactory1")))
+                        : nullptr;
                 if (!create || FAILED(create(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory_)))) {
                     factory_ = nullptr;
                     return;
@@ -124,7 +161,8 @@ private:
                 }
                 adapter->Release();
             }
-            if (output_) monitor_ = monitor;
+            if (output_)
+                monitor_ = monitor;
         }
         HMODULE dxgi_ = nullptr;
         IDXGIFactory1* factory_ = nullptr;
@@ -142,4 +180,4 @@ private:
     std::atomic<std::int64_t> lastVBlank_{0};
     bool quit_ = false;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

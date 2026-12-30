@@ -3,14 +3,18 @@
 #include <iostream>
 
 void Expect(bool value, const char* message) {
-    if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
 }
 
 int main() {
     kongdesktop::ui::HomeScreenModel model;
     kongdesktop::platform::windows::NativeHomeWindow window;
     unsigned changes = 0;
-    Expect(window.Create(GetModuleHandleW(nullptr), model, [&](const auto&) { ++changes; }), "creates test-owned window");
+    Expect(window.Create(GetModuleHandleW(nullptr), model, [&](const auto&) { ++changes; }),
+           "creates test-owned window");
     for (int id : {100, 101, 102, 110, 120, 130, 131, 132, 140}) {
         Expect(GetDlgItem(window.Handle(), id) != nullptr, "creates every button with the correct parent");
     }

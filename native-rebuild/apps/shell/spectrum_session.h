@@ -9,10 +9,10 @@
 #include <optional>
 namespace kongdesktop::shell {
 class SpectrumSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    SpectrumSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
-                    settings::IFileStore* files=nullptr);
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    SpectrumSession(HINSTANCE, std::string path, Notify, std::function<void()> settings,
+                    settings::IFileStore* files = nullptr);
     ~SpectrumSession();
     bool Restore();
     std::optional<std::wstring> HandlePage(ui::PageCommand);
@@ -23,13 +23,14 @@ public:
     void SetGlassScope(uint32_t) {}
     // The settings page's 组件颜色 (样式二): a colour picker over owner.
     std::wstring EditColor(HWND owner);
-    std::wstring State()const;
+    std::wstring State() const;
     void Shutdown();
-    bool Running()const;
-    HWND Handle()const;
-    const spectrum::Preferences& Snapshot()const;
-private:
+    bool Running() const;
+    HWND Handle() const;
+    const spectrum::Preferences& Snapshot() const;
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

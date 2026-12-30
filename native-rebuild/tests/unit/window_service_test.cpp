@@ -16,7 +16,7 @@ using kongdesktop::window::WindowId;
 using kongdesktop::window::WindowRole;
 
 class RecordingBackend final : public kongdesktop::window::IWindowBackend {
-public:
+  public:
     struct Entry {
         WindowId id;
         PhysicalRect bounds;
@@ -28,7 +28,9 @@ public:
         return startResult;
     }
 
-    void Stop() override { events.push_back("backend:stop"); }
+    void Stop() override {
+        events.push_back("backend:stop");
+    }
 
     bool Create(WindowId id, WindowRole, const PhysicalRect& bounds, bool clickThrough) override {
         events.push_back("create:" + std::to_string(id));
@@ -36,13 +38,21 @@ public:
         return createResult;
     }
 
-    void Show(WindowId id) override { events.push_back("show:" + std::to_string(id)); }
-    void Hide(WindowId id) override { events.push_back("hide:" + std::to_string(id)); }
-    void Move(WindowId id, const PhysicalRect&) override { events.push_back("move:" + std::to_string(id)); }
+    void Show(WindowId id) override {
+        events.push_back("show:" + std::to_string(id));
+    }
+    void Hide(WindowId id) override {
+        events.push_back("hide:" + std::to_string(id));
+    }
+    void Move(WindowId id, const PhysicalRect&) override {
+        events.push_back("move:" + std::to_string(id));
+    }
     void SetClickThrough(WindowId id, bool value) override {
         events.push_back(std::string("click:") + std::to_string(id) + (value ? ":on" : ":off"));
     }
-    void Destroy(WindowId id) override { events.push_back("destroy:" + std::to_string(id)); }
+    void Destroy(WindowId id) override {
+        events.push_back("destroy:" + std::to_string(id));
+    }
 
     bool startResult = true;
     bool createResult = true;
@@ -57,8 +67,7 @@ void Expect(bool condition, const char* message) {
     }
 }
 
-void ExpectEvents(const std::vector<std::string>& actual,
-                  std::initializer_list<const char*> expected,
+void ExpectEvents(const std::vector<std::string>& actual, std::initializer_list<const char*> expected,
                   const char* message) {
     Expect(actual.size() == expected.size(), message);
     auto actualIt = actual.begin();
@@ -98,16 +107,21 @@ void TestWindowLifecycle() {
     Expect(service.SetVisible(*first, false), "hide first");
     Expect(service.UpdateDpi(*second, 192), "update dpi");
     const auto snapshot = service.Get(*second);
-    Expect(snapshot.has_value() && snapshot->logicalBounds.x == 30 && snapshot->physicalBounds.width == 1200, "preserve logical bounds on dpi");
+    Expect(snapshot.has_value() && snapshot->logicalBounds.x == 30 && snapshot->physicalBounds.width == 1200,
+           "preserve logical bounds on dpi");
 
     service.Suspend();
     Expect(service.state() == kongdesktop::window::WindowService::State::Suspended, "suspended window service");
     service.Resume();
     Expect(service.state() == kongdesktop::window::WindowService::State::Running, "resumed window service");
     service.Stop();
-    ExpectEvents(recording->events, {"backend:start", "create:1", "show:1", "create:2", "show:2", "click:1:on", "hide:1", "move:2", "hide:2", "show:2", "hide:2", "destroy:2", "destroy:1", "backend:stop"}, "window lifecycle order");
+    ExpectEvents(recording->events,
+                 {"backend:start", "create:1", "show:1", "create:2", "show:2", "click:1:on", "hide:1", "move:2",
+                  "hide:2", "show:2", "hide:2", "destroy:2", "destroy:1", "backend:stop"},
+                 "window lifecycle order");
     service.Dispose();
-    Expect(!service.Create({WindowRole::Widget, {0, 0, 10, 10}, 96, true, false}).has_value(), "reject create after dispose");
+    Expect(!service.Create({WindowRole::Widget, {0, 0, 10, 10}, 96, true, false}).has_value(),
+           "reject create after dispose");
 }
 
 void TestBackendFailure() {
@@ -121,7 +135,7 @@ void TestBackendFailure() {
     service.Dispose();
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     TestGeometry();

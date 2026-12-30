@@ -30,20 +30,23 @@ constexpr DWORD kAudioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_S
 
 std::wstring WideSource(const std::string& source) {
     if (source.empty() || source.size() > 4096 || source.find('\0') != std::string::npos ||
-        source.find_first_of("\"\r\n") != std::string::npos) return {};
-    const int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source.data(),
-        static_cast<int>(source.size()), nullptr, 0);
-    if (size <= 0) return {};
+        source.find_first_of("\"\r\n") != std::string::npos)
+        return {};
+    const int size =
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source.data(), static_cast<int>(source.size()), nullptr, 0);
+    if (size <= 0)
+        return {};
     std::wstring wide(static_cast<std::size_t>(size), L'\0');
-    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source.data(),
-        static_cast<int>(source.size()), wide.data(), size);
+    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source.data(), static_cast<int>(source.size()), wide.data(),
+                        size);
     return wide;
 }
 
 AudioAnalysis Analyze(const std::int16_t* pcm, std::size_t frames, std::size_t channels, double gain) {
     AudioAnalysis result;
     frames = std::min(frames, kWindowFrames);
-    if (!frames || !channels || gain <= 0) return result;
+    if (!frames || !channels || gain <= 0)
+        return result;
     std::array<double, kWindowFrames> mono{};
     double squares = 0;
     for (std::size_t i = 0; i < frames; ++i) {
@@ -65,12 +68,12 @@ AudioAnalysis Analyze(const std::int16_t* pcm, std::size_t frames, std::size_t c
             imaginary -= mono[i] * window * std::sin(phase);
         }
         const auto bin = (frequency - 1) / (kWindowFrames / 2 / kMusicAnalysisBins);
-        result.bins[bin] = std::max(result.bins[bin],
-            std::clamp(4 * std::hypot(real, imaginary) / kWindowFrames, 0.0, 1.0));
+        result.bins[bin] =
+            std::max(result.bins[bin], std::clamp(4 * std::hypot(real, imaginary) / kWindowFrames, 0.0, 1.0));
     }
     return result;
 }
-}  // namespace
+} // namespace
 
 struct WindowsAudioEngine::Impl {
     struct Buffer {
@@ -83,16 +86,20 @@ struct WindowsAudioEngine::Impl {
 
     ~Impl() {
         Stop();
-        if (mfStarted) MFShutdown();
-        if (comStarted) CoUninitialize();
+        if (mfStarted)
+            MFShutdown();
+        if (comStarted)
+            CoUninitialize();
     }
 
     bool Initialize() {
-        if (mfStarted) return true;
+        if (mfStarted)
+            return true;
         if (!comStarted) {
             const auto hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
             comStarted = SUCCEEDED(hr);
-            if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) return false;
+            if (FAILED(hr) && hr != RPC_E_CHANGED_MODE)
+                return false;
         }
         mfStarted = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL));
         return mfStarted;
@@ -101,38 +108,47 @@ struct WindowsAudioEngine::Impl {
     bool Load(const std::string& source) {
         Stop();
         const auto wide = WideSource(source);
-        if (wide.empty() || !Initialize()) return false;
+        if (wide.empty() || !Initialize())
+            return false;
         flac = std::make_unique<HttpFlacDecoder>();
-        if (!flac->Open(wide)) flac.reset();
-        if (!flac && FAILED(MFCreateSourceReaderFromURL(wide.c_str(), nullptr, &reader))) return false;
+        if (!flac->Open(wide))
+            flac.reset();
+        if (!flac && FAILED(MFCreateSourceReaderFromURL(wide.c_str(), nullptr, &reader)))
+            return false;
         ComPtr<IMFMediaType> actual;
-        bool ready = flac || (SUCCEEDED(reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE)) &&
-            SUCCEEDED(reader->SetStreamSelection(kAudioStream, TRUE)));
+        bool ready =
+            flac || (SUCCEEDED(reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE)) &&
+                     SUCCEEDED(reader->SetStreamSelection(kAudioStream, TRUE)));
         // Prefer 16-bit PCM. Hi-Res FLAC (24-bit, 96/192 kHz) decoders refuse
         // to narrow, so fall back to the decoder's native PCM width and
         // convert in Pump.
         const auto negotiate = [&](bool sixteenBit) {
             ComPtr<IMFMediaType> requested;
             return SUCCEEDED(MFCreateMediaType(&requested)) &&
-                SUCCEEDED(requested->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio)) &&
-                SUCCEEDED(requested->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM)) &&
-                (!sixteenBit || SUCCEEDED(requested->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16))) &&
-                SUCCEEDED(reader->SetCurrentMediaType(kAudioStream, nullptr, requested.Get()));
+                   SUCCEEDED(requested->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio)) &&
+                   SUCCEEDED(requested->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM)) &&
+                   (!sixteenBit || SUCCEEDED(requested->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16))) &&
+                   SUCCEEDED(reader->SetCurrentMediaType(kAudioStream, nullptr, requested.Get()));
         };
-        if (!flac) ready = ready && (negotiate(true) || negotiate(false)) &&
-            SUCCEEDED(reader->GetCurrentMediaType(kAudioStream, &actual));
+        if (!flac)
+            ready = ready && (negotiate(true) || negotiate(false)) &&
+                    SUCCEEDED(reader->GetCurrentMediaType(kAudioStream, &actual));
         UINT32 channels = flac ? flac->Channels() : 0, rate = flac ? flac->Rate() : 0, bits = flac ? 16 : 0;
-        if (ready && !flac) ready = SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS, &channels)) &&
-            SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, &rate)) &&
-            SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, &bits)) &&
-            channels > 0 && channels <= 8 && rate >= 8000 && rate <= 192000 &&
-            (bits == 16 || bits == 24 || bits == 32);
-        if (!ready) { Stop(); return false; }
+        if (ready && !flac)
+            ready = SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS, &channels)) &&
+                    SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, &rate)) &&
+                    SUCCEEDED(actual->GetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, &bits)) && channels > 0 && channels <= 8 &&
+                    rate >= 8000 && rate <= 192000 && (bits == 16 || bits == 24 || bits == 32);
+        if (!ready) {
+            Stop();
+            return false;
+        }
         sourceBits = bits;
         // Surround sources (5.1/7.1 immersive levels) are folded to stereo in
         // Pump; the waveOut device always receives at most two channels.
         sourceChannels = channels;
-        if (channels > 2) channels = 2;
+        if (channels > 2)
+            channels = 2;
         format = {};
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.nChannels = static_cast<WORD>(channels);
@@ -145,20 +161,30 @@ struct WindowsAudioEngine::Impl {
             Stop();
             return false;
         }
-        if (waveOutPause(output) != MMSYSERR_NOERROR || !ApplyGain()) { Stop(); return false; }
+        if (waveOutPause(output) != MMSYSERR_NOERROR || !ApplyGain()) {
+            Stop();
+            return false;
+        }
         PROPVARIANT value{};
-        if (flac) duration = static_cast<double>(flac->Frames()) / flac->Rate();
-        else if (SUCCEEDED(reader->GetPresentationAttribute(static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE), MF_PD_DURATION, &value)) &&
-            value.vt == VT_UI8) duration = static_cast<double>(value.uhVal.QuadPart) / 10000000.0;
+        if (flac)
+            duration = static_cast<double>(flac->Frames()) / flac->Rate();
+        else if (SUCCEEDED(reader->GetPresentationAttribute(static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE),
+                                                            MF_PD_DURATION, &value)) &&
+                 value.vt == VT_UI8)
+            duration = static_cast<double>(value.uhVal.QuadPart) / 10000000.0;
         PropVariantClear(&value);
-        if (!std::isfinite(duration) || duration < 0 || duration > 1e9) { Stop(); return false; }
+        if (!std::isfinite(duration) || duration < 0 || duration > 1e9) {
+            Stop();
+            return false;
+        }
         loaded = true;
         worker = std::thread([this] { Pump(); });
         return true;
     }
 
     bool ApplyGain() const {
-        if (!output) return true;
+        if (!output)
+            return true;
         const auto level = static_cast<DWORD>(std::lround((muted ? 0.0 : volume) * 65535));
         return waveOutSetVolume(output, level | (level << 16)) == MMSYSERR_NOERROR;
     }
@@ -166,15 +192,20 @@ struct WindowsAudioEngine::Impl {
     std::uint64_t OutputFrames() const {
         MMTIME time{};
         time.wType = TIME_SAMPLES;
-        if (!output || waveOutGetPosition(output, &time, sizeof(time)) != MMSYSERR_NOERROR) return completed;
-        if (time.wType == TIME_SAMPLES) return time.u.sample;
-        if (time.wType == TIME_BYTES) return time.u.cb / format.nBlockAlign;
-        if (time.wType == TIME_MS) return static_cast<std::uint64_t>(time.u.ms) * format.nSamplesPerSec / 1000;
+        if (!output || waveOutGetPosition(output, &time, sizeof(time)) != MMSYSERR_NOERROR)
+            return completed;
+        if (time.wType == TIME_SAMPLES)
+            return time.u.sample;
+        if (time.wType == TIME_BYTES)
+            return time.u.cb / format.nBlockAlign;
+        if (time.wType == TIME_MS)
+            return static_cast<std::uint64_t>(time.u.ms) * format.nSamplesPerSec / 1000;
         return completed;
     }
 
     void ResetBuffers() {
-        if (output) waveOutReset(output);
+        if (output)
+            waveOutReset(output);
         for (auto& buffer : buffers) {
             if (output && (buffer.header.dwFlags & WHDR_PREPARED))
                 waveOutUnprepareHeader(output, &buffer.header, sizeof(buffer.header));
@@ -192,13 +223,17 @@ struct WindowsAudioEngine::Impl {
 
     // One little-endian source sample at 16/24/32 bits, in 16-bit scale.
     double Sample(const BYTE* at) const {
-        if (sourceBits == 16) return static_cast<std::int16_t>(at[0] | (at[1] << 8));
+        if (sourceBits == 16)
+            return static_cast<std::int16_t>(at[0] | (at[1] << 8));
         if (sourceBits == 24)
             return static_cast<double>(static_cast<std::int32_t>(static_cast<std::uint32_t>(at[0]) << 8 |
-                static_cast<std::uint32_t>(at[1]) << 16 | static_cast<std::uint32_t>(at[2]) << 24)) / 65536.0;
-        return static_cast<double>(static_cast<std::int32_t>(static_cast<std::uint32_t>(at[0]) |
-            static_cast<std::uint32_t>(at[1]) << 8 | static_cast<std::uint32_t>(at[2]) << 16 |
-            static_cast<std::uint32_t>(at[3]) << 24)) / 65536.0;
+                                                                 static_cast<std::uint32_t>(at[1]) << 16 |
+                                                                 static_cast<std::uint32_t>(at[2]) << 24)) /
+                   65536.0;
+        return static_cast<double>(static_cast<std::int32_t>(
+                   static_cast<std::uint32_t>(at[0]) | static_cast<std::uint32_t>(at[1]) << 8 |
+                   static_cast<std::uint32_t>(at[2]) << 16 | static_cast<std::uint32_t>(at[3]) << 24)) /
+               65536.0;
     }
     // Narrows Hi-Res samples to 16 bits and folds surround to stereo. WAVE
     // channel order FL FR FC LFE BL BR SL SR: LFE is dropped, centre and
@@ -210,7 +245,8 @@ struct WindowsAudioEngine::Impl {
         };
         if (sourceChannels <= 2) {
             pending.resize(count * sourceChannels);
-            for (std::size_t i = 0; i < pending.size(); ++i) pending[i] = clamp16(Sample(bytes + i * step));
+            for (std::size_t i = 0; i < pending.size(); ++i)
+                pending[i] = clamp16(Sample(bytes + i * step));
             return;
         }
         constexpr double side = 0.7071;
@@ -240,10 +276,12 @@ struct WindowsAudioEngine::Impl {
             playing = false;
             condition.notify_all();
         }
-        if (worker.joinable()) worker.join();
+        if (worker.joinable())
+            worker.join();
         std::lock_guard lock(mutex);
         ResetBuffers();
-        if (output) waveOutClose(output);
+        if (output)
+            waveOutClose(output);
         output = nullptr;
         reader.Reset();
         flac.reset();
@@ -262,7 +300,8 @@ struct WindowsAudioEngine::Impl {
         std::unique_lock lock(mutex);
         for (;;) {
             condition.wait(lock, [this] { return stopping || playing || preparing; });
-            if (stopping) break;
+            if (stopping)
+                break;
             for (auto& buffer : buffers) {
                 if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE)) {
                     completed = std::max(completed, buffer.firstFrame + buffer.frames);
@@ -270,7 +309,8 @@ struct WindowsAudioEngine::Impl {
                     buffer.header = {};
                     buffer.queued = false;
                 }
-                if (buffer.queued || failed) continue;
+                if (buffer.queued || failed)
+                    continue;
                 if (pendingOffset == pending.size() && !end) {
                     if (seekTarget) {
                         // Seek only records the target; the reader is used
@@ -282,11 +322,15 @@ struct WindowsAudioEngine::Impl {
                         const auto source = reader;
                         const auto seekGeneration = generation;
                         lock.unlock();
-                        const auto hr = flac ? flac->Seek(static_cast<double>(value.hVal.QuadPart) / 10000000.0) :
-                            source->SetCurrentPosition(GUID{}, value);
+                        const auto hr = flac ? flac->Seek(static_cast<double>(value.hVal.QuadPart) / 10000000.0)
+                                             : source->SetCurrentPosition(GUID{}, value);
                         lock.lock();
-                        if (stopping || seekGeneration != generation) break;
-                        if (FAILED(hr)) { failed = true; break; }
+                        if (stopping || seekGeneration != generation)
+                            break;
+                        if (FAILED(hr)) {
+                            failed = true;
+                            break;
+                        }
                         discardBefore = value.hVal.QuadPart;
                     }
                     ComPtr<IMFSample> sample;
@@ -299,10 +343,11 @@ struct WindowsAudioEngine::Impl {
                     const auto source = reader;
                     const auto readGeneration = generation;
                     lock.unlock();
-                    const auto hr = flac ? flac->Read(&sample, &flags, &timestamp) :
-                        source->ReadSample(kAudioStream, 0, nullptr, &flags, &timestamp, &sample);
+                    const auto hr = flac ? flac->Read(&sample, &flags, &timestamp)
+                                         : source->ReadSample(kAudioStream, 0, nullptr, &flags, &timestamp, &sample);
                     lock.lock();
-                    if (stopping || readGeneration != generation) break;
+                    if (stopping || readGeneration != generation)
+                        break;
                     if (FAILED(hr) || (flags & (MF_SOURCE_READERF_ERROR | MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED))) {
                         failed = true;
                         break;
@@ -318,32 +363,43 @@ struct WindowsAudioEngine::Impl {
                             FAILED(sample->ConvertToContiguousBuffer(&media)) ||
                             FAILED(media->GetCurrentLength(&length)) || length > kMaxSampleBytes ||
                             length % (sourceChannels * sourceBits / 8) != 0 ||
-                            FAILED(media->Lock(&bytes, nullptr, &length))) { failed = true; break; }
+                            FAILED(media->Lock(&bytes, nullptr, &length))) {
+                            failed = true;
+                            break;
+                        }
                         if (length > kMaxSampleBytes || length % (sourceChannels * sourceBits / 8) != 0) {
-                            media->Unlock(); failed = true; break;
+                            media->Unlock();
+                            failed = true;
+                            break;
                         }
                         if (sourceChannels <= 2 && sourceBits == 16) {
                             pending.resize(length / sizeof(std::int16_t));
-                            if (length) std::memcpy(pending.data(), bytes, length);
-                        } else Convert(bytes, length / (sourceChannels * sourceBits / 8));
+                            if (length)
+                                std::memcpy(pending.data(), bytes, length);
+                        } else
+                            Convert(bytes, length / (sourceChannels * sourceBits / 8));
                         media->Unlock();
                         // Compressed sources may seek to an earlier packet (FLAC can
                         // return its opening block). Never label that PCM as the
                         // requested position: discard/trim using the sample clock.
                         if (discardBefore && !pending.empty()) {
-                            const auto target = *discardBefore + (followSeek ? static_cast<LONGLONG>(
-                                std::chrono::duration<double>(std::chrono::steady_clock::now() - seekStarted).count() *
-                                10000000.0) : 0);
+                            const auto target =
+                                *discardBefore +
+                                (followSeek ? static_cast<LONGLONG>(std::chrono::duration<double>(
+                                                                        std::chrono::steady_clock::now() - seekStarted)
+                                                                        .count() *
+                                                                    10000000.0)
+                                            : 0);
                             if (timestamp < target) {
                                 const auto skip = std::min<std::uint64_t>(
-                                    static_cast<std::uint64_t>(std::ceil(
-                                        static_cast<double>(target - timestamp) *
-                                        format.nSamplesPerSec / 10000000.0)),
+                                    static_cast<std::uint64_t>(std::ceil(static_cast<double>(target - timestamp) *
+                                                                         format.nSamplesPerSec / 10000000.0)),
                                     pending.size() / format.nChannels);
                                 pendingOffset = static_cast<std::size_t>(skip) * format.nChannels;
                             }
                             if (pendingOffset < pending.size()) {
-                                basePosition = static_cast<double>(timestamp) / 10000000.0 +
+                                basePosition =
+                                    static_cast<double>(timestamp) / 10000000.0 +
                                     static_cast<double>(pendingOffset / format.nChannels) / format.nSamplesPerSec;
                                 discardBefore.reset();
                                 followSeek = false;
@@ -351,10 +407,11 @@ struct WindowsAudioEngine::Impl {
                         }
                     }
                 }
-                if (pendingOffset == pending.size()) continue;
+                if (pendingOffset == pending.size())
+                    continue;
                 // At most 50 ms per output buffer, four buffers total.
                 const auto count = std::min(pending.size() - pendingOffset,
-                    static_cast<std::size_t>(format.nSamplesPerSec / 20) * format.nChannels);
+                                            static_cast<std::size_t>(format.nSamplesPerSec / 20) * format.nChannels);
                 std::copy_n(pending.data() + pendingOffset, count, buffer.pcm.data());
                 pendingOffset += count;
                 buffer.frames = count / format.nChannels;
@@ -371,8 +428,8 @@ struct WindowsAudioEngine::Impl {
                 submitted += buffer.frames;
             }
             const bool queued = std::any_of(buffers.begin(), buffers.end(), [](const auto& b) { return b.queued; });
-            if (queued && !discardBefore && (end || std::all_of(buffers.begin(), buffers.end(),
-                    [](const auto& b) { return b.queued; }))) {
+            if (queued && !discardBefore &&
+                (end || std::all_of(buffers.begin(), buffers.end(), [](const auto& b) { return b.queued; }))) {
                 prepared = true;
                 preparing = false;
             }
@@ -387,12 +444,14 @@ struct WindowsAudioEngine::Impl {
             }
             // Preroll has no audible buffers to pace. Continue decoding without
             // adding 10 ms per four discarded packets on a distant seek.
-            if (discardBefore && !end && !failed && (playing || preparing)) continue;
+            if (discardBefore && !end && !failed && (playing || preparing))
+                continue;
             condition.wait_for(lock, std::chrono::milliseconds(10),
-                [this] { return stopping || (!playing && !preparing); });
+                               [this] { return stopping || (!playing && !preparing); });
         }
         lock.unlock();
-        if (SUCCEEDED(com)) CoUninitialize();
+        if (SUCCEEDED(com))
+            CoUninitialize();
     }
 
     mutable std::mutex mutex;
@@ -421,12 +480,17 @@ struct WindowsAudioEngine::Impl {
 
 WindowsAudioEngine::WindowsAudioEngine() : impl_(std::make_unique<Impl>()) {}
 WindowsAudioEngine::~WindowsAudioEngine() = default;
-bool WindowsAudioEngine::Load(const std::string& source) { return impl_->Load(source); }
-void WindowsAudioEngine::Stop() { impl_->Stop(); }
+bool WindowsAudioEngine::Load(const std::string& source) {
+    return impl_->Load(source);
+}
+void WindowsAudioEngine::Stop() {
+    impl_->Stop();
+}
 
 bool WindowsAudioEngine::Play() {
     std::lock_guard lock(impl_->mutex);
-    if (!impl_->loaded || impl_->failed || waveOutRestart(impl_->output) != MMSYSERR_NOERROR) return false;
+    if (!impl_->loaded || impl_->failed || waveOutRestart(impl_->output) != MMSYSERR_NOERROR)
+        return false;
     impl_->playing = true;
     impl_->condition.notify_one();
     return true;
@@ -434,7 +498,8 @@ bool WindowsAudioEngine::Play() {
 
 bool WindowsAudioEngine::Pause() {
     std::lock_guard lock(impl_->mutex);
-    if (!impl_->loaded || waveOutPause(impl_->output) != MMSYSERR_NOERROR) return false;
+    if (!impl_->loaded || waveOutPause(impl_->output) != MMSYSERR_NOERROR)
+        return false;
     impl_->playing = false;
     impl_->condition.notify_one();
     return true;
@@ -442,7 +507,8 @@ bool WindowsAudioEngine::Pause() {
 
 bool WindowsAudioEngine::Seek(double position) {
     std::lock_guard lock(impl_->mutex);
-    if (!impl_->loaded || !std::isfinite(position) || position < 0 || position > 1e9) return false;
+    if (!impl_->loaded || !std::isfinite(position) || position < 0 || position > 1e9)
+        return false;
     const double target = impl_->duration > 0 ? std::min(position, impl_->duration) : position;
     impl_->playing = false;
     impl_->ResetBuffers();
@@ -457,7 +523,8 @@ bool WindowsAudioEngine::Seek(double position) {
 }
 
 bool WindowsAudioEngine::Prepare(double position, bool follow) {
-    if (!Seek(position)) return false;
+    if (!Seek(position))
+        return false;
     std::lock_guard lock(impl_->mutex);
     impl_->preparing = true;
     impl_->followSeek = follow;
@@ -473,7 +540,8 @@ bool WindowsAudioEngine::Ready() const {
 
 double WindowsAudioEngine::Position() const {
     std::lock_guard lock(impl_->mutex);
-    if (!impl_->loaded) return 0;
+    if (!impl_->loaded)
+        return 0;
     const auto frames = std::min(impl_->OutputFrames(), impl_->submitted);
     return impl_->basePosition + static_cast<double>(frames) / impl_->format.nSamplesPerSec;
 }
@@ -489,11 +557,13 @@ bool WindowsAudioEngine::Playing() const {
 }
 
 bool WindowsAudioEngine::SetVolume(double volume) {
-    if (!std::isfinite(volume) || volume < 0 || volume > 1) return false;
+    if (!std::isfinite(volume) || volume < 0 || volume > 1)
+        return false;
     std::lock_guard lock(impl_->mutex);
     const double previous = impl_->volume;
     impl_->volume = volume;
-    if (impl_->ApplyGain()) return true;
+    if (impl_->ApplyGain())
+        return true;
     impl_->volume = previous;
     return false;
 }
@@ -502,22 +572,25 @@ bool WindowsAudioEngine::SetMuted(bool muted) {
     std::lock_guard lock(impl_->mutex);
     const bool previous = impl_->muted;
     impl_->muted = muted;
-    if (impl_->ApplyGain()) return true;
+    if (impl_->ApplyGain())
+        return true;
     impl_->muted = previous;
     return false;
 }
 
 AudioAnalysis WindowsAudioEngine::Analysis() const {
     std::lock_guard lock(impl_->mutex);
-    if (!impl_->playing || impl_->muted || impl_->volume == 0 || impl_->failed) return {};
+    if (!impl_->playing || impl_->muted || impl_->volume == 0 || impl_->failed)
+        return {};
     const auto cursor = impl_->OutputFrames();
     for (const auto& buffer : impl_->buffers) {
-        if (!buffer.queued || cursor < buffer.firstFrame || cursor >= buffer.firstFrame + buffer.frames) continue;
+        if (!buffer.queued || cursor < buffer.firstFrame || cursor >= buffer.firstFrame + buffer.frames)
+            continue;
         const auto offset = static_cast<std::size_t>(cursor - buffer.firstFrame);
-        return Analyze(buffer.pcm.data() + offset * impl_->format.nChannels,
-            buffer.frames - offset, impl_->format.nChannels, impl_->volume);
+        return Analyze(buffer.pcm.data() + offset * impl_->format.nChannels, buffer.frames - offset,
+                       impl_->format.nChannels, impl_->volume);
     }
     return {};
 }
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

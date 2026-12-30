@@ -11,4 +11,4 @@ namespace kongdesktop::music {
 // byte ranges return failure so the caller can use Media Foundation's URL path.
 HRESULT CreateMusicHttpFlacStream(const std::wstring& url, IMFByteStream** stream);
 HRESULT CreateMusicHttpFlacStream(const std::wstring& url, IStream** stream);
-}
+} // namespace kongdesktop::music

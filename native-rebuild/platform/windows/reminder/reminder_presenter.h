@@ -14,14 +14,14 @@ struct ReminderNotice {
     std::wstring title, time, status;
 };
 struct ReminderAppearance {
-    COLORREF foreground = RGB(255,255,255), accent = RGB(10,132,255);
+    COLORREF foreground = RGB(255, 255, 255), accent = RGB(10, 132, 255);
     RECT anchor{};
 };
 
 // Own and call on the UI thread. Count/Handle include temporarily hidden overflow;
 // HasVisible reports actual visibility. The host owns scheduling and persistence.
 class ReminderPresenter {
-public:
+  public:
     using Open = std::function<bool(const std::string&)>;
     using Changed = std::function<void()>;
     ReminderPresenter(HINSTANCE instance, Open open, Changed changed, std::function<bool()> allowed = {});
@@ -39,8 +39,9 @@ public:
     std::size_t Count() const;
     HWND Handle(std::size_t index) const;
     void Shutdown();
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::platform::windows

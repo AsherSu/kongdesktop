@@ -20,8 +20,8 @@ void Check(bool condition, const char* message) {
     }
 }
 
-ProcessSample Process(unsigned long pid, unsigned long parentPid, const wchar_t* name,
-                      const wchar_t* commandLine, unsigned long long workingSet) {
+ProcessSample Process(unsigned long pid, unsigned long parentPid, const wchar_t* name, const wchar_t* commandLine,
+                      unsigned long long workingSet) {
     ProcessSample sample;
     sample.pid = pid;
     sample.parentPid = parentPid;
@@ -30,19 +30,15 @@ ProcessSample Process(unsigned long pid, unsigned long parentPid, const wchar_t*
     sample.workingSetBytes = workingSet;
     return sample;
 }
-}
+} // namespace
 
 int main() {
-    Check(ClassifyProcess(L"msedgewebview2.exe", L"--type=gpu-process") ==
-              ResourceRole::WebViewGpu,
+    Check(ClassifyProcess(L"msedgewebview2.exe", L"--type=gpu-process") == ResourceRole::WebViewGpu,
           "WebView2 GPU role");
-    Check(ClassifyProcess(L"msedgewebview2.exe", L"--type=renderer") ==
-              ResourceRole::WebViewRenderer,
+    Check(ClassifyProcess(L"msedgewebview2.exe", L"--type=renderer") == ResourceRole::WebViewRenderer,
           "WebView2 renderer role");
-    Check(ClassifyProcess(L"KongdesktopMusicHost.exe", L"") == ResourceRole::MusicHost,
-          "music host role");
-    Check(ClassifyProcess(L"mpv.exe", L"") == ResourceRole::Wallpaper,
-          "wallpaper role");
+    Check(ClassifyProcess(L"KongdesktopMusicHost.exe", L"") == ResourceRole::MusicHost, "music host role");
+    Check(ClassifyProcess(L"mpv.exe", L"") == ResourceRole::Wallpaper, "wallpaper role");
 
     const std::vector<ProcessSample> samples{
         Process(100, 0, L"KongdesktopShell.exe", L"", 10),
@@ -53,23 +49,20 @@ int main() {
         Process(105, 100, L"mpv.exe", L"", 60),
     };
     const auto snapshot = Aggregate(samples);
-    Check(snapshot.nonWallpaper.workingSetBytes == 150,
-          "non-wallpaper working set excludes mpv");
-    Check(snapshot.wallpaper.workingSetBytes == 60,
-          "wallpaper working set is separate");
+    Check(snapshot.nonWallpaper.workingSetBytes == 150, "non-wallpaper working set excludes mpv");
+    Check(snapshot.wallpaper.workingSetBytes == 60, "wallpaper working set is separate");
     Check(snapshot.webview.processCount == 3, "all WebView2 helpers are grouped");
     Check(snapshot.music.processCount == 1, "music process is grouped");
-    auto helpers=samples;
-    helpers.push_back(Process(106,100,L"KongdesktopIconHost.exe",L"",70));
-    const auto withHelper=Aggregate(helpers);
-    Check(withHelper.nonWallpaper.processCount==6&&withHelper.nonWallpaper.workingSetBytes==220,
-        "other owned helpers count exactly once in the non-wallpaper aggregate");
+    auto helpers = samples;
+    helpers.push_back(Process(106, 100, L"KongdesktopIconHost.exe", L"", 70));
+    const auto withHelper = Aggregate(helpers);
+    Check(withHelper.nonWallpaper.processCount == 6 && withHelper.nonWallpaper.workingSetBytes == 220,
+          "other owned helpers count exactly once in the non-wallpaper aggregate");
 
     auto missing = samples;
     missing[2].workingSetBytes.reset();
     const auto partial = Aggregate(missing);
-    Check(partial.nonWallpaper.coverage == Coverage::Partial,
-          "missing process counters are partial");
+    Check(partial.nonWallpaper.coverage == Coverage::Partial, "missing process counters are partial");
     Check(!partial.nonWallpaper.workingSetBytes.has_value(),
           "partial aggregate does not replace missing bytes with zero");
 

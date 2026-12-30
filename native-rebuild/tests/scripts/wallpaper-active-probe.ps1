@@ -89,51 +89,53 @@ public static class KongdesktopWallpaperActiveProbe {
 }
 '@
 if (-not ('KongdesktopWallpaperActiveProbe' -as [type])) { Add-Type -TypeDefinition $nativeSource }
-$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,6)
-$prefix=Join-Path $OutputDirectory ('Kongdesktop-Wallpaper-Active-'+$stamp)
-function Invoke-PlayerProbe([string]$Name,[string[]]$Arguments) {
-    $result=[ordered]@{name=$Name;started=$false;timedOut=$false;exitCode=$null;error=$null;log=$null}
-    $process=$null
+$stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6)
+$prefix = Join-Path $OutputDirectory ('Kongdesktop-Wallpaper-Active-' + $stamp)
+function Invoke-PlayerProbe([string]$Name, [string[]]$Arguments) {
+    $result = [ordered]@{name = $Name; started = $false; timedOut = $false; exitCode = $null; error = $null; log = $null }
+    $process = $null
     try {
-        $info=New-Object System.Diagnostics.ProcessStartInfo
-        $info.FileName=$mpv;$info.WorkingDirectory=Split-Path -Parent $mpv
-        $info.UseShellExecute=$false;$info.CreateNoWindow=$true
-        $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
-        $info.Arguments=($Arguments -join ' ')
-        $process=[Diagnostics.Process]::Start($info);$result.started=$true
-        $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
-        if(-not $process.WaitForExit(20000)){$result.timedOut=$true;$process.Kill();[void]$process.WaitForExit(5000)}
-        if($process.HasExited){$result.exitCode=$process.ExitCode}
-        if($stdout.IsCompleted -and $stderr.IsCompleted){
-            $log=$stdout.Result+[Environment]::NewLine+$stderr.Result
-            if($VideoPath){$log=$log.Replace($VideoPath,'[VIDEO]')}
-            if($env:USERPROFILE){$log=$log.Replace($env:USERPROFILE,'[USERPROFILE]')}
-            $result.log=$prefix+'-'+$Name+'.txt'
+        $info = New-Object System.Diagnostics.ProcessStartInfo
+        $info.FileName = $mpv; $info.WorkingDirectory = Split-Path -Parent $mpv
+        $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+        $info.Arguments = ($Arguments -join ' ')
+        $process = [Diagnostics.Process]::Start($info); $result.started = $true
+        $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(20000)) { $result.timedOut = $true; $process.Kill(); [void]$process.WaitForExit(5000) }
+        if ($process.HasExited) { $result.exitCode = $process.ExitCode }
+        if ($stdout.IsCompleted -and $stderr.IsCompleted) {
+            $log = $stdout.Result + [Environment]::NewLine + $stderr.Result
+            if ($VideoPath) { $log = $log.Replace($VideoPath, '[VIDEO]') }
+            if ($env:USERPROFILE) { $log = $log.Replace($env:USERPROFILE, '[USERPROFILE]') }
+            $result.log = $prefix + '-' + $Name + '.txt'
             $log | Set-Content -LiteralPath $result.log -Encoding UTF8
         }
-    } catch {$result.error=$_.Exception.Message}
+    }
+    catch { $result.error = $_.Exception.Message }
     finally {
-        if($process){try{if(-not $process.HasExited){$process.Kill();[void]$process.WaitForExit(5000)}}finally{$process.Dispose()}}
+        if ($process) { try { if (-not $process.HasExited) { $process.Kill(); [void]$process.WaitForExit(5000) } }finally { $process.Dispose() } }
     }
     return [pscustomobject]$result
 }
-$mpv=Join-Path $InstallDirectory 'wallpaper-runtime\mpv.exe'
-$attachment=[KongdesktopWallpaperActiveProbe]::Run()
-$checks=@()
-if(Test-Path -LiteralPath $mpv -PathType Leaf){
-    $checks+=Invoke-PlayerProbe 'version' @('--no-config','--version')
-    if($VideoPath){
-        if(-not(Test-Path -LiteralPath $VideoPath -PathType Leaf)){throw 'VideoPath does not exist.'}
-        $VideoPath=(Resolve-Path -LiteralPath $VideoPath).Path
-        if($VideoPath.Contains('"')){throw 'Invalid quote in video path.'}
+$mpv = Join-Path $InstallDirectory 'wallpaper-runtime\mpv.exe'
+$attachment = [KongdesktopWallpaperActiveProbe]::Run()
+$checks = @()
+if (Test-Path -LiteralPath $mpv -PathType Leaf) {
+    $checks += Invoke-PlayerProbe 'version' @('--no-config', '--version')
+    if ($VideoPath) {
+        if (-not(Test-Path -LiteralPath $VideoPath -PathType Leaf)) { throw 'VideoPath does not exist.' }
+        $VideoPath = (Resolve-Path -LiteralPath $VideoPath).Path
+        if ($VideoPath.Contains('"')) { throw 'Invalid quote in video path.' }
         # Decode a few frames offscreen. Does NOT test D3D11 presentation or protected loopback media.
-        $checks+=Invoke-PlayerProbe 'software-decode' @('--no-config','--load-scripts=no','--ytdl=no','--audio=no','--vo=null','--hwdec=no','--frames=3','--',('"'+$VideoPath+'"'))
+        $checks += Invoke-PlayerProbe 'software-decode' @('--no-config', '--load-scripts=no', '--ytdl=no', '--audio=no', '--vo=null', '--hwdec=no', '--frames=3', '--', ('"' + $VideoPath + '"'))
     }
 }
-$report=[ordered]@{schema='kongdesktop-wallpaper-active-v1';createdUtc=[DateTime]::UtcNow.ToString('o');
-    attachment=$attachment;playerExists=(Test-Path -LiteralPath $mpv -PathType Leaf);playerChecks=$checks;
-    limitations=@('Hidden temporary window: no visible desktop rendering tested.','No Explorer creation message or z-order changes.','Software decode is not embedded GPU rendering.','No protected-media loopback or Kongdesktop Job/IPC test.','A passing probe does not prove the entire wallpaper path works.')}
-$report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath ($prefix+'.json') -Encoding UTF8
-Write-Host ('REPORT='+$prefix+'.json')
-Write-Host ('ATTACH_STAGE='+$attachment.stage+' ERROR='+$attachment.error+' CLEANUP='+$attachment.hostDestroyed)
+$report = [ordered]@{schema='kongdesktop-wallpaper-active-v1'; createdUtc=[DateTime]::UtcNow.ToString('o');
+    attachment=$attachment; playerExists=(Test-Path -LiteralPath $mpv -PathType Leaf); playerChecks=$checks;
+    limitations =@('Hidden temporary window: no visible desktop rendering tested.', 'No Explorer creation message or z-order changes.', 'Software decode is not embedded GPU rendering.', 'No protected-media loopback or Kongdesktop Job/IPC test.', 'A passing probe does not prove the entire wallpaper path works.')
+}
+$report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath ($prefix + '.json') -Encoding UTF8
+Write-Host ('REPORT=' + $prefix + '.json')
+Write-Host ('ATTACH_STAGE=' + $attachment.stage + ' ERROR=' + $attachment.error + ' CLEANUP=' + $attachment.hostDestroyed)
 Write-Host 'Send the JSON and probe TXT logs after reviewing them. No product settings changed.'

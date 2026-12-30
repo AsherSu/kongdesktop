@@ -15,9 +15,10 @@ namespace kongdesktop::shell {
 // preferences in "<path>.timer". A timer under way is not carried over a
 // restart: it comes back paused at the start of its phase.
 class PomodoroSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    PomodoroSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,settings::IFileStore* files=nullptr);
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    PomodoroSession(HINSTANCE, std::string path, Notify, std::function<void()> settings,
+                    settings::IFileStore* files = nullptr);
     ~PomodoroSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);
@@ -27,18 +28,19 @@ public:
     std::optional<std::wstring> HandlePage(ui::PageCommand);
     // The settings page's 组件颜色: a colour picker over owner.
     std::wstring EditColor(HWND owner);
-    std::wstring State()const;
+    std::wstring State() const;
     void Shutdown();
-    bool Running()const;
-    HWND Handle()const;
-    const widget::Preferences& Snapshot()const;
-    pomodoro::Snapshot Timer()const;
+    bool Running() const;
+    HWND Handle() const;
+    const widget::Preferences& Snapshot() const;
+    pomodoro::Snapshot Timer() const;
     // Verification: the clock the timer reads, in milliseconds.
     void SetClockForTest(std::function<std::int64_t()>);
     // Verification: what the window's timer does on each tick.
     void TickForTest();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

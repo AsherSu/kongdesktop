@@ -11,8 +11,18 @@ struct DesktopIconsTarget {
     DWORD process = 0;
     DWORD thread = 0;
 };
-enum class DesktopHit { Outside, Blank, Item, Unavailable };
-enum class DesktopVisibilityResult { Applied, Unavailable, Cancelled, Failed };
+enum class DesktopHit {
+    Outside,
+    Blank,
+    Item,
+    Unavailable
+};
+enum class DesktopVisibilityResult {
+    Applied,
+    Unavailable,
+    Cancelled,
+    Failed
+};
 
 // Production discovery only returns the actual shell process's desktop views.
 // A target is revalidated before each operation, including after Explorer restart.
@@ -20,6 +30,5 @@ std::vector<DesktopIconsTarget> FindDesktopIconsTargets();
 bool ValidDesktopIconsTarget(const DesktopIconsTarget&);
 desktop_icons::Observation ObserveDesktopIcons(const DesktopIconsTarget&);
 DesktopHit HitDesktopIcons(const DesktopIconsTarget&, POINT screenPoint);
-DesktopVisibilityResult SetDesktopIconsVisible(const DesktopIconsTarget&, bool visible,
-                                              HANDLE cancelled = nullptr);
-}
+DesktopVisibilityResult SetDesktopIconsVisible(const DesktopIconsTarget&, bool visible, HANDLE cancelled = nullptr);
+} // namespace kongdesktop::platform::windows

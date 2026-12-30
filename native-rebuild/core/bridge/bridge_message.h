@@ -22,4 +22,4 @@ struct BridgeResult {
     std::string payload;
 };
 
-}  // namespace kongdesktop::bridge
+} // namespace kongdesktop::bridge

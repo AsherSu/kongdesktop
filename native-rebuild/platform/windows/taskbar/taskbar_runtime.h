@@ -14,11 +14,12 @@ struct TaskbarRuntimeStatus {
     taskbar::TransparencyStatus transparency;
 };
 class TaskbarRuntime final {
-public:
+  public:
     // Runs on the worker; marshal UI notifications and do not synchronously
     // call Shutdown from this callback. TaskbarSession supplies that bridge.
     using Notify = std::function<void()>;
-    using PortFactory = std::function<std::unique_ptr<taskbar::ITaskbarPort>(const TaskbarPaths&, const std::atomic_bool&)>;
+    using PortFactory =
+        std::function<std::unique_ptr<taskbar::ITaskbarPort>(const TaskbarPaths&, const std::atomic_bool&)>;
     TaskbarRuntime(TaskbarPaths, Notify = {}, settings::IFileStore* = nullptr, PortFactory = {});
     ~TaskbarRuntime();
     // Requests are asynchronous and coalesced. Return means accepted, not that
@@ -33,8 +34,9 @@ public:
     bool RevealForTray(unsigned milliseconds = 10000);
     bool Shutdown();
     TaskbarRuntimeStatus Snapshot() const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

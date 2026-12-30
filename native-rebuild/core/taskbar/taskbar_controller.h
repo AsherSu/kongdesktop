@@ -3,9 +3,13 @@
 #include <optional>
 
 namespace kongdesktop::taskbar {
-enum class RestoreResult { Restored, Gone, Failed };
+enum class RestoreResult {
+    Restored,
+    Gone,
+    Failed
+};
 class ITaskbarPort {
-public:
+  public:
     virtual ~ITaskbarPort() = default;
     // Called only for enabled work or a durable pending recovery. Acquire must
     // validate capability/payload/conflicts before allowing any system mutation.
@@ -13,9 +17,15 @@ public:
     virtual void Release() = 0;
     virtual Error ReadAutoHide(bool&) = 0;
     virtual Error SetAutoHide(bool) = 0;
-    virtual Error ReadVisibility(std::vector<Visibility>&) { return Error::Unsupported; }
-    virtual Error Hide(const Visibility&) { return Error::Unsupported; }
-    virtual RestoreResult RestoreVisibility(const Visibility&) { return RestoreResult::Failed; }
+    virtual Error ReadVisibility(std::vector<Visibility>&) {
+        return Error::Unsupported;
+    }
+    virtual Error Hide(const Visibility&) {
+        return Error::Unsupported;
+    }
+    virtual RestoreResult RestoreVisibility(const Visibility&) {
+        return RestoreResult::Failed;
+    }
     // Shows taskbars left fully hidden without a journal entry.
     virtual void RepairHidden() {}
     virtual Error ReadClassic(std::vector<Appearance>&) = 0;
@@ -26,23 +36,35 @@ public:
     // Maintenance, restoration and shutdown must retain the failure.
     virtual void ResetCoreFailure() {}
     virtual bool CoreAlive() const = 0;
-    virtual TransparencyStatus Transparency() const { return {}; }
-    virtual bool CoreReloadResolved() const { return false; }
+    virtual TransparencyStatus Transparency() const {
+        return {};
+    }
+    virtual bool CoreReloadResolved() const {
+        return false;
+    }
     // If recovery comes from a previous process, the Windows port restores via
     // the same verified core's normal shutdown path, and reports failure honestly.
     virtual Error StopCore(bool recoverPreviousProcess) = 0;
-    virtual std::uintptr_t ExitSignal() const { return 0; }
+    virtual std::uintptr_t ExitSignal() const {
+        return 0;
+    }
 };
 class Controller final {
-public:
+  public:
     Controller(RecordStore&, std::string path, ITaskbarPort&);
     bool Apply(Preferences);
     // Another Kongdesktop surface may require the taskbar to stay
     // hidden. The demand is not persisted; the journal still restores the
     // user's original auto-hide state once neither owner needs it.
-    void SetAutoHideDemand(bool value) { autoHideDemand_ = value; }
-    bool AutoHideDemand() const { return autoHideDemand_; }
-    void SetTrayReveal(bool value) { trayReveal_ = value; }
+    void SetAutoHideDemand(bool value) {
+        autoHideDemand_ = value;
+    }
+    bool AutoHideDemand() const {
+        return autoHideDemand_;
+    }
+    void SetTrayReveal(bool value) {
+        trayReveal_ = value;
+    }
     bool Tick();
     // Read back/maintain hiding while a transparency failure is paused. Never
     // launches, stops or resets a core, and preserves the transparency error.
@@ -52,9 +74,14 @@ public:
     // without a record. Call on the thread that owns the controller.
     void RepairOrphans();
     Status Snapshot() const;
-    const Record& Journal() const { return record_; }
-    LoadState Loaded() const { return loaded_; }
-private:
+    const Record& Journal() const {
+        return record_;
+    }
+    LoadState Loaded() const {
+        return loaded_;
+    }
+
+  private:
     bool Save(Record);
     bool Acquire(bool transparency);
     bool RestoreOwned();
@@ -79,4 +106,4 @@ private:
     bool trayReveal_ = false;
     bool orphansRepaired_ = false;
 };
-}  // namespace kongdesktop::taskbar
+} // namespace kongdesktop::taskbar

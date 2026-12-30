@@ -24,4 +24,4 @@ struct LunarDetails {
 // dates and dates outside 1900-01-01 through 2100-12-31 return empty details.
 // Holidays reproduce only the source's published schedules, never predictions.
 LunarDetails LookupLunar(Date date);
-}  // namespace kongdesktop::calendar
+} // namespace kongdesktop::calendar

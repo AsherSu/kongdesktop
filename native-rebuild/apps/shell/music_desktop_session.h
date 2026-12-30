@@ -36,13 +36,12 @@ struct MusicDesktopSessionOptions {
 };
 
 class MusicDesktopSession final {
-public:
+  public:
     using CommandHandler = std::function<void(const ui::MusicPageCommand&)>;
 
     // UI-thread only; parent owns the COM apartment and ordinary message pump.
     // Callbacks may Update/Shutdown, but must defer destruction of this object.
-    MusicDesktopSession(HINSTANCE, MusicDesktopSessionOptions, CommandHandler,
-                        std::function<void()> openSettings);
+    MusicDesktopSession(HINSTANCE, MusicDesktopSessionOptions, CommandHandler, std::function<void()> openSettings);
     ~MusicDesktopSession();
     MusicDesktopSession(const MusicDesktopSession&) = delete;
     MusicDesktopSession& operator=(const MusicDesktopSession&) = delete;
@@ -66,7 +65,7 @@ public:
     bool Running() const;
     void Shutdown();
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

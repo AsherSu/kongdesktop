@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace todo_test {
-inline void Expect(bool value, const char *message) {
+inline void Expect(bool value, const char* message) {
     if (!value) {
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
@@ -15,7 +15,7 @@ inline void Expect(bool value, const char *message) {
 }
 class Utc final : public kongdesktop::todo::ILocalTimePort {
   public:
-    std::optional<kongdesktop::todo::Millis> FromLocal(const kongdesktop::todo::LocalDateTime &x) const override {
+    std::optional<kongdesktop::todo::Millis> FromLocal(const kongdesktop::todo::LocalDateTime& x) const override {
         if (!kongdesktop::todo::ValidLocal(x))
             return {};
         const auto y = static_cast<kongdesktop::todo::Millis>(x.date.year - 1);
@@ -36,12 +36,12 @@ class Utc final : public kongdesktop::todo::ILocalTimePort {
         if (!date)
             return {};
         return kongdesktop::todo::LocalDateTime{*date, static_cast<int>(rest / 3600000),
-                                         static_cast<int>(rest / 60000 % 60),
-                                         static_cast<int>(rest / 1000 % 60), static_cast<int>(rest % 1000)};
+                                                static_cast<int>(rest / 60000 % 60), static_cast<int>(rest / 1000 % 60),
+                                                static_cast<int>(rest % 1000)};
     }
 };
 inline kongdesktop::todo::Millis At(int year, int month, int day, int hour = 0, int minute = 0, int second = 0,
-                             int ms = 0) {
+                                    int ms = 0) {
     Utc utc;
     return *utc.FromLocal({{year, month, day}, hour, minute, second, ms});
 }
@@ -51,7 +51,7 @@ class Files final : public kongdesktop::settings::IFileStore {
     mutable std::vector<std::string> calls;
     std::string fail;
     std::string failAlso;
-    bool Read(const std::string &p, std::string &out) const override {
+    bool Read(const std::string& p, std::string& out) const override {
         calls.push_back("read:" + p);
         if (fail == calls.back() || failAlso == calls.back())
             return false;
@@ -61,18 +61,18 @@ class Files final : public kongdesktop::settings::IFileStore {
         out = it->second;
         return true;
     }
-    bool Exists(const std::string &p) const override {
+    bool Exists(const std::string& p) const override {
         calls.push_back("exists:" + p);
         return data.count(p) != 0;
     }
-    bool Write(const std::string &p, const std::string &x) override {
+    bool Write(const std::string& p, const std::string& x) override {
         calls.push_back("write:" + p);
         if (fail == calls.back() || failAlso == calls.back())
             return false;
         data[p] = x;
         return true;
     }
-    bool Rename(const std::string &a, const std::string &b) override {
+    bool Rename(const std::string& a, const std::string& b) override {
         calls.push_back("rename:" + a + ":" + b);
         if (fail == calls.back() || failAlso == calls.back() || !data.count(a))
             return false;
@@ -80,7 +80,7 @@ class Files final : public kongdesktop::settings::IFileStore {
         data.erase(a);
         return true;
     }
-    bool Remove(const std::string &p) override {
+    bool Remove(const std::string& p) override {
         calls.push_back("remove:" + p);
         if (fail == calls.back() || failAlso == calls.back())
             return false;

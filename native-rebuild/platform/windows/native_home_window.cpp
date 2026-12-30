@@ -36,7 +36,8 @@ void RoundPanel(HDC dc, RECT rect, COLORREF fill, COLORREF stroke, int radius = 
     DeleteObject(pen);
 }
 
-void Text(HDC dc, const wchar_t* value, RECT rect, int size, COLORREF color, UINT flags = DT_LEFT | DT_VCENTER | DT_SINGLELINE) {
+void Text(HDC dc, const wchar_t* value, RECT rect, int size, COLORREF color,
+          UINT flags = DT_LEFT | DT_VCENTER | DT_SINGLELINE) {
     direct_write::Style style;
     style.size = static_cast<float>(size);
     style.weight = size >= 22 ? FW_SEMIBOLD : FW_NORMAL;
@@ -48,18 +49,22 @@ void CenteredText(HDC dc, const wchar_t* value, RECT rect, int size, COLORREF co
     Text(dc, value, rect, size, color, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 }
 
-}  // namespace
+} // namespace
 
-NativeHomeWindow::~NativeHomeWindow() { Close(); }
+NativeHomeWindow::~NativeHomeWindow() {
+    Close();
+}
 
 void NativeHomeWindow::Close() {
-    if (IsWindow(window_)) DestroyWindow(window_);
+    if (IsWindow(window_))
+        DestroyWindow(window_);
     window_ = nullptr;
-    if (instance_) UnregisterClassW(kWindowClass, instance_);
+    if (instance_)
+        UnregisterClassW(kWindowClass, instance_);
 }
 
 bool NativeHomeWindow::Create(HINSTANCE instance, ui::HomeScreenModel& model,
-                          std::function<void(const ui::HomeScreenSnapshot&)> onChanged) {
+                              std::function<void(const ui::HomeScreenSnapshot&)> onChanged) {
     instance_ = instance;
     model_ = &model;
     onChanged_ = std::move(onChanged);
@@ -73,22 +78,25 @@ bool NativeHomeWindow::Create(HINSTANCE instance, ui::HomeScreenModel& model,
     windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     windowClass.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_KONGDESKTOP_APP));
     windowClass.hIconSm = windowClass.hIcon;
-    if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+    if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        return false;
 
-    window_ = CreateWindowExW(0, kWindowClass, L"Kongdesktop", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                              CW_USEDEFAULT, CW_USEDEFAULT, 1180, 790, nullptr, nullptr, instance_, this);
+    window_ = CreateWindowExW(0, kWindowClass, L"Kongdesktop", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT,
+                              CW_USEDEFAULT, 1180, 790, nullptr, nullptr, instance_, this);
     return window_ != nullptr;
 }
 
 int NativeHomeWindow::Run(HINSTANCE instance, ui::HomeScreenModel& model,
                           std::function<void(const ui::HomeScreenSnapshot&)> onChanged) {
-    if (!Create(instance, model, std::move(onChanged))) return 1;
+    if (!Create(instance, model, std::move(onChanged)))
+        return 1;
     ShowWindow(window_, SW_SHOW);
     UpdateWindow(window_);
 
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-        if (IsDialogMessageW(window_, &message)) continue;
+        if (IsDialogMessageW(window_, &message))
+            continue;
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
@@ -104,7 +112,8 @@ LRESULT CALLBACK NativeHomeWindow::WindowProc(HWND window, UINT message, WPARAM 
         self->window_ = window;
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
     }
-    return self ? self->HandleMessage(window, message, wParam, lParam) : DefWindowProcW(window, message, wParam, lParam);
+    return self ? self->HandleMessage(window, message, wParam, lParam)
+                : DefWindowProcW(window, message, wParam, lParam);
 }
 
 LRESULT NativeHomeWindow::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -123,7 +132,8 @@ LRESULT NativeHomeWindow::HandleMessage(HWND window, UINT message, WPARAM wParam
         return 0;
     }
     case WM_COMMAND:
-        if (HIWORD(wParam) == BN_CLICKED) ApplyAction(LOWORD(wParam));
+        if (HIWORD(wParam) == BN_CLICKED)
+            ApplyAction(LOWORD(wParam));
         return 0;
     case WM_DRAWITEM:
         DrawButton(*reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
@@ -158,21 +168,21 @@ LRESULT NativeHomeWindow::HandleMessage(HWND window, UINT message, WPARAM wParam
 }
 
 void NativeHomeWindow::CreateControls() {
-    static constexpr std::array<int, 8> ids = {HomeButton, BeautyButton, WallpaperButton, ClockCardButton,
-                                                ClockEnabledButton, WelfareButton, MondButton, InsideDreamButton};
-    static constexpr std::array<const wchar_t*, 8> labels = {L"首页", L"桌面美化", L"壁纸", L"时钟设置",
-                                                              L"启用时钟", L"样式一", L"样式二", L"样式三"};
+    static constexpr std::array<int, 8> ids = {HomeButton,         BeautyButton,  WallpaperButton, ClockCardButton,
+                                               ClockEnabledButton, WelfareButton, MondButton,      InsideDreamButton};
+    static constexpr std::array<const wchar_t*, 8> labels = {L"首页",     L"桌面美化", L"壁纸",   L"时钟设置",
+                                                             L"启用时钟", L"样式一",   L"样式二", L"样式三"};
     for (std::size_t i = 0; i < ids.size(); ++i) {
-        controls_[i] = CreateWindowExW(0, L"BUTTON", labels[i], WS_CHILD | WS_TABSTOP | BS_OWNERDRAW,
-                                       0, 0, 0, 0, window_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),
-                                       instance_, nullptr);
+        controls_[i] =
+            CreateWindowExW(0, L"BUTTON", labels[i], WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 0, 0, window_,
+                            reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])), instance_, nullptr);
     }
-    controls_[8] = CreateWindowExW(0, L"BUTTON", L"返回组件", WS_CHILD | WS_TABSTOP | BS_OWNERDRAW,
-                                   0, 0, 0, 0, window_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(BackButton)),
-                                   instance_, nullptr);
+    controls_[8] = CreateWindowExW(0, L"BUTTON", L"返回组件", WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 0, 0, window_,
+                                   reinterpret_cast<HMENU>(static_cast<INT_PTR>(BackButton)), instance_, nullptr);
     for (int index = 9; index < 13; ++index) {
-        controls_[index] = CreateWindowExW(0, L"BUTTON", L"打开", WS_CHILD | WS_TABSTOP | BS_OWNERDRAW,
-            0, 0, 0, 0, window_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(150 + index - 9)), instance_, nullptr);
+        controls_[index] =
+            CreateWindowExW(0, L"BUTTON", L"打开", WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 0, 0, window_,
+                            reinterpret_cast<HMENU>(static_cast<INT_PTR>(150 + index - 9)), instance_, nullptr);
     }
     UpdateControls();
 }
@@ -194,13 +204,15 @@ void NativeHomeWindow::LayoutControls() {
     MoveWindow(controls_[7], 304 + 2 * (styleWidth + 12), 476, styleWidth, 70, TRUE);
     MoveWindow(controls_[8], left + 22, 99, 120, 38, TRUE);
     const int cardWidth = (width - 84 - 36) / 3;
-    for (int i = 0; i < 3; ++i) MoveWindow(controls_[9 + i], 62 + i * (cardWidth + 18), 536, 76, 28, TRUE);
+    for (int i = 0; i < 3; ++i)
+        MoveWindow(controls_[9 + i], 62 + i * (cardWidth + 18), 536, 76, 28, TRUE);
     MoveWindow(controls_[12], 60, 486, 76, 28, TRUE);
     UpdateControls();
 }
 
 void NativeHomeWindow::UpdateControls() {
-    if (!model_) return;
+    if (!model_)
+        return;
     const auto page = model_->Snapshot().page;
     const bool beauty = page == ui::HomePage::DesktopBeauty;
     const bool clock = page == ui::HomePage::ClockSettings;
@@ -208,9 +220,11 @@ void NativeHomeWindow::UpdateControls() {
     ShowWindow(controls_[1], SW_SHOW);
     ShowWindow(controls_[2], SW_SHOW);
     ShowWindow(controls_[3], beauty ? SW_SHOW : SW_HIDE);
-    for (int index = 4; index <= 7; ++index) ShowWindow(controls_[index], clock ? SW_SHOW : SW_HIDE);
+    for (int index = 4; index <= 7; ++index)
+        ShowWindow(controls_[index], clock ? SW_SHOW : SW_HIDE);
     ShowWindow(controls_[8], clock ? SW_SHOW : SW_HIDE);
-    for (int i = 9; i < 12; ++i) ShowWindow(controls_[i], page == ui::HomePage::Home ? SW_SHOW : SW_HIDE);
+    for (int i = 9; i < 12; ++i)
+        ShowWindow(controls_[i], page == ui::HomePage::Home ? SW_SHOW : SW_HIDE);
     ShowWindow(controls_[12], beauty ? SW_SHOW : SW_HIDE);
     SetWindowTextW(controls_[4], model_->Snapshot().clockEnabled ? L"预览：已开启" : L"预览：已关闭");
     const auto style = model_->Snapshot().clockStyle;
@@ -251,7 +265,8 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
         const int gap = 18;
         const int cardWidth = (client.right - 84 - 2 * gap) / 3;
         const std::array<const wchar_t*, 3> names = {L"桌面美化", L"壁纸", L"组件设置"};
-        const std::array<const wchar_t*, 3> descriptions = {L"管理桌面组件与外观", L"动态壁纸与本地收藏", L"调整时钟显示样式"};
+        const std::array<const wchar_t*, 3> descriptions = {L"管理桌面组件与外观", L"动态壁纸与本地收藏",
+                                                            L"调整时钟显示样式"};
         for (int i = 0; i < 3; ++i) {
             RECT card{42 + i * (cardWidth + gap), 438, 42 + i * (cardWidth + gap) + cardWidth, 574};
             RoundPanel(dc, card, kPanel, kBorder, 14);
@@ -312,13 +327,17 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
         wsprintfW(timeText, L"%02u:%02u", now.wHour, now.wMinute);
         RECT clockText{preview.left + 16, preview.top + 34, preview.right - 16, preview.top + 91};
         if (state.clockStyle == ui::ClockStyle::Welfare) {
-            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 36 : 18, kText);
+            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 36 : 18,
+                         kText);
         } else if (state.clockStyle == ui::ClockStyle::Mond) {
-            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 42 : 18, kText);
+            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 42 : 18,
+                         kText);
         } else {
-            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 30 : 18, RGB(167, 202, 228));
+            CenteredText(dc, state.clockEnabled ? timeText : L"预览已关闭", clockText, state.clockEnabled ? 30 : 18,
+                         RGB(167, 202, 228));
         }
-        const wchar_t* weekdays[] = {L"SUNDAY", L"MONDAY", L"TUESDAY", L"WEDNESDAY", L"THURSDAY", L"FRIDAY", L"SATURDAY"};
+        const wchar_t* weekdays[] = {L"SUNDAY",   L"MONDAY", L"TUESDAY", L"WEDNESDAY",
+                                     L"THURSDAY", L"FRIDAY", L"SATURDAY"};
         wchar_t dateLabel[64]{};
         wsprintfW(dateLabel, L"%s  ·  %02u/%02u", weekdays[now.wDayOfWeek], now.wMonth, now.wDay);
         RECT dateText{preview.left + 16, preview.top + 96, preview.right - 16, preview.top + 128};
@@ -327,22 +346,23 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
         Text(dc, L"时间样式", styleLabel, 14, kText);
         RECT explanation{panel.left + 30, panel.top + 278, panel.right - 28, panel.top + 308};
         Text(dc, L"选择预览样式，桌面浮窗尚未接入", explanation, 12, kMuted);
-        const std::array<std::pair<const wchar_t*, ui::ClockStyle>, 3> styles = {{{L"Welfare", ui::ClockStyle::Welfare},
-                                                                                 {L"Mond", ui::ClockStyle::Mond},
-                                                                                 {L"Inside Dream", ui::ClockStyle::InsideDream}}};
+        const std::array<std::pair<const wchar_t*, ui::ClockStyle>, 3> styles = {
+            {{L"Welfare", ui::ClockStyle::Welfare},
+             {L"Mond", ui::ClockStyle::Mond},
+             {L"Inside Dream", ui::ClockStyle::InsideDream}}};
         const int styleGap = 12;
         const int styleWidth = (panel.right - panel.left - 60 - styleGap * 2) / 3;
         for (int i = 0; i < 3; ++i) {
             const int x = panel.left + 30 + i * (styleWidth + styleGap);
             RECT styleCard{x, panel.top + 316, x + styleWidth, panel.top + 386};
             const bool active = state.clockStyle == styles[static_cast<std::size_t>(i)].second;
-            RoundPanel(dc, styleCard, active ? RGB(31, 54, 74) : RGB(25, 29, 34),
-                       active ? kAccent : kBorder, 10);
+            RoundPanel(dc, styleCard, active ? RGB(31, 54, 74) : RGB(25, 29, 34), active ? kAccent : kBorder, 10);
             RECT styleText{styleCard.left + 10, styleCard.top + 8, styleCard.right - 10, styleCard.bottom - 8};
             CenteredText(dc, styles[static_cast<std::size_t>(i)].first, styleText, 12, active ? kText : kMuted);
         }
         RECT help{panel.left + 30, panel.bottom - 58, panel.right - 28, panel.bottom - 28};
-        Text(dc, state.dirty ? L"设置尚未保存，请检查目录写入权限。" : L"设置保存在本机，仅用于当前窗口预览。", help, 11, kMuted);
+        Text(dc, state.dirty ? L"设置尚未保存，请检查目录写入权限。" : L"设置保存在本机，仅用于当前窗口预览。", help,
+             11, kMuted);
     } else {
         RECT title{42, 112, client.right - 42, 154};
         Text(dc, L"壁纸", title, 27, kText);
@@ -380,25 +400,52 @@ void NativeHomeWindow::DrawButton(const DRAWITEMSTRUCT& item) const {
 
 void NativeHomeWindow::ApplyAction(int controlId) {
     switch (controlId) {
-    case HomeButton: model_->Navigate(ui::HomePage::Home); break;
-    case BeautyButton: model_->Navigate(ui::HomePage::DesktopBeauty); break;
-    case WallpaperButton: model_->Navigate(ui::HomePage::WallpaperPlaceholder); break;
-    case ClockCardButton: model_->Navigate(ui::HomePage::ClockSettings); break;
-    case QuickBeautyButton: model_->Navigate(ui::HomePage::DesktopBeauty); break;
-    case QuickWallpaperButton: model_->Navigate(ui::HomePage::WallpaperPlaceholder); break;
+    case HomeButton:
+        model_->Navigate(ui::HomePage::Home);
+        break;
+    case BeautyButton:
+        model_->Navigate(ui::HomePage::DesktopBeauty);
+        break;
+    case WallpaperButton:
+        model_->Navigate(ui::HomePage::WallpaperPlaceholder);
+        break;
+    case ClockCardButton:
+        model_->Navigate(ui::HomePage::ClockSettings);
+        break;
+    case QuickBeautyButton:
+        model_->Navigate(ui::HomePage::DesktopBeauty);
+        break;
+    case QuickWallpaperButton:
+        model_->Navigate(ui::HomePage::WallpaperPlaceholder);
+        break;
     case QuickClockButton:
-    case TimeCardButton: model_->Navigate(ui::HomePage::ClockSettings); break;
-    case ClockEnabledButton: model_->SetClockEnabled(!model_->Snapshot().clockEnabled); break;
-    case WelfareButton: model_->SetClockStyle(ui::ClockStyle::Welfare); break;
-    case MondButton: model_->SetClockStyle(ui::ClockStyle::Mond); break;
-    case InsideDreamButton: model_->SetClockStyle(ui::ClockStyle::InsideDream); break;
-    case BackButton: model_->Navigate(ui::HomePage::DesktopBeauty); break;
-    default: return;
+    case TimeCardButton:
+        model_->Navigate(ui::HomePage::ClockSettings);
+        break;
+    case ClockEnabledButton:
+        model_->SetClockEnabled(!model_->Snapshot().clockEnabled);
+        break;
+    case WelfareButton:
+        model_->SetClockStyle(ui::ClockStyle::Welfare);
+        break;
+    case MondButton:
+        model_->SetClockStyle(ui::ClockStyle::Mond);
+        break;
+    case InsideDreamButton:
+        model_->SetClockStyle(ui::ClockStyle::InsideDream);
+        break;
+    case BackButton:
+        model_->Navigate(ui::HomePage::DesktopBeauty);
+        break;
+    default:
+        return;
     }
     UpdateControls();
-    if (onChanged_) onChanged_(model_->Snapshot());
+    if (onChanged_)
+        onChanged_(model_->Snapshot());
     InvalidateRect(window_, nullptr, FALSE);
-    for (HWND control : controls_) InvalidateRect(control, nullptr, FALSE);
+    for (HWND control : controls_)
+        InvalidateRect(control, nullptr, FALSE);
 }
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

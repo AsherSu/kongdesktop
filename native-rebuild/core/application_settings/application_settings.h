@@ -32,14 +32,15 @@ struct Preferences {
         std::string algorithm = "grid";
 
         bool operator==(const PerformanceSettings& other) const noexcept {
-            return fullscreenBehavior == other.fullscreenBehavior &&
-                focusBehavior == other.focusBehavior && batteryBehavior == other.batteryBehavior &&
-                powerSaverBehavior == other.powerSaverBehavior &&
-                remoteDesktopBehavior == other.remoteDesktopBehavior &&
-                restartAfterLockScreen == other.restartAfterLockScreen &&
-                displayPausePolicy == other.displayPausePolicy && algorithm == other.algorithm;
+            return fullscreenBehavior == other.fullscreenBehavior && focusBehavior == other.focusBehavior &&
+                   batteryBehavior == other.batteryBehavior && powerSaverBehavior == other.powerSaverBehavior &&
+                   remoteDesktopBehavior == other.remoteDesktopBehavior &&
+                   restartAfterLockScreen == other.restartAfterLockScreen &&
+                   displayPausePolicy == other.displayPausePolicy && algorithm == other.algorithm;
         }
-        bool operator!=(const PerformanceSettings& other) const noexcept { return !(*this == other); }
+        bool operator!=(const PerformanceSettings& other) const noexcept {
+            return !(*this == other);
+        }
     };
     // Read-only migration compatibility for code that still inspects old snapshots.
     // It is never emitted in the current settings format or sent to the UI.
@@ -56,22 +57,24 @@ struct Preferences {
     PerformanceSettings performanceSettings;
 };
 inline bool IsValidPerformanceSettings(const Preferences::PerformanceSettings& settings) noexcept {
-    const auto validBehavior = [](const std::string& value) {
-        return value == "pause" || value == "ignore";
-    };
+    const auto validBehavior = [](const std::string& value) { return value == "pause" || value == "ignore"; };
     return validBehavior(settings.fullscreenBehavior) && validBehavior(settings.focusBehavior) &&
-        validBehavior(settings.batteryBehavior) && validBehavior(settings.powerSaverBehavior) &&
-        validBehavior(settings.remoteDesktopBehavior) &&
-        (settings.displayPausePolicy == "per-display" || settings.displayPausePolicy == "all") &&
-        (settings.algorithm == "foreground" || settings.algorithm == "all" || settings.algorithm == "grid");
+           validBehavior(settings.batteryBehavior) && validBehavior(settings.powerSaverBehavior) &&
+           validBehavior(settings.remoteDesktopBehavior) &&
+           (settings.displayPausePolicy == "per-display" || settings.displayPausePolicy == "all") &&
+           (settings.algorithm == "foreground" || settings.algorithm == "all" || settings.algorithm == "grid");
 }
-enum class ReadStatus { Missing, Loaded, Failed };
+enum class ReadStatus {
+    Missing,
+    Loaded,
+    Failed
+};
 struct FileRead {
     ReadStatus status = ReadStatus::Missing;
     std::string bytes;
 };
 class IPreferencesFile {
-public:
+  public:
     virtual ~IPreferencesFile() = default;
     virtual FileRead Read() = 0;
     virtual bool WriteAtomically(const std::string& bytes) = 0;
@@ -83,7 +86,7 @@ struct StartupEntry {
     std::vector<std::uint8_t> bytes;
 };
 class IStartupRegistration {
-public:
+  public:
     virtual ~IStartupRegistration() = default;
     virtual bool Read(StartupEntry& entry) = 0;
     virtual bool Write(const StartupEntry& entry) = 0;
@@ -96,7 +99,7 @@ struct ManifestResponse {
     std::string error;
 };
 class IUpdateTransport {
-public:
+  public:
     virtual ~IUpdateTransport() = default;
     virtual ManifestResponse Fetch(const Cancellation& cancellation) = 0;
 };
@@ -125,11 +128,15 @@ struct ManifestResult {
         std::uint64_t size = 0;
     } installer;
 };
-struct PreparedUpdate { std::wstring path; std::string error; };
+struct PreparedUpdate {
+    std::wstring path;
+    std::string error;
+};
 class IUpdateInstaller {
-public:
+  public:
     virtual ~IUpdateInstaller() = default;
-    virtual PreparedUpdate Download(const ManifestResult&, const Cancellation&, const std::function<void(int)>& progress) = 0;
+    virtual PreparedUpdate Download(const ManifestResult&, const Cancellation&,
+                                    const std::function<void(int)>& progress) = 0;
     virtual std::string Launch(const PreparedUpdate&, const ManifestResult&, const std::wstring& installDirectory) = 0;
 };
 struct DecodedPreferences {
@@ -145,29 +152,35 @@ bool IsOfficialUpdateUrl(std::string_view value) noexcept;
 std::optional<std::wstring> StartupCommand(std::wstring_view executable) noexcept;
 StartupEntry EnabledStartupEntry(std::wstring_view command);
 bool SameStartupEntry(const StartupEntry& left, const StartupEntry& right) noexcept;
-enum class StartupEntryKind { Missing, Current, Legacy, OtherInstallation, Foreign };
+enum class StartupEntryKind {
+    Missing,
+    Current,
+    Legacy,
+    OtherInstallation,
+    Foreign
+};
 StartupEntryKind ClassifyStartupEntry(const StartupEntry& entry, std::wstring_view executable) noexcept;
 std::wstring SerializeSnapshot(const Snapshot& snapshot);
 
 class Service final {
-public:
+  public:
     Service(IPreferencesFile& file, IStartupRegistration& startup, std::wstring executable,
             std::function<bool(const Preferences::PerformanceSettings&)> applyPerformanceSettings,
-            const Cancellation* cancellation = nullptr,
-            bool restoreStartup = true);
-    template <typename LegacyApply,
-              std::enable_if_t<std::is_invocable_r_v<bool, LegacyApply&, bool>, int> = 0>
+            const Cancellation* cancellation = nullptr, bool restoreStartup = true);
+    template <typename LegacyApply, std::enable_if_t<std::is_invocable_r_v<bool, LegacyApply&, bool>, int> = 0>
     Service(IPreferencesFile& file, IStartupRegistration& startup, std::wstring executable,
-            LegacyApply applyBalancedMode, const Cancellation* cancellation = nullptr,
-            bool restoreStartup = true)
-        : Service(file, startup, std::move(executable),
-            std::function<bool(const Preferences::PerformanceSettings&)>(
-                [legacy = std::move(applyBalancedMode)](const Preferences::PerformanceSettings& settings) mutable {
-                    if constexpr (std::is_convertible_v<LegacyApply&, bool>) {
-                        if (!legacy) return false;
-                    }
-                    return legacy(settings.fullscreenBehavior == "pause");
-                }), cancellation, restoreStartup) {}
+            LegacyApply applyBalancedMode, const Cancellation* cancellation = nullptr, bool restoreStartup = true)
+        : Service(
+              file, startup, std::move(executable),
+              std::function<bool(const Preferences::PerformanceSettings&)>(
+                  [legacy = std::move(applyBalancedMode)](const Preferences::PerformanceSettings& settings) mutable {
+                      if constexpr (std::is_convertible_v<LegacyApply&, bool>) {
+                          if (!legacy)
+                              return false;
+                      }
+                      return legacy(settings.fullscreenBehavior == "pause");
+                  }),
+              cancellation, restoreStartup) {}
     bool LoadPreferences();
     bool Load();
     bool Restore();
@@ -186,7 +199,8 @@ public:
     void UpdateProgress(UpdateState update, std::string error = {});
     void CancelCheck();
     const Snapshot& State() const noexcept;
-private:
+
+  private:
     bool Save(const Preferences& preferences, bool saveAutostart = false, bool restoring = false);
     bool ApplyAutostart(bool enabled, bool restoring);
     bool Ready();
@@ -214,4 +228,4 @@ private:
     bool writable_ = false;
     bool compatibleUpdate_ = false;
 };
-}
+} // namespace kongdesktop::application_settings

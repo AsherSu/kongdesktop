@@ -26,13 +26,14 @@ foreach ($iteration in 1..3) {
         $cleanupDeadline = [DateTime]::UtcNow.AddSeconds(8)
         do {
             $remaining = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object {
-                $owned.ContainsKey([int]$_.ProcessId) -and $owned[[int]$_.ProcessId] -eq $_.CreationDate
-            })
+                    $owned.ContainsKey([int]$_.ProcessId) -and $owned[[int]$_.ProcessId] -eq $_.CreationDate
+                })
             if ($remaining.Count) { Start-Sleep -Milliseconds 250 }
         } while ($remaining.Count -and [DateTime]::UtcNow -lt $cleanupDeadline)
-        $runs += [pscustomobject]@{ iteration=$iteration; probePid=$process.Id; observedChildren=$owned.Count; remainingChildren=$remaining.Count; exitCode=$process.ExitCode }
+        $runs += [pscustomobject]@{ iteration = $iteration; probePid = $process.Id; observedChildren = $owned.Count; remainingChildren = $remaining.Count; exitCode = $process.ExitCode }
         if ($remaining.Count) { throw "WebView children remained after close: $($remaining.ProcessId -join ',')" }
-    } finally {
+    }
+    finally {
         if (-not $process.HasExited) { $process.Kill() }
         $process.Dispose()
     }

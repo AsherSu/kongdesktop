@@ -13,4 +13,4 @@ bool LooksHidden(HWND);
 // Shows Explorer taskbars left fully hidden without a journal entry (a lost
 // record, an older build or the removed menu bar). Returns how many it repaired.
 int RepairOrphans();
-}
+} // namespace kongdesktop::platform::windows::taskbar_visibility

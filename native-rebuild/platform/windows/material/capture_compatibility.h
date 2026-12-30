@@ -6,7 +6,9 @@ namespace kongdesktop_glass {
 
 // A persistent capture capability/permission failure must retire the scene,
 // rather than keep sessions alive behind a transparent material fallback.
-struct CaptureCompatibilityFailure { HRESULT error; };
+struct CaptureCompatibilityFailure {
+    HRESULT error;
+};
 
 // Known system conditions that will not recover on the next capture attempt.
 // Keep the classification and the diagnostic guidance together.
@@ -21,7 +23,8 @@ inline constexpr const char* PersistentCaptureFailureDetails(HRESULT error) noex
 }
 
 inline void StopOnPersistentCaptureFailure(HRESULT error) {
-    if (PersistentCaptureFailureDetails(error)) throw CaptureCompatibilityFailure{error};
+    if (PersistentCaptureFailureDetails(error))
+        throw CaptureCompatibilityFailure{error};
 }
 
 inline constexpr int CapturePermissionAllowed = 4;
@@ -34,7 +37,7 @@ inline bool CapturePermissionRequestable(int status, LONG identity) {
     return status == CapturePermissionPromptRequired && identity != APPMODEL_ERROR_NO_PACKAGE;
 }
 
-template<class Permission, class ErrorCode>
+template <class Permission, class ErrorCode>
 void RequireCapturePermission(Permission&& permission, ErrorCode&& errorCode) {
     try {
         // CheckAccess does not prompt. A successful IsBorderRequired(false)
@@ -48,7 +51,7 @@ void RequireCapturePermission(Permission&& permission, ErrorCode&& errorCode) {
     }
 }
 
-template<class Available, class ErrorCode>
+template <class Available, class ErrorCode>
 void RequireCaptureBorderControl(Available&& available, ErrorCode&& errorCode) {
     try {
         if (!available())
@@ -60,14 +63,15 @@ void RequireCaptureBorderControl(Available&& available, ErrorCode&& errorCode) {
     }
 }
 
-template<class Session, class Permission, class ErrorCode>
+template <class Session, class Permission, class ErrorCode>
 void StartMaterialCapture(Session& session, Permission&& permission, ErrorCode&& errorCode) {
     try {
         // Respect the system's capability and permission decision. If the
         // request is rejected or ignored, this decorative effect must not
         // start a capture that marks other applications with a border.
         session.IsBorderRequired(false);
-        if (session.IsBorderRequired()) throw CaptureCompatibilityFailure{E_ACCESSDENIED};
+        if (session.IsBorderRequired())
+            throw CaptureCompatibilityFailure{E_ACCESSDENIED};
     } catch (const CaptureCompatibilityFailure&) {
         throw;
     } catch (...) {

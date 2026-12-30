@@ -8,8 +8,8 @@
 
 namespace kongdesktop::todo {
 struct TodoRepository::Impl {
-    settings::IFileStore &files;
-    const ILocalTimePort &time;
+    settings::IFileStore& files;
+    const ILocalTimePort& time;
     std::string base, path;
     IdFactory ids;
     TodoJsonCodec codec;
@@ -20,7 +20,7 @@ struct TodoRepository::Impl {
     Millis last = std::numeric_limits<Millis>::min();
     Warning warning = Warning::None;
     mutable std::mutex mutex;
-    Impl(settings::IFileStore &f, const ILocalTimePort &t, std::string b, IdFactory i)
+    Impl(settings::IFileStore& f, const ILocalTimePort& t, std::string b, IdFactory i)
         : files(f), time(t), base(std::move(b)), ids(std::move(i)) {}
     RepositorySnapshot Snapshot() const {
         RepositorySnapshot out;
@@ -30,11 +30,11 @@ struct TodoRepository::Impl {
         out.outboxCount = state.outbox.size();
         out.warning = warning;
         out.tasks.reserve(state.tasks.size());
-        for (const auto &task : state.tasks)
+        for (const auto& task : state.tasks)
             out.tasks.push_back(task.view);
         return out;
     }
-    bool Isolate(const std::string &from) {
+    bool Isolate(const std::string& from) {
         std::string destination = from + ".corrupt";
         for (unsigned int n = 1; files.Exists(destination); ++n) {
             if (n == 10000)
@@ -43,51 +43,50 @@ struct TodoRepository::Impl {
         }
         return files.Rename(from, destination);
     }
-    Error ReadFile(const std::string &name, TodoState &out) {
+    Error ReadFile(const std::string& name, TodoState& out) {
         std::string text;
         if (!files.Read(name, text))
             return Error::ReadFailed;
         return codec.Decode(text, out, time);
     }
-    std::string NewId(const TodoState &candidate, std::vector<std::string> &used) {
+    std::string NewId(const TodoState& candidate, std::vector<std::string>& used) {
         std::string value;
         try {
             if (ids)
                 value = ids();
-        } catch (const std::exception &) {
+        } catch (const std::exception&) {
             return {};
         }
-        if (value.empty() || !ValidUtf8Length(value, 500) ||
-            std::find(used.begin(), used.end(), value) != used.end())
+        if (value.empty() || !ValidUtf8Length(value, 500) || std::find(used.begin(), used.end(), value) != used.end())
             return {};
         if (std::any_of(candidate.tasks.begin(), candidate.tasks.end(),
-                        [&](const auto &task) { return task.view.id == value; }))
+                        [&](const auto& task) { return task.view.id == value; }))
             return {};
-        if (std::find(candidate.outboxIds.begin(), candidate.outboxIds.end(), value) !=
-            candidate.outboxIds.end())
+        if (std::find(candidate.outboxIds.begin(), candidate.outboxIds.end(), value) != candidate.outboxIds.end())
             return {};
         used.push_back(value);
         return value;
     }
 };
-TodoRepository::TodoRepository(settings::IFileStore &files, const ILocalTimePort &time, std::string base,
-                               IdFactory ids, bool enqueueSync)
-    : impl_(std::make_unique<Impl>(files, time, std::move(base), std::move(ids))) { impl_->enqueueSync=enqueueSync; }
+TodoRepository::TodoRepository(settings::IFileStore& files, const ILocalTimePort& time, std::string base, IdFactory ids,
+                               bool enqueueSync)
+    : impl_(std::make_unique<Impl>(files, time, std::move(base), std::move(ids))) {
+    impl_->enqueueSync = enqueueSync;
+}
 TodoRepository::~TodoRepository() = default;
-bool TodoRepository::ValidAccountKey(const std::string &key) noexcept {
+bool TodoRepository::ValidAccountKey(const std::string& key) noexcept {
     if (key == "local")
         return true;
     if (key.size() != 64)
         return false;
-    return std::all_of(key.begin(), key.end(),
-                       [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+    return std::all_of(key.begin(), key.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 RepositorySnapshot TodoRepository::Read() const {
     std::lock_guard<std::mutex> guard(impl_->mutex);
     return impl_->Snapshot();
 }
-LoadResult TodoRepository::SwitchAccount(const std::string &key) {
-    auto &p = *impl_;
+LoadResult TodoRepository::SwitchAccount(const std::string& key) {
+    auto& p = *impl_;
     std::lock_guard<std::mutex> guard(p.mutex);
     if (!ValidAccountKey(key) || p.base.empty())
         return {LoadSource::Unavailable, Error::InvalidAccount, p.Snapshot()};
@@ -138,15 +137,15 @@ LoadResult TodoRepository::SwitchAccount(const std::string &key) {
                 return {source, sideError, p.Snapshot()};
         }
     }
-    for (const auto &task : p.state.tasks)
+    for (const auto& task : p.state.tasks)
         p.last = std::max(p.last, task.view.updatedAt);
     // An unreadable primary can still contain newer data than the backup.
     // Show the backup without allowing writes until the primary can be read.
     p.writable = error != Error::ReadFailed;
     return {source, error, p.Snapshot()};
 }
-CommandResult TodoRepository::Dispatch(const Command &command, Millis now) {
-    auto &p = *impl_;
+CommandResult TodoRepository::Dispatch(const Command& command, Millis now) {
+    auto& p = *impl_;
     std::lock_guard<std::mutex> guard(p.mutex);
     auto result = [&](Error error, bool committed = false, bool changed = false) {
         CommandResult r;
@@ -169,7 +168,7 @@ CommandResult TodoRepository::Dispatch(const Command &command, Millis now) {
         command.type != CommandType::Delete)
         return result(Error::InvalidTask);
     auto found = std::find_if(p.state.tasks.begin(), p.state.tasks.end(),
-                              [&](const auto &task) { return task.view.id == command.id; });
+                              [&](const auto& task) { return task.view.id == command.id; });
     if (command.type != CommandType::Add) {
         if (found == p.state.tasks.end())
             return result(Error::NotFound);
@@ -206,7 +205,7 @@ CommandResult TodoRepository::Dispatch(const Command &command, Millis now) {
         candidate.tasks.push_back(std::move(task));
     } else {
         const auto index = static_cast<std::size_t>(found - p.state.tasks.begin());
-        auto &task = candidate.tasks[index];
+        auto& task = candidate.tasks[index];
         changed.push_back(index);
         if (command.type == CommandType::Update) {
             const auto error = ApplyPatch(task, command.patch, false, p.time);
@@ -239,13 +238,14 @@ CommandResult TodoRepository::Dispatch(const Command &command, Millis now) {
         }
     }
     for (const auto index : changed) {
-        if (!p.enqueueSync) break;
+        if (!p.enqueueSync)
+            break;
         const auto id = p.NewId(candidate, used);
         if (id.empty())
             return result(Error::IdFailure);
         std::string operation;
-        const auto error = p.codec.Operation(candidate.tasks[index], id, command.type == CommandType::Delete,
-                                             timestamp, operation);
+        const auto error =
+            p.codec.Operation(candidate.tasks[index], id, command.type == CommandType::Delete, timestamp, operation);
         if (error != Error::None)
             return result(error);
         candidate.outbox.push_back(std::move(operation));

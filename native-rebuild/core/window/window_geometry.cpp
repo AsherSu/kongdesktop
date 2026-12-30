@@ -15,7 +15,7 @@ int Scale(int pixels, unsigned int dpi) {
     return static_cast<int>(std::lround(scaled));
 }
 
-}  // namespace
+} // namespace
 
 int ScaleLogicalToPhysical(int logicalPixels, unsigned int dpi) {
     return Scale(logicalPixels, dpi);
@@ -57,4 +57,4 @@ bool Contains(const LogicalRect& bounds, int x, int y) noexcept {
     return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
 }
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

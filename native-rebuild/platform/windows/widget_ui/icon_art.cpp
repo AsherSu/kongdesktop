@@ -4,10 +4,10 @@
 #include <cstdint>
 
 namespace kongdesktop::platform::windows::icon_art {
-void Draw(Gdiplus::Graphics& graphics, Icon icon, float x, float y, float size,
-          Gdiplus::Color ink) {
+void Draw(Gdiplus::Graphics& graphics, Icon icon, float x, float y, float size, Gdiplus::Color ink) {
     const int index = static_cast<int>(icon);
-    if (index < 0 || index >= IconCount || size <= 0 || !ink.GetA()) return;
+    if (index < 0 || index >= IconCount || size <= 0 || !ink.GetA())
+        return;
     constexpr int side = generated::MaskSide;
     std::array<std::uint32_t, side * side> pixels{};
     const auto range = generated::Ranges[index];
@@ -20,15 +20,14 @@ void Draw(Gdiplus::Graphics& graphics, Icon icon, float x, float y, float size,
         const auto green = ink.GetG() * alpha / 255;
         const auto blue = ink.GetB() * alpha / 255;
         const std::uint32_t pixel = alpha << 24 | red << 16 | green << 8 | blue;
-        for (std::uint16_t p = 0; p < count; ++p) pixels[at++] = pixel;
+        for (std::uint16_t p = 0; p < count; ++p)
+            pixels[at++] = pixel;
     }
-    Gdiplus::Bitmap bitmap(side, side, side * 4, PixelFormat32bppPARGB,
-                           reinterpret_cast<BYTE*>(pixels.data()));
+    Gdiplus::Bitmap bitmap(side, side, side * 4, PixelFormat32bppPARGB, reinterpret_cast<BYTE*>(pixels.data()));
     const auto state = graphics.Save();
     graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
     graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-    graphics.DrawImage(&bitmap, Gdiplus::RectF(x, y, size, size), 0, 0, side, side,
-                       Gdiplus::UnitPixel);
+    graphics.DrawImage(&bitmap, Gdiplus::RectF(x, y, size, size), 0, 0, side, side, Gdiplus::UnitPixel);
     graphics.Restore(state);
 }
-}
+} // namespace kongdesktop::platform::windows::icon_art

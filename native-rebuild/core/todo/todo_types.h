@@ -11,13 +11,13 @@ struct LocalDateTime {
     calendar::Date date;
     int hour = 0, minute = 0, second = 0, millisecond = 0;
 };
-bool operator==(const LocalDateTime &a, const LocalDateTime &b) noexcept;
+bool operator==(const LocalDateTime& a, const LocalDateTime& b) noexcept;
 class ILocalTimePort {
   public:
     virtual ~ILocalTimePort() = default;
     virtual std::optional<LocalDateTime> ToLocal(Millis value) const = 0;
     // A fold's choice belongs to the port. Gaps must fail; callers verify round-trip.
-    virtual std::optional<Millis> FromLocal(const LocalDateTime &value) const = 0;
+    virtual std::optional<Millis> FromLocal(const LocalDateTime& value) const = 0;
 };
 struct Schedule {
     Millis startAt = 0, endAt = 0;
@@ -52,16 +52,18 @@ struct Recurrence {
     Frequency frequency = Frequency::Daily;
     int interval = 1;
 };
-inline bool operator==(const Recurrence &a, const Recurrence &b) noexcept {
+inline bool operator==(const Recurrence& a, const Recurrence& b) noexcept {
     return a.frequency == b.frequency && a.interval == b.interval;
 }
-inline bool operator!=(const Recurrence &a, const Recurrence &b) noexcept { return !(a == b); }
+inline bool operator!=(const Recurrence& a, const Recurrence& b) noexcept {
+    return !(a == b);
+}
 // A small step of a task; stored in the task's existing "subtasks" array.
 struct Subtask {
     std::string id, title;
     bool completed = false;
 };
-inline bool operator==(const Subtask &a, const Subtask &b) noexcept {
+inline bool operator==(const Subtask& a, const Subtask& b) noexcept {
     return a.id == b.id && a.title == b.title && a.completed == b.completed;
 }
 struct TaskView {

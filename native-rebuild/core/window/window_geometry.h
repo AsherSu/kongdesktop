@@ -11,4 +11,4 @@ LogicalRect ScalePhysicalToLogical(const PhysicalRect& physical, unsigned int dp
 LogicalRect ClampToWorkArea(const LogicalRect& bounds, const WorkArea& workArea);
 bool Contains(const LogicalRect& bounds, int x, int y) noexcept;
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

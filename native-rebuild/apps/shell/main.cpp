@@ -1,7 +1,8 @@
 #include <windows.h>
 #include "apps/shell/desktop_application.h"
 int RunShell(int argc, wchar_t** argv) {
-    (void)argc; (void)argv;
+    (void)argc;
+    (void)argv;
 #ifdef KONGDESKTOP_NATIVE_TESTING
     return 0;
 #else
@@ -10,5 +11,7 @@ int RunShell(int argc, wchar_t** argv) {
 #endif
 }
 #ifndef KONGDESKTOP_NATIVE_TESTING
-int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) { return RunShell(0,nullptr); }
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    return RunShell(0, nullptr);
+}
 #endif

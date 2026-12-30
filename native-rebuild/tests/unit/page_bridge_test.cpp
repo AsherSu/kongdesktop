@@ -19,95 +19,105 @@ void Expect(bool value, const char* message) {
 
 void TestExactVersionedCommands() {
     Expect(ParsePageCommand(L"v1|organizer|instance|1") == PageCommand::OrganizerInstanceFirst &&
-           kongdesktop::ui::ParsePageJson(L"\"v1|organizer|instance|64\"") == PageCommand::OrganizerInstanceLast,
+               kongdesktop::ui::ParsePageJson(L"\"v1|organizer|instance|64\"") == PageCommand::OrganizerInstanceLast,
            "organizer instance commands reach every collection the model can store");
     Expect(ParsePageCommand(L"v1|organizer|instance|0") == PageCommand::Invalid &&
-           ParsePageCommand(L"v1|organizer|instance|65") == PageCommand::Invalid &&
-           ParsePageCommand(L"v1|clock|instance|17") == PageCommand::Invalid,
+               ParsePageCommand(L"v1|organizer|instance|65") == PageCommand::Invalid &&
+               ParsePageCommand(L"v1|clock|instance|17") == PageCommand::Invalid,
            "organizer capacity changes neither protocol bounds nor other widgets' limits");
-    Expect(ParsePageCommand(L"v1|dynamicIsland|calendarStyle|chinese-almanac") == PageCommand::IslandCalendarChineseAlmanac,
+    Expect(ParsePageCommand(L"v1|dynamicIsland|calendarStyle|chinese-almanac") ==
+               PageCommand::IslandCalendarChineseAlmanac,
            "calendar style is accepted by the maximum message length guard");
     Expect(ParsePageCommand(L"v1|dynamicIsland|countdownStyle|standard") == PageCommand::IslandCountdownStandard &&
-           ParsePageCommand(L"v1|dynamicIsland|countdownStyle|violet") == PageCommand::IslandCountdownViolet,
+               ParsePageCommand(L"v1|dynamicIsland|countdownStyle|violet") == PageCommand::IslandCountdownViolet,
            "countdown style commands");
     Expect(ParsePageCommand(L"v1|dynamicIsland|countdownStyle|anniversary") == PageCommand::Invalid &&
-           ParsePageCommand(L"v1|dynamicIsland|countdownStyle|unknown") == PageCommand::Invalid,
+               ParsePageCommand(L"v1|dynamicIsland|countdownStyle|unknown") == PageCommand::Invalid,
            "unknown countdown style is rejected");
     Expect(ParsePageCommand(L"v1|dock|summonEnabled|true") == PageCommand::DockSummonEnable,
            "Dock summon enable command");
     Expect(ParsePageCommand(L"v1|dock|summonEnabled|false") == PageCommand::DockSummonDisable,
            "Dock summon disable command");
     Expect(ParsePageCommand(L"v1|dock|summonMode|shortcut") == PageCommand::DockSummonShortcutMode &&
-           kongdesktop::ui::ParsePageJson(L"\"v1|dock|summonMode|edge\"") == PageCommand::DockSummonEdgeMode,
+               kongdesktop::ui::ParsePageJson(L"\"v1|dock|summonMode|edge\"") == PageCommand::DockSummonEdgeMode,
            "Dock summon accepts shortcut and edge modes through the page bridge");
-    for (const auto* message : {L"v1|dock|summonMode|both", L"v1|dock|summonMode|Edge",
-                                L"v1|dock|summonMode|edge|extra"}) {
+    for (const auto* message :
+         {L"v1|dock|summonMode|both", L"v1|dock|summonMode|Edge", L"v1|dock|summonMode|edge|extra"}) {
         Expect(ParsePageCommand(message) == PageCommand::Invalid,
                "Dock summon rejects unknown modes, wrong case, and trailing fields");
     }
     Expect(ParsePageCommand(L"v1|dock|summonCapture|true") == PageCommand::DockSummonCaptureBegin &&
-           ParsePageCommand(L"v1|dock|summonCapture|false") == PageCommand::DockSummonCaptureEnd,
+               ParsePageCommand(L"v1|dock|summonCapture|false") == PageCommand::DockSummonCaptureEnd,
            "Dock shortcut recording pauses and resumes global registration");
     Expect(ParsePageCommand(L"v1|dock|summonShortcut|0") == PageCommand::DockSummonShortcutFirst &&
-           ParsePageCommand(L"v1|dock|summonShortcut|544") ==
-               static_cast<PageCommand>(static_cast<int>(PageCommand::DockSummonShortcutFirst) + 544),
+               ParsePageCommand(L"v1|dock|summonShortcut|544") ==
+                   static_cast<PageCommand>(static_cast<int>(PageCommand::DockSummonShortcutFirst) + 544),
            "Dock summon shortcut values use the bounded numeric command range");
     Expect(ParsePageCommand(L"v1|dock|summonShortcut|371") == PageCommand::Invalid &&
-           ParsePageCommand(L"v1|dock|summonShortcut|4096") == PageCommand::Invalid,
+               ParsePageCommand(L"v1|dock|summonShortcut|4096") == PageCommand::Invalid,
            "reserved and out-of-range Dock summon shortcuts are rejected");
-    for (const auto* message : {L"v1|taskbar|enabled|true",L"v1|taskbar|transparent|false",
-        L"v1|taskbar|autoHide|true",L"v1|taskbar|hideBehavior|auto-hide",L"v1|taskbar|hideBehavior|fully-hidden",L"v1|taskbar|reset",L"v1|minimize|enabled|true",
-        L"v1|minimize|restore|false",L"v1|minimize|launch|true",L"v1|minimize|multiMonitor|false",
-        L"v1|minimize|unhideTaskbar|true",L"v1|minimize|durationMs|50",L"v1|minimize|durationMs|2000",
-        L"v1|minimize|unhideDurationMs|0",L"v1|minimize|unhideDurationMs|5000",
-        L"v1|minimize|engine|modern",L"v1|minimize|engine|classic",L"v1|minimize|reset"}) {
-        Expect(ParsePageCommand(message)!=PageCommand::Invalid,"system feature production protocol");
-        Expect(ParsePageCommand(std::wstring(message)+L"|extra")==PageCommand::Invalid,
+    for (const auto* message :
+         {L"v1|taskbar|enabled|true", L"v1|taskbar|transparent|false", L"v1|taskbar|autoHide|true",
+          L"v1|taskbar|hideBehavior|auto-hide", L"v1|taskbar|hideBehavior|fully-hidden", L"v1|taskbar|reset",
+          L"v1|minimize|enabled|true", L"v1|minimize|restore|false", L"v1|minimize|launch|true",
+          L"v1|minimize|multiMonitor|false", L"v1|minimize|unhideTaskbar|true", L"v1|minimize|durationMs|50",
+          L"v1|minimize|durationMs|2000", L"v1|minimize|unhideDurationMs|0", L"v1|minimize|unhideDurationMs|5000",
+          L"v1|minimize|engine|modern", L"v1|minimize|engine|classic", L"v1|minimize|reset"}) {
+        Expect(ParsePageCommand(message) != PageCommand::Invalid, "system feature production protocol");
+        Expect(ParsePageCommand(std::wstring(message) + L"|extra") == PageCommand::Invalid,
                "system feature rejects additional payload");
     }
-    for (const auto* message : {L"v1|minimize|durationMs|49",L"v1|minimize|durationMs|2001",
-        L"v1|minimize|durationMs|050",L"v1|minimize|durationMs|50.0",L"v1|minimize|durationMs|-50",
-        L"v1|minimize|unhideDurationMs|00",L"v1|minimize|unhideDurationMs|5001",
-        L"v1|taskbar|hideBehavior|hidden",L"v1|taskbar|hideBehavior|true",L"v1|taskbar|hideBehavior|fully-hidden|extra",
-        L"v1|taskbar|enabled|True",L"v1|taskbar|transparent|1",L"v1|minimize|engine|Modern"})
-        Expect(ParsePageCommand(message)==PageCommand::Invalid,"system feature rejects invalid and noncanonical settings");
-    for(const int duration:{50,450,2000}) {
-        const auto command=ParsePageCommand(L"v1|minimize|durationMs|"+std::to_wstring(duration));
-        const auto next=kongdesktop::ui::MinimizePreferencesForPage(command,{});
-        Expect(next&&next->durationMs==duration,"bounded duration reaches only its own settings field");
-        Expect(!kongdesktop::ui::TaskbarPreferencesForPage(command,{}),"animation command cannot mutate taskbar");
+    for (const auto* message :
+         {L"v1|minimize|durationMs|49", L"v1|minimize|durationMs|2001", L"v1|minimize|durationMs|050",
+          L"v1|minimize|durationMs|50.0", L"v1|minimize|durationMs|-50", L"v1|minimize|unhideDurationMs|00",
+          L"v1|minimize|unhideDurationMs|5001", L"v1|taskbar|hideBehavior|hidden", L"v1|taskbar|hideBehavior|true",
+          L"v1|taskbar|hideBehavior|fully-hidden|extra", L"v1|taskbar|enabled|True", L"v1|taskbar|transparent|1",
+          L"v1|minimize|engine|Modern"})
+        Expect(ParsePageCommand(message) == PageCommand::Invalid,
+               "system feature rejects invalid and noncanonical settings");
+    for (const int duration : {50, 450, 2000}) {
+        const auto command = ParsePageCommand(L"v1|minimize|durationMs|" + std::to_wstring(duration));
+        const auto next = kongdesktop::ui::MinimizePreferencesForPage(command, {});
+        Expect(next && next->durationMs == duration, "bounded duration reaches only its own settings field");
+        Expect(!kongdesktop::ui::TaskbarPreferencesForPage(command, {}), "animation command cannot mutate taskbar");
     }
-    for(const int duration:{0,450,5000}) {
-        const auto command=ParsePageCommand(L"v1|minimize|unhideDurationMs|"+std::to_wstring(duration));
-        const auto next=kongdesktop::ui::MinimizePreferencesForPage(command,{});
-        Expect(next&&next->unhideDurationMs==duration&&next->durationMs==450,"unhide and animation durations remain independent");
+    for (const int duration : {0, 450, 5000}) {
+        const auto command = ParsePageCommand(L"v1|minimize|unhideDurationMs|" + std::to_wstring(duration));
+        const auto next = kongdesktop::ui::MinimizePreferencesForPage(command, {});
+        Expect(next && next->unhideDurationMs == duration && next->durationMs == 450,
+               "unhide and animation durations remain independent");
     }
     kongdesktop::minimize_animation::Preferences animation;
-    animation.enabled=true;
-    animation.engine=kongdesktop::minimize_animation::Engine::Classic;
-    animation.durationMs=780;
-    animation.restore=false;
-    const auto animationReset=kongdesktop::ui::MinimizePreferencesForPage(ParsePageCommand(L"v1|minimize|reset"),animation);
-    Expect(animationReset&&animationReset->enabled&&animationReset->engine==animation.engine&&
-           animationReset->durationMs==450&&animationReset->restore,
+    animation.enabled = true;
+    animation.engine = kongdesktop::minimize_animation::Engine::Classic;
+    animation.durationMs = 780;
+    animation.restore = false;
+    const auto animationReset =
+        kongdesktop::ui::MinimizePreferencesForPage(ParsePageCommand(L"v1|minimize|reset"), animation);
+    Expect(animationReset && animationReset->enabled && animationReset->engine == animation.engine &&
+               animationReset->durationMs == 450 && animationReset->restore,
            "animation reset keeps the selected engine and restores its parameters");
-    const auto taskbar=kongdesktop::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|transparent|false"),{});
-    Expect(taskbar&&!taskbar->transparentTaskbar&&!taskbar->autoHideTaskbar&&!taskbar->enabled,
+    const auto taskbar =
+        kongdesktop::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|transparent|false"), {});
+    Expect(taskbar && !taskbar->transparentTaskbar && !taskbar->autoHideTaskbar && !taskbar->enabled,
            "taskbar appearance setting does not implicitly enable the module or alter auto-hide");
-    const auto hidden=kongdesktop::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|hideBehavior|fully-hidden"),*taskbar);
-    Expect(hidden&&hidden->hideBehavior==kongdesktop::taskbar::HideBehavior::FullyHidden&&!hidden->enabled&&
-           !hidden->transparentTaskbar&&!hidden->autoHideTaskbar,"hide behavior changes only its own preference");
-    const auto reset=kongdesktop::ui::TaskbarPreferencesForPage(PageCommand::TaskbarReset,*hidden);
-    Expect(reset&&reset->hideBehavior==kongdesktop::taskbar::HideBehavior::AutoHide&&!reset->enabled&&
-           reset->transparentTaskbar&&!reset->autoHideTaskbar,"reset enables transparency and disables auto-hide");
+    const auto hidden =
+        kongdesktop::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|hideBehavior|fully-hidden"), *taskbar);
+    Expect(hidden && hidden->hideBehavior == kongdesktop::taskbar::HideBehavior::FullyHidden && !hidden->enabled &&
+               !hidden->transparentTaskbar && !hidden->autoHideTaskbar,
+           "hide behavior changes only its own preference");
+    const auto reset = kongdesktop::ui::TaskbarPreferencesForPage(PageCommand::TaskbarReset, *hidden);
+    Expect(reset && reset->hideBehavior == kongdesktop::taskbar::HideBehavior::AutoHide && !reset->enabled &&
+               reset->transparentTaskbar && !reset->autoHideTaskbar,
+           "reset enables transparency and disables auto-hide");
     for (int delay = 3; delay <= 60; ++delay) {
         const auto message = L"v1|icons|delay|" + std::to_wstring(delay);
         Expect(ParsePageCommand(message) ==
-            static_cast<PageCommand>(static_cast<int>(PageCommand::IconsDelayFirst) + delay - 3),
-            "desktop icon source delay range");
+                   static_cast<PageCommand>(static_cast<int>(PageCommand::IconsDelayFirst) + delay - 3),
+               "desktop icon source delay range");
     }
-    for (const auto* message : {L"v1|icons|delay|2", L"v1|icons|delay|61", L"v1|icons|delay|03",
-        L"v1|icons|delay|3.0", L"v1|icons|delay|+3", L"v1|icons|delay|3 ", L"v1|icons|delay|3|extra"})
+    for (const auto* message : {L"v1|icons|delay|2", L"v1|icons|delay|61", L"v1|icons|delay|03", L"v1|icons|delay|3.0",
+                                L"v1|icons|delay|+3", L"v1|icons|delay|3 ", L"v1|icons|delay|3|extra"})
         Expect(ParsePageCommand(message) == PageCommand::Invalid, "reject noncanonical desktop icon delay");
     const std::pair<std::wstring_view, PageCommand> icons[] = {
         {L"v1|icons|enabled|true", PageCommand::IconsEnable},
@@ -124,17 +134,21 @@ void TestExactVersionedCommands() {
                "desktop icon command has no trailing payload");
     }
     const std::wstring_view calendarCommands[] = {
-        L"v1|calendar|enabled|true", L"v1|calendar|enabled|false",
-        L"v1|calendar|theme|spacious", L"v1|calendar|theme|split",
-        L"v1|calendar|material|liquid-glass", L"v1|calendar|material|frosted-glass",
-        L"v1|calendar|textColor", L"v1|calendar|highlightColor", L"v1|calendar|panelColor", L"v1|calendar|reset",
+        L"v1|calendar|enabled|true", L"v1|calendar|enabled|false",         L"v1|calendar|theme|spacious",
+        L"v1|calendar|theme|split",  L"v1|calendar|material|liquid-glass", L"v1|calendar|material|frosted-glass",
+        L"v1|calendar|textColor",    L"v1|calendar|highlightColor",        L"v1|calendar|panelColor",
+        L"v1|calendar|reset",
     };
     for (const auto message : calendarCommands) {
         Expect(ParsePageCommand(message) != PageCommand::Invalid, "calendar exact allowlist accepts command");
-        Expect(kongdesktop::ui::ParsePageJson(L"\"" + std::wstring(message) + L"\"") == ParsePageCommand(message), "calendar canonical JSON accepted");
-        Expect(ParsePageCommand(std::wstring(message) + L"|extra") == PageCommand::Invalid, "calendar extra field rejected");
-        Expect(ParsePageCommand(std::wstring(message) + std::wstring(1,L'\0')) == PageCommand::Invalid, "calendar NUL rejected");
-        Expect(kongdesktop::ui::ParsePageJson(L" \"" + std::wstring(message) + L"\"") == PageCommand::Invalid, "calendar noncanonical JSON rejected");
+        Expect(kongdesktop::ui::ParsePageJson(L"\"" + std::wstring(message) + L"\"") == ParsePageCommand(message),
+               "calendar canonical JSON accepted");
+        Expect(ParsePageCommand(std::wstring(message) + L"|extra") == PageCommand::Invalid,
+               "calendar extra field rejected");
+        Expect(ParsePageCommand(std::wstring(message) + std::wstring(1, L'\0')) == PageCommand::Invalid,
+               "calendar NUL rejected");
+        Expect(kongdesktop::ui::ParsePageJson(L" \"" + std::wstring(message) + L"\"") == PageCommand::Invalid,
+               "calendar noncanonical JSON rejected");
     }
     const std::pair<std::wstring_view, PageCommand> islandMaterials[] = {
         {L"v1|dynamicIsland|material|none", PageCommand::IslandMaterialNone},
@@ -147,10 +161,11 @@ void TestExactVersionedCommands() {
         {L"v1|dynamicIsland|preview|expanded", PageCommand::IslandPreviewExpanded},
         {L"v1|dynamicIsland|preview|stop", PageCommand::IslandPreviewStop},
         {L"v1|dynamicIsland|screen|0", PageCommand::IslandScreenFirst},
-        {L"v1|dynamicIsland|screen|1", static_cast<PageCommand>(static_cast<int>(PageCommand::IslandScreenFirst)+1)},
+        {L"v1|dynamicIsland|screen|1", static_cast<PageCommand>(static_cast<int>(PageCommand::IslandScreenFirst) + 1)},
         {L"v1|dynamicIsland|screen|64", PageCommand::IslandScreenLast},
         {L"v1|dynamicIsland|hoverDelayMs|100", PageCommand::IslandHoverDelayFirst},
-        {L"v1|dynamicIsland|hoverDelayMs|320", static_cast<PageCommand>(static_cast<int>(PageCommand::IslandHoverDelayFirst)+220)},
+        {L"v1|dynamicIsland|hoverDelayMs|320",
+         static_cast<PageCommand>(static_cast<int>(PageCommand::IslandHoverDelayFirst) + 220)},
         {L"v1|dynamicIsland|hoverDelayMs|1000", PageCommand::IslandHoverDelayLast},
         {L"v1|dynamicIsland|animationSpeed|slow", PageCommand::IslandAnimationSlow},
         {L"v1|dynamicIsland|animationSpeed|normal", PageCommand::IslandAnimationNormal},
@@ -166,28 +181,39 @@ void TestExactVersionedCommands() {
         Expect(ParsePageCommand(std::wstring(item.first) + L"|extra") == PageCommand::Invalid,
                "dynamic island material command still rejects trailing fields");
     }
-    for(const auto* message:{L"v1|dynamicIsland|hoverDelayMs|99",L"v1|dynamicIsland|hoverDelayMs|1001",
-        L"v1|dynamicIsland|hoverDelayMs|0100",L"v1|dynamicIsland|hoverDelayMs|100.0",L"v1|dynamicIsland|hoverDelayMs|+100",
-        L"v1|dynamicIsland|hoverDelayMs|-100",L"v1|dynamicIsland|animationSpeed|Slow",L"v1|dynamicIsland|bounce|large"})
-        Expect(ParsePageCommand(message)==PageCommand::Invalid,"invalid island animation preferences rejected");
-    Expect(kongdesktop::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|true\"")==PageCommand::IslandAutoPopupOn &&
-           kongdesktop::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|false\"")==PageCommand::IslandAutoPopupOff,
+    for (const auto* message : {L"v1|dynamicIsland|hoverDelayMs|99", L"v1|dynamicIsland|hoverDelayMs|1001",
+                                L"v1|dynamicIsland|hoverDelayMs|0100", L"v1|dynamicIsland|hoverDelayMs|100.0",
+                                L"v1|dynamicIsland|hoverDelayMs|+100", L"v1|dynamicIsland|hoverDelayMs|-100",
+                                L"v1|dynamicIsland|animationSpeed|Slow", L"v1|dynamicIsland|bounce|large"})
+        Expect(ParsePageCommand(message) == PageCommand::Invalid, "invalid island animation preferences rejected");
+    Expect(kongdesktop::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|true\"") ==
+                   PageCommand::IslandAutoPopupOn &&
+               kongdesktop::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|false\"") ==
+                   PageCommand::IslandAutoPopupOff,
            "automatic popup accepts both exact boolean commands from WebView JSON");
-    for(const auto* message:{L"v1|dynamicIsland|autoPopupEnabled",L"v1|dynamicIsland|autoPopupEnabled|0",
-        L"v1|dynamicIsland|autoPopupEnabled|False",L"v1|dynamicIsland|autoPopupEnabled|true|extra"})
-        Expect(ParsePageCommand(message)==PageCommand::Invalid,"automatic popup rejects noncanonical commands");
-    Expect(ParsePageCommand(L"v1|organizer|iconSpacing|0")==PageCommand::OrganizerIconSpacingFirst&&
-           ParsePageCommand(L"v1|organizer|iconSpacing|24")==PageCommand::OrganizerIconSpacingLast&&
-           ParsePageCommand(L"v1|organizer|showNames|true")==PageCommand::OrganizerShowNamesOn&&
-           ParsePageCommand(L"v1|organizer|showNames|false")==PageCommand::OrganizerShowNamesOff&&
-           ParsePageCommand(L"v1|organizer|rename")==PageCommand::OrganizerRename,
+    for (const auto* message :
+         {L"v1|dynamicIsland|autoPopupEnabled", L"v1|dynamicIsland|autoPopupEnabled|0",
+          L"v1|dynamicIsland|autoPopupEnabled|False", L"v1|dynamicIsland|autoPopupEnabled|true|extra"})
+        Expect(ParsePageCommand(message) == PageCommand::Invalid, "automatic popup rejects noncanonical commands");
+    Expect(ParsePageCommand(L"v1|organizer|iconSpacing|0") == PageCommand::OrganizerIconSpacingFirst &&
+               ParsePageCommand(L"v1|organizer|iconSpacing|24") == PageCommand::OrganizerIconSpacingLast &&
+               ParsePageCommand(L"v1|organizer|showNames|true") == PageCommand::OrganizerShowNamesOn &&
+               ParsePageCommand(L"v1|organizer|showNames|false") == PageCommand::OrganizerShowNamesOff &&
+               ParsePageCommand(L"v1|organizer|rename") == PageCommand::OrganizerRename,
            "organizer spacing and name visibility commands map to their native settings");
-    for(const auto* message:{L"v1|organizer|iconSpacing|-1",L"v1|organizer|iconSpacing|25",
-        L"v1|organizer|iconSpacing|08",L"v1|organizer|showNames|1",L"v1|organizer|showNames|False"})
-        Expect(ParsePageCommand(message)==PageCommand::Invalid,"invalid organizer appearance commands are rejected");
-    for (auto message : {L"v1|calendar|theme|Split", L"v1|calendar|enabled|TRUE", L"v1|Calendar|reset", L"v1|calendar|textcolor", L"v1|calendar|textColor|#ffffff", L"v1|calendar|panelcolor", L"v1|calendar|panelColor|#ffffff", L"v1|calendar|material|Frosted-glass", L"v1|calendar|theme|unknown"})
+    for (const auto* message :
+         {L"v1|organizer|iconSpacing|-1", L"v1|organizer|iconSpacing|25", L"v1|organizer|iconSpacing|08",
+          L"v1|organizer|showNames|1", L"v1|organizer|showNames|False"})
+        Expect(ParsePageCommand(message) == PageCommand::Invalid, "invalid organizer appearance commands are rejected");
+    for (auto message :
+         {L"v1|calendar|theme|Split", L"v1|calendar|enabled|TRUE", L"v1|Calendar|reset", L"v1|calendar|textcolor",
+          L"v1|calendar|textColor|#ffffff", L"v1|calendar|panelcolor", L"v1|calendar|panelColor|#ffffff",
+          L"v1|calendar|material|Frosted-glass", L"v1|calendar|theme|unknown"})
         Expect(ParsePageCommand(message) == PageCommand::Invalid, "calendar unknown spelling rejected");
-    struct Case { std::wstring_view message; PageCommand command; };
+    struct Case {
+        std::wstring_view message;
+        PageCommand command;
+    };
     const Case cases[] = {
         {L"v1|ready", PageCommand::Ready},
         {L"v1|window|minimize", PageCommand::Minimize},
@@ -226,17 +252,29 @@ void TestExactVersionedCommands() {
 
 void TestMalformedAndUnversionedMessages() {
     const std::wstring_view invalid[] = {
-        L"", L"ready", L"close", L"window|maximize", L"v2|ready", L"V1|ready",
-        L"v1|Ready", L" v1|ready", L"v1|ready ", L"v1|window|fullscreen",
-        L"v1|window|close|now", L"v1|clock|enabled|True", L"v1|clock|enabled|1",
-        L"v1|clock|style|insidedream", L"v1|clock|style|unknown", L"v1||ready",
-        L"{\"command\":\"close\"}", L"v1|clock|style|insideDream|",
+        L"",
+        L"ready",
+        L"close",
+        L"window|maximize",
+        L"v2|ready",
+        L"V1|ready",
+        L"v1|Ready",
+        L" v1|ready",
+        L"v1|ready ",
+        L"v1|window|fullscreen",
+        L"v1|window|close|now",
+        L"v1|clock|enabled|True",
+        L"v1|clock|enabled|1",
+        L"v1|clock|style|insidedream",
+        L"v1|clock|style|unknown",
+        L"v1||ready",
+        L"{\"command\":\"close\"}",
+        L"v1|clock|style|insideDream|",
     };
     for (const auto item : invalid) {
         Expect(ParsePageCommand(item) == PageCommand::Invalid, "unknown or non-exact command is rejected");
     }
-    Expect(ParsePageCommand(std::wstring(100000, L'x')) == PageCommand::Invalid,
-           "oversized command is rejected");
+    Expect(ParsePageCommand(std::wstring(100000, L'x')) == PageCommand::Invalid, "oversized command is rejected");
     for (wchar_t control = 0; control < 32; ++control) {
         std::wstring message = L"v1|ready";
         message.push_back(control);
@@ -253,10 +291,18 @@ void TestMalformedAndUnversionedMessages() {
 
 void TestCanonicalJsonMessages() {
     const std::wstring_view commands[] = {
-        L"v1|ready", L"v1|window|minimize", L"v1|window|maximize", L"v1|window|close",
-        L"v1|window|drag", L"v1|window|dropzone-local", L"v1|window|dropzone-none",
-        L"v1|clock|enabled|true", L"v1|clock|enabled|false",
-        L"v1|clock|style|welfare", L"v1|clock|style|mond", L"v1|clock|style|insideDream",
+        L"v1|ready",
+        L"v1|window|minimize",
+        L"v1|window|maximize",
+        L"v1|window|close",
+        L"v1|window|drag",
+        L"v1|window|dropzone-local",
+        L"v1|window|dropzone-none",
+        L"v1|clock|enabled|true",
+        L"v1|clock|enabled|false",
+        L"v1|clock|style|welfare",
+        L"v1|clock|style|mond",
+        L"v1|clock|style|insideDream",
     };
     for (const auto command : commands) {
         const std::wstring json = L"\"" + std::wstring(command) + L"\"";
@@ -264,11 +310,26 @@ void TestCanonicalJsonMessages() {
                "canonical JSON string maps to the exact protocol enum");
     }
     const std::wstring_view invalid[] = {
-        L"", L"\"", L"\"\"", L"v1|ready", L" \"v1|ready\"", L"\"v1|ready\" ",
-        L"\"v1|ready\"garbage", L"\"v1|ready\"\"", L"\"v1|ready", L"v1|ready\"",
-        L"[\"v1|ready\"]", L"{\"message\":\"v1|ready\"}", L"null", L"true", L"123",
-        L"\"v1|window|close\\u0000extra\"", L"\"v1|rea\\u0064y\"",
-        L"\"v1|ready\\n\"", L"\"v1|ready\\\"\"", L"\"v2|ready\"",
+        L"",
+        L"\"",
+        L"\"\"",
+        L"v1|ready",
+        L" \"v1|ready\"",
+        L"\"v1|ready\" ",
+        L"\"v1|ready\"garbage",
+        L"\"v1|ready\"\"",
+        L"\"v1|ready",
+        L"v1|ready\"",
+        L"[\"v1|ready\"]",
+        L"{\"message\":\"v1|ready\"}",
+        L"null",
+        L"true",
+        L"123",
+        L"\"v1|window|close\\u0000extra\"",
+        L"\"v1|rea\\u0064y\"",
+        L"\"v1|ready\\n\"",
+        L"\"v1|ready\\\"\"",
+        L"\"v2|ready\"",
     };
     for (const auto json : invalid) {
         Expect(kongdesktop::ui::ParsePageJson(json) == PageCommand::Invalid,
@@ -282,23 +343,30 @@ void TestCanonicalJsonMessages() {
     Expect(kongdesktop::ui::ParsePageJson(L"\"" + std::wstring(100000, L'x') + L"\"") == PageCommand::Invalid,
            "oversized JSON string is rejected");
 }
-}  // namespace
+} // namespace
 
 int main() {
-    Expect(static_cast<unsigned>(ParsePageCommand(L"v1|widget|revoke|161"))==static_cast<unsigned>(PageCommand::WidgetRevokeFirst)+160 &&
-           ParsePageCommand(L"v1|widget|grant|176")==PageCommand::WidgetGrantLast &&
-           ParsePageCommand(L"v1|widget|grant|177")==PageCommand::Invalid,
+    Expect(static_cast<unsigned>(ParsePageCommand(L"v1|widget|revoke|161")) ==
+                   static_cast<unsigned>(PageCommand::WidgetRevokeFirst) + 160 &&
+               ParsePageCommand(L"v1|widget|grant|176") == PageCommand::WidgetGrantLast &&
+               ParsePageCommand(L"v1|widget|grant|177") == PageCommand::Invalid,
            "storage permission commands have a bounded range");
     // 让生成表通过真正的原生解析器，覆盖上下限与两个越界值。
-    struct Range { std::wstring_view prefix; int min, max; PageCommand first; };
+    struct Range {
+        std::wstring_view prefix;
+        int min, max;
+        PageCommand first;
+    };
     constexpr Range ranges[]{
 #include "core/ui/page_ranges.inc"
     };
     for (const auto& range : ranges) {
         const auto parse = [&](int n) { return ParsePageCommand(std::wstring(range.prefix) + std::to_wstring(n)); };
         Expect(parse(range.min) == range.first, "range minimum");
-        Expect(static_cast<int>(parse(range.max)) == static_cast<int>(range.first) + range.max - range.min, "range maximum");
-        Expect(parse(range.min - 1) == PageCommand::Invalid && parse(range.max + 1) == PageCommand::Invalid, "range overflow");
+        Expect(static_cast<int>(parse(range.max)) == static_cast<int>(range.first) + range.max - range.min,
+               "range maximum");
+        Expect(parse(range.min - 1) == PageCommand::Invalid && parse(range.max + 1) == PageCommand::Invalid,
+               "range overflow");
     }
 
     TestExactVersionedCommands();

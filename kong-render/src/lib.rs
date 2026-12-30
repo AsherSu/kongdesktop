@@ -3,8 +3,8 @@ mod assets;
 mod canvas;
 mod effects;
 mod ffi;
-mod grid;
 mod gpu_scene;
+mod grid;
 mod measure;
 mod motion;
 mod retained;
@@ -319,26 +319,49 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
         effects::validate_clip(points)?
     }
     if (node.kind == Kind::GpuScene) != node.gpu_scene.is_some()
-        || (node.gpu_scene.is_some() && (node.target == 0 || !node.children.is_empty())) {
+        || (node.gpu_scene.is_some() && (node.target == 0 || !node.children.is_empty()))
+    {
         return Err("invalid GPU node".into());
     }
     if (node.kind == Kind::WebScene) != node.web_scene.is_some()
-        || (node.web_scene.is_some() && (node.target == 0 || !node.children.is_empty())) {
+        || (node.web_scene.is_some() && (node.target == 0 || !node.children.is_empty()))
+    {
         return Err("invalid WebGL node".into());
     }
     if let Some(scene) = &node.web_scene {
-        let valid_source = scene.source.starts_with("web/") && scene.source.ends_with(".html")
-            && scene.source.len() <= 192 && !scene.source.contains("..")
-            && scene.source.bytes().all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+        let valid_source = scene.source.starts_with("web/")
+            && scene.source.ends_with(".html")
+            && scene.source.len() <= 192
+            && !scene.source.contains("..")
+            && scene
+                .source
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
         let valid_fallback = scene.fallback_image.starts_with("assets/")
-            && scene.fallback_image.ends_with(".png") && scene.fallback_image.len() <= 128;
-        if !valid_source || !valid_fallback || scene.fps > 60 || scene.input.drag_height > 96 || scene.uniforms.len() > 32
-            || scene.uniforms.keys().any(|key| key.is_empty() || key.len() > 32
-                || !key.as_bytes()[0].is_ascii_alphabetic()
-                || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
-            || scene.uniforms.values().any(|value| !(value.is_boolean() || value.is_number()
-                || value.as_str().is_some_and(|text| text.len() <= 4096)))
-            || scene.uniforms.values().filter_map(serde_json::Value::as_f64).any(|value| !value.is_finite() || value.abs() > 1e9) {
+            && scene.fallback_image.ends_with(".png")
+            && scene.fallback_image.len() <= 128;
+        if !valid_source
+            || !valid_fallback
+            || scene.fps > 60
+            || scene.input.drag_height > 96
+            || scene.uniforms.len() > 32
+            || scene.uniforms.keys().any(|key| {
+                key.is_empty()
+                    || key.len() > 32
+                    || !key.as_bytes()[0].is_ascii_alphabetic()
+                    || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            })
+            || scene.uniforms.values().any(|value| {
+                !(value.is_boolean()
+                    || value.is_number()
+                    || value.as_str().is_some_and(|text| text.len() <= 4096))
+            })
+            || scene
+                .uniforms
+                .values()
+                .filter_map(serde_json::Value::as_f64)
+                .any(|value| !value.is_finite() || value.abs() > 1e9)
+        {
             return Err("invalid WebGL scene descriptor".into());
         }
     }
@@ -346,10 +369,15 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
         return Err("invalid particle properties".into());
     }
     if let Some(p) = &node.particles {
-        if node.target == 0 || !node.children.is_empty() || p.preset != "winterTree.v1"
-            || p.count == 0 || u64::from(p.count) + u64::from(p.snow_count) > 65536
-            || !(0.0..=3.).contains(&p.intensity) || !(-10.0..=10.).contains(&p.rotation_speed)
-            || !(-65536.0..=65536.).contains(&p.yaw) || !(-1.57..=1.57).contains(&p.tilt)
+        if node.target == 0
+            || !node.children.is_empty()
+            || p.preset != "winterTree.v1"
+            || p.count == 0
+            || u64::from(p.count) + u64::from(p.snow_count) > 65536
+            || !(0.0..=3.).contains(&p.intensity)
+            || !(-10.0..=10.).contains(&p.rotation_speed)
+            || !(-65536.0..=65536.).contains(&p.yaw)
+            || !(-1.57..=1.57).contains(&p.tilt)
         {
             return Err("invalid particle layer".into());
         }
@@ -662,18 +690,45 @@ impl Composer<'_> {
         match node.kind {
             Kind::GpuScene => {
                 let layer = node.gpu_scene.ok_or("missing GPU scene")?;
-                self.next.ops.push((8, node.target, x, y, w, h, 0., 1.,
-                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+                self.next.ops.push((
+                    8,
+                    node.target,
+                    x,
+                    y,
+                    w,
+                    h,
+                    0.,
+                    1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?,
+                ));
             }
             Kind::WebScene => {
                 let layer = node.web_scene.ok_or("missing WebGL scene")?;
-                self.next.ops.push((9, node.target, x, y, w, h, (node.radius as f32).min(w.min(h)*0.5), 1.,
-                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+                self.next.ops.push((
+                    9,
+                    node.target,
+                    x,
+                    y,
+                    w,
+                    h,
+                    (node.radius as f32).min(w.min(h) * 0.5),
+                    1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?,
+                ));
             }
             Kind::Particles => {
                 let layer = node.particles.ok_or("missing particle layer")?;
-                self.next.ops.push((7, node.target, x, y, w, h, 0., 1.,
-                    serde_json::to_string(&layer).map_err(|e| e.to_string())?));
+                self.next.ops.push((
+                    7,
+                    node.target,
+                    x,
+                    y,
+                    w,
+                    h,
+                    0.,
+                    1.,
+                    serde_json::to_string(&layer).map_err(|e| e.to_string())?,
+                ));
             }
             Kind::Canvas => {
                 let drawing = node.drawing.ok_or("missing canvas drawing")?;
@@ -765,7 +820,14 @@ impl Scene {
         let node: Node = serde_json::from_str(json).map_err(|e| e.to_string())?;
         self.compose(node, w, h, ms, false)
     }
-    fn compose(&mut self, node: Node, w: f32, h: f32, ms: u64, allow_empty: bool) -> Result<(), String> {
+    fn compose(
+        &mut self,
+        node: Node,
+        w: f32,
+        h: f32,
+        ms: u64,
+        allow_empty: bool,
+    ) -> Result<(), String> {
         let mut geometry = Vec::new();
         if node.cell.is_some() {
             return Err("grid placement requires a grid parent".into());

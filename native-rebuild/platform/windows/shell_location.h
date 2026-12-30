@@ -12,14 +12,17 @@ inline constexpr const wchar_t* NetworkLocation = L"::{F02C1A0D-BE21-4350-88B0-7
 inline const wchar_t* DockShellLocation(std::wstring_view path) {
     for (const auto* location : {ThisPcLocation, RecycleBinLocation, ControlPanelLocation, NetworkLocation}) {
         const std::wstring_view key(location);
-        if (path.size() == key.size() && _wcsnicmp(path.data(), key.data(), key.size()) == 0) return location;
+        if (path.size() == key.size() && _wcsnicmp(path.data(), key.data(), key.size()) == 0)
+            return location;
     }
     constexpr std::wstring_view classicControlPanel = L"::{21EC2020-3AEA-1069-A2DD-08002B30309D}";
     const std::wstring_view panel(ControlPanelLocation);
-    if (path.size() == classicControlPanel.size() && _wcsnicmp(path.data(), classicControlPanel.data(), path.size()) == 0)
+    if (path.size() == classicControlPanel.size() &&
+        _wcsnicmp(path.data(), classicControlPanel.data(), path.size()) == 0)
         return ControlPanelLocation;
     if (path.size() > panel.size() && path[panel.size()] == L'\\' &&
-        _wcsnicmp(path.data(), panel.data(), panel.size()) == 0) return ControlPanelLocation;
+        _wcsnicmp(path.data(), panel.data(), panel.size()) == 0)
+        return ControlPanelLocation;
     return nullptr;
 }
 
@@ -27,4 +30,4 @@ inline bool IsDockShellTarget(std::wstring_view path) {
     const auto* location = DockShellLocation(path);
     return location && path == location;
 }
-}
+} // namespace kongdesktop::platform::windows

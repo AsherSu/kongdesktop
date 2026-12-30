@@ -18,8 +18,8 @@ namespace kongdesktop::platform::windows {
 struct DockAppearance {
     bool frosted = false;
     bool acrylic = false;
-    bool transparent = false;  // no glass: only the icons are drawn
-    bool reflection = false;   // mirrored, fading icons below the row
+    bool transparent = false; // no glass: only the icons are drawn
+    bool reflection = false;  // mirrored, fading icons below the row
     int reflectionRatio = dock::DefaultReflectionRatio;
     int reflectionTransparency = dock::DefaultReflectionTransparency;
     int iconScale = 100;
@@ -75,8 +75,8 @@ struct DockWindowPorts {
     // Queue an internal drop onto the bin. Completion arrives on the Dock UI thread.
     std::function<bool(const dock::Item& source, const dock::Item& bin)> recycleItem;
     std::function<codex::Badge()> codexBadge = {};
-    std::function<void(const std::string&,bool)> pluginHover = {};
-    std::function<void(const std::string&,float,float)> pluginPress = {};
+    std::function<void(const std::string&, bool)> pluginHover = {};
+    std::function<void(const std::string&, float, float)> pluginPress = {};
     std::function<const PluginView*(const std::string&)> pluginView = {};
 };
 // The Dock: a glass bar at desktop level, positioned in the primary work
@@ -85,12 +85,12 @@ struct DockWindowPorts {
 // places, and files dragged in from outside open a gap where they will land.
 // Animation steps once per composed display frame. Layout is in DIPs.
 class DockWindow final {
-public:
+  public:
     // The glass is larger than the icons: 21 DIP of margin above and below
     // (BarHeight = IconSize + 2 * IconBottom) and Padding on each side.
-    static constexpr float BarHeight = 100, Headroom = 72, IconSize = 58, Gap = 10, Padding = 24,
-                           CornerRadius = 34, BottomMargin = 10, IconBottom = 21, MaxScale = 1.5f,
-                           ExtraWidth = 200, SystemTrayWidth = IconSize;  // control center: an icon tile
+    static constexpr float BarHeight = 100, Headroom = 72, IconSize = 58, Gap = 10, Padding = 24, CornerRadius = 34,
+                           BottomMargin = 10, IconBottom = 21, MaxScale = 1.5f, ExtraWidth = 200,
+                           SystemTrayWidth = IconSize; // control center: an icon tile
     // Magnification reaches two icons on each side and none beyond.
     static constexpr float Reach = 2.8f;
     static constexpr std::size_t None = static_cast<std::size_t>(-1);
@@ -108,8 +108,8 @@ public:
     bool ContainsPreviewPoint(POINT screen) const;
     // Coalesce asynchronous icon completions into one queued redraw.
     void RequestPaint();
-    HWND Handle() const;       // icon layer (input)
-    HWND BarHandle() const;    // glass bar
+    HWND Handle() const;    // icon layer (input)
+    HWND BarHandle() const; // glass bar
     bool Visible() const;
     // Logical visibility is kept separately from the native windows because
     // Explorer can hide/recreate its desktop band while the Dock is running.
@@ -161,8 +161,9 @@ public:
     // The displayed snapshot can lag the session during a drag. Resolve actions
     // by this item's identity, never by an index into a newer session snapshot.
     std::optional<dock::Item> ItemAt(std::size_t index) const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

@@ -4,7 +4,10 @@
 #include <string>
 
 namespace kongdesktop::shell {
-enum class NativeMaterialTarget { Note, MusicDesktop };
+enum class NativeMaterialTarget {
+    Note,
+    MusicDesktop
+};
 // UI-thread intent, never a complete preference snapshot. The host owns consent
 // and source-window lifetime; the target reads current preferences on replay.
 struct NativeMaterialRequest {
@@ -15,4 +18,4 @@ struct NativeMaterialRequest {
     bool acrylic = false;
 };
 using NativeMaterialSelectionHandler = std::function<void(NativeMaterialRequest)>;
-}
+} // namespace kongdesktop::shell

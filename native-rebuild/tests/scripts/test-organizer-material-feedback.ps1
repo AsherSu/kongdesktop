@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('debug','release')][string]$Configuration = 'debug',
-    [ValidateSet('red','green')][string]$Phase = 'green',
+    [ValidateSet('debug', 'release')][string]$Configuration = 'debug',
+    [ValidateSet('red', 'green')][string]$Phase = 'green',
     [switch]$SkipBuild
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,8 @@ if (-not $SkipBuild) {
         $buildLog = Join-Path $runRoot 'session-build.log'
         & cmake --build --preset "windows-$Configuration" --target kongdesktop-organizer-session-test *> $buildLog
         if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $buildLog; throw "Session build failed: $LASTEXITCODE" }
-    } finally { Pop-Location }
+    }
+    finally { Pop-Location }
 }
 $compilerLine = Get-Content -LiteralPath (Join-Path $buildRoot 'CMakeCache.txt') |
     Where-Object { $_.StartsWith('CMAKE_CXX_COMPILER:FILEPATH=') } |
@@ -28,22 +29,23 @@ if (-not $compilerLine) { throw 'No configured C++ compiler in CMake cache.' }
 $compiler = $compilerLine.Substring('CMAKE_CXX_COMPILER:FILEPATH='.Length)
 $missingRoot = Join-Path $runRoot 'missing'
 $fixtureRoot = Join-Path $runRoot 'fixture'
-New-Item -ItemType Directory -Path $missingRoot,$fixtureRoot -Force | Out-Null
+New-Item -ItemType Directory -Path $missingRoot, $fixtureRoot -Force | Out-Null
 $executable = Join-Path $buildRoot 'kongdesktop-organizer-session-test.exe'
 Copy-Item -LiteralPath $executable -Destination $missingRoot
 Copy-Item -LiteralPath $executable -Destination $fixtureRoot
 $fixtureSource = Join-Path $sourceRoot 'tests\unit\organizer_material_fixture.cpp'
 if ((Split-Path $compiler -Leaf) -match '^(cl|clang-cl)(\.exe)?$') {
     $compilerArguments = @(
-        '/nologo','/std:c++17','/LD','/MT','/EHsc','/W4','/WX',
-        '/DUNICODE','/D_UNICODE','/DWIN32_LEAN_AND_MEAN','/DNOMINMAX',
+        '/nologo', '/std:c++17', '/LD', '/MT', '/EHsc', '/W4', '/WX',
+        '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
         "/I$sourceRoot", $fixtureSource, "/Fo$fixtureRoot\", "/Fe$fixtureRoot\KongdesktopGlass.dll",
-        '/link','user32.lib'
+        '/link', 'user32.lib'
     )
-} else {
+}
+else {
     $compilerArguments = @(
-        '-std=c++17','-shared','-static','-Wall','-Wextra','-Wpedantic','-Werror',
-        '-DUNICODE','-D_UNICODE','-DWIN32_LEAN_AND_MEAN','-DNOMINMAX',
+        '-std=c++17', '-shared', '-static', '-Wall', '-Wextra', '-Wpedantic', '-Werror',
+        '-DUNICODE', '-D_UNICODE', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX',
         '-I', $sourceRoot, $fixtureSource, '-o', (Join-Path $fixtureRoot 'KongdesktopGlass.dll'), '-luser32'
     )
     $compilerArguments += if ($Configuration -eq 'debug') { '-g' } else { '-O2' }
@@ -53,9 +55,9 @@ $compileLog = Join-Path $runRoot 'fixture-build.log'
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $compileLog; throw "Fixture compile failed: $LASTEXITCODE" }
 $results = @()
 foreach ($case in @(
-    @{ Directory = $missingRoot; Argument = '--material-unavailable'; Name = 'missing' },
-    @{ Directory = $fixtureRoot; Argument = '--material-feedback'; Name = 'feedback' }
-)) {
+        @{ Directory = $missingRoot; Argument = '--material-unavailable'; Name = 'missing' },
+        @{ Directory = $fixtureRoot; Argument = '--material-feedback'; Name = 'feedback' }
+    )) {
     $log = Join-Path $runRoot "$($case.Name).log"
     & (Join-Path $case.Directory 'kongdesktop-organizer-session-test.exe') $case.Argument *> $log
     $result = [pscustomobject]@{ Case = $case.Name; ExitCode = $LASTEXITCODE; Log = $log }

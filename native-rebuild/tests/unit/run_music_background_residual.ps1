@@ -27,6 +27,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '背景定向测试失败' }
     Write-Output "验证证据：$output"
     Write-Output "历史隔离样本：$fixture"
-} finally {
+}
+finally {
     Pop-Location
 }

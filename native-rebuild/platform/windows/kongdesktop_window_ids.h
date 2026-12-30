@@ -76,4 +76,4 @@ inline bool IsClass(HWND window, const wchar_t* name) {
     return GetClassNameW(window, actual, 64) && wcscmp(actual, name) == 0;
 }
 
-}  // namespace kongdesktop::window_ids
+} // namespace kongdesktop::window_ids

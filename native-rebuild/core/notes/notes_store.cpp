@@ -7,7 +7,7 @@ namespace kongdesktop::notes {
 namespace {
 using Json = nlohmann::json;
 // Decodes one UTF-8 code point at text[at]; false for malformed input.
-bool Next(const std::string &text, std::size_t &at, std::uint32_t &cp) noexcept {
+bool Next(const std::string& text, std::size_t& at, std::uint32_t& cp) noexcept {
     const auto first = static_cast<unsigned char>(text[at++]);
     if (first < 0x80) {
         cp = first;
@@ -43,7 +43,7 @@ bool Space(std::uint32_t cp) noexcept {
     return (cp >= 9 && cp <= 13) || cp == 32 || cp == 0xa0 || cp == 0x3000 || cp == 0xfeff ||
            (cp >= 0x2000 && cp <= 0x200a) || cp == 0x2028 || cp == 0x2029;
 }
-bool Stamp(const Json &value, Millis &out) {
+bool Stamp(const Json& value, Millis& out) {
     if (!value.is_number_integer())
         return false;
     out = value.get<Millis>();
@@ -51,7 +51,7 @@ bool Stamp(const Json &value, Millis &out) {
 }
 } // namespace
 
-bool ValidUtf8(const std::string &text) noexcept {
+bool ValidUtf8(const std::string& text) noexcept {
     std::size_t at = 0;
     std::uint32_t cp = 0;
     while (at < text.size()) {
@@ -60,17 +60,17 @@ bool ValidUtf8(const std::string &text) noexcept {
     }
     return true;
 }
-bool ValidId(const std::string &id) noexcept {
+bool ValidId(const std::string& id) noexcept {
     return !id.empty() && id.size() <= 64 && std::all_of(id.begin(), id.end(), [](char c) {
         return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
     });
 }
-bool ValidNote(const Note &note) noexcept {
+bool ValidNote(const Note& note) noexcept {
     return ValidId(note.id) && note.title.size() <= MaxTitleBytes && note.body.size() <= MaxBodyBytes &&
            note.title.find_first_of("\r\n") == std::string::npos && ValidUtf8(note.title) && ValidUtf8(note.body) &&
            note.createdAt >= 0 && note.updatedAt >= note.createdAt;
 }
-std::size_t CharacterCount(const std::string &text) noexcept {
+std::size_t CharacterCount(const std::string& text) noexcept {
     std::size_t at = 0, count = 0;
     std::uint32_t cp = 0;
     while (at < text.size()) {
@@ -81,7 +81,7 @@ std::size_t CharacterCount(const std::string &text) noexcept {
     }
     return count;
 }
-std::string Preview(const std::string &text, std::size_t maxCodePoints) {
+std::string Preview(const std::string& text, std::size_t maxCodePoints) {
     std::string out;
     std::size_t at = 0, count = 0;
     std::uint32_t cp = 0;
@@ -106,9 +106,9 @@ std::string Preview(const std::string &text, std::size_t maxCodePoints) {
     }
     return out;
 }
-std::string Encode(const NotesState &state) {
+std::string Encode(const NotesState& state) {
     Json notes = Json::array();
-    for (const auto &note : state.notes)
+    for (const auto& note : state.notes)
         notes.push_back({{"id", note.id},
                          {"title", note.title},
                          {"body", note.body},
@@ -117,15 +117,16 @@ std::string Encode(const NotesState &state) {
     Json root{{"version", 1}, {"pinnedId", state.pinnedId}, {"notes", std::move(notes)}};
     if (state.desktopLayoutKnown) {
         root["desktopNotes"] = Json::array();
-        for (const auto &desktop : state.desktopNotes) {
+        for (const auto& desktop : state.desktopNotes) {
             std::string encoded;
-            if (!widget::Encode(desktop.preferences, encoded, DesktopLimits)) return {};
+            if (!widget::Encode(desktop.preferences, encoded, DesktopLimits))
+                return {};
             root["desktopNotes"].push_back({{"id", desktop.id}, {"preferences", Json::parse(encoded)}});
         }
     }
     return root.dump();
 }
-bool Decode(const std::string &text, NotesState &out) {
+bool Decode(const std::string& text, NotesState& out) {
     if (text.size() > MaxFileBytes)
         return false;
     try {
@@ -135,7 +136,7 @@ bool Decode(const std::string &text, NotesState &out) {
             return false;
         NotesState state;
         std::set<std::string> ids;
-        for (const auto &value : root["notes"]) {
+        for (const auto& value : root["notes"]) {
             if (!value.is_object() || !value.contains("id") || !value["id"].is_string() || !value.contains("title") ||
                 !value["title"].is_string() || !value.contains("body") || !value["body"].is_string() ||
                 !value.contains("createdAt") || !value.contains("updatedAt"))
@@ -155,15 +156,19 @@ bool Decode(const std::string &text, NotesState &out) {
                 state.pinnedId = pinned;
         }
         if (root.contains("desktopNotes")) {
-            const auto &desktops = root["desktopNotes"];
-            if (!desktops.is_array() || desktops.size() > MaxNotes) return false;
+            const auto& desktops = root["desktopNotes"];
+            if (!desktops.is_array() || desktops.size() > MaxNotes)
+                return false;
             std::set<std::string> seen;
-            for (const auto &desktop : desktops) {
-                if (!desktop.is_object() || !desktop.contains("id") || !desktop["id"].is_string() || !desktop.contains("preferences")) return false;
+            for (const auto& desktop : desktops) {
+                if (!desktop.is_object() || !desktop.contains("id") || !desktop["id"].is_string() ||
+                    !desktop.contains("preferences"))
+                    return false;
                 NotesState::DesktopNote entry;
                 entry.id = desktop["id"].get<std::string>();
                 if (!ids.count(entry.id) || !seen.insert(entry.id).second ||
-                    !widget::Decode(desktop["preferences"].dump(), entry.preferences, DesktopLimits)) return false;
+                    !widget::Decode(desktop["preferences"].dump(), entry.preferences, DesktopLimits))
+                    return false;
                 state.desktopNotes.push_back(std::move(entry));
             }
             state.desktopLayoutKnown = true;
@@ -171,26 +176,26 @@ bool Decode(const std::string &text, NotesState &out) {
         SortByRecent(state);
         out = std::move(state);
         return true;
-    } catch (const Json::exception &) {
+    } catch (const Json::exception&) {
         return false;
     }
 }
-const Note *Find(const NotesState &state, const std::string &id) noexcept {
-    for (const auto &note : state.notes)
+const Note* Find(const NotesState& state, const std::string& id) noexcept {
+    for (const auto& note : state.notes)
         if (note.id == id)
             return &note;
     return nullptr;
 }
-const Note *Shown(const NotesState &state) noexcept {
+const Note* Shown(const NotesState& state) noexcept {
     if (const auto pinned = Find(state, state.pinnedId))
         return pinned;
     return state.notes.empty() ? nullptr : &state.notes.front();
 }
-void SortByRecent(NotesState &state) {
+void SortByRecent(NotesState& state) {
     std::stable_sort(state.notes.begin(), state.notes.end(),
-                     [](const Note &a, const Note &b) { return a.updatedAt > b.updatedAt; });
+                     [](const Note& a, const Note& b) { return a.updatedAt > b.updatedAt; });
 }
-LoadStatus NotesStore::Load(NotesState &out) const {
+LoadStatus NotesStore::Load(NotesState& out) const {
     if (path_.empty())
         return LoadStatus::Failed;
     if (!files_.Exists(path_)) {
@@ -202,7 +207,7 @@ LoadStatus NotesStore::Load(NotesState &out) const {
         return LoadStatus::Failed;
     return LoadStatus::Loaded;
 }
-bool NotesStore::Save(const NotesState &state) {
+bool NotesStore::Save(const NotesState& state) {
     if (path_.empty() || state.notes.size() > MaxNotes)
         return false;
     const auto text = Encode(state);

@@ -6,8 +6,16 @@
 
 namespace kongdesktop::platform::windows {
 enum class MinimizeAnimationError {
-    None, InvalidSettings, MissingHost, AlreadyRunning, Mapping, StartProcess, HookInstall,
-    StopTimeout, HostExited, UnsupportedArchitecture
+    None,
+    InvalidSettings,
+    MissingHost,
+    AlreadyRunning,
+    Mapping,
+    StartProcess,
+    HookInstall,
+    StopTimeout,
+    HostExited,
+    UnsupportedArchitecture
 };
 struct MinimizeAnimationScope {
     // Zero means the current desktop. Tests must pass their fixture GUI thread.
@@ -37,7 +45,7 @@ struct MinimizeAnimationProcessApi {
     decltype(&WaitForSingleObject) wait = WaitForSingleObject;
 };
 class MinimizeAnimationRuntime final {
-public:
+  public:
     explicit MinimizeAnimationRuntime(MinimizeAnimationScope = {}, MinimizeAnimationTimings = {},
                                       MinimizeAnimationProcessApi = {});
     ~MinimizeAnimationRuntime();
@@ -50,9 +58,10 @@ public:
     // Keeps timed-out destruction observable without a permanent polling thread.
     // A record is released only after both Host exit and target lease cleanup.
     static unsigned PendingCleanup();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 const char* MinimizeAnimationErrorName(MinimizeAnimationError) noexcept;
-}
+} // namespace kongdesktop::platform::windows

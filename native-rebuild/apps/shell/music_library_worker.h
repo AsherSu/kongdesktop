@@ -18,7 +18,13 @@ struct MusicLibraryWorkerOptions {
     std::function<void()> wake;
 };
 
-enum class MusicLibraryPlaybackAction { None, Restore, Play, Enqueue, InsertNext };
+enum class MusicLibraryPlaybackAction {
+    None,
+    Restore,
+    Play,
+    Enqueue,
+    InsertNext
+};
 
 struct MusicLibraryWorkerResult {
     // Only state/artworkId/artworkUrl/error may be sent to the page.
@@ -38,7 +44,7 @@ struct MusicLibraryWorkerResult {
 };
 
 class MusicLibraryWorker final {
-public:
+  public:
     explicit MusicLibraryWorker(MusicLibraryWorkerOptions options);
     ~MusicLibraryWorker();
     MusicLibraryWorker(const MusicLibraryWorker&) = delete;
@@ -52,8 +58,7 @@ public:
     bool Page(std::size_t offset = 0, std::size_t limit = 100);
     // Play returns a library window of at most kMaxMusicTracks containing id.
     // Enqueue/InsertNext return only the requested track.
-    bool Play(std::string id,
-        MusicLibraryPlaybackAction action = MusicLibraryPlaybackAction::Play);
+    bool Play(std::string id, MusicLibraryPlaybackAction action = MusicLibraryPlaybackAction::Play);
     // Coalesces persistent fields; position-only writes at most once per 30s.
     // A failed persistent snapshot is suppressed until it changes or retry is true.
     // Corrupt restored queue files block default saves, including shutdown flush.
@@ -75,9 +80,9 @@ public:
     // Do not call from wake. Save errors remain available through Drain after shutdown.
     void Shutdown();
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

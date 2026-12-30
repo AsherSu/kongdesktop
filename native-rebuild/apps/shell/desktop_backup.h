@@ -10,6 +10,6 @@ struct DesktopBackup {
     std::string settings;
 
     bool Pick(HWND owner);
-    void Run(const std::filesystem::path &data, const std::filesystem::path &wallpapers);
+    void Run(const std::filesystem::path& data, const std::filesystem::path& wallpapers);
 };
 } // namespace kongdesktop::shell

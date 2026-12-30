@@ -1,6 +1,6 @@
 param(
-    [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [ValidateSet('32','64','Both')][string]$Architecture = 'Both',
+    [Parameter(Mandatory = $true)][string]$OutputDirectory,
+    [ValidateSet('32', '64', 'Both')][string]$Architecture = 'Both',
     [switch]$IncludeVerification
 )
 $ErrorActionPreference = 'Stop'
@@ -21,20 +21,20 @@ $ninjaCommand = Get-Command ninja.exe -ErrorAction SilentlyContinue
 $ninja = if ($ninjaCommand) { $ninjaCommand.Source } else { Join-Path $install 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe' }
 if (-not (Test-Path -LiteralPath $ninja -PathType Leaf)) { throw 'Ninja is required to build the minimize animation host.' }
 if ($ninja.Contains('"')) { throw 'Ninja path cannot contain double quotes.' }
-$bitsList = if ($Architecture -eq 'Both') { @('32','64') } else { @($Architecture) }
+$bitsList = if ($Architecture -eq 'Both') { @('32', '64') } else { @($Architecture) }
 foreach ($bits in $bitsList) {
     $build = Join-Path $output "minimize-host-build-$bits"
     $buildLog = Join-Path $output "minimize-host-build-$bits.log"
     $machine = if ($bits -eq '32') { 'x86' } else { 'x64' }
     $testing = if ($IncludeVerification) { 'ON' } else { 'OFF' }
     $targets = if ($IncludeVerification) { 'KongdesktopMinimizeHost kongdesktop-minimize-animation-runtime-test' } else { 'KongdesktopMinimizeHost' }
-    $command = 'call "{0}" {1} >nul && set "VSLANG=1033" && cmake -S "{2}" -B "{3}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DBUILD_TESTING={4} -DCMAKE_MAKE_PROGRAM:FILEPATH="{6}" && cmake --build "{3}" --target {5} --parallel 2' -f $vcvars,$machine,$source,$build,$testing,$targets,$ninja
+    $command = 'call "{0}" {1} >nul && set "VSLANG=1033" && cmake -S "{2}" -B "{3}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DBUILD_TESTING={4} -DCMAKE_MAKE_PROGRAM:FILEPATH="{6}" && cmake --build "{3}" --target {5} --parallel 2' -f $vcvars, $machine, $source, $build, $testing, $targets, $ninja
     & $env:COMSPEC /d /s /c $command *> $buildLog
     if ($LASTEXITCODE -ne 0) {
         Get-Content -LiteralPath $buildLog -Tail 50
         throw "Minimize animation $bits-bit build failed. Full log: $buildLog"
     }
-    foreach ($file in @("KongdesktopMinimizeHost$bits.exe","KongdesktopMinimizeHook$bits.dll")) {
+    foreach ($file in @("KongdesktopMinimizeHost$bits.exe", "KongdesktopMinimizeHook$bits.dll")) {
         $built = Join-Path $build $file
         if (-not (Test-Path -LiteralPath $built -PathType Leaf)) { throw "Missing build output: $built" }
         Copy-Item -LiteralPath $built -Destination (Join-Path $output $file) -Force

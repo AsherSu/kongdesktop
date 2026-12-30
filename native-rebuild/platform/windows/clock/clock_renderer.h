@@ -13,21 +13,24 @@ struct ClockBitmap {
     int originY = 0;
     // With a material the whole bitmap is the widget's rounded body.
     bool panel = false;
-    float cornerRadius = 0;  // DIP
+    float cornerRadius = 0; // DIP
     std::vector<std::uint32_t> pixels;
 };
 // Owns a DirectWrite private font collection. Missing original assets fail explicitly.
 // Pixels are top-down premultiplied BGRA, suitable for UpdateLayeredWindow.
 class ClockRenderer final {
-public:
+  public:
     ClockRenderer();
     ~ClockRenderer();
     bool Initialize();
     // Whose corner radius a panel takes (glass_scope.h); 12 is the time widget's own.
-    void SetGlassScope(std::uint32_t scope) { glassScope_ = scope; }
-    bool Render(clock::Style style, const clock::Appearance& appearance,
-                const SYSTEMTIME& time, unsigned dpi, ClockBitmap& bitmap, bool interactive = false);
-private:
+    void SetGlassScope(std::uint32_t scope) {
+        glassScope_ = scope;
+    }
+    bool Render(clock::Style style, const clock::Appearance& appearance, const SYSTEMTIME& time, unsigned dpi,
+                ClockBitmap& bitmap, bool interactive = false);
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
     std::uint32_t glassScope_ = 12;

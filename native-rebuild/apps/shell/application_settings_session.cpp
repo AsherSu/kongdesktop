@@ -22,14 +22,15 @@ struct Job {
 };
 bool SavesPreferences(const Job& job) {
     return !job.restore && (job.command.action == ApplicationSettingsAction::Language ||
-        job.command.action == ApplicationSettingsAction::UiTheme ||
-        job.command.action == ApplicationSettingsAction::PerformanceSettings ||
-        job.command.action == ApplicationSettingsAction::ChooseGame || job.command.action == ApplicationSettingsAction::RemoveGame ||
-        job.command.action == ApplicationSettingsAction::InterfaceScale ||
-        job.command.action == ApplicationSettingsAction::Autostart ||
-        job.command.action == ApplicationSettingsAction::UpdateReminders ||
-        job.command.action == ApplicationSettingsAction::ChooseDataDirectory ||
-        job.command.action == ApplicationSettingsAction::SetWallpaperDirectory);
+                            job.command.action == ApplicationSettingsAction::UiTheme ||
+                            job.command.action == ApplicationSettingsAction::PerformanceSettings ||
+                            job.command.action == ApplicationSettingsAction::ChooseGame ||
+                            job.command.action == ApplicationSettingsAction::RemoveGame ||
+                            job.command.action == ApplicationSettingsAction::InterfaceScale ||
+                            job.command.action == ApplicationSettingsAction::Autostart ||
+                            job.command.action == ApplicationSettingsAction::UpdateReminders ||
+                            job.command.action == ApplicationSettingsAction::ChooseDataDirectory ||
+                            job.command.action == ApplicationSettingsAction::SetWallpaperDirectory);
 }
 struct UpdateCompletion {
     bool manual = true;
@@ -37,22 +38,23 @@ struct UpdateCompletion {
 };
 // The settings page only reads these; the picker runs on the UI thread and the
 // chosen directory is applied by the worker like the other preference writes.
-std::string ChooseSettingsPath(HWND owner, const wchar_t* title, const std::string& initial, bool game=false) {
+std::string ChooseSettingsPath(HWND owner, const wchar_t* title, const std::string& initial, bool game = false) {
     std::string chosen;
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     IFileOpenDialog* dialog = nullptr;
-    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
-                                   IID_PPV_ARGS(&dialog)))) {
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
         DWORD options = 0;
         if (SUCCEEDED(dialog->GetOptions(&options)))
-            dialog->SetOptions(options | (game ? FOS_FILEMUSTEXIST : FOS_PICKFOLDERS) | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-        const COMDLG_FILTERSPEC filter{L"*.exe",L"*.exe"};
-        if (game) dialog->SetFileTypes(1,&filter);
+            dialog->SetOptions(options | (game ? FOS_FILEMUSTEXIST : FOS_PICKFOLDERS) | FOS_FORCEFILESYSTEM |
+                               FOS_PATHMUSTEXIST);
+        const COMDLG_FILTERSPEC filter{L"*.exe", L"*.exe"};
+        if (game)
+            dialog->SetFileTypes(1, &filter);
         dialog->SetTitle(title);
         if (!initial.empty()) {
             IShellItem* folder = nullptr;
-            if (SUCCEEDED(SHCreateItemFromParsingName(std::filesystem::u8path(initial).c_str(),
-                                                      nullptr, IID_PPV_ARGS(&folder)))) {
+            if (SUCCEEDED(SHCreateItemFromParsingName(std::filesystem::u8path(initial).c_str(), nullptr,
+                                                      IID_PPV_ARGS(&folder)))) {
                 dialog->SetFolder(folder);
                 folder->Release();
             }
@@ -67,7 +69,8 @@ std::string ChooseSettingsPath(HWND owner, const wchar_t* title, const std::stri
                         chosen.resize(static_cast<std::size_t>(bytes));
                         if (WideCharToMultiByte(CP_UTF8, 0, path, -1, chosen.data(), bytes, nullptr, nullptr))
                             chosen.pop_back();
-                        else chosen.clear();
+                        else
+                            chosen.clear();
                     }
                     CoTaskMemFree(path);
                 }
@@ -76,7 +79,8 @@ std::string ChooseSettingsPath(HWND owner, const wchar_t* title, const std::stri
         }
         dialog->Release();
     }
-    if (SUCCEEDED(initialized)) CoUninitialize();
+    if (SUCCEEDED(initialized))
+        CoUninitialize();
     return chosen;
 }
 struct DirectoryChoice {
@@ -93,10 +97,11 @@ struct UpdateCallbacks {
 };
 void SetSessionError(Snapshot& snapshot, const char* error) {
     if (snapshot.error == "performance-rollback" || snapshot.error == "performance-runtime" ||
-        snapshot.error == "balanced-rollback" || snapshot.error == "balanced-runtime") return;
+        snapshot.error == "balanced-rollback" || snapshot.error == "balanced-runtime")
+        return;
     snapshot.error = error;
 }
-}
+} // namespace
 struct ApplicationSettingsSession::Impl {
     HINSTANCE instance;
     const DWORD owner = GetCurrentThreadId();
@@ -128,8 +133,7 @@ struct ApplicationSettingsSession::Impl {
     std::function<std::string(const std::string&)> chooseDataDirectory;
     std::function<std::string(const std::string&, std::string&)> setDataDirectory;
     void RefreshPaths() {
-        wallpaperRoot = wallpaperResolver ? wallpaperResolver(snapshot.preferences.wallpaperDirectory)
-                                          : std::string{};
+        wallpaperRoot = wallpaperResolver ? wallpaperResolver(snapshot.preferences.wallpaperDirectory) : std::string{};
     }
     Snapshot WithPaths(Snapshot value) const {
         value.dataDirectory = dataRoot;
@@ -148,24 +152,28 @@ struct ApplicationSettingsSession::Impl {
         chooseDataDirectory = std::move(options.testPorts.chooseDataDirectory);
         wallpaperResolver = std::move(options.wallpaperDirectory);
         setDataDirectory = std::move(options.setDataDirectory);
-        file = options.testPorts.preferencesFile ? std::move(options.testPorts.preferencesFile)
-            : windows::CreateApplicationSettingsFile(std::move(options.preferencesPath));
+        file = options.testPorts.preferencesFile
+                   ? std::move(options.testPorts.preferencesFile)
+                   : windows::CreateApplicationSettingsFile(std::move(options.preferencesPath));
         startup = options.testPorts.startup ? std::move(options.testPorts.startup)
-            : windows::CreateApplicationStartupRegistration(options.verification, windows::SystemStartupTaskHooks());
+                                            : windows::CreateApplicationStartupRegistration(
+                                                  options.verification, windows::SystemStartupTaskHooks());
         updates = options.testPorts.updates ? std::move(options.testPorts.updates)
-            : windows::CreateApplicationUpdateTransport(options.verification);
+                                            : windows::CreateApplicationUpdateTransport(options.verification);
         installer = options.testPorts.installer ? std::move(options.testPorts.installer)
-            : windows::CreateApplicationUpdateInstaller(options.verification);
+                                                : windows::CreateApplicationUpdateInstaller(options.verification);
         auto executable = options.testPorts.executablePath.empty() ? windows::ApplicationSettingsExecutablePath()
-            : std::move(options.testPorts.executablePath);
+                                                                   : std::move(options.testPorts.executablePath);
         installDirectory = std::filesystem::path(executable).parent_path().wstring();
-        service = std::make_unique<application_settings::Service>(*file, *startup, std::move(executable),
-                                                                  std::move(apply), &preferenceCancellation, !options.verification);
+        service = std::make_unique<application_settings::Service>(
+            *file, *startup, std::move(executable), std::move(apply), &preferenceCancellation, !options.verification);
         service->LoadPreferences();
         snapshot = service->State();
         RefreshPaths();
     }
-    ~Impl() { JoinShutdown(); }
+    ~Impl() {
+        JoinShutdown();
+    }
 
     static LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
         auto* self = reinterpret_cast<Impl*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
@@ -174,30 +182,36 @@ struct ApplicationSettingsSession::Impl {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if ((message == CompletedMessage || (message == WM_TIMER && wparam == CompletionTimer)) && self) {
-            try { self->Drain(); } catch (...) {}
+            try {
+                self->Drain();
+            } catch (...) {}
             return 0;
         }
-        if (message == WM_NCDESTROY) SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        if (message == WM_NCDESTROY)
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
         return DefWindowProcW(hwnd, message, wparam, lparam);
     }
     bool EnsureWorker() {
-        if (worker.joinable()) return true;
+        if (worker.joinable())
+            return true;
         WNDCLASSEXW cls{};
         cls.cbSize = sizeof(cls);
         cls.hInstance = instance;
         cls.lpfnWndProc = WindowProcedure;
         cls.lpszClassName = WindowClass;
-        if (!RegisterClassExW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
-        HWND hwnd = CreateWindowExW(0, WindowClass, L"", 0, 0, 0, 0, 0,
-                                    HWND_MESSAGE, nullptr, instance, this);
-        if (!hwnd) return false;
+        if (!RegisterClassExW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            return false;
+        HWND hwnd = CreateWindowExW(0, WindowClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, instance, this);
+        if (!hwnd)
+            return false;
         {
             std::lock_guard<std::mutex> lock(mutex);
             window = hwnd;
             workerRunning = true;
         }
-        try { worker = std::thread([this] { Run(); }); }
-        catch (...) {
+        try {
+            worker = std::thread([this] { Run(); });
+        } catch (...) {
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 window = nullptr;
@@ -215,7 +229,8 @@ struct ApplicationSettingsSession::Impl {
         const auto callbacks = updateCallbacks;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (cancellation.cancelled || (!completed && !progressSnapshot)) return;
+            if (cancellation.cancelled || (!completed && !progressSnapshot))
+                return;
             const auto revision = snapshot.revision + 1;
             const bool dataSelection = completed && completed->directory;
             if (completed) {
@@ -223,23 +238,29 @@ struct ApplicationSettingsSession::Impl {
                     // This setting lives outside the preferences file. Keep the
                     // active root and any outstanding service error unchanged.
                     auto& result = *completed->directory;
-                    if (result.error.empty()) dataChoice.pending = std::move(result.pending);
+                    if (result.error.empty())
+                        dataChoice.pending = std::move(result.pending);
                     dataChoice.error = std::move(result.error);
-                } else snapshot = std::move(completed->snapshot);
+                } else
+                    snapshot = std::move(completed->snapshot);
                 update = std::move(completed->update);
                 completed.reset();
                 KillTimer(window, CompletionTimer);
                 snapshot.busy = false;
-            } else snapshot = std::move(*progressSnapshot);
+            } else
+                snapshot = std::move(*progressSnapshot);
             progressSnapshot.reset();
             snapshot.revision = revision;
-            if (!dataSelection) RefreshPaths();
+            if (!dataSelection)
+                RefreshPaths();
             json = application_settings::SerializeSnapshot(WithPaths(snapshot));
             callback = notify;
         }
         // Only the shared callback gate may be touched after a callback destroys us.
         if (callback) {
-            try { callback(json); } catch (...) {}
+            try {
+                callback(json);
+            } catch (...) {}
         }
         if (callbacks->active && update && callbacks->observer) {
             const auto observer = callbacks->observer;
@@ -247,12 +268,15 @@ struct ApplicationSettingsSession::Impl {
         }
     }
     bool Enqueue(Job job) {
-        if (GetCurrentThreadId() != owner || cancellation.cancelled) return false;
+        if (GetCurrentThreadId() != owner || cancellation.cancelled)
+            return false;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (job.restore && restoreRequested) return true;
+            if (job.restore && restoreRequested)
+                return true;
             if (active || pending || completed || snapshot.update.status == "installing") {
-                if (job.restore) return false;
+                if (job.restore)
+                    return false;
                 if (job.command.action != ApplicationSettingsAction::CheckUpdate && snapshot.error.empty()) {
                     snapshot.error = "busy";
                     ++snapshot.revision;
@@ -268,18 +292,21 @@ struct ApplicationSettingsSession::Impl {
         }
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (cancellation.cancelled) return false;
+            if (cancellation.cancelled)
+                return false;
             if (!SetTimer(window, CompletionTimer, 250, nullptr)) {
                 SetSessionError(snapshot, "notification-failed");
                 ++snapshot.revision;
                 return false;
             }
-            if (job.restore) restoreRequested = true;
+            if (job.restore)
+                restoreRequested = true;
             snapshot.busy = true;
             if (!job.restore && job.command.action == ApplicationSettingsAction::CheckUpdate)
                 snapshot.update = {"checking", {}, 0};
             if (!job.restore && job.command.action == ApplicationSettingsAction::DownloadUpdate) {
-                snapshot.update.status = "downloading"; snapshot.update.progress = 0;
+                snapshot.update.status = "downloading";
+                snapshot.update.progress = 0;
             }
             if (!job.restore && job.command.action == ApplicationSettingsAction::InstallUpdate)
                 snapshot.update.status = "installing";
@@ -291,86 +318,118 @@ struct ApplicationSettingsSession::Impl {
     }
     Completion Execute(const Job& job) {
         Completion completedJob;
-        if (job.restore) service->Restore();
-        else switch (job.command.action) {
-        case ApplicationSettingsAction::ChooseDataDirectory: {
-            auto& choice = completedJob.directory.emplace();
-            try {
-                choice.error = setDataDirectory(job.command.directory, choice.pending);
-            } catch (...) { choice.error = "data-directory-save"; }
-            return completedJob;
-        }
-        case ApplicationSettingsAction::ChooseWallpaperDirectory:
-        case ApplicationSettingsAction::PreviewInterfaceScale:
-            break;
-        case ApplicationSettingsAction::Language: service->SetLanguage(job.command.language); break;
-        case ApplicationSettingsAction::UiTheme: service->SetUiTheme(job.command.uiTheme); break;
-        case ApplicationSettingsAction::ChooseGame:
-        case ApplicationSettingsAction::RemoveGame: {
-            auto programs=service->State().preferences.gamePrograms;
-            if (job.command.action==ApplicationSettingsAction::ChooseGame) {
-                const auto selected=std::filesystem::u8path(job.command.directory);
-                if (_wcsicmp(selected.extension().c_str(),L".exe")!=0) break;
-                if (std::any_of(programs.begin(),programs.end(),[&](const auto& entry){
-                    return !_wcsicmp(std::filesystem::u8path(entry).c_str(),selected.c_str());
-                })) break;
-                programs.push_back(job.command.directory);
-            } else {
-                if (job.command.gameIndex>=programs.size()) break;
-                programs.erase(programs.begin()+job.command.gameIndex);
+        if (job.restore)
+            service->Restore();
+        else
+            switch (job.command.action) {
+            case ApplicationSettingsAction::ChooseDataDirectory: {
+                auto& choice = completedJob.directory.emplace();
+                try {
+                    choice.error = setDataDirectory(job.command.directory, choice.pending);
+                } catch (...) {
+                    choice.error = "data-directory-save";
+                }
+                return completedJob;
             }
-            service->SetGamePrograms(std::move(programs));
-            break;
-        }
-        case ApplicationSettingsAction::PerformanceSettings:
-            service->SetPerformanceSettings(job.command.performanceSettings); break;
-        case ApplicationSettingsAction::Autostart: service->SetAutostart(job.command.flag); break;
-        case ApplicationSettingsAction::UpdateReminders: service->SetUpdateReminders(job.command.flag); break;
-        case ApplicationSettingsAction::SetWallpaperDirectory:
-            service->SetWallpaperDirectory(job.command.directory); break;
-        case ApplicationSettingsAction::InterfaceScale:
-            service->SetInterfaceScale(job.command.scalePercent); break;
-        case ApplicationSettingsAction::CheckUpdate: {
-            if (!service->BeginCheck()) break;
-            const auto response = updates->Fetch(cancellation);
-            if (cancellation.cancelled) service->CancelCheck();
-            else {
-                auto result = !response.error.empty()
-                    ? application_settings::ManifestResult{{"error", {}, 0}, response.error}
-                    : application_settings::EvaluateRelease(response.body);
-                service->FinishCheck(result);
-                available = result.update.status == "available" && result.error.empty()
-                    ? std::optional<application_settings::ManifestResult>(result) : std::nullopt;
-                prepared = {};
-                completedJob.update = UpdateCompletion{job.manual, std::move(result)};
+            case ApplicationSettingsAction::ChooseWallpaperDirectory:
+            case ApplicationSettingsAction::PreviewInterfaceScale:
+                break;
+            case ApplicationSettingsAction::Language:
+                service->SetLanguage(job.command.language);
+                break;
+            case ApplicationSettingsAction::UiTheme:
+                service->SetUiTheme(job.command.uiTheme);
+                break;
+            case ApplicationSettingsAction::ChooseGame:
+            case ApplicationSettingsAction::RemoveGame: {
+                auto programs = service->State().preferences.gamePrograms;
+                if (job.command.action == ApplicationSettingsAction::ChooseGame) {
+                    const auto selected = std::filesystem::u8path(job.command.directory);
+                    if (_wcsicmp(selected.extension().c_str(), L".exe") != 0)
+                        break;
+                    if (std::any_of(programs.begin(), programs.end(), [&](const auto& entry) {
+                            return !_wcsicmp(std::filesystem::u8path(entry).c_str(), selected.c_str());
+                        }))
+                        break;
+                    programs.push_back(job.command.directory);
+                } else {
+                    if (job.command.gameIndex >= programs.size())
+                        break;
+                    programs.erase(programs.begin() + job.command.gameIndex);
+                }
+                service->SetGamePrograms(std::move(programs));
+                break;
             }
-            break;
-        }
-        case ApplicationSettingsAction::DownloadUpdate:
-        case ApplicationSettingsAction::InstallUpdate: {
-            if (!available) { service->UnsupportedUpdate(); break; }
-            const auto release = *available;
-            if (job.command.action == ApplicationSettingsAction::DownloadUpdate) {
-                service->UpdateProgress({"downloading", release.update.version, 0});
-                prepared = installer->Download(release, cancellation, [&](int percent) {
-                    if (cancellation.cancelled) return;
-                    service->UpdateProgress({"downloading", release.update.version, std::clamp(percent, 0, 100)});
-                    std::lock_guard<std::mutex> lock(mutex);
-                    progressSnapshot = service->State();
-                    if (window) PostMessageW(window, CompletedMessage, 0, 0);
-                });
+            case ApplicationSettingsAction::PerformanceSettings:
+                service->SetPerformanceSettings(job.command.performanceSettings);
+                break;
+            case ApplicationSettingsAction::Autostart:
+                service->SetAutostart(job.command.flag);
+                break;
+            case ApplicationSettingsAction::UpdateReminders:
+                service->SetUpdateReminders(job.command.flag);
+                break;
+            case ApplicationSettingsAction::SetWallpaperDirectory:
+                service->SetWallpaperDirectory(job.command.directory);
+                break;
+            case ApplicationSettingsAction::InterfaceScale:
+                service->SetInterfaceScale(job.command.scalePercent);
+                break;
+            case ApplicationSettingsAction::CheckUpdate: {
+                if (!service->BeginCheck())
+                    break;
+                const auto response = updates->Fetch(cancellation);
+                if (cancellation.cancelled)
+                    service->CancelCheck();
+                else {
+                    auto result = !response.error.empty()
+                                      ? application_settings::ManifestResult{{"error", {}, 0}, response.error}
+                                      : application_settings::EvaluateRelease(response.body);
+                    service->FinishCheck(result);
+                    available = result.update.status == "available" && result.error.empty()
+                                    ? std::optional<application_settings::ManifestResult>(result)
+                                    : std::nullopt;
+                    prepared = {};
+                    completedJob.update = UpdateCompletion{job.manual, std::move(result)};
+                }
+                break;
             }
-            if (cancellation.cancelled) { service->UpdateProgress({"error", release.update.version, 0}, "update-cancelled"); break; }
-            if (!prepared.error.empty() || prepared.path.empty()) {
-                service->UpdateProgress({"error", release.update.version, 0}, prepared.error.empty() ? "update-cache" : prepared.error); break;
+            case ApplicationSettingsAction::DownloadUpdate:
+            case ApplicationSettingsAction::InstallUpdate: {
+                if (!available) {
+                    service->UnsupportedUpdate();
+                    break;
+                }
+                const auto release = *available;
+                if (job.command.action == ApplicationSettingsAction::DownloadUpdate) {
+                    service->UpdateProgress({"downloading", release.update.version, 0});
+                    prepared = installer->Download(release, cancellation, [&](int percent) {
+                        if (cancellation.cancelled)
+                            return;
+                        service->UpdateProgress({"downloading", release.update.version, std::clamp(percent, 0, 100)});
+                        std::lock_guard<std::mutex> lock(mutex);
+                        progressSnapshot = service->State();
+                        if (window)
+                            PostMessageW(window, CompletedMessage, 0, 0);
+                    });
+                }
+                if (cancellation.cancelled) {
+                    service->UpdateProgress({"error", release.update.version, 0}, "update-cancelled");
+                    break;
+                }
+                if (!prepared.error.empty() || prepared.path.empty()) {
+                    service->UpdateProgress({"error", release.update.version, 0},
+                                            prepared.error.empty() ? "update-cache" : prepared.error);
+                    break;
+                }
+                service->UpdateProgress({"installing", release.update.version, 100});
+                const auto error = installer->Launch(prepared, release, installDirectory);
+                service->UpdateProgress({error.empty() ? "installing" : "ready", release.update.version, 100}, error);
+                break;
             }
-            service->UpdateProgress({"installing", release.update.version, 100});
-            const auto error = installer->Launch(prepared, release, installDirectory);
-            service->UpdateProgress({error.empty() ? "installing" : "ready", release.update.version, 100}, error);
-            break;
-        }
-        case ApplicationSettingsAction::Snapshot: break;
-        }
+            case ApplicationSettingsAction::Snapshot:
+                break;
+            }
         completedJob.snapshot = service->State();
         return completedJob;
     }
@@ -380,19 +439,22 @@ struct ApplicationSettingsSession::Impl {
             {
                 std::unique_lock<std::mutex> lock(mutex);
                 condition.wait(lock, [&] { return cancellation.cancelled || pending.has_value(); });
-                if (cancellation.cancelled && (!pending || !SavesPreferences(*pending))) break;
+                if (cancellation.cancelled && (!pending || !SavesPreferences(*pending)))
+                    break;
                 job = std::move(*pending);
                 pending.reset();
                 active = true;
                 activePreference = SavesPreferences(job);
             }
             Completion result;
-            try { result = Execute(job); }
-            catch (...) {
+            try {
+                result = Execute(job);
+            } catch (...) {
                 if (!job.restore && (job.command.action == ApplicationSettingsAction::DownloadUpdate ||
-                    job.command.action == ApplicationSettingsAction::InstallUpdate))
+                                     job.command.action == ApplicationSettingsAction::InstallUpdate))
                     service->UpdateProgress({"error", service->State().update.version, 0}, "update-installer");
-                else service->CancelCheck();
+                else
+                    service->CancelCheck();
                 result.snapshot = service->State();
                 result.snapshot.busy = false;
                 SetSessionError(result.snapshot, "settings-internal");
@@ -403,10 +465,12 @@ struct ApplicationSettingsSession::Impl {
                 std::lock_guard<std::mutex> lock(mutex);
                 active = false;
                 activePreference = false;
-                if (cancellation.cancelled) break;
+                if (cancellation.cancelled)
+                    break;
                 completed = std::move(result);
                 // An active-job timer drains this same completion if posting fails.
-                if (window) PostMessageW(window, CompletedMessage, 0, 0);
+                if (window)
+                    PostMessageW(window, CompletedMessage, 0, 0);
             }
         }
         std::lock_guard<std::mutex> lock(mutex);
@@ -430,7 +494,8 @@ struct ApplicationSettingsSession::Impl {
             notify = {};
             updateCallbacks->active = false;
             updateCallbacks->observer = {};
-            if (pending && !SavesPreferences(*pending)) pending.reset();
+            if (pending && !SavesPreferences(*pending))
+                pending.reset();
             completed.reset();
             progressSnapshot.reset();
             snapshot.busy = workerRunning;
@@ -451,45 +516,57 @@ struct ApplicationSettingsSession::Impl {
     void FlushPreferences() {
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (!cancellation.cancelled || preferenceCancellation.cancelled) return;
+            if (!cancellation.cancelled || preferenceCancellation.cancelled)
+                return;
         }
-        if (!worker.joinable()) return;
+        if (!worker.joinable())
+            return;
         const HANDLE finished = reinterpret_cast<HANDLE>(worker.native_handle());
         // The wallpaper actor may synchronously notify an owned UI window.
         // Service sent messages while waiting, without reentering page commands.
-        while (MsgWaitForMultipleObjectsEx(1, &finished, INFINITE, QS_SENDMESSAGE,
-                   MWMO_INPUTAVAILABLE) != WAIT_OBJECT_0) {
-            MSG sent{}; PeekMessageW(&sent, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+        while (MsgWaitForMultipleObjectsEx(1, &finished, INFINITE, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE) !=
+               WAIT_OBJECT_0) {
+            MSG sent{};
+            PeekMessageW(&sent, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
         }
         worker.join();
     }
     void JoinShutdown() {
         Shutdown();
-        if (worker.joinable()) worker.join();
+        if (worker.joinable())
+            worker.join();
         std::lock_guard<std::mutex> lock(mutex);
         snapshot.busy = false;
     }
 };
-ApplicationSettingsSession::ApplicationSettingsSession(HINSTANCE instance, ApplicationSettingsOptions options,
-    Notify notify,
+ApplicationSettingsSession::ApplicationSettingsSession(
+    HINSTANCE instance, ApplicationSettingsOptions options, Notify notify,
     std::function<bool(const application_settings::Preferences::PerformanceSettings&)> apply)
     : impl_(std::make_unique<Impl>(instance, std::move(options), std::move(notify), std::move(apply))) {}
 ApplicationSettingsSession::~ApplicationSettingsSession() = default;
-bool ApplicationSettingsSession::Restore() { return impl_->Enqueue({true, {}}); }
+bool ApplicationSettingsSession::Restore() {
+    return impl_->Enqueue({true, {}});
+}
 bool ApplicationSettingsSession::RequestUpdateCheck(bool manual) {
     return impl_->Enqueue({false, {ApplicationSettingsAction::CheckUpdate}, manual});
 }
 void ApplicationSettingsSession::SetUpdateObserver(UpdateObserver observer) {
-    if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled) return;
+    if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled)
+        return;
     impl_->updateCallbacks->observer = std::move(observer);
 }
-std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::ApplicationSettingsPageCommand& command, HWND owner) {
-    if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled) return {};
+std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::ApplicationSettingsPageCommand& command,
+                                                                   HWND owner) {
+    if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled)
+        return {};
     switch (command.action) {
-    case ApplicationSettingsAction::Snapshot: return State();
+    case ApplicationSettingsAction::Snapshot:
+        return State();
     case ApplicationSettingsAction::ChooseWallpaperDirectory: {
-        const auto chosen = ChooseSettingsPath(owner ? owner : impl_->window, L"选择壁纸下载目录", impl_->wallpaperRoot);
-        if (chosen.empty()) return State();
+        const auto chosen =
+            ChooseSettingsPath(owner ? owner : impl_->window, L"选择壁纸下载目录", impl_->wallpaperRoot);
+        if (chosen.empty())
+            return State();
         ui::ApplicationSettingsPageCommand write;
         write.action = ApplicationSettingsAction::SetWallpaperDirectory;
         write.directory = chosen;
@@ -497,20 +574,27 @@ std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::App
         return State();
     }
     case ApplicationSettingsAction::ChooseDataDirectory: {
-        if (!impl_->setDataDirectory || HasWork()) return State();
+        if (!impl_->setDataDirectory || HasWork())
+            return State();
         const auto initial = impl_->dataChoice.pending.empty() ? impl_->dataRoot : impl_->dataChoice.pending;
         ui::ApplicationSettingsPageCommand selection;
         selection.action = ApplicationSettingsAction::ChooseDataDirectory;
-        selection.directory = impl_->chooseDataDirectory ? impl_->chooseDataDirectory(initial)
-            : ChooseSettingsPath(owner ? owner : impl_->window,
-                Preferences().language == "en" ? L"Select user data folder" : L"选择用户数据目录", initial);
-        if (!selection.directory.empty()) impl_->Enqueue({false, std::move(selection)});
+        selection.directory =
+            impl_->chooseDataDirectory
+                ? impl_->chooseDataDirectory(initial)
+                : ChooseSettingsPath(owner ? owner : impl_->window,
+                                     Preferences().language == "en" ? L"Select user data folder" : L"选择用户数据目录",
+                                     initial);
+        if (!selection.directory.empty())
+            impl_->Enqueue({false, std::move(selection)});
         return State();
     }
     case ApplicationSettingsAction::ChooseGame: {
-        auto next=command;
-        next.directory=ChooseSettingsPath(owner,Preferences().language=="en" ? L"Select game executable" : L"选择游戏主程序",{},true);
-        if (!next.directory.empty()) impl_->Enqueue({false,std::move(next)});
+        auto next = command;
+        next.directory = ChooseSettingsPath(
+            owner, Preferences().language == "en" ? L"Select game executable" : L"选择游戏主程序", {}, true);
+        if (!next.directory.empty())
+            impl_->Enqueue({false, std::move(next)});
         return State();
     }
     case ApplicationSettingsAction::PreviewInterfaceScale:
@@ -543,13 +627,21 @@ application_settings::Preferences ApplicationSettingsSession::Preferences() cons
 application_settings::Preferences::PerformanceSettings ApplicationSettingsSession::PerformanceSettings() const {
     return Preferences().performanceSettings;
 }
-bool ApplicationSettingsSession::BalancedMode() const { return Preferences().balancedMode; }
-void ApplicationSettingsSession::Shutdown() { impl_->Shutdown(); }
-void ApplicationSettingsSession::FlushPreferences() { impl_->FlushPreferences(); }
-void ApplicationSettingsSession::JoinShutdown() { impl_->JoinShutdown(); }
+bool ApplicationSettingsSession::BalancedMode() const {
+    return Preferences().balancedMode;
+}
+void ApplicationSettingsSession::Shutdown() {
+    impl_->Shutdown();
+}
+void ApplicationSettingsSession::FlushPreferences() {
+    impl_->FlushPreferences();
+}
+void ApplicationSettingsSession::JoinShutdown() {
+    impl_->JoinShutdown();
+}
 bool ApplicationSettingsSession::HasWork() const {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     return impl_->cancellation.cancelled ? impl_->workerRunning
-        : impl_->active || impl_->pending.has_value() || impl_->completed.has_value();
+                                         : impl_->active || impl_->pending.has_value() || impl_->completed.has_value();
 }
-}
+} // namespace kongdesktop::shell

@@ -6,20 +6,27 @@
 namespace kongdesktop::shell {
 // UI-thread local session; all disk locations derive from the caller's calendar path.
 class TodoSession final {
-public:
-    explicit TodoSession(const std::string& calendarPath,platform::windows::WindowsLocalTime::ZoneReader reader={});
+  public:
+    explicit TodoSession(const std::string& calendarPath, platform::windows::WindowsLocalTime::ZoneReader reader = {});
     platform::windows::CalendarTodoPort Port();
-    todo::RepositorySnapshot Read()const;
+    todo::RepositorySnapshot Read() const;
     todo::CommandResult Dispatch(const todo::Command&);
-    const std::string& BaseDirectory()const{return base_;}
-    const todo::ILocalTimePort& Time()const{return time_;}
+    const std::string& BaseDirectory() const {
+        return base_;
+    }
+    const todo::ILocalTimePort& Time() const {
+        return time_;
+    }
     void RefreshTime();
-    void SetChanged(std::function<void()> changed){changed_=std::move(changed);}
-private:
+    void SetChanged(std::function<void()> changed) {
+        changed_ = std::move(changed);
+    }
+
+  private:
     std::function<void()> changed_;
     std::string base_;
     platform::windows::WindowsLocalTime time_;
     platform::windows::LocalSettingsFileStore files_;
     std::unique_ptr<todo::TodoRepository> repository_;
 };
-}
+} // namespace kongdesktop::shell

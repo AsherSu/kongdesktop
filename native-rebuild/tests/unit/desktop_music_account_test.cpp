@@ -20,7 +20,10 @@ struct Probe {
     std::atomic<int> begins{0}, saved{0}, cleared{0};
 
     void Check(bool value, const char* reason) {
-        if (!value) { failed = true; std::cerr << "FAIL: " << reason << '\n'; }
+        if (!value) {
+            failed = true;
+            std::cerr << "FAIL: " << reason << '\n';
+        }
     }
     void Stop() {
         holdMusic = false;
@@ -43,7 +46,8 @@ struct Probe {
             Check(families.is_array() && !families.empty(), "font enumeration returns installed family names");
             for (const auto& value : families) {
                 Check(value.is_string(), "font bridge exposes family names, not file metadata");
-                if (!value.is_string()) continue;
+                if (!value.is_string())
+                    continue;
                 const auto family = value.get<std::string>();
                 Check(!family.empty() && family.find_first_of("/\\:") == std::string::npos,
                       "font family does not expose a filesystem path");
@@ -51,31 +55,36 @@ struct Probe {
             fontsListed = true;
         }
         if (json.value("type", "") == "music-state" && replacementStarted && !reopened) {
-            if (!json.at("pageOpen").get<bool>()) closed = true;
-            else if (closed) reopened = true;
+            if (!json.at("pageOpen").get<bool>())
+                closed = true;
+            else if (closed)
+                reopened = true;
         }
         if (json.value("type", "") == "music-provider-account-state") {
             Check(json.size() == 4 && json.at("version") == 1 && json.at("revision").is_number_unsigned() &&
-                  json.at("accounts").is_array(), "exact public account state envelope");
+                      json.at("accounts").is_array(),
+                  "exact public account state envelope");
             Check(json.at("accounts").size() == 4, "all four provider accounts stay present");
             for (const auto& account : json.at("accounts")) {
                 Check(account.is_object() && account.size() == 12 && account.at("request").is_number_unsigned() &&
-                      account.at("memberships").is_array(), "exact public account schema");
-                for (const auto* key : {"provider", "status", "phase", "userId", "displayName",
-                                       "qrImage", "qrText", "error", "avatarUrl", "loginMode"})
+                          account.at("memberships").is_array(),
+                      "exact public account schema");
+                for (const auto* key : {"provider", "status", "phase", "userId", "displayName", "qrImage", "qrText",
+                                        "error", "avatarUrl", "loginMode"})
                     Check(account.at(key).is_string(), "account public field types");
                 for (const auto& membership : account.at("memberships"))
-                    Check(membership.is_object() && membership.size() == 6 &&
-                          membership.at("kind").is_string() && membership.at("label").is_string() &&
-                          membership.at("level").is_number_integer() && membership.at("active").is_boolean() &&
-                          membership.at("iconUrl").is_string() && membership.at("expiresAt").is_number_integer(),
+                    Check(membership.is_object() && membership.size() == 6 && membership.at("kind").is_string() &&
+                              membership.at("label").is_string() && membership.at("level").is_number_integer() &&
+                              membership.at("active").is_boolean() && membership.at("iconUrl").is_string() &&
+                              membership.at("expiresAt").is_number_integer(),
                           "exact public membership schema");
             }
             const auto& qq = json.at("accounts").at(1);
             Check(qq.at("provider") == "qq", "QQ state remains in its provider slot");
             const auto request = qq.at("request").get<unsigned>();
             const auto status = qq.at("status").get<std::string>();
-            if (request == 39 && status == "authorizing") holdMusic = true;
+            if (request == 39 && status == "authorizing")
+                holdMusic = true;
             if (request == 41 && status == "loading" && !replacementStarted) {
                 Check(holdMusic && !closed, "replacement begins before queued close/open drains");
                 replacementStarted = true;
@@ -86,10 +95,13 @@ struct Probe {
             if (request == 41 && status == "signed-in") {
                 Check(reopened && saved == 1, "replacement login survives the old queued close");
                 Check(qq.at("avatarUrl") == "https://q1.qlogo.cn/fixture.jpg" &&
-                      qq.at("memberships") == Json::array({{
-                          {"kind", "qq-green-vip"}, {"label", "Green VIP"}, {"level", 5}, {"active", true},
-                          {"iconUrl", "https://y.qq.com/vip5.png"}, {"expiresAt", 2'000'000'000'000LL}
-                      }}), "avatar and all membership fields cross the WebView bridge");
+                          qq.at("memberships") == Json::array({{{"kind", "qq-green-vip"},
+                                                                {"label", "Green VIP"},
+                                                                {"level", 5},
+                                                                {"active", true},
+                                                                {"iconUrl", "https://y.qq.com/vip5.png"},
+                                                                {"expiresAt", 2'000'000'000'000LL}}}),
+                      "avatar and all membership fields cross the WebView bridge");
                 signedIn = true;
             }
             if (request == 41)
@@ -103,9 +115,8 @@ struct Probe {
             }
             if (request == 43 && status == "signed-out") {
                 Check(minimized && blockPageCommands, "minimize cancels without page commands");
-                Check(qq.at("qrImage") == "" && qq.at("qrText") == "" &&
-                      qq.at("userId") == "" && qq.at("displayName") == "" &&
-                      qq.at("avatarUrl") == "" && qq.at("memberships").empty(),
+                Check(qq.at("qrImage") == "" && qq.at("qrText") == "" && qq.at("userId") == "" &&
+                          qq.at("displayName") == "" && qq.at("avatarUrl") == "" && qq.at("memberships").empty(),
                       "native cancellation removes QR and uncommitted identity");
                 minimizedState = true;
             }
@@ -113,7 +124,8 @@ struct Probe {
                 Check(status == "loading" || status == "authorizing" || status == "signed-out",
                       "minimized attempt never publishes its late signed-in reply");
         }
-        if (failed) Stop();
+        if (failed)
+            Stop();
     }
     void Tick() {
         if (GetTickCount64() - started > 20000 || workerTimeout) {
@@ -132,11 +144,15 @@ struct Probe {
             Check(saved == 1 && cleared == 1, "cancelled provider reply cannot replace stored account");
             Stop();
         }
-        if (failed) Stop();
+        if (failed)
+            Stop();
     }
 };
 Probe* active = nullptr;
-void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) { if (active) active->Tick(); }
+void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
+    if (active)
+        active->Tick();
+}
 LRESULT CALLBACK GateMessages(int code, WPARAM wparam, LPARAM lparam) {
     if (code >= 0 && wparam == PM_REMOVE && active) {
         auto& message = *reinterpret_cast<MSG*>(lparam);
@@ -144,16 +160,19 @@ LRESULT CALLBACK GateMessages(int code, WPARAM wparam, LPARAM lparam) {
         const bool music = active->holdMusic && !message.hwnd && message.message == MusicWake;
         // JS visibility/cancel and lifecycle ACK cannot rescue a missing native hide callback.
         const bool page = active->blockPageCommands && message.hwnd == active->app->ManagerHandle() &&
-            (message.message == ApplicationCommand || message.message == LifecycleCleanup);
-        if (music || page) message.message = WM_NULL;
+                          (message.message == ApplicationCommand || message.message == LifecycleCleanup);
+        if (music || page)
+            message.message = WM_NULL;
     }
     return CallNextHookEx(nullptr, code, wparam, lparam);
 }
-}
+} // namespace
 int main() {
-    const auto root = std::filesystem::current_path() /
-        ("desktop-music-account-fixture-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
-    if (!std::filesystem::create_directory(root)) return 1;
+    const auto root =
+        std::filesystem::current_path() / ("desktop-music-account-fixture-" + std::to_string(GetCurrentProcessId()) +
+                                           "-" + std::to_string(GetTickCount64()));
+    if (!std::filesystem::create_directory(root))
+        return 1;
     kongdesktop::shell::DesktopApplicationOptions options;
     options.verification = true;
     options.verificationBuiltInMusic = true;
@@ -173,11 +192,14 @@ int main() {
     options.musicAccounts.save = [&](Provider, const Json&) { ++probe.saved; };
     options.musicAccounts.clear = [&](Provider) { ++probe.cleared; };
     options.musicOnline.execute = [](Provider, std::string_view action, const Json&, const Json&, const Cancelled&) {
-        if (action == "likes") return Json{{"likedIds", Json::array()}};
+        if (action == "likes")
+            return Json{{"likedIds", Json::array()}};
         auto lists = Json::array();
         for (int i = 0; i < 68; ++i) {
-            lists.push_back({{"id", "qq:fixture-" + std::to_string(i)}, {"title", "Fixture playlist"},
-                {"description", std::string(895, 'x')}, {"owned", true}});
+            lists.push_back({{"id", "qq:fixture-" + std::to_string(i)},
+                             {"title", "Fixture playlist"},
+                             {"description", std::string(895, 'x')},
+                             {"owned", true}});
         }
         return Json{{"playlists", std::move(lists)}};
     };
@@ -196,7 +218,8 @@ int main() {
                 result.phase = "waiting";
                 return result;
             }
-            if (attempt == 3) probe.pollEntered = true;
+            if (attempt == 3)
+                probe.pollEntered = true;
             const auto deadline = GetTickCount64() + 5000;
             while (!cancelled() && !(attempt == 2 && probe.reopened)) {
                 if (GetTickCount64() >= deadline) {
@@ -205,13 +228,15 @@ int main() {
                 }
                 Sleep(5);
             }
-            if (attempt == 3) probe.pollCancelled = cancelled();
+            if (attempt == 3)
+                probe.pollCancelled = cancelled();
             // Deliberately return success even after cancellation: native must discard it.
             result.status = "signed-in";
             result.userId = "123";
             result.displayName = "Fixture";
             result.avatarUrl = "https://q1.qlogo.cn/fixture.jpg";
-            result.memberships = {{"qq-green-vip", "Green VIP", 5, true, "https://y.qq.com/vip5.png", 2'000'000'000'000LL}};
+            result.memberships = {
+                {"qq-green-vip", "Green VIP", 5, true, "https://y.qq.com/vip5.png", 2'000'000'000'000LL}};
         }
         return result;
     };
@@ -261,8 +286,10 @@ int main() {
         const auto timer = SetTimer(nullptr, 0, 100, Tick);
         const auto hook = SetWindowsHookExW(WH_GETMESSAGE, GateMessages, nullptr, GetCurrentThreadId());
         probe.Check(timer != 0 && hook != nullptr, "bounded timer and deterministic dispatch gate installed");
-        if (!probe.failed) probe.Check(application.Run() == 0, "isolated shell exits successfully");
-        if (hook) UnhookWindowsHookEx(hook);
+        if (!probe.failed)
+            probe.Check(application.Run() == 0, "isolated shell exits successfully");
+        if (hook)
+            UnhookWindowsHookEx(hook);
         KillTimer(nullptr, timer);
         active = nullptr;
     }
@@ -273,7 +300,8 @@ int main() {
     probe.Check(probe.loggedOut && probe.saved == 1 && probe.cleared == 1,
                 "isolated WebView async QR confirmation/logout roundtrip");
     probe.Check(probe.minimized && probe.minimizedState && probe.pollCancelled && !probe.workerTimeout &&
-                probe.begins == 3, "native minimize cancels a live worker without JS acknowledgement");
+                    probe.begins == 3,
+                "native minimize cancels a live worker without JS acknowledgement");
     const bool passed = !probe.failed;
     std::cout << (passed ? "PASS" : "FAIL")
               << ": WebView close/open/begin, login/logout, native minimize, fonts and secret guard\n";

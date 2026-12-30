@@ -157,28 +157,29 @@
 #define GHOST_X_TILES 20
 #define GHOST_Y_TILES 20
 #define COMPAT_TASKBAR_HEIGHT 70
-#define COMPAT_ICON_SIZE      33
+#define COMPAT_ICON_SIZE 33
 
 // Ported from Potassiumuncher's genie engine (github.com/Potassiumuncher).
-struct Geometry { float x, y, width, height; };
+struct Geometry {
+    float x, y, width, height;
+};
 
-typedef LRESULT (WINAPI *DefWindowProcW_t)(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
+typedef LRESULT(WINAPI* DefWindowProcW_t)(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 DefWindowProcW_t DefWindowProcW_Original;
 
-typedef BOOL (WINAPI *ShowWindow_t)(HWND hWnd, int nCmdShow);
+typedef BOOL(WINAPI* ShowWindow_t)(HWND hWnd, int nCmdShow);
 ShowWindow_t ShowWindow_Original;
 
-typedef BOOL (WINAPI *ShowWindowAsync_t)(HWND hWnd, int nCmdShow);
+typedef BOOL(WINAPI* ShowWindowAsync_t)(HWND hWnd, int nCmdShow);
 ShowWindowAsync_t ShowWindowAsync_Original;
 
-typedef BOOL (WINAPI *SetWindowPlacement_t)(HWND hWnd, const WINDOWPLACEMENT* lpwndpl);
+typedef BOOL(WINAPI* SetWindowPlacement_t)(HWND hWnd, const WINDOWPLACEMENT* lpwndpl);
 SetWindowPlacement_t SetWindowPlacement_Original;
 
-typedef BOOL (WINAPI *CloseWindow_t)(HWND hWnd);
+typedef BOOL(WINAPI* CloseWindow_t)(HWND hWnd);
 CloseWindow_t CloseWindow_Original;
 
-typedef BOOL (WINAPI *SetWindowPos_t)(HWND hWnd, HWND hWndInsertAfter, int X, int Y,
-                                      int cx, int cy, UINT uFlags);
+typedef BOOL(WINAPI* SetWindowPos_t)(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags);
 SetWindowPos_t SetWindowPos_Original;
 
 // Shared Direct2D factory (multi-threaded: several worker threads may render at
@@ -187,17 +188,17 @@ ID2D1Factory* g_d2dFactory = nullptr;
 
 struct MacGenieAnimData {
     HWND hRealWnd;
-    HBITMAP hBitmap;      // 32-bit top-down premultiplied DIB snapshot (w x h)
-    void* pBits;          // its bits (fed straight to D2D CreateBitmap)
-    RECT targetRect;      // the window's DWM extended-frame rect when anim started
-    HMONITOR hMon;        // monitor the genie targets (window's when multi-monitor
-                          // support is on, else the primary)
+    HBITMAP hBitmap; // 32-bit top-down premultiplied DIB snapshot (w x h)
+    void* pBits;     // its bits (fed straight to D2D CreateBitmap)
+    RECT targetRect; // the window's DWM extended-frame rect when anim started
+    HMONITOR hMon;   // monitor the genie targets (window's when multi-monitor
+                     // support is on, else the primary)
     int width;
     int height;
-    int targetDockX;      // taskbar button X located via UI Automation
-    BOOL isRising;        // FALSE = minimize (flow in), TRUE = restore (flow out)
+    int targetDockX; // taskbar button X located via UI Automation
+    BOOL isRising;   // FALSE = minimize (flow in), TRUE = restore (flow out)
     LONG_PTR originalExStyle;
-    BOOL hiddenByCloak;   // rising only: TRUE when hidden via DWM cloak
+    BOOL hiddenByCloak;      // rising only: TRUE when hidden via DWM cloak
     HANDLE hFirstFrameShown; // falling only: event signaled once the ghost's first
                              // frame is composed; NULL when unused
     int durationMs;
@@ -205,27 +206,32 @@ struct MacGenieAnimData {
     // on the DefWindowProcW SC_MINIMIZE path when the taskbar is set to auto-hide.
     BOOL requestedUnhide;
     HWND hNextApp;
-    int  unhideDurationMs;
+    int unhideDurationMs;
     BOOL deferredMinimize;
 };
 
 // Handed to MacGenieLaunchThread: launch hiding uses DWM cloak, while the
 // original style remains part of the shared rising-animation contract.
 struct MacGenieLaunchData {
-    HWND     hWnd;
+    HWND hWnd;
     LONG_PTR originalExStyle;
 };
 
 // Cached snapshot for the restore animation. The DIB section owns pBits, so
 // DeleteObject(hBmp) frees both. Snapshot model from Potassiumuncher's engine.
-struct SnapCache { HBITMAP hBmp; void* pBits; int w; int h; };
+struct SnapCache {
+    HBITMAP hBmp;
+    void* pBits;
+    int w;
+    int h;
+};
 
 // --- THE VAULTS ---
 std::unordered_map<HWND, SnapCache> g_SnapshotCache;
-std::unordered_map<HWND, int> g_IconPositions;            // per-window learned icon X
+std::unordered_map<HWND, int> g_IconPositions;                // per-window learned icon X
 std::unordered_map<std::wstring, int> g_ProcessIconPositions; // per-process fallback
-std::unordered_set<HWND> g_LaunchSeen;   // windows we've already shown/animated once
-std::unordered_set<HWND> g_AnimActive;   // windows with a genie currently in flight
+std::unordered_set<HWND> g_LaunchSeen;                        // windows we've already shown/animated once
+std::unordered_set<HWND> g_AnimActive;                        // windows with a genie currently in flight
 std::mutex g_CacheMutex;
 std::unordered_set<HWND> g_CloakedWindows;
 std::mutex g_CloakMutex;
@@ -235,7 +241,7 @@ std::atomic<int> g_durationMs{450};
 std::atomic<bool> g_openAnimation{true};
 std::atomic<bool> g_launchAnimation{false};
 std::atomic<bool> g_multiMonitor{false};
-std::atomic<int>  g_unhideDurationMs{450};
+std::atomic<int> g_unhideDurationMs{450};
 std::atomic<bool> g_unhideEnabled{true};
 // false = modern Direct2D genie (Potassiumuncher's engine), true = the original
 // v2.2.0 strip-based GDI genie, offered as an opt-in "classic" style.
@@ -249,7 +255,7 @@ std::atomic<bool> g_classicEngine{false};
 // preference to HIS's join-and-pump StopAndJoinAllThreads: pumping messages while
 // unloading can re-enter our six hooks under @include *.)
 std::atomic<bool> g_unloading{false};
-std::atomic<int>  g_workerCount{0};
+std::atomic<int> g_workerCount{0};
 std::mutex g_WorkerGateMutex;
 HANDLE g_unloadEvent = NULL;
 
@@ -267,23 +273,26 @@ void MacGenieUnregisterWork() {
 }
 
 bool WaitForNextAnimationFrame() {
-    return g_unloadEvent &&
-           WaitForSingleObject(g_unloadEvent, 8) == WAIT_TIMEOUT &&
+    return g_unloadEvent && WaitForSingleObject(g_unloadEvent, 8) == WAIT_TIMEOUT &&
            !g_unloading.load(std::memory_order_acquire);
 }
 
 void MacGenieLoadSettings() {
     int ms = Wh_GetIntSetting(L"duration_ms");
-    if (ms < 50) ms = 50;
-    if (ms > 2000) ms = 2000;
+    if (ms < 50)
+        ms = 50;
+    if (ms > 2000)
+        ms = 2000;
     g_durationMs.store(ms, std::memory_order_relaxed);
     g_openAnimation.store(Wh_GetIntSetting(L"open_animation") != 0, std::memory_order_relaxed);
     g_launchAnimation.store(Wh_GetIntSetting(L"launch_animation") != 0, std::memory_order_relaxed);
     g_multiMonitor.store(Wh_GetIntSetting(L"multi_monitor") != 0, std::memory_order_relaxed);
 
     int unhide_ms = Wh_GetIntSetting(L"unhide_duration_ms");
-    if (unhide_ms < 0) unhide_ms = 0;
-    if (unhide_ms > 5000) unhide_ms = 5000;
+    if (unhide_ms < 0)
+        unhide_ms = 0;
+    if (unhide_ms > 5000)
+        unhide_ms = 5000;
     g_unhideDurationMs.store(unhide_ms, std::memory_order_relaxed);
     g_unhideEnabled.store(Wh_GetIntSetting(L"unhide_taskbar") != 0, std::memory_order_relaxed);
 
@@ -358,32 +367,40 @@ static void MacGenieUndoRisingHide(HWND hWnd, LONG_PTR originalExStyle, BOOL clo
 // only fires on real top-level windows. The size check stays on the placement /
 // window rect; the animation geometry (below) uses the DWM extended frame bounds.
 static bool MacGenieShouldAnimate(HWND hWnd) {
-    if (!hWnd) return false;
+    if (!hWnd)
+        return false;
     LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
-    if (style & WS_CHILD) return false;
+    if (style & WS_CHILD)
+        return false;
 
     RECT r;
     if (IsIconic(hWnd)) {
         WINDOWPLACEMENT wp;
         wp.length = sizeof(wp);
-        if (!GetWindowPlacement(hWnd, &wp)) return false;
+        if (!GetWindowPlacement(hWnd, &wp))
+            return false;
         r = wp.rcNormalPosition;
     } else if (!GetWindowRect(hWnd, &r)) {
         return false;
     }
-    if ((r.right - r.left) < 40 || (r.bottom - r.top) < 40) return false;
+    if ((r.right - r.left) < 40 || (r.bottom - r.top) < 40)
+        return false;
     return true;
 }
 
 // A real, top-level window with a title bar (skips child windows, tool windows,
 // and borderless popups / menus / tooltips / splash screens).
 static bool MacGenieIsLaunchWindow(HWND hWnd) {
-    if (!hWnd) return false;
-    if (GetAncestor(hWnd, GA_ROOT) != hWnd) return false;
+    if (!hWnd)
+        return false;
+    if (GetAncestor(hWnd, GA_ROOT) != hWnd)
+        return false;
     LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
-    if (!(style & WS_CAPTION)) return false;
+    if (!(style & WS_CAPTION))
+        return false;
     LONG_PTR exStyle = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
-    if (exStyle & WS_EX_TOOLWINDOW) return false;
+    if (exStyle & WS_EX_TOOLWINDOW)
+        return false;
     return MacGenieShouldAnimate(hWnd);
 }
 
@@ -393,14 +410,12 @@ static bool MacGenieIsLaunchWindow(HWND hWnd) {
 // -------------------------------------------------------------------------
 
 // Ported from Potassiumuncher's genie engine (github.com/Potassiumuncher).
-static ID2D1PathGeometry* CreateQuadGeo(
-    ID2D1Factory* factory,
-    D2D1_POINT_2F p0, D2D1_POINT_2F p1,
-    D2D1_POINT_2F p2, D2D1_POINT_2F p3)
-{
+static ID2D1PathGeometry* CreateQuadGeo(ID2D1Factory* factory, D2D1_POINT_2F p0, D2D1_POINT_2F p1, D2D1_POINT_2F p2,
+                                        D2D1_POINT_2F p3) {
     ID2D1PathGeometry* geo = nullptr;
     factory->CreatePathGeometry(&geo);
-    if (!geo) return nullptr;
+    if (!geo)
+        return nullptr;
     ID2D1GeometrySink* sink = nullptr;
     geo->Open(&sink);
     sink->BeginFigure(p0, D2D1_FIGURE_BEGIN_FILLED);
@@ -415,17 +430,20 @@ static ID2D1PathGeometry* CreateQuadGeo(
 
 // Ported from Potassiumuncher's genie engine (github.com/Potassiumuncher).
 static D2D1_POINT_2F BloatPoint(D2D1_POINT_2F p, D2D1_POINT_2F c, float amount = 0.5f) {
-    float dx = p.x - c.x; float dy = p.y - c.y;
-    float len = sqrtf(dx*dx + dy*dy);
-    if (len < 0.001f) return p;
-    return D2D1::Point2F(p.x + (dx/len)*amount, p.y + (dy/len)*amount);
+    float dx = p.x - c.x;
+    float dy = p.y - c.y;
+    float len = sqrtf(dx * dx + dy * dy);
+    if (len < 0.001f)
+        return p;
+    return D2D1::Point2F(p.x + (dx / len) * amount, p.y + (dy / len) * amount);
 }
 
 // Ported from Potassiumuncher's genie engine (github.com/Potassiumuncher).
 HWND FindTaskbarForMonitor(HMONITOR hMon) {
     HWND hMainTray = FindWindowW(L"Shell_TrayWnd", NULL);
     HMONITOR mainMon = MonitorFromWindow(hMainTray, MONITOR_DEFAULTTOPRIMARY);
-    if (hMon == mainMon || !hMon) return hMainTray;
+    if (hMon == mainMon || !hMon)
+        return hMainTray;
 
     HWND hSecTray = NULL;
     while ((hSecTray = FindWindowExW(NULL, hSecTray, L"Shell_SecondaryTrayWnd", NULL)) != NULL) {
@@ -459,7 +477,8 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
                 if (name) {
                     procNameLower = (name + 1);
                     size_t dotPos = procNameLower.find(L'.');
-                    if (dotPos != std::wstring::npos) procNameLower = procNameLower.substr(0, dotPos);
+                    if (dotPos != std::wstring::npos)
+                        procNameLower = procNameLower.substr(0, dotPos);
                     std::transform(procNameLower.begin(), procNameLower.end(), procNameLower.begin(), ::towlower);
                 }
             }
@@ -477,9 +496,11 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
 
     if (hr == S_OK || hr == S_FALSE || hr == RPC_E_CHANGED_MODE) {
         IUIAutomation* pAutomation = nullptr;
-        HRESULT hrUia = CoCreateInstance(__uuidof(CUIAutomation8), NULL, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation), (void**)&pAutomation);
+        HRESULT hrUia = CoCreateInstance(__uuidof(CUIAutomation8), NULL, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation),
+                                         (void**)&pAutomation);
         if (FAILED(hrUia)) {
-            hrUia = CoCreateInstance(__uuidof(CUIAutomation), NULL, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation), (void**)&pAutomation);
+            hrUia = CoCreateInstance(__uuidof(CUIAutomation), NULL, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation),
+                                     (void**)&pAutomation);
         }
 
         if (SUCCEEDED(hrUia) && pAutomation) {
@@ -494,21 +515,31 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
                     std::transform(titleLower.begin(), titleLower.end(), titleLower.begin(), ::towlower);
 
                     std::wstring procHintLower = procNameLower;
-                    if (procNameLower == L"chrome") procHintLower = L"google chrome";
-                    else if (procNameLower == L"msedge") procHintLower = L"microsoft edge";
-                    else if (procNameLower == L"firefox") procHintLower = L"firefox";
-                    else if (procNameLower == L"brave") procHintLower = L"brave";
-                    else if (procNameLower == L"opera") procHintLower = L"opera";
-                    else if (procNameLower == L"vivaldi") procHintLower = L"vivaldi";
+                    if (procNameLower == L"chrome")
+                        procHintLower = L"google chrome";
+                    else if (procNameLower == L"msedge")
+                        procHintLower = L"microsoft edge";
+                    else if (procNameLower == L"firefox")
+                        procHintLower = L"firefox";
+                    else if (procNameLower == L"brave")
+                        procHintLower = L"brave";
+                    else if (procNameLower == L"opera")
+                        procHintLower = L"opera";
+                    else if (procNameLower == L"vivaldi")
+                        procHintLower = L"vivaldi";
 
                     IUIAutomationCondition* pButtonCond = nullptr;
                     IUIAutomationCondition* pListItemCond = nullptr;
                     IUIAutomationCondition* pOrCond = nullptr;
 
-                    VARIANT varBtn; varBtn.vt = VT_I4; varBtn.lVal = UIA_ButtonControlTypeId;
+                    VARIANT varBtn;
+                    varBtn.vt = VT_I4;
+                    varBtn.lVal = UIA_ButtonControlTypeId;
                     pAutomation->CreatePropertyCondition(UIA_ControlTypePropertyId, varBtn, &pButtonCond);
 
-                    VARIANT varList; varList.vt = VT_I4; varList.lVal = UIA_ListItemControlTypeId;
+                    VARIANT varList;
+                    varList.vt = VT_I4;
+                    varList.lVal = UIA_ListItemControlTypeId;
                     pAutomation->CreatePropertyCondition(UIA_ControlTypePropertyId, varList, &pListItemCond);
 
                     if (pButtonCond && pListItemCond) {
@@ -516,7 +547,8 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
                     }
 
                     IUIAutomationElementArray* pArray = nullptr;
-                    if (pOrCond && SUCCEEDED(pTrayElement->FindAll(TreeScope_Descendants, pOrCond, &pArray)) && pArray) {
+                    if (pOrCond && SUCCEEDED(pTrayElement->FindAll(TreeScope_Descendants, pOrCond, &pArray)) &&
+                        pArray) {
                         int length = 0;
                         pArray->get_Length(&length);
 
@@ -533,34 +565,50 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
                                 BSTR name;
                                 if (SUCCEEDED(pItem->get_CurrentName(&name)) && name) {
                                     std::wstring uiaNameLower = name;
-                                    std::transform(uiaNameLower.begin(), uiaNameLower.end(), uiaNameLower.begin(), ::towlower);
+                                    std::transform(uiaNameLower.begin(), uiaNameLower.end(), uiaNameLower.begin(),
+                                                   ::towlower);
 
                                     if (!uiaNameLower.empty()) {
                                         int score = 0;
 
-                                        if (titleLower == uiaNameLower) score += 1000;
-                                        if (!titleLower.empty() && titleLower.find(uiaNameLower) != std::wstring::npos) score += 500;
-                                        if (!uiaNameLower.empty() && uiaNameLower.find(titleLower) != std::wstring::npos) score += 500;
+                                        if (titleLower == uiaNameLower)
+                                            score += 1000;
+                                        if (!titleLower.empty() && titleLower.find(uiaNameLower) != std::wstring::npos)
+                                            score += 500;
+                                        if (!uiaNameLower.empty() &&
+                                            uiaNameLower.find(titleLower) != std::wstring::npos)
+                                            score += 500;
 
-                                        if (!procNameLower.empty() && uiaNameLower.find(procNameLower) != std::wstring::npos) score += 400;
+                                        if (!procNameLower.empty() &&
+                                            uiaNameLower.find(procNameLower) != std::wstring::npos)
+                                            score += 400;
                                         if (!procHintLower.empty() && procHintLower != procNameLower &&
-                                            uiaNameLower.find(procHintLower) != std::wstring::npos) score += 900;
+                                            uiaNameLower.find(procHintLower) != std::wstring::npos)
+                                            score += 900;
 
                                         std::wstring currentWord;
                                         for (wchar_t c : titleLower) {
                                             if (iswalnum(c)) {
                                                 currentWord += c;
                                             } else {
-                                                if (currentWord.length() >= 4 && uiaNameLower.find(currentWord) != std::wstring::npos) score += 50;
+                                                if (currentWord.length() >= 4 &&
+                                                    uiaNameLower.find(currentWord) != std::wstring::npos)
+                                                    score += 50;
                                                 currentWord.clear();
                                             }
                                         }
-                                        if (currentWord.length() >= 4 && uiaNameLower.find(currentWord) != std::wstring::npos) score += 50;
+                                        if (currentWord.length() >= 4 &&
+                                            uiaNameLower.find(currentWord) != std::wstring::npos)
+                                            score += 50;
 
-                                        if (uiaNameLower.find(L"start") != std::wstring::npos) score -= 500;
-                                        if (uiaNameLower.find(L"search") != std::wstring::npos) score -= 500;
-                                        if (uiaNameLower.find(L"task view") != std::wstring::npos) score -= 500;
-                                        if (uiaNameLower.find(L"widgets") != std::wstring::npos) score -= 500;
+                                        if (uiaNameLower.find(L"start") != std::wstring::npos)
+                                            score -= 500;
+                                        if (uiaNameLower.find(L"search") != std::wstring::npos)
+                                            score -= 500;
+                                        if (uiaNameLower.find(L"task view") != std::wstring::npos)
+                                            score -= 500;
+                                        if (uiaNameLower.find(L"widgets") != std::wstring::npos)
+                                            score -= 500;
 
                                         if (score > bestScore) {
                                             RECT bRect;
@@ -580,15 +628,19 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
                         }
                         pArray->Release();
                     }
-                    if (pButtonCond) pButtonCond->Release();
-                    if (pListItemCond) pListItemCond->Release();
-                    if (pOrCond) pOrCond->Release();
+                    if (pButtonCond)
+                        pButtonCond->Release();
+                    if (pListItemCond)
+                        pListItemCond->Release();
+                    if (pOrCond)
+                        pOrCond->Release();
                     pTrayElement->Release();
                 }
             }
             pAutomation->Release();
         }
-        if (coInit) CoUninitialize();
+        if (coInit)
+            CoUninitialize();
     }
 
     std::lock_guard<std::mutex> lock(g_CacheMutex);
@@ -609,7 +661,8 @@ int GetTaskbarButtonX(HWND hWndApp, int fallbackX, HMONITOR hMon) {
 // Ported from Potassiumuncher's genie engine (github.com/Potassiumuncher).
 // The macOS "lamp" curve: maps a mesh vertex (tx,ty in 0..1) at progress p to its
 // warped screen position, given the window rect w and the taskbar icon rect i.
-static void CalculateLampVertexMacOS(float tx, float ty, float p, const Geometry& w, const Geometry& i, float *outX, float *outY) {
+static void CalculateLampVertexMacOS(float tx, float ty, float p, const Geometry& w, const Geometry& i, float* outX,
+                                     float* outY) {
     float split = 0.3f;
     float k = (p <= split) ? (p / split) : 1.0f;
     float j = (p > split) ? ((p - split) / (1.0f - split)) : 0.0f;
@@ -619,12 +672,14 @@ static void CalculateLampVertexMacOS(float tx, float ty, float p, const Geometry
     float height = fullHeight - (j * fullHeight);
 
     float y = ty * height;
-    float x = tx * (i.width) + tx * (w.width - i.width) * (1.0f - j) * (1.0f - ty) + tx * (w.width - i.width) * (1.0f - k) * ty;
+    float x = tx * (i.width) + tx * (w.width - i.width) * (1.0f - j) * (1.0f - ty) +
+              tx * (w.width - i.width) * (1.0f - k) * ty;
 
     float offsetX = (i.x - w.x) * (y / (fullHeight + 0.1f)) * k + (i.x - w.x) * j;
     float offsetY = i.y - w.y - height - (expandHeight * (1.0f - k));
 
-    float effectX = sinf(((height - y) / fullHeight) * 2.0f * PI + PI) * (w.x + w.width * tx - (i.x + i.width * tx)) / 7.0f * k;
+    float effectX =
+        sinf(((height - y) / fullHeight) * 2.0f * PI + PI) * (w.x + w.width * tx - (i.x + i.width * tx)) / 7.0f * k;
 
     *outX = w.x + x + offsetX + effectX;
     *outY = w.y + y + offsetY;
@@ -671,11 +726,9 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
     // Full-screen layered ghost. Created hidden (plain STATIC class, torn down by
     // this thread) so we keep MINE's in-thread ghost lifecycle instead of HIS's
     // registered window class + g_activeGhosts vector.
-    HWND hGhost = CreateWindowExW(
-        WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
-        L"STATIC", NULL, WS_POPUP,
-        vLeft, vTop, vWidth, vHeight,
-        NULL, NULL, NULL, NULL);
+    HWND hGhost =
+        CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
+                        L"STATIC", NULL, WS_POPUP, vLeft, vTop, vWidth, vHeight, NULL, NULL, NULL, NULL);
 
     // --- Direct2D setup (Potassiumuncher's engine) ---
     ID2D1DCRenderTarget* rt = nullptr;
@@ -683,22 +736,19 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
     ID2D1BitmapBrush* bmpBrush = nullptr;
 
     if (g_d2dFactory) {
-        D2D1_RENDER_TARGET_PROPERTIES rtProps = D2D1::RenderTargetProperties(
-            D2D1_RENDER_TARGET_TYPE_DEFAULT,
-            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
-            0, 0, D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT
-        );
+        D2D1_RENDER_TARGET_PROPERTIES rtProps =
+            D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_DEFAULT,
+                                         D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
+                                         0, 0, D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
         g_d2dFactory->CreateDCRenderTarget(&rtProps, &rt);
         if (rt) {
-            D2D1_BITMAP_PROPERTIES bmpProps = D2D1::BitmapProperties(
-                D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)
-            );
-            rt->CreateBitmap(D2D1::SizeU(data->width, data->height), data->pBits, data->width * 4, bmpProps, &snapshotBmp);
+            D2D1_BITMAP_PROPERTIES bmpProps =
+                D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+            rt->CreateBitmap(D2D1::SizeU(data->width, data->height), data->pBits, data->width * 4, bmpProps,
+                             &snapshotBmp);
             if (snapshotBmp) {
                 D2D1_BITMAP_BRUSH_PROPERTIES brushProps = D2D1::BitmapBrushProperties(
-                    D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_CLAMP,
-                    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR
-                );
+                    D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_CLAMP, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
                 rt->CreateBitmapBrush(snapshotBmp, &brushProps, nullptr, &bmpBrush);
             }
         }
@@ -708,7 +758,8 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
     // --- Target geometry (Potassiumuncher's engine), using the monitor picked by
     // the multi-monitor setting (data->hMon), so "off" keeps the primary-monitor
     // behavior and "on" targets the window's monitor taskbar edge. ---
-    Geometry wGeom = { (float)data->targetRect.left, (float)data->targetRect.top, (float)data->width, (float)data->height };
+    Geometry wGeom = {(float)data->targetRect.left, (float)data->targetRect.top, (float)data->width,
+                      (float)data->height};
 
     MONITORINFO mi = {0};
     mi.cbSize = sizeof(MONITORINFO);
@@ -718,9 +769,10 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
     UINT dpiX = 96, dpiY = 96;
     HMODULE hShcore = LoadLibraryW(L"Shcore.dll");
     if (hShcore) {
-        typedef HRESULT (WINAPI *GetDpiForMonitor_t)(HMONITOR, int, UINT*, UINT*);
+        typedef HRESULT(WINAPI * GetDpiForMonitor_t)(HMONITOR, int, UINT*, UINT*);
         auto pGetDpiForMonitor = (GetDpiForMonitor_t)GetProcAddress(hShcore, "GetDpiForMonitor");
-        if (pGetDpiForMonitor) pGetDpiForMonitor(hMon, 0, &dpiX, &dpiY);
+        if (pGetDpiForMonitor)
+            pGetDpiForMonitor(hMon, 0, &dpiX, &dpiY);
         FreeLibrary(hShcore);
     }
     float dpiScale = dpiY / 96.0f;
@@ -734,16 +786,12 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
         RECT tr;
         if (GetWindowRect(hTrayGeom, &tr)) {
             int th = tr.bottom - tr.top;
-            if (th > 0) iGeomTaskbarTop = (float)tr.top;
+            if (th > 0)
+                iGeomTaskbarTop = (float)tr.top;
         }
     }
 
-    Geometry iGeom = {
-        (float)data->targetDockX - 11.0f,
-        iGeomTaskbarTop,
-        22.0f,
-        scaledIconSize
-    };
+    Geometry iGeom = {(float)data->targetDockX - 11.0f, iGeomTaskbarTop, 22.0f, scaledIconSize};
 
     const double animDur = (double)data->durationMs;
     LARGE_INTEGER qpcFreq, qpcStart, qpcNow;
@@ -770,7 +818,7 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
             // Minimize runs 0->1, restore runs 1->0 so the same warp plays in reverse.
             float t = data->isRising ? (1.0f - eased_p) : eased_p;
 
-            RECT bindRect = { 0, 0, vWidth, vHeight };
+            RECT bindRect = {0, 0, vWidth, vHeight};
             rt->BindDC(hMemDC, &bindRect);
             rt->BeginDraw();
             rt->Clear(D2D1::ColorF(0, 0, 0, 0));
@@ -796,13 +844,13 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
             bool degenerate = false;
             ID2D1PathGeometry* outlineGeo = nullptr;
             {
-                float left   = grid[0][0].x, right  = grid[0][0].x;
-                float top    = grid[0][0].y, bottom = grid[0][0].y;
+                float left = grid[0][0].x, right = grid[0][0].x;
+                float top = grid[0][0].y, bottom = grid[0][0].y;
                 for (int gy = 0; gy <= yTiles; gy++) {
                     for (int gx = 0; gx <= xTiles; gx++) {
-                        left   = fminf(left,   grid[gy][gx].x);
-                        right  = fmaxf(right,  grid[gy][gx].x);
-                        top    = fminf(top,    grid[gy][gx].y);
+                        left = fminf(left, grid[gy][gx].x);
+                        right = fmaxf(right, grid[gy][gx].x);
+                        top = fminf(top, grid[gy][gx].y);
                         bottom = fmaxf(bottom, grid[gy][gx].y);
                     }
                 }
@@ -815,15 +863,19 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                 // regardless of monitor / arrangement.
                 degenerate = (right - left) < 2.0f || (bottom - top) < 2.0f;
 
-                bool needRebuild = (cachedOutlineGeo == nullptr)
-                    || fabsf(left   - cachedLeft)   > 0.5f
-                    || fabsf(right  - cachedRight)  > 0.5f
-                    || fabsf(top    - cachedTop)    > 0.5f
-                    || fabsf(bottom - cachedBottom) > 0.5f;
+                bool needRebuild = (cachedOutlineGeo == nullptr) || fabsf(left - cachedLeft) > 0.5f ||
+                                   fabsf(right - cachedRight) > 0.5f || fabsf(top - cachedTop) > 0.5f ||
+                                   fabsf(bottom - cachedBottom) > 0.5f;
 
                 if (needRebuild) {
-                    if (cachedOutlineGeo) { cachedOutlineGeo->Release(); cachedOutlineGeo = nullptr; }
-                    cachedLeft = left; cachedRight = right; cachedTop = top; cachedBottom = bottom;
+                    if (cachedOutlineGeo) {
+                        cachedOutlineGeo->Release();
+                        cachedOutlineGeo = nullptr;
+                    }
+                    cachedLeft = left;
+                    cachedRight = right;
+                    cachedTop = top;
+                    cachedBottom = bottom;
 
                     float w = right - left;
                     float h = bottom - top;
@@ -837,29 +889,37 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                         cachedOutlineGeo->Open(&sink);
                         sink->BeginFigure(D2D1::Point2F(L + r, T), D2D1_FIGURE_BEGIN_FILLED);
                         sink->AddLine(D2D1::Point2F(R - r, T));
-                        { D2D1_BEZIER_SEGMENT s;
-                          s.point1 = D2D1::Point2F(R - r + K*r, T);
-                          s.point2 = D2D1::Point2F(R, T + r - K*r);
-                          s.point3 = D2D1::Point2F(R, T + r);
-                          sink->AddBezier(s); }
+                        {
+                            D2D1_BEZIER_SEGMENT s;
+                            s.point1 = D2D1::Point2F(R - r + K * r, T);
+                            s.point2 = D2D1::Point2F(R, T + r - K * r);
+                            s.point3 = D2D1::Point2F(R, T + r);
+                            sink->AddBezier(s);
+                        }
                         sink->AddLine(D2D1::Point2F(R, B - r));
-                        { D2D1_BEZIER_SEGMENT s;
-                          s.point1 = D2D1::Point2F(R, B - r + K*r);
-                          s.point2 = D2D1::Point2F(R - r + K*r, B);
-                          s.point3 = D2D1::Point2F(R - r, B);
-                          sink->AddBezier(s); }
+                        {
+                            D2D1_BEZIER_SEGMENT s;
+                            s.point1 = D2D1::Point2F(R, B - r + K * r);
+                            s.point2 = D2D1::Point2F(R - r + K * r, B);
+                            s.point3 = D2D1::Point2F(R - r, B);
+                            sink->AddBezier(s);
+                        }
                         sink->AddLine(D2D1::Point2F(L + r, B));
-                        { D2D1_BEZIER_SEGMENT s;
-                          s.point1 = D2D1::Point2F(L + r - K*r, B);
-                          s.point2 = D2D1::Point2F(L, B - r + K*r);
-                          s.point3 = D2D1::Point2F(L, B - r);
-                          sink->AddBezier(s); }
+                        {
+                            D2D1_BEZIER_SEGMENT s;
+                            s.point1 = D2D1::Point2F(L + r - K * r, B);
+                            s.point2 = D2D1::Point2F(L, B - r + K * r);
+                            s.point3 = D2D1::Point2F(L, B - r);
+                            sink->AddBezier(s);
+                        }
                         sink->AddLine(D2D1::Point2F(L, T + r));
-                        { D2D1_BEZIER_SEGMENT s;
-                          s.point1 = D2D1::Point2F(L, T + r - K*r);
-                          s.point2 = D2D1::Point2F(L + r - K*r, T);
-                          s.point3 = D2D1::Point2F(L + r, T);
-                          sink->AddBezier(s); }
+                        {
+                            D2D1_BEZIER_SEGMENT s;
+                            s.point1 = D2D1::Point2F(L, T + r - K * r);
+                            s.point2 = D2D1::Point2F(L + r - K * r, T);
+                            s.point3 = D2D1::Point2F(L + r, T);
+                            sink->AddBezier(s);
+                        }
                         sink->EndFigure(D2D1_FIGURE_END_CLOSED);
                         sink->Close();
                         sink->Release();
@@ -879,20 +939,21 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                 for (int y = 0; y < yTiles; y++) {
                     for (int x = 0; x < xTiles; x++) {
                         D2D1_POINT_2F p1 = grid[y][x];
-                        D2D1_POINT_2F p2 = grid[y][x+1];
-                        D2D1_POINT_2F p3 = grid[y+1][x];
-                        D2D1_POINT_2F p4 = grid[y+1][x+1];
+                        D2D1_POINT_2F p2 = grid[y][x + 1];
+                        D2D1_POINT_2F p3 = grid[y + 1][x];
+                        D2D1_POINT_2F p4 = grid[y + 1][x + 1];
 
-                        D2D1_POINT_2F c = D2D1::Point2F((p1.x+p2.x+p3.x+p4.x)/4.0f, (p1.y+p2.y+p3.y+p4.y)/4.0f);
+                        D2D1_POINT_2F c =
+                            D2D1::Point2F((p1.x + p2.x + p3.x + p4.x) / 4.0f, (p1.y + p2.y + p3.y + p4.y) / 4.0f);
 
                         float quadW = fmaxf(fabsf(p2.x - p1.x), fabsf(p4.x - p3.x));
                         float quadH = fmaxf(fabsf(p3.y - p1.y), fabsf(p4.y - p2.y));
                         float bloatAmt = fminf(quadW, quadH) * 0.04f;
                         bloatAmt = fmaxf(0.15f, fminf(0.35f, bloatAmt));
 
-                        ID2D1PathGeometry* quadGeo = CreateQuadGeo(g_d2dFactory,
-                            BloatPoint(p1, c, bloatAmt), BloatPoint(p2, c, bloatAmt),
-                            BloatPoint(p4, c, bloatAmt), BloatPoint(p3, c, bloatAmt));
+                        ID2D1PathGeometry* quadGeo =
+                            CreateQuadGeo(g_d2dFactory, BloatPoint(p1, c, bloatAmt), BloatPoint(p2, c, bloatAmt),
+                                          BloatPoint(p4, c, bloatAmt), BloatPoint(p3, c, bloatAmt));
 
                         if (quadGeo) {
                             float sx = ((float)x / xTiles) * wGeom.width;
@@ -914,7 +975,8 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                     }
                 }
                 rt->PopLayer();
-                if (layer) layer->Release();
+                if (layer)
+                    layer->Release();
             }
             rt->EndDraw();
 
@@ -923,10 +985,10 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
             // the first real frame (restore) and simply holds its last good frame if
             // the tail collapses (minimize) - both invisible to the eye.
             if (!degenerate) {
-                POINT ptDst = { vLeft, vTop };
-                SIZE sz = { vWidth, vHeight };
-                POINT ptSrc = { 0, 0 };
-                BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+                POINT ptDst = {vLeft, vTop};
+                SIZE sz = {vWidth, vHeight};
+                POINT ptSrc = {0, 0};
+                BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
                 UpdateLayeredWindow(hGhost, hScreenDC, &ptDst, &sz, hMemDC, &ptSrc, 0, &bf, ULW_ALPHA);
 
                 if (firstFrame) {
@@ -934,14 +996,17 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                 }
             }
 
-            if (lastFrame) break;
+            if (lastFrame)
+                break;
 
             // Mod is being unloaded: cut the animation short. The teardown below
             // still reveals the real window (rising) and re-enables its DWM
             // transitions.
-            if (g_unloading.load(std::memory_order_relaxed)) break;
+            if (g_unloading.load(std::memory_order_relaxed))
+                break;
 
-            if (!WaitForNextAnimationFrame()) break;
+            if (!WaitForNextAnimationFrame())
+                break;
 
             if (firstFrame && !degenerate) {
                 firstFrame = FALSE;
@@ -949,12 +1014,16 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
                 // minimize the hook is holding the REAL minimize (or, on the
                 // auto-hide path, the cloak-hide) back until this moment - otherwise
                 // the window would vanish a few frames before the genie appears.
-                if (data->hFirstFrameShown) SetEvent(data->hFirstFrameShown);
+                if (data->hFirstFrameShown)
+                    SetEvent(data->hFirstFrameShown);
             }
         }
     }
 
-    if (cachedOutlineGeo) { cachedOutlineGeo->Release(); cachedOutlineGeo = nullptr; }
+    if (cachedOutlineGeo) {
+        cachedOutlineGeo->Release();
+        cachedOutlineGeo = nullptr;
+    }
 
     // -------------------- COMMON TEARDOWN --------------------
     if (data->isRising) {
@@ -976,13 +1045,22 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
         MacGenieSetDwmTransitions(data->hRealWnd, TRUE);
     }
 
-    if (bmpBrush) { bmpBrush->Release(); bmpBrush = nullptr; }
-    if (snapshotBmp) { snapshotBmp->Release(); snapshotBmp = nullptr; }
-    if (rt) { rt->Release(); rt = nullptr; }
+    if (bmpBrush) {
+        bmpBrush->Release();
+        bmpBrush = nullptr;
+    }
+    if (snapshotBmp) {
+        snapshotBmp->Release();
+        snapshotBmp = nullptr;
+    }
+    if (rt) {
+        rt->Release();
+        rt = nullptr;
+    }
 
     SelectObject(hMemDC, hOldBmp);
     DeleteObject(hTargetBmp);
-    DeleteObject(data->hBitmap);   // frees data->pBits (DIB section)
+    DeleteObject(data->hBitmap); // frees data->pBits (DIB section)
     DeleteDC(hMemDC);
     ReleaseDC(NULL, hScreenDC);
     DestroyWindow(hGhost);
@@ -1001,8 +1079,7 @@ DWORD WINAPI MacGenieAnimThread(LPVOID lpParam) {
     if (data->deferredMinimize) {
         int unhideMs = data->unhideDurationMs;
         int animMs = data->durationMs;
-        if (data->requestedUnhide && unhideMs > animMs &&
-            !g_unloading.load(std::memory_order_relaxed)) {
+        if (data->requestedUnhide && unhideMs > animMs && !g_unloading.load(std::memory_order_relaxed)) {
             Sleep(unhideMs - animMs);
         }
 
@@ -1059,50 +1136,58 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     // The monitor the genie plays on, in virtual-screen coords (from the shared
     // setup: the primary when multi-monitor support is off, else the window's).
     RECT mon;
-    MONITORINFO mmi; mmi.cbSize = sizeof(mmi);
+    MONITORINFO mmi;
+    mmi.cbSize = sizeof(mmi);
     if (data->hMon && GetMonitorInfoW(data->hMon, &mmi)) {
         mon = mmi.rcMonitor;
     } else {
-        mon.left = 0; mon.top = 0;
+        mon.left = 0;
+        mon.top = 0;
         mon.right = GetSystemMetrics(SM_CXSCREEN);
         mon.bottom = GetSystemMetrics(SM_CYSCREEN);
     }
 
     const int origLeft = data->targetRect.left;
-    const int origTop  = data->targetRect.top;
+    const int origTop = data->targetRect.top;
     const float origCenterX = (float)origLeft + W * 0.5f;
 
     // Where the genie funnels to: the learned taskbar icon X, at the bottom of the
     // monitor the genie plays on.
     int dockX = data->targetDockX;
-    if (dockX < mon.left) dockX = mon.left;
-    if (dockX > mon.right) dockX = mon.right;
+    if (dockX < mon.left)
+        dockX = mon.left;
+    if (dockX > mon.right)
+        dockX = mon.right;
     const float dockXf = (float)dockX;
-    const float dockY  = (float)mon.bottom;
+    const float dockY = (float)mon.bottom;
     float neckW = W * 0.03f;
-    if (neckW < 12.0f) neckW = 12.0f;
-    if (neckW > 60.0f) neckW = 60.0f;
+    if (neckW < 12.0f)
+        neckW = 12.0f;
+    if (neckW > 60.0f)
+        neckW = 60.0f;
 
     // Bounding box the funnel can occupy.
-    int boundLeft   = (origLeft < dockX ? origLeft : dockX) - W / 2;
-    int boundRight  = ((origLeft + W) > dockX ? (origLeft + W) : dockX) + W / 2;
-    int boundTop    = origTop;
+    int boundLeft = (origLeft < dockX ? origLeft : dockX) - W / 2;
+    int boundRight = ((origLeft + W) > dockX ? (origLeft + W) : dockX) + W / 2;
+    int boundTop = origTop;
     int boundBottom = mon.bottom;
-    if (boundLeft < mon.left) boundLeft = mon.left;
-    if (boundRight > mon.right) boundRight = mon.right;
-    if (boundTop < mon.top) boundTop = mon.top;
+    if (boundLeft < mon.left)
+        boundLeft = mon.left;
+    if (boundRight > mon.right)
+        boundRight = mon.right;
+    if (boundTop < mon.top)
+        boundTop = mon.top;
     int boundW = boundRight - boundLeft;
     int boundH = boundBottom - boundTop;
-    if (boundW < 1) boundW = 1;
-    if (boundH < 1) boundH = 1;
+    if (boundW < 1)
+        boundW = 1;
+    if (boundH < 1)
+        boundH = 1;
 
     // Layered "ghost" window (plain STATIC class - no custom WndProc, so no clash
     // with the modern engine's ghost class). Created hidden, shown after frame 1.
-    HWND hGhost = CreateWindowExW(
-        WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_TRANSPARENT,
-        L"STATIC", NULL, WS_POPUP,
-        boundLeft, boundTop, boundW, boundH,
-        NULL, NULL, NULL, NULL);
+    HWND hGhost = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_TRANSPARENT, L"STATIC", NULL,
+                                  WS_POPUP, boundLeft, boundTop, boundW, boundH, NULL, NULL, NULL, NULL);
 
     HDC hScreenDC = GetDC(NULL);
 
@@ -1114,7 +1199,7 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     ZeroMemory(&sbmi, sizeof(sbmi));
     sbmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     sbmi.bmiHeader.biWidth = W;
-    sbmi.bmiHeader.biHeight = -H;       // negative height = top-down
+    sbmi.bmiHeader.biHeight = -H; // negative height = top-down
     sbmi.bmiHeader.biPlanes = 1;
     sbmi.bmiHeader.biBitCount = 32;
     sbmi.bmiHeader.biCompression = BI_RGB;
@@ -1131,7 +1216,7 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     ZeroMemory(&bmi, sizeof(bmi));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = boundW;
-    bmi.bmiHeader.biHeight = -boundH;   // negative height = top-down
+    bmi.bmiHeader.biHeight = -boundH; // negative height = top-down
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB;
@@ -1141,15 +1226,17 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     HBITMAP hOldCanvas = (HBITMAP)SelectObject(hCanvasDC, hCanvas);
     const int canvasStride = boundW * 4;
 
-    const float SPREAD = 0.65f;   // lower rows lead the morph (bottom-first neck)
+    const float SPREAD = 0.65f; // lower rows lead the morph (bottom-first neck)
     const size_t canvasBytes = (size_t)boundW * 4 * boundH;
 
     const double totalMs = (double)data->durationMs;
 
     auto morphAt = [&](float v, float tt) -> float {
         float m = tt * (1.0f + SPREAD) - (1.0f - v) * SPREAD;
-        if (m < 0.0f) m = 0.0f;
-        if (m > 1.0f) m = 1.0f;
+        if (m < 0.0f)
+            m = 0.0f;
+        if (m > 1.0f)
+            m = 1.0f;
         return m * m * (3.0f - 2.0f * m);
     };
 
@@ -1171,9 +1258,12 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
         float tt = data->isRising ? (1.0f - progress) : progress;
 
         float fade = 1.0f;
-        if (tt > 0.8f) fade = (1.0f - tt) / 0.2f;
-        if (fade < 0.0f) fade = 0.0f;
-        if (fade > 1.0f) fade = 1.0f;
+        if (tt > 0.8f)
+            fade = (1.0f - tt) / 0.2f;
+        if (fade < 0.0f)
+            fade = 0.0f;
+        if (fade > 1.0f)
+            fade = 1.0f;
 
         memset(pBits, 0, canvasBytes);
 
@@ -1188,49 +1278,59 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
         int kSeg = 0;
         for (int yC = 0; yC < boundH; ++yC) {
             float screenY = (float)(yC + boundTop) + 0.5f;
-            if (screenY < yb[0] || screenY >= yb[H]) continue;
+            if (screenY < yb[0] || screenY >= yb[H])
+                continue;
 
-            while (kSeg < H - 1 && yb[kSeg + 1] <= screenY) kSeg++;
+            while (kSeg < H - 1 && yb[kSeg + 1] <= screenY)
+                kSeg++;
             float segH = yb[kSeg + 1] - yb[kSeg];
             float frac = segH > 1e-4f ? (screenY - yb[kSeg]) / segH : 0.0f;
             float v = ((float)kSeg + frac) / (float)H;
 
             float em = morphAt(v, tt);
             float width = (float)W + (neckW - (float)W) * em;
-            if (width < 1.0f) width = 1.0f;
+            if (width < 1.0f)
+                width = 1.0f;
             float cx = origCenterX + (dockXf - origCenterX) * em;
             float leftCanvas = (cx - width * 0.5f) - (float)boundLeft;
 
             int srcRow = (int)(v * (float)H);
-            if (srcRow < 0) srcRow = 0;
-            if (srcRow > H - 1) srcRow = H - 1;
+            if (srcRow < 0)
+                srcRow = 0;
+            if (srcRow > H - 1)
+                srcRow = H - 1;
             const BYTE* srcRowPtr = srcBits + (size_t)srcRow * srcStride;
             BYTE* dstRowPtr = pBits + (size_t)yC * canvasStride;
 
             int xStart = (int)leftCanvas;
-            int xEnd   = (int)(leftCanvas + width) + 1;
-            if (xStart < 0) xStart = 0;
-            if (xEnd > boundW) xEnd = boundW;
+            int xEnd = (int)(leftCanvas + width) + 1;
+            if (xStart < 0)
+                xStart = 0;
+            if (xEnd > boundW)
+                xEnd = boundW;
 
             float invW = 1.0f / width;
             for (int xC = xStart; xC < xEnd; ++xC) {
                 float u = ((float)xC + 0.5f - leftCanvas) * invW;
-                if (u < 0.0f || u >= 1.0f) continue;
+                if (u < 0.0f || u >= 1.0f)
+                    continue;
                 int srcX = (int)(u * (float)W);
-                if (srcX < 0) srcX = 0;
-                if (srcX > W - 1) srcX = W - 1;
+                if (srcX < 0)
+                    srcX = 0;
+                if (srcX > W - 1)
+                    srcX = W - 1;
                 const BYTE* sp = srcRowPtr + (size_t)srcX * 4;
                 BYTE* dp = dstRowPtr + (size_t)xC * 4;
                 dp[0] = sp[0];
                 dp[1] = sp[1];
                 dp[2] = sp[2];
-                dp[3] = 255;      // opaque; the constant alpha below applies the fade
+                dp[3] = 255; // opaque; the constant alpha below applies the fade
             }
         }
 
-        POINT ptDst = { boundLeft, boundTop };
-        SIZE  sz    = { boundW, boundH };
-        POINT ptSrc = { 0, 0 };
+        POINT ptDst = {boundLeft, boundTop};
+        SIZE sz = {boundW, boundH};
+        POINT ptSrc = {0, 0};
         BLENDFUNCTION bf;
         bf.BlendOp = AC_SRC_OVER;
         bf.BlendFlags = 0;
@@ -1242,15 +1342,19 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
             ShowWindow(hGhost, SW_SHOWNOACTIVATE);
         }
 
-        if (lastFrame) break;
-        if (g_unloading.load(std::memory_order_relaxed)) break;
+        if (lastFrame)
+            break;
+        if (g_unloading.load(std::memory_order_relaxed))
+            break;
 
-        if (!WaitForNextAnimationFrame()) break;
+        if (!WaitForNextAnimationFrame())
+            break;
 
         if (firstFrame) {
             firstFrame = FALSE;
             // First frame is on screen; release the minimize hook it was holding.
-            if (data->hFirstFrameShown) SetEvent(data->hFirstFrameShown);
+            if (data->hFirstFrameShown)
+                SetEvent(data->hFirstFrameShown);
         }
     }
 
@@ -1296,8 +1400,7 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     if (data->deferredMinimize) {
         int unhideMs = data->unhideDurationMs;
         int animMs = data->durationMs;
-        if (data->requestedUnhide && unhideMs > animMs &&
-            !g_unloading.load(std::memory_order_relaxed)) {
+        if (data->requestedUnhide && unhideMs > animMs && !g_unloading.load(std::memory_order_relaxed)) {
             Sleep(unhideMs - animMs);
         }
         if (!g_unloading.load(std::memory_order_relaxed) && IsWindow(data->hRealWnd)) {
@@ -1336,17 +1439,20 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
 // fallback for older internal rising callers. The deferred* args drive the auto-hide
 // "unhide" path (falling only): the caller cloaks the window after our first frame
 // and we perform the real minimize at teardown.
-bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
-                       BOOL cloakHidden = FALSE, BOOL deferredMinimize = FALSE,
-                       BOOL requestedUnhide = FALSE, HWND hNextApp = NULL) {
+bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle, BOOL cloakHidden = FALSE,
+                       BOOL deferredMinimize = FALSE, BOOL requestedUnhide = FALSE, HWND hNextApp = NULL) {
     if (!MacGenieRegisterWork()) {
-        if (rising) MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
-        else MacGenieSetDwmTransitions(hWnd, TRUE);
+        if (rising)
+            MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
+        else
+            MacGenieSetDwmTransitions(hWnd, TRUE);
         return false;
     }
     auto AbortCall = [&]() -> bool {
-        if (rising) MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
-        else MacGenieSetDwmTransitions(hWnd, TRUE);
+        if (rising)
+            MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
+        else
+            MacGenieSetDwmTransitions(hWnd, TRUE);
         MacGenieUnregisterWork();
         return false;
     };
@@ -1381,7 +1487,8 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     if (!blocked) {
         std::lock_guard<std::mutex> lock(g_CacheMutex);
         blocked = !g_AnimActive.insert(hWnd).second;
-        if (!blocked) g_LaunchSeen.insert(hWnd);
+        if (!blocked)
+            g_LaunchSeen.insert(hWnd);
     }
     if (blocked) {
         if (rising) {
@@ -1392,7 +1499,8 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
                 std::lock_guard<std::mutex> lock(g_CacheMutex);
                 owned = g_AnimActive.count(hWnd) != 0;
             }
-            if (!owned) MacGenieSetDwmTransitions(hWnd, TRUE);
+            if (!owned)
+                MacGenieSetDwmTransitions(hWnd, TRUE);
         }
         MacGenieUnregisterWork();
         return false;
@@ -1401,13 +1509,13 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     // Monitor the genie targets. Multi-monitor support (experimental) targets the
     // window's monitor; otherwise the primary, which reproduces the old behavior.
     bool multiMon = g_multiMonitor.load(std::memory_order_relaxed);
-    HMONITOR hMon = multiMon
-        ? MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST)
-        : MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    HMONITOR hMon = multiMon ? MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST)
+                             : MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
     MONITORINFO mi;
     mi.cbSize = sizeof(mi);
     if (!GetMonitorInfoW(hMon, &mi)) {
-        mi.rcMonitor.left = 0; mi.rcMonitor.top = 0;
+        mi.rcMonitor.left = 0;
+        mi.rcMonitor.top = 0;
         mi.rcMonitor.right = GetSystemMetrics(SM_CXSCREEN);
         mi.rcMonitor.bottom = GetSystemMetrics(SM_CYSCREEN);
     }
@@ -1416,11 +1524,9 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     // Default dock target before UIA (Potassiumuncher's engine): left-aligned
     // taskbars start near the monitor's left, centered ones at its middle.
     DWORD alignVal = 1, dataSize = sizeof(alignVal);
-    RegGetValueW(HKEY_CURRENT_USER,
-                 L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
-                 L"TaskbarAl", RRF_RT_REG_DWORD, NULL, &alignVal, &dataSize);
-    int learnedTargetX = (alignVal == 0) ? (mi.rcMonitor.left + 160)
-                                         : (mi.rcMonitor.left + monWidth / 2);
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"TaskbarAl",
+                 RRF_RT_REG_DWORD, NULL, &alignVal, &dataSize);
+    int learnedTargetX = (alignVal == 0) ? (mi.rcMonitor.left + 160) : (mi.rcMonitor.left + monWidth / 2);
 
     // --- Per-window targeting ---
     // UI Automation (GetTaskbarButtonX) matches taskbar buttons by title / process
@@ -1447,9 +1553,9 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     }
 
     if (!PtInRect(&workArea, pt)) {
-        learnedTargetX = pt.x;                        // steal the click X
+        learnedTargetX = pt.x; // steal the click X
         std::lock_guard<std::mutex> lock(g_CacheMutex);
-        g_IconPositions[hWnd] = learnedTargetX;       // remember it for this window
+        g_IconPositions[hWnd] = learnedTargetX; // remember it for this window
     } else {
         // 2. Title-bar / keyboard minimize: locate the taskbar button via UI
         //    Automation EVERY time (Potassiumuncher's targeting). Reusing a
@@ -1483,10 +1589,14 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     HDC hScreenDC = GetDC(NULL);
 
     auto AbortSetup = [&]() -> bool {
-        if (hScreenDC) ReleaseDC(NULL, hScreenDC);
-        if (rising) MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
-        else MacGenieSetDwmTransitions(hWnd, TRUE);
-        if (data->hBitmap) DeleteObject(data->hBitmap);
+        if (hScreenDC)
+            ReleaseDC(NULL, hScreenDC);
+        if (rising)
+            MacGenieUndoRisingHide(hWnd, originalExStyle, cloakHidden);
+        else
+            MacGenieSetDwmTransitions(hWnd, TRUE);
+        if (data->hBitmap)
+            DeleteObject(data->hBitmap);
         delete data;
         std::lock_guard<std::mutex> lock(g_CacheMutex);
         g_AnimActive.erase(hWnd);
@@ -1533,14 +1643,16 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     // the window isn't on screen to BitBlt, so PrintWindow is the only option here.
     auto CaptureNow = [&]() -> bool {
         HDC hTempDC = CreateCompatibleDC(hScreenDC);
-        if (!hTempDC) return false;
+        if (!hTempDC)
+            return false;
         BITMAPINFO bmiTemp = bmi;
         bmiTemp.bmiHeader.biWidth = rawW;
         bmiTemp.bmiHeader.biHeight = -rawH;
         void* pTempBits = nullptr;
         HBITMAP hTempBmp = CreateDIBSection(hScreenDC, &bmiTemp, DIB_RGB_COLORS, &pTempBits, NULL, 0);
         if (!hTempBmp || !pTempBits) {
-            if (hTempBmp) DeleteObject(hTempBmp);
+            if (hTempBmp)
+                DeleteObject(hTempBmp);
             DeleteDC(hTempDC);
             return false;
         }
@@ -1603,7 +1715,7 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
         HBITMAP hCacheBmp = CreateDIBSection(hScreenDC, &bmi, DIB_RGB_COLORS, &pCacheBits, NULL, 0);
         if (hCacheBmp && pCacheBits) {
             memcpy(pCacheBits, data->pBits, (size_t)w * h * 4);
-            g_SnapshotCache[hWnd] = { hCacheBmp, pCacheBits, w, h };
+            g_SnapshotCache[hWnd] = {hCacheBmp, pCacheBits, w, h};
         } else if (hCacheBmp) {
             DeleteObject(hCacheBmp);
         }
@@ -1619,29 +1731,29 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     HANDLE hFirstShown = NULL;
     if (!rising) {
         hFirstShown = CreateEventW(NULL, TRUE, FALSE, NULL);
-        if (hFirstShown &&
-            !DuplicateHandle(GetCurrentProcess(), hFirstShown, GetCurrentProcess(),
-                             &data->hFirstFrameShown, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+        if (hFirstShown && !DuplicateHandle(GetCurrentProcess(), hFirstShown, GetCurrentProcess(),
+                                            &data->hFirstFrameShown, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
             data->hFirstFrameShown = NULL;
         }
     }
     bool waitForFirstFrame = (data->hFirstFrameShown != NULL);
 
     if (!MacGenieRegisterWork()) {
-        if (hFirstShown) CloseHandle(hFirstShown);
-        if (data->hFirstFrameShown) CloseHandle(data->hFirstFrameShown);
+        if (hFirstShown)
+            CloseHandle(hFirstShown);
+        if (data->hFirstFrameShown)
+            CloseHandle(data->hFirstFrameShown);
         return AbortSetup();
     }
     // Same setup and capture for both styles; only the render thread differs.
     LPTHREAD_START_ROUTINE renderProc =
-        g_classicEngine.load(std::memory_order_relaxed) ? MacGenieAnimThreadClassic
-                                                        : MacGenieAnimThread;
+        g_classicEngine.load(std::memory_order_relaxed) ? MacGenieAnimThreadClassic : MacGenieAnimThread;
     HANDLE hThread = CreateThread(NULL, 0, renderProc, data, 0, NULL);
     if (hThread) {
         CloseHandle(hThread);
         if (hFirstShown) {
             if (waitForFirstFrame) {
-                WaitForSingleObject(hFirstShown, 200);   // capped: worst case = old behavior
+                WaitForSingleObject(hFirstShown, 200); // capped: worst case = old behavior
             }
             CloseHandle(hFirstShown);
         }
@@ -1657,8 +1769,10 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     } else {
         MacGenieSetDwmTransitions(hWnd, TRUE);
     }
-    if (hFirstShown) CloseHandle(hFirstShown);
-    if (data->hFirstFrameShown) CloseHandle(data->hFirstFrameShown);
+    if (hFirstShown)
+        CloseHandle(hFirstShown);
+    if (data->hFirstFrameShown)
+        CloseHandle(data->hFirstFrameShown);
     DeleteObject(data->hBitmap);
     delete data;
     {
@@ -1672,18 +1786,23 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
 // -------------------------------------------------------------------------
 // Hooks
 // -------------------------------------------------------------------------
-DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam);   // defined below
+DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam); // defined below
 
 // Arm the launch animation without changing the application's composition mode.
 // DWM cloak keeps Chromium/Electron DirectComposition surfaces intact.
 static bool MacGenieLaunchPrepare(HWND hWnd, int nCmdShow, LONG_PTR* origExOut) {
-    if (g_unloading.load(std::memory_order_relaxed)) return false;
-    if (!g_launchAnimation.load(std::memory_order_relaxed)) return false;
-    if (nCmdShow != SW_SHOW && nCmdShow != SW_SHOWNORMAL &&
-        nCmdShow != SW_SHOWDEFAULT && nCmdShow != SW_SHOWMAXIMIZED) return false;
-    if (IsWindowVisible(hWnd) || IsIconic(hWnd)) return false;
-    if (!MacGenieIsLaunchWindow(hWnd)) return false;
-    if (!MacGenieRegisterWork()) return false;
+    if (g_unloading.load(std::memory_order_relaxed))
+        return false;
+    if (!g_launchAnimation.load(std::memory_order_relaxed))
+        return false;
+    if (nCmdShow != SW_SHOW && nCmdShow != SW_SHOWNORMAL && nCmdShow != SW_SHOWDEFAULT && nCmdShow != SW_SHOWMAXIMIZED)
+        return false;
+    if (IsWindowVisible(hWnd) || IsIconic(hWnd))
+        return false;
+    if (!MacGenieIsLaunchWindow(hWnd))
+        return false;
+    if (!MacGenieRegisterWork())
+        return false;
     {
         std::lock_guard<std::mutex> lock(g_CacheMutex);
         if (!g_LaunchSeen.insert(hWnd).second) {
@@ -1791,7 +1910,7 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
                 if (g_unhideEnabled.load(std::memory_order_relaxed)) {
                     HWND hTray = FindTaskbarForMonitor(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST));
                     if (hTray) {
-                        APPBARDATA abd = { sizeof(APPBARDATA) };
+                        APPBARDATA abd = {sizeof(APPBARDATA)};
                         abd.hWnd = hTray;
                         UINT uState = (UINT)SHAppBarMessage(ABM_GETSTATE, &abd);
                         if (uState & ABS_AUTOHIDE) {
@@ -1799,11 +1918,13 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
                             HWND hwndIter = GetWindow(hWnd, GW_HWNDNEXT);
                             while (hwndIter) {
                                 if (IsWindowVisible(hwndIter) && !IsIconic(hwndIter) &&
-                                    GetAncestor(hwndIter, GA_ROOT) == hwndIter &&
-                                    GetWindowTextLengthW(hwndIter) > 0 &&
+                                    GetAncestor(hwndIter, GA_ROOT) == hwndIter && GetWindowTextLengthW(hwndIter) > 0 &&
                                     hwndIter != hWnd && hwndIter != hTray) {
                                     DWORD exStyle = GetWindowLongPtrW(hwndIter, GWL_EXSTYLE);
-                                    if (!(exStyle & WS_EX_TOOLWINDOW)) { hNext = hwndIter; break; }
+                                    if (!(exStyle & WS_EX_TOOLWINDOW)) {
+                                        hNext = hwndIter;
+                                        break;
+                                    }
                                 }
                                 hwndIter = GetWindow(hwndIter, GW_HWNDNEXT);
                             }
@@ -1817,8 +1938,8 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
                     // Deferred path: animate, then (in the worker) cloak-hide is
                     // applied by us here after the first frame, and the worker does
                     // the real minimize + focus juggle at the end.
-                    bool ok = StartMacGenieAnim(hWnd, FALSE, GetWindowLongPtrW(hWnd, GWL_EXSTYLE),
-                                                FALSE, TRUE, TRUE, hNext);
+                    bool ok =
+                        StartMacGenieAnim(hWnd, FALSE, GetWindowLongPtrW(hWnd, GWL_EXSTYLE), FALSE, TRUE, TRUE, hNext);
                     if (ok) {
                         // First frame is up (StartMacGenieAnim waited): hide the real
                         // window with a flash-free cloak; worker minimizes it later.
@@ -1832,10 +1953,8 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
                 StartMacGenieAnim(hWnd, FALSE, GetWindowLongPtrW(hWnd, GWL_EXSTYLE));
             }
             return DefWindowProcW_Original(hWnd, Msg, wParam, lParam);
-        }
-        else if (cmd == SC_RESTORE && IsIconic(hWnd) &&
-                 g_openAnimation.load(std::memory_order_relaxed) &&
-                 MacGenieShouldAnimate(hWnd)) {
+        } else if (cmd == SC_RESTORE && IsIconic(hWnd) && g_openAnimation.load(std::memory_order_relaxed) &&
+                   MacGenieShouldAnimate(hWnd)) {
             MacGenieSetDwmTransitions(hWnd, FALSE);
             MacGenieSetCloak(hWnd, TRUE);
             LRESULT res = DefWindowProcW_Original(hWnd, Msg, wParam, lParam);
@@ -1850,15 +1969,16 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
 // SetWindowPlacement, or CloseWindow. Shared minimize kick-off for those paths (no
 // unhide handling - that lives on the SC_MINIMIZE path only).
 static void MacGenieTryMinimizeAnim(HWND hWnd) {
-    if (!IsWindowVisible(hWnd) || IsIconic(hWnd)) return;
-    if (!MacGenieShouldAnimate(hWnd)) return;
+    if (!IsWindowVisible(hWnd) || IsIconic(hWnd))
+        return;
+    if (!MacGenieShouldAnimate(hWnd))
+        return;
     MacGenieSetDwmTransitions(hWnd, FALSE);
     StartMacGenieAnim(hWnd, FALSE, GetWindowLongPtrW(hWnd, GWL_EXSTYLE));
 }
 
 BOOL WINAPI ShowWindowAsync_Hook(HWND hWnd, int nCmdShow) {
-    if (nCmdShow == SW_MINIMIZE || nCmdShow == SW_SHOWMINIMIZED ||
-        nCmdShow == SW_SHOWMINNOACTIVE) {
+    if (nCmdShow == SW_MINIMIZE || nCmdShow == SW_SHOWMINIMIZED || nCmdShow == SW_SHOWMINNOACTIVE) {
         MacGenieTryMinimizeAnim(hWnd);
     } else {
         LONG_PTR launchOrigEx;
@@ -1872,8 +1992,7 @@ BOOL WINAPI ShowWindowAsync_Hook(HWND hWnd, int nCmdShow) {
 }
 
 BOOL WINAPI SetWindowPlacement_Hook(HWND hWnd, const WINDOWPLACEMENT* lpwndpl) {
-    if (lpwndpl && (lpwndpl->showCmd == SW_MINIMIZE ||
-                    lpwndpl->showCmd == SW_SHOWMINIMIZED ||
+    if (lpwndpl && (lpwndpl->showCmd == SW_MINIMIZE || lpwndpl->showCmd == SW_SHOWMINIMIZED ||
                     lpwndpl->showCmd == SW_SHOWMINNOACTIVE)) {
         MacGenieTryMinimizeAnim(hWnd);
     }
@@ -1886,8 +2005,7 @@ BOOL WINAPI CloseWindow_Hook(HWND hWnd) {
 }
 
 // Store / UWP apps show their first window via SetWindowPos + SWP_SHOWWINDOW.
-BOOL WINAPI SetWindowPos_Hook(HWND hWnd, HWND hWndInsertAfter, int X, int Y,
-                              int cx, int cy, UINT uFlags) {
+BOOL WINAPI SetWindowPos_Hook(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags) {
     if (uFlags & SWP_SHOWWINDOW) {
         LONG_PTR launchOrigEx;
         if (MacGenieLaunchPrepare(hWnd, SW_SHOW, &launchOrigEx)) {
@@ -1909,8 +2027,7 @@ DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam) {
     delete ld;
 
     // Let the freshly-shown, composition-safe cloaked window paint once.
-    if (!g_unloadEvent ||
-        WaitForSingleObject(g_unloadEvent, 60) != WAIT_TIMEOUT) {
+    if (!g_unloadEvent || WaitForSingleObject(g_unloadEvent, 60) != WAIT_TIMEOUT) {
         if (IsWindow(hWnd)) {
             MacGenieUndoRisingHide(hWnd, originalExStyle, TRUE);
         } else {
@@ -1920,8 +2037,7 @@ DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam) {
         return 0;
     }
 
-    if (g_unloading.load(std::memory_order_relaxed) ||
-        !IsWindow(hWnd) || IsIconic(hWnd) || !IsWindowVisible(hWnd)) {
+    if (g_unloading.load(std::memory_order_relaxed) || !IsWindow(hWnd) || IsIconic(hWnd) || !IsWindowVisible(hWnd)) {
         if (IsWindow(hWnd)) {
             MacGenieUndoRisingHide(hWnd, originalExStyle, TRUE);
         } else {
@@ -1940,16 +2056,17 @@ DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam) {
 BOOL Wh_ModInit() {
     g_unloading.store(false, std::memory_order_release);
     g_unloadEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
-    if (!g_unloadEvent) return FALSE;
+    if (!g_unloadEvent)
+        return FALSE;
 
     MacGenieLoadSettings();
 
     // Direct2D factory for the genie renderer (Potassiumuncher's engine). Released
     // in Wh_ModUninit. If it fails, workers skip the animation gracefully.
-    HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED,
-                                   __uuidof(ID2D1Factory),
+    HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, __uuidof(ID2D1Factory),
                                    reinterpret_cast<void**>(&g_d2dFactory));
-    if (FAILED(hr)) g_d2dFactory = nullptr;
+    if (FAILED(hr))
+        g_d2dFactory = nullptr;
 
     Wh_SetFunctionHook((void*)DefWindowProcW, (void*)DefWindowProcW_Hook, (void**)&DefWindowProcW_Original);
     Wh_SetFunctionHook((void*)ShowWindow, (void*)ShowWindow_Hook, (void**)&ShowWindow_Original);
@@ -1972,7 +2089,8 @@ void Wh_ModBeforeUninit() {
         std::lock_guard<std::mutex> lock(g_WorkerGateMutex);
         g_unloading.store(true, std::memory_order_release);
     }
-    if (g_unloadEvent) SetEvent(g_unloadEvent);
+    if (g_unloadEvent)
+        SetEvent(g_unloadEvent);
     MacGenieRestoreAllCloakedWindows();
     while (g_workerCount.load(std::memory_order_acquire) > 0) {
         Sleep(1);

@@ -16,7 +16,7 @@ struct MusicHostClientOptions {
 };
 
 class MusicHostClient {
-public:
+  public:
     using EventHandler = std::function<void(std::string)>;
 
     explicit MusicHostClient(MusicHostClientOptions options);
@@ -29,9 +29,8 @@ public:
     void Stop();
     bool Running() const noexcept;
 
-private:
-    bool Transfer(bool write, void* buffer, std::uint32_t bytes,
-                  std::chrono::steady_clock::time_point deadline,
+  private:
+    bool Transfer(bool write, void* buffer, std::uint32_t bytes, std::chrono::steady_clock::time_point deadline,
                   const std::function<bool()>& cancelled);
     bool Connect();
     void StopProcess();
@@ -42,4 +41,4 @@ private:
     void* process_ = nullptr;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

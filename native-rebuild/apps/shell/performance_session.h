@@ -9,16 +9,19 @@
 #include <memory>
 #include <optional>
 namespace kongdesktop::shell {
-namespace plugins { class WidgetCatalog; }
+namespace plugins {
+class WidgetCatalog;
+}
 class PerformanceSession final {
-public:
-    using Notify=std::function<void(const std::wstring&,bool)>;
-    PerformanceSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
-                       settings::IFileStore* files=nullptr, std::shared_ptr<const plugins::WidgetCatalog> catalog={});
+  public:
+    using Notify = std::function<void(const std::wstring&, bool)>;
+    PerformanceSession(HINSTANCE, std::string path, Notify, std::function<void()> settings,
+                       settings::IFileStore* files = nullptr,
+                       std::shared_ptr<const plugins::WidgetCatalog> catalog = {});
     ~PerformanceSession();
     bool Restore();
     std::string SelectedPlugin() const;
-    std::string PluginSettings(unsigned instance,const std::string& request);
+    std::string PluginSettings(unsigned instance, const std::string& request);
     void ReloadPlugin(const std::string& id);
     void SetMaterialSelectionHandler(MaterialSelectionHandler);
     // 新建性能 in the right-click menu; the entry is shown once this is set.
@@ -29,14 +32,15 @@ public:
     // The settings page's 组件颜色: a colour picker over owner. The new state,
     // or the unchanged one when the picker was cancelled.
     std::wstring EditColor(HWND owner);
-    std::wstring State()const;
+    std::wstring State() const;
     void Shutdown();
-    bool Running()const;
-    HWND Handle()const;
-    const widget::Preferences& Snapshot()const;
-    std::optional<performance::Snapshot> Sample()const;
-private:
+    bool Running() const;
+    HWND Handle() const;
+    const widget::Preferences& Snapshot() const;
+    std::optional<performance::Snapshot> Sample() const;
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

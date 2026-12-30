@@ -5,7 +5,9 @@
 #include <memory>
 #include <optional>
 
-namespace kongdesktop::platform::windows { class FoliaMusicRuntime; }
+namespace kongdesktop::platform::windows {
+class FoliaMusicRuntime;
+}
 namespace kongdesktop::shell {
 struct MusicProviderAccountCommand {
     std::string action;
@@ -32,8 +34,7 @@ struct MusicProviderAccountOptions {
     std::chrono::milliseconds beginRetryDelay{300};
     std::shared_ptr<platform::windows::FoliaMusicRuntime> runtime;
     // Deterministic preparation seam for account lifecycle tests; production uses runtime.
-    std::function<void(const music::auth::Cancelled&,
-        const std::function<void(std::string_view)>&)> prepareRuntime;
+    std::function<void(const music::auth::Cancelled&, const std::function<void(std::string_view)>&)> prepareRuntime;
 };
 
 // Native-only, revocable identity snapshot. Never serialize into page messages.
@@ -45,7 +46,7 @@ struct MusicProviderCredentialLease {
 };
 
 class MusicProviderAccountSession final {
-public:
+  public:
     explicit MusicProviderAccountSession(MusicProviderAccountOptions);
     ~MusicProviderAccountSession();
     std::wstring HandlePage(const MusicProviderAccountCommand&);
@@ -56,8 +57,9 @@ public:
     bool HasWork() const;
     std::optional<MusicProviderCredentialLease> AcquireCredentials(music::auth::Provider) const;
     bool IsCurrent(const MusicProviderCredentialLease&) const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

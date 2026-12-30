@@ -15,9 +15,9 @@ struct NotesSessionOptions {
     std::string notesPath, widgetPath;
     // Never shows the desktop widget, even for saved enabled preferences.
     bool verification = false;
-    settings::IFileStore *files = nullptr;
+    settings::IFileStore* files = nullptr;
     // UI-thread state changes from the widget itself (close, bounds, material).
-    std::function<void(const std::wstring &)> notify = {};
+    std::function<void(const std::wstring&)> notify = {};
     std::function<notes::Millis()> now = {};
     // Preview tools only: a separate WebView2 profile for the notes window.
     std::wstring webviewProfile;
@@ -28,14 +28,14 @@ class NotesSession final {
   public:
     NotesSession(HINSTANCE, NotesSessionOptions);
     ~NotesSession();
-    NotesSession(const NotesSession &) = delete;
-    NotesSession &operator=(const NotesSession &) = delete;
+    NotesSession(const NotesSession&) = delete;
+    NotesSession& operator=(const NotesSession&) = delete;
     bool Restore();
     void SetMaterialSelectionHandler(NativeMaterialSelectionHandler);
-    std::optional<std::wstring> HandleMaterialSelection(const NativeMaterialRequest &);
+    std::optional<std::wstring> HandleMaterialSelection(const NativeMaterialRequest&);
     // Strict version 1, scope "notes". Returns the replies to post, in order,
     // or nullopt for an unrelated or invalid message (no side effects).
-    std::optional<std::vector<std::wstring>> HandleMessage(const std::wstring &);
+    std::optional<std::vector<std::wstring>> HandleMessage(const std::wstring&);
     std::wstring State() const;
     // The small desktop note is visible.
     bool Running() const;
@@ -44,7 +44,7 @@ class NotesSession final {
     // Opens (or focuses) the full notes window. Never in verification.
     bool OpenWindow();
     HWND Handle() const;
-    const notes::NotesState &Snapshot() const;
+    const notes::NotesState& Snapshot() const;
     void Shutdown();
 
   private:

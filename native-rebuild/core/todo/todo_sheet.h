@@ -13,10 +13,10 @@ namespace kongdesktop::todo {
 //   time/end ("HH:MM"), allDay+days (a complete schedule), reminder (minutes
 //   before, -1 none), frequency (none|daily|weekdays|weekly|monthly), subtasks.
 std::string SheetDate(calendar::Date);
-nlohmann::json SheetRow(const TaskView &, const ILocalTimePort &);
+nlohmann::json SheetRow(const TaskView&, const ILocalTimePort&);
 // Fills `out` from fields; creating requires title and date. Returns "" on
 // success, otherwise "invalid" or "invalid-time".
-std::string ReadSheetPatch(const nlohmann::json &fields, const TaskView *existing, bool creating,
-                           const ILocalTimePort &, Millis now, TaskPatch &out);
-const char *SheetErrorName(Error);
-}  // namespace kongdesktop::todo
+std::string ReadSheetPatch(const nlohmann::json& fields, const TaskView* existing, bool creating, const ILocalTimePort&,
+                           Millis now, TaskPatch& out);
+const char* SheetErrorName(Error);
+} // namespace kongdesktop::todo

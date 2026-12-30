@@ -17,8 +17,8 @@ if (!$Remove) {
 }
 if ($TestConnection) {
     $turn = [guid]::NewGuid().ToString()
-    foreach ($event in 'UserPromptSubmit','Stop') {
-        @{ hook_event_name=$event; session_id='test'; turn_id=$turn; cwd='Kongdesktop' } |
+    foreach ($event in 'UserPromptSubmit', 'Stop') {
+        @{ hook_event_name = $event; session_id = 'test'; turn_id = $turn; cwd = 'Kongdesktop' } |
             ConvertTo-Json -Compress | & $Bridge --check
         if ($LASTEXITCODE) { throw 'Enable Dynamic Island and Codex tasks in the matching Kongdesktop build first.' }
         if ($event -eq 'UserPromptSubmit') { Start-Sleep -Seconds 2 }
@@ -32,19 +32,20 @@ if ($exists) {
     $original = [IO.File]::ReadAllText($file)
     $config = $original | ConvertFrom-Json
     if ($config.hooks -isnot [pscustomobject]) { throw 'Unexpected hooks.json structure. File unchanged.' }
-} else {
-    $config = [pscustomobject]@{hooks=[pscustomobject]@{}}
+}
+else {
+    $config = [pscustomobject]@{hooks = [pscustomobject]@{} }
 }
 $changed = $false
-foreach ($event in 'UserPromptSubmit','PermissionRequest','PostToolUse','PostModelRequest','Stop','Interrupt') {
+foreach ($event in 'UserPromptSubmit', 'PermissionRequest', 'PostToolUse', 'PostModelRequest', 'Stop', 'Interrupt') {
     $groups = $config.hooks.$event
     if ($null -ne $groups -and $groups -isnot [array]) { throw "Invalid group for $event" }
     $keep = @()
     foreach ($group in $groups) {
         if ($group.hooks -isnot [array]) { throw "Invalid handlers for $event" }
         $handlers = @($group.hooks | Where-Object {
-            !($_.type -eq 'command' -and $_.command -match '[\\/]KongdesktopCodexBridge\.exe"? --island$')
-        })
+                !($_.type -eq 'command' -and $_.command -match '[\\/]KongdesktopCodexBridge\.exe"? --island$')
+            })
         if ($handlers.Count -ne $group.hooks.Count) {
             $changed = $true
             if (!$handlers.Count) { continue }
@@ -54,7 +55,7 @@ foreach ($event in 'UserPromptSubmit','PermissionRequest','PostToolUse','PostMod
     }
     if (!$Remove) {
         $command = if ($Bridge -match '\s|\(|\)') { 'cmd.exe /d /c "' + $Bridge + '" --island' } else { $Bridge + ' --island' }
-        $keep += [pscustomobject]@{hooks=@([pscustomobject]@{type='command'; command=$command; timeout=2})}
+        $keep += [pscustomobject]@{hooks = @([pscustomobject]@{type = 'command'; command = $command; timeout = 2 }) }
         $changed = $true
     }
     if ($keep.Count) { $config.hooks | Add-Member -Force -NotePropertyName $event -NotePropertyValue $keep }
@@ -69,7 +70,8 @@ $tmp = Join-Path $target ([IO.Path]::GetRandomFileName())
 if ($exists) {
     if ([IO.File]::ReadAllText($file) -cne $original) { throw 'hooks.json changed concurrently. Retry.' }
     [IO.File]::Replace($tmp, $file, "$file.$([guid]::NewGuid()).bak")
-} else {
+}
+else {
     [IO.File]::Move($tmp, $file)
 }
 Write-Output "Updated $file"

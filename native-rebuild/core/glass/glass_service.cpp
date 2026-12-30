@@ -6,8 +6,7 @@
 
 namespace kongdesktop::glass {
 
-GlassService::GlassService(std::unique_ptr<IBackgroundSource> source,
-                           std::unique_ptr<IGlassBackend> backend)
+GlassService::GlassService(std::unique_ptr<IBackgroundSource> source, std::unique_ptr<IGlassBackend> backend)
     : source_(std::move(source)), backend_(std::move(backend)) {}
 
 GlassService::~GlassService() {
@@ -45,7 +44,8 @@ bool GlassService::Attach(const GlassSnapshot& snapshot) {
         return true;
     }
     snapshot_ = snapshot;
-    snapshot_.coordinates = ComputeMaterialCoordinates(snapshot.ownerBounds, snapshot.backgroundBounds, snapshot.samplePadding);
+    snapshot_.coordinates =
+        ComputeMaterialCoordinates(snapshot.ownerBounds, snapshot.backgroundBounds, snapshot.samplePadding);
     if (sourceStarted_ && backendStarted_ && source_->IsReady()) {
         handle_ = backend_->Create(snapshot_);
         if (handle_ != 0 && Apply(GlassMode::Full)) {
@@ -153,4 +153,4 @@ void GlassService::Dispose() {
     backend_.reset();
 }
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

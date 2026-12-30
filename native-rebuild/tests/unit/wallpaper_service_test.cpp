@@ -6,41 +6,64 @@
 
 namespace {
 class FakeMpv final : public kongdesktop::wallpaper::IMpvController {
-public:
+  public:
     bool Start(std::uint64_t displayId, const std::string& mediaPath) override {
-        ++starts; paths[displayId] = mediaPath; return failDisplay != displayId;
+        ++starts;
+        paths[displayId] = mediaPath;
+        return failDisplay != displayId;
     }
     bool Command(std::uint64_t displayId, kongdesktop::wallpaper::MpvCommand command) override {
-        ++commands; lastCommand[displayId] = command; return true;
+        ++commands;
+        lastCommand[displayId] = command;
+        return true;
     }
-    void Stop(std::uint64_t displayId) override { ++stops; paths.erase(displayId); }
-    bool Recover(std::uint64_t) override { ++recovers; return true; }
-    std::uint64_t failDisplay = 0; int starts = 0, commands = 0, stops = 0, recovers = 0;
-    std::map<std::uint64_t, std::string> paths; std::map<std::uint64_t, kongdesktop::wallpaper::MpvCommand> lastCommand;
+    void Stop(std::uint64_t displayId) override {
+        ++stops;
+        paths.erase(displayId);
+    }
+    bool Recover(std::uint64_t) override {
+        ++recovers;
+        return true;
+    }
+    std::uint64_t failDisplay = 0;
+    int starts = 0, commands = 0, stops = 0, recovers = 0;
+    std::map<std::uint64_t, std::string> paths;
+    std::map<std::uint64_t, kongdesktop::wallpaper::MpvCommand> lastCommand;
 };
-void Expect(bool value, const char* message) { if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
+void Expect(bool value, const char* message) {
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
 
 void TestScreensAreIndependent() {
-    auto controller = std::make_unique<FakeMpv>(); auto* raw = controller.get();
+    auto controller = std::make_unique<FakeMpv>();
+    auto* raw = controller.get();
     kongdesktop::wallpaper::WallpaperService service(std::move(controller));
     Expect(service.Start(), "wallpaper start");
     Expect(service.Set(1, "one.mp4"), "screen one");
     Expect(service.Set(2, "two.mp4"), "screen two");
-    Expect(service.Pause(1), "pause one"); Expect(service.Resume(1), "resume one");
+    Expect(service.Pause(1), "pause one");
+    Expect(service.Resume(1), "resume one");
     Expect(service.Set(1, "changed.mp4"), "switch one");
     Expect(service.state(2).has_value() && service.state(2)->mediaPath == "two.mp4", "screen two preserved");
     Expect(raw->stops == 1 && raw->starts == 3, "switch only owns one player");
-    service.Stop(); Expect(raw->stops == 3, "stop releases each player once");
+    service.Stop();
+    Expect(raw->stops == 3, "stop releases each player once");
     service.Dispose(); // The borrowed controller is destroyed here; never inspect it afterwards.
-    Expect(!service.Start()&&!service.Set(1,"after-dispose.mp4"),"disposed service cannot restart");
+    Expect(!service.Start() && !service.Set(1, "after-dispose.mp4"), "disposed service cannot restart");
 }
 
 void TestFailureAndRecovery() {
-    auto controller = std::make_unique<FakeMpv>(); auto* raw = controller.get(); raw->failDisplay = 3;
+    auto controller = std::make_unique<FakeMpv>();
+    auto* raw = controller.get();
+    raw->failDisplay = 3;
     kongdesktop::wallpaper::WallpaperService service(std::move(controller));
     Expect(service.Start(), "start with optional controller");
     Expect(!service.Set(3, "broken.mp4"), "failed display isolated");
-    Expect(service.Recover(3), "recovery request"); Expect(raw->recovers == 1, "recovery delegated");
+    Expect(service.Recover(3), "recovery request");
+    Expect(raw->recovers == 1, "recovery delegated");
 }
 
 void TestAutomaticResumePreservesManualPause() {
@@ -52,9 +75,14 @@ void TestAutomaticResumePreservesManualPause() {
     service.Suspend();
     service.Resume();
     Expect(service.state(1)->state == kongdesktop::wallpaper::WallpaperState::Paused,
-        "automatic resume must preserve the user's manual pause");
+           "automatic resume must preserve the user's manual pause");
     Expect(service.state(2)->state == kongdesktop::wallpaper::WallpaperState::Playing,
-        "automatic resume restores only automatically paused playback");
+           "automatic resume restores only automatically paused playback");
 }
+} // namespace
+int main() {
+    TestScreensAreIndependent();
+    TestFailureAndRecovery();
+    TestAutomaticResumePreservesManualPause();
+    return 0;
 }
-int main() { TestScreensAreIndependent(); TestFailureAndRecovery(); TestAutomaticResumePreservesManualPause(); return 0; }

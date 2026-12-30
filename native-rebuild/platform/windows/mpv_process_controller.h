@@ -36,7 +36,7 @@ std::vector<MpvDisplay> EnumerateMpvDisplays();
 // Lifecycle and playback methods belong to one actor thread. Its message loop
 // owns the native containers; destruction must also happen on that thread.
 class MpvProcessController final : public kongdesktop::wallpaper::IMpvController {
-public:
+  public:
     explicit MpvProcessController(std::wstring executable, HWND verificationParent = nullptr);
     ~MpvProcessController() override;
     MpvProcessController(const MpvProcessController&) = delete;
@@ -83,9 +83,9 @@ public:
     // threads. Set this pointer on the controller's actor before starting work.
     void SetCancellation(const std::atomic<bool>* cancellation);
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

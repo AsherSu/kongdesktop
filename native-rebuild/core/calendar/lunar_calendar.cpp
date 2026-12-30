@@ -14,10 +14,11 @@ constexpr int DaysBeforeYear(int year) noexcept {
 std::string_view String(std::uint16_t index) noexcept {
     return kStringPool + kStringOffsets[index];
 }
-}  // namespace
+} // namespace
 
 LunarDetails LookupLunar(Date date) {
-    if (date.year < 1900 || date.year > 2100 || !IsValidDate(date)) return {};
+    if (date.year < 1900 || date.year > 2100 || !IsValidDate(date))
+        return {};
     const int index = DaysBeforeYear(date.year) - DaysBeforeYear(1900) + DayOfYear(date) - 1;
     const auto& packed = kDetails[kDays[index]];
     LunarDetails result;
@@ -35,4 +36,4 @@ LunarDetails LookupLunar(Date date) {
     }
     return result;
 }
-}  // namespace kongdesktop::calendar
+} // namespace kongdesktop::calendar

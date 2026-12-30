@@ -53,7 +53,8 @@ foreach ($arch in $targets) {
     if ($LogDirectory) {
         New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
         & $MSBuildPath @arguments *> (Join-Path $LogDirectory "core-$arch-build.log")
-    } else { & $MSBuildPath @arguments }
+    }
+    else { & $MSBuildPath @arguments }
     if ($LASTEXITCODE -ne 0) { throw "Taskbar core $arch build failed with exit code $LASTEXITCODE" }
     $core = Join-Path $SourceRoot "TranslucentTB\$platform\Release\TranslucentTB.exe"
     if ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName -ne 'Kongdesktop Taskbar Core') { throw "Incorrect product branding in $core" }
@@ -61,11 +62,11 @@ foreach ($arch in $targets) {
         $destination = Join-Path $StageRoot $arch
         New-Item -ItemType Directory -Path $destination -Force | Out-Null
         $outputs = @(
-            @{ From="TranslucentTB\$platform\Release\TranslucentTB.exe"; To='LumeTaskbarCore.exe' },
-            @{ From="ExplorerHooks\$platform\Release\ExplorerHooks.dll"; To='ExplorerHooks.dll' },
-            @{ From="ExplorerTAP\$platform\Release\ExplorerTAP.dll"; To='ExplorerTAP.dll' },
-            @{ From="ProgramLog\$platform\Release\ProgramLog.dll"; To='ProgramLog.dll' },
-            @{ From="Xaml\$platform\Release\Xaml\Xaml.dll"; To='Xaml.dll' }
+            @{ From = "TranslucentTB\$platform\Release\TranslucentTB.exe"; To = 'LumeTaskbarCore.exe' },
+            @{ From = "ExplorerHooks\$platform\Release\ExplorerHooks.dll"; To = 'ExplorerHooks.dll' },
+            @{ From = "ExplorerTAP\$platform\Release\ExplorerTAP.dll"; To = 'ExplorerTAP.dll' },
+            @{ From = "ProgramLog\$platform\Release\ProgramLog.dll"; To = 'ProgramLog.dll' },
+            @{ From = "Xaml\$platform\Release\Xaml\Xaml.dll"; To = 'Xaml.dll' }
         )
         foreach ($output in $outputs) {
             Copy-Item -LiteralPath (Join-Path $SourceRoot $output.From) -Destination (Join-Path $destination $output.To) -Force

@@ -6,10 +6,15 @@
 
 namespace kongdesktop::weather {
 class Cancellation final {
-public:
-    void Cancel() noexcept { cancelled_.store(true, std::memory_order_release); }
-    bool Cancelled() const noexcept { return cancelled_.load(std::memory_order_acquire); }
-private:
+  public:
+    void Cancel() noexcept {
+        cancelled_.store(true, std::memory_order_release);
+    }
+    bool Cancelled() const noexcept {
+        return cancelled_.load(std::memory_order_acquire);
+    }
+
+  private:
     std::atomic<bool> cancelled_{false};
 };
 struct HttpRequest {
@@ -26,7 +31,13 @@ struct HttpResponse {
 };
 using HttpTransport = std::function<HttpResponse(const HttpRequest&, const Cancellation&)>;
 using Clock = std::function<Millis()>;
-enum class ProviderError { None, InvalidLocation, Unavailable, RetryDelayed, Cancelled };
+enum class ProviderError {
+    None,
+    InvalidLocation,
+    Unavailable,
+    RetryDelayed,
+    Cancelled
+};
 struct ProviderResult {
     std::optional<Snapshot> snapshot;
     ProviderError error = ProviderError::Unavailable;
@@ -38,7 +49,7 @@ std::optional<Millis> ParseHttpDate(std::string_view);
 // threads or global cache is retained here. Runtime requests use MET Norway;
 // the legacy public-page parser is retained only for old cache compatibility.
 class WeatherProvider final {
-public:
+  public:
     WeatherProvider(HttpTransport, Clock, LocalTime);
     ~WeatherProvider();
     WeatherProvider(const WeatherProvider&) = delete;
@@ -49,7 +60,8 @@ public:
     void RestoreCache(std::string_view);
     std::size_t CachedEntries() const;
     std::size_t CachedBodyBytes() const;
-private:
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };

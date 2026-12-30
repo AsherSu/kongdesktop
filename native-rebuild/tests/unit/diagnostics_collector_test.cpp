@@ -8,9 +8,9 @@
 
 namespace {
 
+using kongdesktop::diagnostics::Action;
 using kongdesktop::diagnostics::Collector;
 using kongdesktop::diagnostics::Event;
-using kongdesktop::diagnostics::Action;
 using Json = kongdesktop::diagnostics::Json;
 
 bool passed = true;
@@ -24,22 +24,25 @@ void Check(bool condition, const char* message) {
 
 std::filesystem::path TestPath() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto root = std::filesystem::temp_directory_path() /
-        ("kongdesktop-diagnostics-test-" + std::to_string(stamp));
+    const auto root =
+        std::filesystem::temp_directory_path() / ("kongdesktop-diagnostics-test-" + std::to_string(stamp));
     std::error_code error;
     std::filesystem::remove_all(root, error);
     std::filesystem::create_directories(root, error);
     return root / "diagnostics.json";
 }
 
-}  // namespace
+} // namespace
 
 int main() {
-    Check(kongdesktop::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"snapshot"})") == Action::Snapshot,
+    Check(kongdesktop::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"snapshot"})") ==
+              Action::Snapshot,
           "strict snapshot command is accepted");
-    Check(kongdesktop::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","path":"C:\\private"})") == std::nullopt,
+    Check(kongdesktop::diagnostics::ParseCommand(
+              LR"({"version":1,"scope":"diagnostics","action":"clear","path":"C:\\private"})") == std::nullopt,
           "diagnostics commands reject unknown fields");
-    Check(kongdesktop::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","action":"snapshot"})") == std::nullopt,
+    Check(kongdesktop::diagnostics::ParseCommand(
+              LR"({"version":1,"scope":"diagnostics","action":"clear","action":"snapshot"})") == std::nullopt,
           "diagnostics commands reject duplicate keys");
 
     const auto path = TestPath();
@@ -53,15 +56,12 @@ int main() {
               "failed operation is accepted");
 
         const auto snapshot = collector.Snapshot();
-        Check(snapshot.value("schemaVersion", 0u) == Collector::kSchemaVersion,
-              "snapshot carries schema version");
+        Check(snapshot.value("schemaVersion", 0u) == Collector::kSchemaVersion, "snapshot carries schema version");
         Check(snapshot.at("events").size() == 1, "failed operation becomes an event");
         Check(snapshot.at("events").at(0).value("kind", "") == "effect-mismatch",
               "expected/actual mismatch is classified");
-        Check(snapshot.at("events").at(0).value("expected", "") == "visible",
-              "expected state is retained");
-        Check(snapshot.at("events").at(0).value("actual", "") == "hidden",
-              "observed state is retained");
+        Check(snapshot.at("events").at(0).value("expected", "") == "visible", "expected state is retained");
+        Check(snapshot.at("events").at(0).value("actual", "") == "hidden", "observed state is retained");
     }
 
     {
@@ -98,19 +98,16 @@ int main() {
         }
         const auto snapshot = collector.Snapshot();
         Check(snapshot.at("events").size() == Collector::kMaxEvents, "event history is bounded");
-        Check(snapshot.at("events").at(0).value("error", "") == "fault-7",
-              "oldest event is evicted first");
+        Check(snapshot.at("events").at(0).value("error", "") == "fault-7", "oldest event is evicted first");
     }
 
     {
         Collector collector(pathText);
         const auto restored = collector.Snapshot();
-        Check(restored.at("events").size() == Collector::kMaxEvents,
-              "bounded state survives restart");
+        Check(restored.at("events").size() == Collector::kMaxEvents, "bounded state survives restart");
         Check(collector.Clear(), "clear persists successfully");
         const auto cleared = collector.Snapshot();
-        Check(cleared.at("events").empty() && cleared.at("health").empty(),
-              "clear removes events and health");
+        Check(cleared.at("events").empty() && cleared.at("health").empty(), "clear removes events and health");
         Collector afterClear(pathText);
         Check(afterClear.Snapshot().at("events").empty(), "clear survives restart");
     }
@@ -119,12 +116,13 @@ int main() {
         const auto mismatchPath = (path.parent_path() / "mismatch.json").u8string();
         Collector collector(mismatchPath);
         const Json hiddenDock = {
-            {"version", 1}, {"type", "dock-state"}, {"enabled", true}, {"running", true},
-            {"layersVisible", false}, {"visibleItems", 3}, {"pinned", 3}, {"added", 0}, {"error", ""},
+            {"version", 1},      {"type", "dock-state"}, {"enabled", true}, {"running", true}, {"layersVisible", false},
+            {"visibleItems", 3}, {"pinned", 3},          {"added", 0},      {"error", ""},
         };
         Check(collector.RecordMessage(hiddenDock), "dock snapshot is recorded");
         auto snapshot = collector.Snapshot();
-        Check(snapshot.at("mismatches").size() == 1, "enabled dock with hidden native layers creates mismatch without error");
+        Check(snapshot.at("mismatches").size() == 1,
+              "enabled dock with hidden native layers creates mismatch without error");
         Check(snapshot.at("mismatches").at(0).value("expected", "") == "layers-visible",
               "dock mismatch carries expected effect");
         Check(snapshot.at("events").at(0).value("kind", "") == "effect-mismatch",
@@ -157,9 +155,16 @@ int main() {
               "coalesced event count persists across restart");
 
         Collector benign;
-        const Json noTaskbars = {{"version", 1}, {"type", "taskbar-state"}, {"enabled", true},
-            {"transparentTaskbar", true}, {"autoHideTaskbar", false}, {"taskbars", 0},
-            {"applying", false}, {"pendingRecovery", false}, {"running", false}, {"error", ""}};
+        const Json noTaskbars = {{"version", 1},
+                                 {"type", "taskbar-state"},
+                                 {"enabled", true},
+                                 {"transparentTaskbar", true},
+                                 {"autoHideTaskbar", false},
+                                 {"taskbars", 0},
+                                 {"applying", false},
+                                 {"pendingRecovery", false},
+                                 {"running", false},
+                                 {"error", ""}};
         benign.RecordMessage(noTaskbars);
         Check(benign.Snapshot().at("mismatches").empty(), "no discovered taskbars do not create a false mismatch");
         auto settling = noTaskbars;
@@ -171,16 +176,24 @@ int main() {
 
     {
         Collector wallpaper;
-        wallpaper.RecordMessage(Json{{"version",1},{"type","wallpaper-state"},{"status","idle"},
-            {"loadStatus","loaded"},{"catalogStatus","ready"},{"catalogError",""},
-            {"playerAvailable",true},{"pauseFullscreen",true},
-            {"displays",Json::array({Json{{"state","failed"},{"error","mpv-exited"},
-                {"path","C:\\Users\\private\\video.mp4"},{"title","Private wallpaper"}}})}});
-        const auto snapshot=wallpaper.Snapshot();
-        Check(snapshot.at("events").size()==1,"failed display is diagnosed without a top-level error code");
-        Check(snapshot.at("events").at(0).value("error","")=="mpv-exited","display root-cause code is retained");
-        const auto encoded=snapshot.dump();
-        Check(encoded.find("Users\\\\private")==std::string::npos&&encoded.find("Private wallpaper")==std::string::npos,
+        wallpaper.RecordMessage(Json{{"version", 1},
+                                     {"type", "wallpaper-state"},
+                                     {"status", "idle"},
+                                     {"loadStatus", "loaded"},
+                                     {"catalogStatus", "ready"},
+                                     {"catalogError", ""},
+                                     {"playerAvailable", true},
+                                     {"pauseFullscreen", true},
+                                     {"displays", Json::array({Json{{"state", "failed"},
+                                                                    {"error", "mpv-exited"},
+                                                                    {"path", "C:\\Users\\private\\video.mp4"},
+                                                                    {"title", "Private wallpaper"}}})}});
+        const auto snapshot = wallpaper.Snapshot();
+        Check(snapshot.at("events").size() == 1, "failed display is diagnosed without a top-level error code");
+        Check(snapshot.at("events").at(0).value("error", "") == "mpv-exited", "display root-cause code is retained");
+        const auto encoded = snapshot.dump();
+        Check(encoded.find("Users\\\\private") == std::string::npos &&
+                  encoded.find("Private wallpaper") == std::string::npos,
               "wallpaper paths and titles are excluded from native diagnostics");
     }
 

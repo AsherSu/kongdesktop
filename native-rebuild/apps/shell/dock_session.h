@@ -17,7 +17,7 @@
 
 namespace kongdesktop::shell {
 struct NowPlaying {
-    std::string app;  // AppUserModelID of the playing program (often its exe name)
+    std::string app; // AppUserModelID of the playing program (often its exe name)
     std::shared_ptr<const platform::windows::WidgetBitmap> cover;
 };
 struct DockSessionOptions {
@@ -28,14 +28,15 @@ struct DockSessionOptions {
     std::function<std::vector<platform::windows::DisplayMonitor>()> monitors;
     std::function<HWND()> managerWindow;
     platform::windows::MinimizeAnimationScope animationScope;
-    std::function<bool(HWND, POINT, const std::wstring&, platform::windows::DockShellMenuOptions, HWND, UINT_PTR)> shellContextMenu;
+    std::function<bool(HWND, POINT, const std::wstring&, platform::windows::DockShellMenuOptions, HWND, UINT_PTR)>
+        shellContextMenu;
     std::function<UINT(UINT, INPUT*, int)> sendStartInput;
     std::function<void(POINT)> openNotificationAreaForTest;
 };
 // The Dock bar and its launchpad: pinned and running programs, the Kongdesktop
 // manager, and a searchable grid of desktop items plus user-added paths.
 class DockSession final {
-public:
+  public:
     using Notify = std::function<void(const std::wstring&, bool attention)>;
     DockSession(HINSTANCE, DockSessionOptions, Notify, std::function<void()> openManager,
                 std::function<void()> openSettings, std::function<bool()> managerVisible,
@@ -56,8 +57,9 @@ public:
     bool ToggleLaunchpad();
     const dock::Preferences& Snapshot() const;
     void Shutdown();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

@@ -34,21 +34,35 @@ struct Fixture {
     int reads = 0, clockRefreshes = 0, changes = 0;
     std::string opened;
     bool allowed = true;
-    Fixture() { snapshot.writable = true; }
+    Fixture() {
+        snapshot.writable = true;
+    }
     LocalReminderPorts Ports() {
-        return {[this] { ++reads; return snapshot; }, &time, [this] { return now; },
-                [this] { ++clockRefreshes; }, [this](const std::string& id) { opened = id; return true; },
-                [this] { ++changes; }, [this] { return allowed; }};
+        return {[this] {
+                    ++reads;
+                    return snapshot;
+                },
+                &time,
+                [this] { return now; },
+                [this] { ++clockRefreshes; },
+                [this](const std::string& id) {
+                    opened = id;
+                    return true;
+                },
+                [this] { ++changes; },
+                [this] { return allowed; }};
     }
 };
-}
+} // namespace
 
 int main() {
     const auto instance = GetModuleHandleW(nullptr);
-    Expect(ReminderMayPresent({true, true, true, false}), "desktop or ordinary Kongdesktop foreground allows reminders");
+    Expect(ReminderMayPresent({true, true, true, false}),
+           "desktop or ordinary Kongdesktop foreground allows reminders");
     Expect(!ReminderMayPresent({true, true, false, false}), "windowed game, browser and office foreground stay quiet");
     Expect(!ReminderMayPresent({true, true, true, true}), "fullscreen Kongdesktop also stays quiet");
-    Expect(!ReminderMayPresent({false, true, true, false}), "shell busy, presentation, locked and quiet states stay quiet");
+    Expect(!ReminderMayPresent({false, true, true, false}),
+           "shell busy, presentation, locked and quiet states stay quiet");
     Expect(!ReminderMayPresent({true, false, true, false}), "unknown foreground fails closed");
     Fixture quiet;
     quiet.allowed = false;
@@ -58,7 +72,8 @@ int main() {
            "due reminder while gaming creates no popup or delayed queue");
     kongdesktop::reminder::ReminderLedger quietLedger(quiet.files, "quiet.json");
     Expect(quietLedger.Load() && quietLedger.Handled({"game", quiet.now}) &&
-           !quietLedger.Handled({"future-game", quiet.now + 10000}), "suppression consumes due keys only");
+               !quietLedger.Handled({"future-game", quiet.now + 10000}),
+           "suppression consumes due keys only");
     Expect(!quiet.snapshot.tasks[0].completed && !quiet.snapshot.tasks[0].deletedAt,
            "suppressed task stays incomplete and readable in calendar");
     quiet.allowed = true;
@@ -73,7 +88,10 @@ int main() {
     Expect(quiet.reads == stableReads, "attention watchdog does not rescan repository while safe");
     quiet.allowed = false;
     NotifyWinEvent(EVENT_SYSTEM_FOREGROUND, quietRuntime.Handle(), OBJID_WINDOW, CHILDID_SELF);
-    for (int i = 0; i < 100 && quietRuntime.PresenterCount(); ++i) { Pump(); Sleep(10); }
+    for (int i = 0; i < 100 && quietRuntime.PresenterCount(); ++i) {
+        Pump();
+        Sleep(10);
+    }
     Expect(!quietRuntime.PresenterCount() && !IsWindow(quietWindow),
            "foreground WinEvent dismisses already visible reminder without activating another window");
     quiet.allowed = true;
@@ -90,7 +108,8 @@ int main() {
     quietFailure.files.fail = "write:quiet-failure.json.tmp";
     LocalReminderRuntime quietWrite(instance, quietFailure.files, "quiet-failure.json", quietFailure.Ports());
     Expect(quietWrite.Start() && quietWrite.Error() == LocalReminderError::LedgerWriteFailed &&
-           quietWrite.TimerArmed() && !quietWrite.PresenterCount(), "quiet ledger failure retries without displaying");
+               quietWrite.TimerArmed() && !quietWrite.PresenterCount(),
+           "quiet ledger failure retries without displaying");
     quietFailure.allowed = true;
     quietWrite.Refresh();
     Expect(!quietWrite.PresenterCount() && quietWrite.Error() == LocalReminderError::LedgerWriteFailed,
@@ -183,7 +202,8 @@ int main() {
     Expect(!IsWindow(receiver) && !runtime.Handle() && !runtime.HasWork() && !runtime.TimerArmed(),
            "shutdown releases receiver timers and host lifetime");
     LocalReminderRuntime reopened(instance, f.files, "runtime.json", f.Ports());
-    Expect(reopened.Start() && reopened.PresenterCount() == 0 && !reopened.HasWork(), "restart deduplicates displayed key");
+    Expect(reopened.Start() && reopened.PresenterCount() == 0 && !reopened.HasWork(),
+           "restart deduplicates displayed key");
     reopened.Shutdown();
 
     Fixture failures;
@@ -191,7 +211,7 @@ int main() {
     failures.files.fail = "write:failed.json.tmp";
     LocalReminderRuntime failed(instance, failures.files, "failed.json", failures.Ports());
     Expect(failed.Start() && failed.PresenterCount() == 0 && failed.PendingCount() == 1 && failed.HasWork() &&
-           failed.TimerArmed() && failed.Error() == LocalReminderError::LedgerWriteFailed,
+               failed.TimerArmed() && failed.Error() == LocalReminderError::LedgerWriteFailed,
            "storage failure does not show or consume reminder and arms bounded retry");
     const auto calls = failures.files.calls.size();
     Pump();
@@ -210,19 +230,21 @@ int main() {
     corrupt.snapshot.tasks = {Task("recover", corrupt.now)};
     corrupt.files.data["broken.json"] = "broken";
     LocalReminderRuntime broken(instance, corrupt.files, "broken.json", corrupt.Ports());
-    Expect(broken.Start() && broken.Error() == LocalReminderError::LedgerLoadFailed && broken.HasWork() && broken.TimerArmed(),
+    Expect(broken.Start() && broken.Error() == LocalReminderError::LedgerLoadFailed && broken.HasWork() &&
+               broken.TimerArmed(),
            "invalid ledger stays explicit and keeps recoverable work alive");
     corrupt.files.data.erase("broken.json");
     SendMessageW(broken.Handle(), WM_TIMER, 1, 0);
     Pump();
-    Expect(broken.PresenterCount() == 1 && broken.Error() == LocalReminderError::None, "ledger reload recovers after repair");
+    Expect(broken.PresenterCount() == 1 && broken.Error() == LocalReminderError::None,
+           "ledger reload recovers after repair");
     broken.Shutdown();
 
     Fixture emptyCorrupt;
     emptyCorrupt.files.data["empty-broken.json"] = "broken";
     LocalReminderRuntime emptyBroken(instance, emptyCorrupt.files, "empty-broken.json", emptyCorrupt.Ports());
     Expect(emptyBroken.Start() && emptyBroken.Error() == LocalReminderError::LedgerLoadFailed &&
-           emptyBroken.PendingCount() == 0 && !emptyBroken.HasWork() && !emptyBroken.TimerArmed(),
+               emptyBroken.PendingCount() == 0 && !emptyBroken.HasWork() && !emptyBroken.TimerArmed(),
            "bad ledger with no active reminders retains error without timer or host keepalive");
     const auto emptyReads = emptyCorrupt.reads;
     Pump();
@@ -239,24 +261,26 @@ int main() {
     };
     LocalReminderRuntime repositoryRetry(instance, unavailable.files, "unavailable.json", std::move(unavailablePorts));
     Expect(repositoryRetry.Start() && repositoryRetry.Error() == LocalReminderError::RepositoryUnavailable &&
-           repositoryRetry.PendingCount() == 0 && repositoryRetry.HasWork() && repositoryRetry.TimerArmed() &&
-           repositoryRetry.PresenterCount() == 0 && unavailable.files.calls.empty(),
+               repositoryRetry.PendingCount() == 0 && repositoryRetry.HasWork() && repositoryRetry.TimerArmed() &&
+               repositoryRetry.PresenterCount() == 0 && unavailable.files.calls.empty(),
            "unavailable empty repository reports error and waits for recovery without consuming reminders");
     SendMessageW(repositoryRetry.Handle(), WM_TIMER, 1, 0);
     Expect(unavailable.clockRefreshes == 0, "repository recovery remains asynchronous");
     Pump();
     Expect(unavailable.clockRefreshes == 1 && repositoryRetry.Error() == LocalReminderError::None &&
-           repositoryRetry.PresenterCount() == 1 && !repositoryRetry.TimerArmed(),
+               repositoryRetry.PresenterCount() == 1 && !repositoryRetry.TimerArmed(),
            "repository retry refreshes port and delivers newly recovered reminder");
     unavailable.snapshot.writable = false;
     unavailable.snapshot.tasks.clear();
     repositoryRetry.Refresh();
-    Expect(repositoryRetry.Error() == LocalReminderError::RepositoryUnavailable && repositoryRetry.PresenterCount() == 1,
+    Expect(repositoryRetry.Error() == LocalReminderError::RepositoryUnavailable &&
+               repositoryRetry.PresenterCount() == 1,
            "temporary unavailable snapshot does not dismiss already displayed reminder");
     repositoryRetry.Shutdown();
 
     Fixture queued;
-    queued.snapshot.tasks = {Task("q1", queued.now), Task("q2", queued.now), Task("q3", queued.now), Task("q4", queued.now)};
+    queued.snapshot.tasks = {Task("q1", queued.now), Task("q2", queued.now), Task("q3", queued.now),
+                             Task("q4", queued.now)};
     LocalReminderRuntime queueFirst(instance, queued.files, "queue.json", queued.Ports());
     Expect(queueFirst.Start(), "first queue runtime starts");
     const auto queueCapacity = queueFirst.PresenterCount();

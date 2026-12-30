@@ -33,4 +33,4 @@ struct GlassSnapshot {
     MaterialCoordinates coordinates{};
 };
 
-}  // namespace kongdesktop::glass
+} // namespace kongdesktop::glass

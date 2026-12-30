@@ -4,7 +4,10 @@
 #include <vector>
 
 namespace kongdesktop::taskbar {
-enum class HideBehavior { AutoHide, FullyHidden };
+enum class HideBehavior {
+    AutoHide,
+    FullyHidden
+};
 struct Preferences {
     bool enabled = false;
     bool transparentTaskbar = true;
@@ -15,18 +18,45 @@ inline bool operator==(const Preferences& a, const Preferences& b) {
     return a.enabled == b.enabled && a.transparentTaskbar == b.transparentTaskbar &&
            a.autoHideTaskbar == b.autoHideTaskbar && a.hideBehavior == b.hideBehavior;
 }
-enum class Mode { Unknown, Classic, Windows11X64, Windows11Arm64 };
+enum class Mode {
+    Unknown,
+    Classic,
+    Windows11X64,
+    Windows11Arm64
+};
 enum class Error {
-    None, Load, Save, Busy, Unsupported, MissingPayload, PayloadIntegrity, Conflict,
-    Discover, ReadAppearance, ApplyAppearance, ReadAutoHide, ApplyAutoHide,
-    CoreStart, CoreExited, CoreStop, Cancelled, Recovery, Watch, SystemEffectsDisabled,
-    ReadVisibility, ApplyVisibility, FrameworkInstall, CoreAccessDenied,
-    CoreRestartRequired, CoreAttachTimeout, CoreEffectUnconfirmed, CoreFailure
+    None,
+    Load,
+    Save,
+    Busy,
+    Unsupported,
+    MissingPayload,
+    PayloadIntegrity,
+    Conflict,
+    Discover,
+    ReadAppearance,
+    ApplyAppearance,
+    ReadAutoHide,
+    ApplyAutoHide,
+    CoreStart,
+    CoreExited,
+    CoreStop,
+    Cancelled,
+    Recovery,
+    Watch,
+    SystemEffectsDisabled,
+    ReadVisibility,
+    ApplyVisibility,
+    FrameworkInstall,
+    CoreAccessDenied,
+    CoreRestartRequired,
+    CoreAttachTimeout,
+    CoreEffectUnconfirmed,
+    CoreFailure
 };
 inline bool RequiresExplicitRetry(Error error) {
     return error == Error::FrameworkInstall || error == Error::CoreAccessDenied ||
-           error == Error::CoreRestartRequired || error == Error::CoreAttachTimeout ||
-           error == Error::CoreFailure;
+           error == Error::CoreRestartRequired || error == Error::CoreAttachTimeout || error == Error::CoreFailure;
 }
 const char* ErrorName(Error);
 const char* ModeName(Mode);
@@ -78,4 +108,4 @@ struct Status {
     // Hiding is applied independently of transparency, including Dock demand.
     bool hideApplied = false, effectiveAutoHide = false, fullyHidden = false, autoHideDemand = false;
 };
-}  // namespace kongdesktop::taskbar
+} // namespace kongdesktop::taskbar

@@ -8,10 +8,10 @@
 
 namespace kongdesktop::shell {
 class DesktopIconsSession final {
-public:
+  public:
     using Notify = std::function<void(const std::wstring&, bool)>;
-    DesktopIconsSession(HINSTANCE, std::string path, Notify,
-        settings::IFileStore* files = nullptr,
+    DesktopIconsSession(
+        HINSTANCE, std::string path, Notify, settings::IFileStore* files = nullptr,
         platform::windows::DesktopIconsRuntime::Discover discover = platform::windows::FindDesktopIconsTargets);
     ~DesktopIconsSession();
     bool Restore();
@@ -20,8 +20,9 @@ public:
     bool Running() const;
     bool HasRecovery() const;
     bool Shutdown();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

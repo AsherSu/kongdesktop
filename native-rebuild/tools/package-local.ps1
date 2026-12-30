@@ -62,7 +62,8 @@ try {
     & (Join-Path $native 'tests\scripts\wallpaper-runtime-packaging-test.ps1')
     & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $native 'tests\scripts\code-signing-packaging-test.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Code signing packaging tests failed.' }
-} finally {
+}
+finally {
     Pop-Location
 }
 

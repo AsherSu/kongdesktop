@@ -7,7 +7,7 @@ namespace {
 
 constexpr wchar_t kWindowClassName[] = L"KongdesktopWindow";
 
-}  // namespace
+} // namespace
 
 Win32WindowBackend::~Win32WindowBackend() {
     Stop();
@@ -50,19 +50,9 @@ bool Win32WindowBackend::Create(WindowId id, WindowRole, const PhysicalRect& bou
         return false;
     }
     const DWORD extendedStyle = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-    HWND window = CreateWindowExW(
-        extendedStyle,
-        kWindowClassName,
-        L"Kongdesktop",
-        WS_POPUP,
-        bounds.x,
-        bounds.y,
-        std::max(1, bounds.width),
-        std::max(1, bounds.height),
-        nullptr,
-        nullptr,
-        instance_,
-        this);
+    HWND window =
+        CreateWindowExW(extendedStyle, kWindowClassName, L"Kongdesktop", WS_POPUP, bounds.x, bounds.y,
+                        std::max(1, bounds.width), std::max(1, bounds.height), nullptr, nullptr, instance_, this);
     if (!window) {
         return false;
     }
@@ -85,7 +75,8 @@ void Win32WindowBackend::Hide(WindowId id) {
 
 void Win32WindowBackend::Move(WindowId id, const PhysicalRect& bounds) {
     if (HWND window = Find(id)) {
-        SetWindowPos(window, HWND_TOP, bounds.x, bounds.y, std::max(1, bounds.width), std::max(1, bounds.height), SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        SetWindowPos(window, HWND_TOP, bounds.x, bounds.y, std::max(1, bounds.width), std::max(1, bounds.height),
+                     SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 }
 
@@ -129,4 +120,4 @@ LRESULT CALLBACK Win32WindowBackend::WindowProc(HWND window, UINT message, WPARA
     return DefWindowProcW(window, message, wParam, lParam);
 }
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

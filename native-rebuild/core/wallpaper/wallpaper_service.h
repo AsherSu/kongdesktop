@@ -11,10 +11,15 @@
 namespace kongdesktop::wallpaper {
 
 class WallpaperService final : public IService {
-public:
+  public:
     explicit WallpaperService(std::unique_ptr<IMpvController> controller) : controller_(std::move(controller)) {}
-    ~WallpaperService() override { Stop(); }
-    bool Start() override { running_ = controller_ != nullptr; return running_; }
+    ~WallpaperService() override {
+        Stop();
+    }
+    bool Start() override {
+        running_ = controller_ != nullptr;
+        return running_;
+    }
     void Stop() override;
     void Suspend() override;
     void Resume() override;
@@ -26,11 +31,11 @@ public:
     bool StopDisplay(std::uint64_t displayId);
     std::optional<DisplayWallpaper> state(std::uint64_t displayId) const;
 
-private:
+  private:
     std::unique_ptr<IMpvController> controller_;
     std::map<std::uint64_t, DisplayWallpaper> displays_;
     std::set<std::uint64_t> automaticallyPaused_;
     bool running_ = false;
 };
 
-}  // namespace kongdesktop::wallpaper
+} // namespace kongdesktop::wallpaper

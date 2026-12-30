@@ -3,36 +3,63 @@
 
 namespace kongdesktop::platform::windows {
 thread_local TaskbarWatch* TaskbarWatch::current_ = nullptr;
-TaskbarWatch::~TaskbarWatch() { Stop(); }
+TaskbarWatch::~TaskbarWatch() {
+    Stop();
+}
 bool TaskbarWatch::Start() {
-    if (window_) return true;
-    if (current_) return false;
+    if (window_)
+        return true;
+    if (current_)
+        return false;
     const auto instance = GetModuleHandleW(nullptr);
-    WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-    wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"KongdesktopTaskbarWatch";
-    if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(wc);
+    wc.hInstance = instance;
+    wc.lpfnWndProc = WindowProc;
+    wc.lpszClassName = L"KongdesktopTaskbarWatch";
+    if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        return false;
     taskbarCreated_ = RegisterWindowMessageW(L"TaskbarCreated");
-    if (!taskbarCreated_) return false;
+    if (!taskbarCreated_)
+        return false;
     // HWND_MESSAGE would not receive Explorer's broadcast messages.
-    window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"",
-                              WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, this);
-    if (!window_) return false;
+    window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr,
+                              nullptr, instance, this);
+    if (!window_)
+        return false;
     current_ = this;
-    foreground_ = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, EventProc,
-                                  0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-    objects_ = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, EventProc,
-                               0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-    if (!foreground_ || !objects_) { Stop(); return false; }
+    foreground_ = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, EventProc, 0, 0,
+                                  WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    objects_ = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, EventProc, 0, 0,
+                               WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    if (!foreground_ || !objects_) {
+        Stop();
+        return false;
+    }
     return true;
 }
 void TaskbarWatch::Stop() {
-    if (foreground_) { UnhookWinEvent(foreground_); foreground_ = nullptr; }
-    if (objects_) { UnhookWinEvent(objects_); objects_ = nullptr; }
-    if (window_) { DestroyWindow(window_); window_ = nullptr; }
-    if (current_ == this) current_ = nullptr;
+    if (foreground_) {
+        UnhookWinEvent(foreground_);
+        foreground_ = nullptr;
+    }
+    if (objects_) {
+        UnhookWinEvent(objects_);
+        objects_ = nullptr;
+    }
+    if (window_) {
+        DestroyWindow(window_);
+        window_ = nullptr;
+    }
+    if (current_ == this)
+        current_ = nullptr;
     change_ = Change::None;
 }
-TaskbarWatch::Change TaskbarWatch::Consume() { const auto change = change_; change_ = Change::None; return change; }
+TaskbarWatch::Change TaskbarWatch::Consume() {
+    const auto change = change_;
+    change_ = Change::None;
+    return change;
+}
 LRESULT CALLBACK TaskbarWatch::WindowProc(HWND window, UINT message, WPARAM w, LPARAM l) {
     auto* self = reinterpret_cast<TaskbarWatch*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (message == WM_NCCREATE) {
@@ -48,20 +75,27 @@ LRESULT CALLBACK TaskbarWatch::WindowProc(HWND window, UINT message, WPARAM w, L
     return DefWindowProcW(window, message, w, l);
 }
 void CALLBACK TaskbarWatch::EventProc(HWINEVENTHOOK, DWORD event, HWND window, LONG object, LONG, DWORD, DWORD) {
-    if (!current_) return;
+    if (!current_)
+        return;
     const auto changed = [] {
-        if (current_->change_ == Change::None) current_->change_ = Change::Appearance;
+        if (current_->change_ == Change::None)
+            current_->change_ = Change::Appearance;
     };
-    if (event == EVENT_SYSTEM_FOREGROUND) { changed(); return; }
-    if (object != OBJID_WINDOW || !window) return;
+    if (event == EVENT_SYSTEM_FOREGROUND) {
+        changed();
+        return;
+    }
+    if (object != OBJID_WINDOW || !window)
+        return;
     const auto root = GetAncestor(window, GA_ROOT);
     if ((event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_OBJECT_STATECHANGE) &&
         (root ? root : window) == GetForegroundWindow()) {
-        changed(); return;
+        changed();
+        return;
     }
     wchar_t name[64]{};
     if (GetClassNameW(root ? root : window, name, 64) &&
         (!wcscmp(name, L"Shell_TrayWnd") || !wcscmp(name, L"Shell_SecondaryTrayWnd")))
         changed();
 }
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

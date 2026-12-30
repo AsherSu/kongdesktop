@@ -20,10 +20,12 @@ bool Exact(HANDLE pipe, void* bytes, DWORD size, bool write) {
     auto* cursor = static_cast<char*>(bytes);
     while (size) {
         DWORD transferred = 0;
-        const bool ok = write ? WriteFile(pipe, cursor, size, &transferred, nullptr) :
-            ReadFile(pipe, cursor, size, &transferred, nullptr);
-        if (!ok || !transferred) return false;
-        cursor += transferred; size -= transferred;
+        const bool ok = write ? WriteFile(pipe, cursor, size, &transferred, nullptr)
+                              : ReadFile(pipe, cursor, size, &transferred, nullptr);
+        if (!ok || !transferred)
+            return false;
+        cursor += transferred;
+        size -= transferred;
     }
     return true;
 }
@@ -31,22 +33,32 @@ bool Exact(HANDLE pipe, void* bytes, DWORD size, bool write) {
 // This executable doubles as a controlled, credential-free host process.
 int Child(const char* name) {
     HANDLE pipe = CreateFileA(name, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (pipe == INVALID_HANDLE_VALUE) return 2;
+    if (pipe == INVALID_HANDLE_VALUE)
+        return 2;
     DWORD size = 0;
-    if (!Exact(pipe, &size, sizeof(size), false) || size > kongdesktop::music::kMaxMusicHostFrameBytes) return 3;
+    if (!Exact(pipe, &size, sizeof(size), false) || size > kongdesktop::music::kMaxMusicHostFrameBytes)
+        return 3;
     std::string frame(size, '\0');
-    if (!Exact(pipe, frame.data(), size, false)) return 4;
+    if (!Exact(pipe, frame.data(), size, false))
+        return 4;
     const auto command = kongdesktop::music::DecodeHostCommand(frame);
-    if (!command) return 5;
-    if (command->session == "crash") return 0;
-    if (command->session == "stall") Sleep(30000);
-    if (command->session == "slow") Sleep(1200);
+    if (!command)
+        return 5;
+    if (command->session == "crash")
+        return 0;
+    if (command->session == "stall")
+        Sleep(30000);
+    if (command->session == "slow")
+        Sleep(1200);
     std::string reply = "fixture-response";
     size = static_cast<DWORD>(reply.size());
-    if (!Exact(pipe, &size, sizeof(size), true)) return 6;
+    if (!Exact(pipe, &size, sizeof(size), true))
+        return 6;
     for (auto& byte : reply) {
-        if (command->session == "drip") Sleep(80);
-        if (!Exact(pipe, &byte, 1, true)) return 7;
+        if (command->session == "drip")
+            Sleep(80);
+        if (!Exact(pipe, &byte, 1, true))
+            return 7;
     }
     // Stay alive until the owner closes the pipe, just like the real host.
     char byte{};
@@ -61,13 +73,15 @@ std::string Frame(const std::string& action, const std::string& session) {
     command.session = session;
     command.sequence = 1;
     command.action = action;
-    if (action == "load") command.source = "https://fixture.invalid/tone.wav";
+    if (action == "load")
+        command.source = "https://fixture.invalid/tone.wav";
     return kongdesktop::music::EncodeHostCommand(command);
 }
-}
+} // namespace
 
 int main(int argc, char** argv) {
-    if (argc == 3 && std::strcmp(argv[1], "--pipe") == 0) return Child(argv[2]);
+    if (argc == 3 && std::strcmp(argv[1], "--pipe") == 0)
+        return Child(argv[2]);
     kongdesktop::music::MusicHostClient client({L"Z:\\kongdesktop\\missing\\KongdesktopMusicHost.exe", 40});
     Expect(!client.Start([](std::string) {}), "a missing host cannot start");
     Expect(!client.Running(), "a failed host is not running");
@@ -76,23 +90,26 @@ int main(int argc, char** argv) {
     wchar_t module[32768]{};
     const auto length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
     const std::wstring executable(module, length);
-    const auto run = [&](const char* action, const char* scenario, DWORD loadTimeout,
-                         bool cancel, bool expected, long long minimum, long long maximum) {
+    const auto run = [&](const char* action, const char* scenario, DWORD loadTimeout, bool cancel, bool expected,
+                         long long minimum, long long maximum) {
         kongdesktop::music::MusicHostClient fixture({executable, 1000, loadTimeout});
         int callbacks = 0;
         Expect(fixture.Start([&](std::string reply) {
-            ++callbacks; Expect(reply == "fixture-response", "entire reply delivered");
-        }), "controlled host starts");
+            ++callbacks;
+            Expect(reply == "fixture-response", "entire reply delivered");
+        }),
+               "controlled host starts");
         const auto start = std::chrono::steady_clock::now();
         const auto cancelled = [&] {
             return cancel && std::chrono::steady_clock::now() - start > std::chrono::milliseconds(100);
         };
         Expect(fixture.Send(Frame(action, scenario), cancelled) == expected, "controlled request result");
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - start).count();
+        const auto elapsed =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
         Expect(elapsed >= minimum && elapsed < maximum, "request total deadline and cancellation are bounded");
         Expect(callbacks == (expected ? 1 : 0), "failed/cancelled request never delivers late callback");
-        if (!expected) Expect(!fixture.Running(), "failed request kills independent host");
+        if (!expected)
+            Expect(!fixture.Running(), "failed request kills independent host");
         fixture.Stop();
         std::cout << action << "/" << scenario << " elapsedMs=" << elapsed << '\n';
     };

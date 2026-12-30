@@ -15,7 +15,8 @@
 namespace {
 namespace fs = std::filesystem;
 void Check(bool value, const char* message) {
-    if (!value) throw std::runtime_error(message);
+    if (!value)
+        throw std::runtime_error(message);
 }
 void FourCc(std::vector<unsigned char>& bytes, const char* value) {
     bytes.insert(bytes.end(), value, value + 4);
@@ -38,7 +39,8 @@ void EndChunk(std::vector<unsigned char>& bytes, std::size_t sizeOffset) {
     const auto size = bytes.size() - sizeOffset - 4;
     for (unsigned index = 0; index < 4; ++index)
         bytes[sizeOffset + index] = static_cast<unsigned char>(size >> (index * 8));
-    if (size & 1) bytes.push_back(0);
+    if (size & 1)
+        bytes.push_back(0);
 }
 std::vector<unsigned char> OneFrameAvi() {
     std::vector<unsigned char> bytes;
@@ -58,7 +60,8 @@ std::vector<unsigned char> OneFrameAvi() {
     U32(bytes, 16);
     U32(bytes, 2);
     U32(bytes, 2);
-    for (unsigned index = 0; index < 4; ++index) U32(bytes, 0);
+    for (unsigned index = 0; index < 4; ++index)
+        U32(bytes, 0);
     EndChunk(bytes, mainHeader);
 
     const auto streamList = BeginChunk(bytes, "LIST");
@@ -104,8 +107,7 @@ std::vector<unsigned char> OneFrameAvi() {
     const auto frame = BeginChunk(bytes, "00db");
     // Bottom-up 24-bit DIB rows, with two padding bytes per row.
     const std::array<unsigned char, 16> pixels{
-        0, 255, 0, 255, 0, 0, 0, 0,
-        0, 0, 255, 0, 255, 255, 0, 0,
+        0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 255, 0, 255, 255, 0, 0,
     };
     bytes.insert(bytes.end(), pixels.begin(), pixels.end());
     EndChunk(bytes, frame);
@@ -113,12 +115,12 @@ std::vector<unsigned char> OneFrameAvi() {
     EndChunk(bytes, riff);
     return bytes;
 }
-}
+} // namespace
 
 int main() {
-    const auto root = fs::temp_directory_path() /
-        ("kongdesktop-wallpaper-cover-" +
-            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto root =
+        fs::temp_directory_path() /
+        ("kongdesktop-wallpaper-cover-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
         fs::create_directories(root);
         const auto source = root / L"首帧.avi";
@@ -126,26 +128,24 @@ int main() {
         const auto video = OneFrameAvi();
         {
             std::ofstream output(source, std::ios::binary);
-            output.write(reinterpret_cast<const char*>(video.data()),
-                static_cast<std::streamsize>(video.size()));
+            output.write(reinterpret_cast<const char*>(video.data()), static_cast<std::streamsize>(video.size()));
             Check(bool(output), "write a synthetic uncompressed AVI fixture");
         }
-        Check(kongdesktop::platform::windows::wallpaper::GenerateVideoCoverJpeg(
-                source.u8string(), destination.u8string(), nullptr),
-            "decode and save the first AVI frame as a JPEG");
+        Check(kongdesktop::platform::windows::wallpaper::GenerateVideoCoverJpeg(source.u8string(),
+                                                                                destination.u8string(), nullptr),
+              "decode and save the first AVI frame as a JPEG");
         std::ifstream cover(destination, std::ios::binary);
         std::array<unsigned char, 3> signature{};
         cover.read(reinterpret_cast<char*>(signature.data()), signature.size());
-        Check(cover.gcount() == static_cast<std::streamsize>(signature.size()) &&
-            signature[0] == 0xff &&
-            signature[1] == 0xd8 && signature[2] == 0xff,
-            "the generated local cover is a JPEG image");
+        Check(cover.gcount() == static_cast<std::streamsize>(signature.size()) && signature[0] == 0xff &&
+                  signature[1] == 0xd8 && signature[2] == 0xff,
+              "the generated local cover is a JPEG image");
         cover.close();
 
         std::atomic<bool> cancelled{true};
         Check(!kongdesktop::platform::windows::wallpaper::GenerateVideoCoverJpeg(
-                source.u8string(), (root / L"cancelled.jpg").u8string(), &cancelled),
-            "cancelled extraction does not write a cover");
+                  source.u8string(), (root / L"cancelled.jpg").u8string(), &cancelled),
+              "cancelled extraction does not write a cover");
         fs::remove_all(root);
         std::cout << "wallpaper video cover extraction passed\n";
         return 0;

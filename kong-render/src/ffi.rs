@@ -281,10 +281,17 @@ unsafe extern "C" fn kong_scene_assets(
 
 #[no_mangle]
 unsafe extern "C" fn kong_scene_gpu(handle: *mut Worker, data: *const u8, len: usize) -> i32 {
-    if data.is_null() || len > 32768 { return 0; }
+    if data.is_null() || len > 32768 {
+        return 0;
+    }
     catch_unwind(AssertUnwindSafe(|| {
-        let Ok(value) = serde_json::from_slice(unsafe { slice::from_raw_parts(data, len) }) else { return 0; };
-        if handle.is_null() { return crate::gpu_scene::catalog(&value).is_ok() as i32; }
+        let Ok(value) = serde_json::from_slice(unsafe { slice::from_raw_parts(data, len) }) else {
+            return 0;
+        };
+        if handle.is_null() {
+            return crate::gpu_scene::catalog(&value).is_ok() as i32;
+        }
         unsafe { &mut *handle }.scene.load_gpu(&value).is_ok() as i32
-    })).unwrap_or(0)
+    }))
+    .unwrap_or(0)
 }

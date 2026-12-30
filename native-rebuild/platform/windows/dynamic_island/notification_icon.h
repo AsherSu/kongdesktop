@@ -9,11 +9,12 @@ namespace kongdesktop::platform::windows {
 // Missing or invalid files are remembered until Clear, so notification
 // rendering and repeated arrivals never retry disk I/O for the same key.
 class NotificationIconCache final {
-public:
+  public:
     static constexpr std::size_t Capacity = 16;
     std::shared_ptr<const WidgetBitmap> Load(std::string_view key);
     void Clear();
-private:
+
+  private:
     std::array<std::shared_ptr<const WidgetBitmap>, Capacity> bitmaps_{};
     std::array<bool, Capacity> attempted_{};
 };

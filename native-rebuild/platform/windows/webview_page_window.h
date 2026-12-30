@@ -13,7 +13,7 @@
 namespace kongdesktop::platform::windows {
 // Owns only the presentation window and WebView lifetime. Business state stays in Shell.
 class WebViewPageWindow final {
-public:
+  public:
     using CommandHandler = std::function<std::wstring(ui::PageCommand)>;
     using WallpaperHandler = std::function<void(const ui::WallpaperPageCommand&)>;
     using WallpaperDropHandler = std::function<void(std::vector<std::wstring>)>;
@@ -31,20 +31,23 @@ public:
     // UI thread; callable before Run. Resizes around the current top-left.
     bool SetInterfaceScale(int percent);
     // For responsive pages that already implement their own scaling in CSS.
-    void UseBrowserZoom() { browserZoom_ = true; }
-    void ConfigureWallpaper(WallpaperHandler handler,std::wstring mediaDirectory,
-        WallpaperDropHandler dropHandler = {});
+    void UseBrowserZoom() {
+        browserZoom_ = true;
+    }
+    void ConfigureWallpaper(WallpaperHandler handler, std::wstring mediaDirectory,
+                            WallpaperDropHandler dropHandler = {});
     void ConfigureMusicBackground(std::wstring mediaDirectory);
     void ConfigureMusicFonts(std::wstring fontDirectory, MusicFontAssetLookup lookup = {});
     void ConfigureMusicDrop(MusicDropHandler handler);
     int Run(HINSTANCE instance, CommandHandler handler, bool verification = false,
-        const std::wstring& verificationReadyScript = {},unsigned verificationRasterDpi = 0);
+            const std::wstring& verificationReadyScript = {}, unsigned verificationRasterDpi = 0);
     void RequestClose();
     void SetGameCovered(bool covered);
     void Post(const std::wstring& message);
     void Present();
     HWND Handle() const;
-private:
+
+  private:
     struct State;
     std::shared_ptr<State> state_;
     WallpaperHandler wallpaperHandler_;
@@ -62,4 +65,4 @@ private:
     std::function<void()> wakeHandler_;
     static LRESULT CALLBACK WindowProc(HWND, UINT, WPARAM, LPARAM);
 };
-}
+} // namespace kongdesktop::platform::windows

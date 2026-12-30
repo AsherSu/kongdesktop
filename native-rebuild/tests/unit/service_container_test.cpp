@@ -23,10 +23,18 @@ struct RecordingService final : kongdesktop::IService {
         return startResult;
     }
 
-    void Stop() override { events.push_back("stop:" + name); }
-    void Suspend() override { events.push_back("suspend:" + name); }
-    void Resume() override { events.push_back("resume:" + name); }
-    void Dispose() override { events.push_back("dispose:" + name); }
+    void Stop() override {
+        events.push_back("stop:" + name);
+    }
+    void Suspend() override {
+        events.push_back("suspend:" + name);
+    }
+    void Resume() override {
+        events.push_back("resume:" + name);
+    }
+    void Dispose() override {
+        events.push_back("dispose:" + name);
+    }
 
     std::string name;
     std::vector<std::string>& events;
@@ -41,8 +49,7 @@ void Expect(bool condition, const char* message) {
     }
 }
 
-void ExpectEvents(const std::vector<std::string>& actual,
-                  std::initializer_list<const char*> expected,
+void ExpectEvents(const std::vector<std::string>& actual, std::initializer_list<const char*> expected,
                   const char* message) {
     Expect(actual.size() == expected.size(), message);
     auto actualIt = actual.begin();
@@ -65,23 +72,36 @@ void TestNormalLifecycleOrder() {
 
     container.Suspend();
     Expect(container.state() == kongdesktop::ServiceContainer::State::Suspended, "suspended state");
-    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A"}, "reverse suspend order");
+    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A"},
+                 "reverse suspend order");
 
     container.Resume();
     Expect(container.state() == kongdesktop::ServiceContainer::State::Running, "resumed state");
-    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C"}, "forward resume order");
+    ExpectEvents(
+        events,
+        {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C"},
+        "forward resume order");
 
     container.Stop();
     Expect(container.state() == kongdesktop::ServiceContainer::State::Stopped, "stopped state");
-    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C", "stop:C", "stop:B", "stop:A"}, "reverse stop order");
+    ExpectEvents(events,
+                 {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B",
+                  "resume:C", "stop:C", "stop:B", "stop:A"},
+                 "reverse stop order");
 
     container.Stop();
     container.Dispose();
     Expect(container.state() == kongdesktop::ServiceContainer::State::Disposed, "disposed state");
-    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C", "stop:C", "stop:B", "stop:A", "dispose:C", "dispose:B", "dispose:A"}, "reverse dispose order");
+    ExpectEvents(events,
+                 {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B",
+                  "resume:C", "stop:C", "stop:B", "stop:A", "dispose:C", "dispose:B", "dispose:A"},
+                 "reverse dispose order");
 
     container.Dispose();
-    ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C", "stop:C", "stop:B", "stop:A", "dispose:C", "dispose:B", "dispose:A"}, "idempotent dispose");
+    ExpectEvents(events,
+                 {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B",
+                  "resume:C", "stop:C", "stop:B", "stop:A", "dispose:C", "dispose:B", "dispose:A"},
+                 "idempotent dispose");
 }
 
 void TestStartFailureRollsBack() {
@@ -122,7 +142,7 @@ void TestThrownStartRollsBack() {
     container.Dispose();
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     TestNormalLifecycleOrder();

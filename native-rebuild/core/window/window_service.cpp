@@ -6,8 +6,7 @@
 
 namespace kongdesktop::window {
 
-WindowService::WindowService(std::unique_ptr<IWindowBackend> backend)
-    : backend_(std::move(backend)) {}
+WindowService::WindowService(std::unique_ptr<IWindowBackend> backend) : backend_(std::move(backend)) {}
 
 WindowService::~WindowService() {
     Dispose();
@@ -32,7 +31,8 @@ bool WindowService::Start() {
 }
 
 std::optional<WindowId> WindowService::Create(const WindowSpec& spec) {
-    if (state_ != State::Running || !backend_ || spec.dpi == 0 || spec.logicalBounds.width <= 0 || spec.logicalBounds.height <= 0) {
+    if (state_ != State::Running || !backend_ || spec.dpi == 0 || spec.logicalBounds.width <= 0 ||
+        spec.logicalBounds.height <= 0) {
         return std::nullopt;
     }
 
@@ -42,7 +42,8 @@ std::optional<WindowId> WindowService::Create(const WindowSpec& spec) {
         if (!backend_->Create(id, spec.role, physical, spec.clickThrough)) {
             return std::nullopt;
         }
-        windows_.emplace(id, Record{{id, spec.role, spec.logicalBounds, physical, spec.dpi, spec.clickThrough, false}, spec.visible});
+        windows_.emplace(id, Record{{id, spec.role, spec.logicalBounds, physical, spec.dpi, spec.clickThrough, false},
+                                    spec.visible});
         ++nextId_;
         if (spec.visible) {
             backend_->Show(id);
@@ -163,4 +164,4 @@ void WindowService::Dispose() {
     state_ = State::Disposed;
 }
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

@@ -15,7 +15,7 @@ double JsRound(double value) noexcept {
     // JavaScript Math.round chooses the integer toward +infinity at ties.
     return std::floor(value + 0.5);
 }
-}  // namespace
+} // namespace
 
 // Port of calculateMainWindowBounds and calculateKongdesktopUiZoomFactor from
 // history/lume1.0.1/src/kongdesktop-electron-shell/host/windowState.js.
@@ -60,13 +60,12 @@ PageBounds CalculateManagerWindowBounds(PageBounds workArea) noexcept {
         return {workArea.x, workArea.y, 0, 0};
     }
     constexpr double preferredWidth = 1080.0, preferredHeight = 720.0;
-    const double fit = std::min({1.0,
-        std::max(1.0, workArea.width - 32.0) / preferredWidth,
-        std::max(1.0, workArea.height - 32.0) / preferredHeight});
-    const int width = static_cast<int>(std::clamp(JsRound(preferredWidth * fit), 1.0,
-                                                 static_cast<double>(workArea.width)));
-    const int height = static_cast<int>(std::clamp(JsRound(preferredHeight * fit), 1.0,
-                                                  static_cast<double>(workArea.height)));
+    const double fit = std::min({1.0, std::max(1.0, workArea.width - 32.0) / preferredWidth,
+                                 std::max(1.0, workArea.height - 32.0) / preferredHeight});
+    const int width =
+        static_cast<int>(std::clamp(JsRound(preferredWidth * fit), 1.0, static_cast<double>(workArea.width)));
+    const int height =
+        static_cast<int>(std::clamp(JsRound(preferredHeight * fit), 1.0, static_cast<double>(workArea.height)));
     return {
         workArea.x + (workArea.width - width) / 2,
         workArea.y + (workArea.height - height) / 2,
@@ -76,7 +75,8 @@ PageBounds CalculateManagerWindowBounds(PageBounds workArea) noexcept {
 }
 
 double CalculateOriginalZoom(int widthDip, int heightDip) noexcept {
-    if (widthDip <= 0 || heightDip <= 0) return 1.0;
+    if (widthDip <= 0 || heightDip <= 0)
+        return 1.0;
     return std::clamp(std::min(widthDip / 1536.0, heightDip / 864.0), 0.5, 2.0);
 }
 
@@ -90,42 +90,40 @@ PageBounds ScaleManagerWindowBounds(PageBounds baseline, int percent) noexcept {
 double CalculateManagerZoom(int baselineWidthDip, int baselineHeightDip, int percent) noexcept {
     // Keep the existing 864-DIP design height and let the narrower manager use
     // responsive layout at 1296 DIP. This retains readable controls in 3:2.
-    const double baselineZoom = baselineWidthDip > 0 && baselineHeightDip > 0
-        ? std::clamp(std::min(baselineWidthDip / 1296.0, baselineHeightDip / 864.0), 0.5, 2.0)
-        : 1.0;
+    const double baselineZoom =
+        baselineWidthDip > 0 && baselineHeightDip > 0
+            ? std::clamp(std::min(baselineWidthDip / 1296.0, baselineHeightDip / 864.0), 0.5, 2.0)
+            : 1.0;
     // Clamp before applying the ratio so small screens can scale below the
     // historical 0.5 floor without changing their existing logical layout.
     return baselineZoom * ManagerScaleRatio(percent);
 }
 
 PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedWorkAreaPixels,
-                                      PageBounds currentWorkAreaPixels, int savedDpi,
-                                      int currentDpi) noexcept {
+                                       PageBounds currentWorkAreaPixels, int savedDpi, int currentDpi) noexcept {
     if (currentWorkAreaPixels.width <= 0 || currentWorkAreaPixels.height <= 0) {
         return {currentWorkAreaPixels.x, currentWorkAreaPixels.y, 0, 0};
     }
-    const double scale = static_cast<double>(currentDpi > 0 ? currentDpi : 96) /
-                         (savedDpi > 0 ? savedDpi : 96);
+    const double scale = static_cast<double>(currentDpi > 0 ? currentDpi : 96) / (savedDpi > 0 ? savedDpi : 96);
     double width = std::max(1.0, JsRound(savedPixels.width * scale));
     double height = std::max(1.0, JsRound(savedPixels.height * scale));
     if (width > currentWorkAreaPixels.width || height > currentWorkAreaPixels.height) {
-        const double fit = std::min(currentWorkAreaPixels.width / width,
-                                    currentWorkAreaPixels.height / height);
+        const double fit = std::min(currentWorkAreaPixels.width / width, currentWorkAreaPixels.height / height);
         width = std::clamp(JsRound(width * fit), 1.0, static_cast<double>(currentWorkAreaPixels.width));
         height = std::clamp(JsRound(height * fit), 1.0, static_cast<double>(currentWorkAreaPixels.height));
     }
-    const double x = currentWorkAreaPixels.x +
-                     JsRound((static_cast<double>(savedPixels.x) - savedWorkAreaPixels.x) * scale);
-    const double y = currentWorkAreaPixels.y +
-                     JsRound((static_cast<double>(savedPixels.y) - savedWorkAreaPixels.y) * scale);
+    const double x =
+        currentWorkAreaPixels.x + JsRound((static_cast<double>(savedPixels.x) - savedWorkAreaPixels.x) * scale);
+    const double y =
+        currentWorkAreaPixels.y + JsRound((static_cast<double>(savedPixels.y) - savedWorkAreaPixels.y) * scale);
     return {
         static_cast<int>(std::clamp(x, static_cast<double>(currentWorkAreaPixels.x),
-                                   currentWorkAreaPixels.x + currentWorkAreaPixels.width - width)),
+                                    currentWorkAreaPixels.x + currentWorkAreaPixels.width - width)),
         static_cast<int>(std::clamp(y, static_cast<double>(currentWorkAreaPixels.y),
-                                   currentWorkAreaPixels.y + currentWorkAreaPixels.height - height)),
+                                    currentWorkAreaPixels.y + currentWorkAreaPixels.height - height)),
         static_cast<int>(width),
         static_cast<int>(height),
     };
 }
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

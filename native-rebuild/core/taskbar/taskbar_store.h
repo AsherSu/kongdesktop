@@ -8,14 +8,22 @@ constexpr std::size_t MaxRecordBytes = 16384;
 constexpr std::size_t MaxTaskbars = 32;
 bool Encode(const Record&, std::string&);
 bool Decode(std::string_view, Record&);
-enum class LoadState { Fresh, Loaded, Failed };
-struct LoadedRecord { Record record; LoadState state = LoadState::Fresh; };
+enum class LoadState {
+    Fresh,
+    Loaded,
+    Failed
+};
+struct LoadedRecord {
+    Record record;
+    LoadState state = LoadState::Fresh;
+};
 class RecordStore final {
-public:
+  public:
     explicit RecordStore(settings::IFileStore& files) : files_(files) {}
     LoadedRecord Load(const std::string&) const;
     bool Save(const std::string&, const Record&);
-private:
+
+  private:
     settings::IFileStore& files_;
 };
-}  // namespace kongdesktop::taskbar
+} // namespace kongdesktop::taskbar

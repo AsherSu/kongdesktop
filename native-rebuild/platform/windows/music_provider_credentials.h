@@ -7,4 +7,4 @@ namespace kongdesktop::music::auth {
 Json LoadCredentials(const std::filesystem::path& root, Provider);
 void SaveCredentials(const std::filesystem::path& root, Provider, const Json&);
 void ClearCredentials(const std::filesystem::path& root, Provider);
-}  // namespace kongdesktop::music::auth
+} // namespace kongdesktop::music::auth

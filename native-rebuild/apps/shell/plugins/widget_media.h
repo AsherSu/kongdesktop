@@ -5,7 +5,7 @@
 
 namespace kongdesktop::shell::plugins {
 struct WidgetMediaReading {
-    std::optional<std::string> title,artist;
+    std::optional<std::string> title, artist;
     std::optional<bool> playing;
     std::shared_ptr<const platform::windows::WidgetBitmap> cover;
 };
@@ -14,9 +14,10 @@ class WidgetMediaSource {
     platform::windows::SystemMediaSession source_;
     std::string artwork_;
     std::shared_ptr<const platform::windows::WidgetBitmap> cover_;
-public:
+
+  public:
     WidgetMediaReading Read();
     bool Toggle();
 };
 std::shared_ptr<WidgetMediaSource> AcquireWidgetMedia();
-}
+} // namespace kongdesktop::shell::plugins

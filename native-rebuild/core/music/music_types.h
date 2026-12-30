@@ -11,8 +11,18 @@
 
 namespace kongdesktop::music {
 
-enum class PlaybackStatus { Empty, Ready, Playing, Paused, Error };
-enum class RepeatMode { None, One, All };
+enum class PlaybackStatus {
+    Empty,
+    Ready,
+    Playing,
+    Paused,
+    Error
+};
+enum class RepeatMode {
+    None,
+    One,
+    All
+};
 
 inline constexpr std::size_t kMusicAnalysisBins = 32;
 
@@ -35,21 +45,22 @@ struct Track {
 };
 
 inline bool ValidAudioQuality(std::string_view value, std::string_view provider = {}) {
-    if (value == "standard" || value == "high" || value == "lossless" || value == "hires") return true;
+    if (value == "standard" || value == "high" || value == "lossless" || value == "hires")
+        return true;
     return (provider.empty() || provider == "netease") &&
-        (value == "jyeffect" || value == "sky" || value == "jymaster");
+           (value == "jyeffect" || value == "sky" || value == "jymaster");
 }
 
 inline bool IsKugouHttpAudioUrl(std::string_view url) {
     // Historical native playback keeps HTTP only for fs.*.kugou.com media.
-    if (url.size() > 8192 || url.substr(0, 7) != "http://" ||
-        url.find_first_of("\\@# \r\n\t") != url.npos ||
-        std::any_of(url.begin(), url.end(), [](unsigned char c) { return c < 33 || c >= 127; })) return false;
+    if (url.size() > 8192 || url.substr(0, 7) != "http://" || url.find_first_of("\\@# \r\n\t") != url.npos ||
+        std::any_of(url.begin(), url.end(), [](unsigned char c) { return c < 33 || c >= 127; }))
+        return false;
     const auto host = url.substr(7, url.find_first_of("/?", 7) - 7);
     constexpr std::string_view domain = ".kugou.com";
     return host.substr(0, 3) == "fs." && host.size() > domain.size() &&
-        host.substr(host.size() - domain.size()) == domain &&
-        host.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") == host.npos;
+           host.substr(host.size() - domain.size()) == domain &&
+           host.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") == host.npos;
 }
 
 struct ResolvedAudioSource {
@@ -83,4 +94,4 @@ struct MusicSnapshot {
     AudioAnalysis analysis;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

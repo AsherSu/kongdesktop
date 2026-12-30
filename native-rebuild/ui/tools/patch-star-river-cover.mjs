@@ -5,11 +5,17 @@ export function patchStarRiverCover(source) {
     if (text.split(from).length - 1 !== count) throw new Error(`Star river patch drift: ${from}`);
     text = text.split(from).join(to);
   };
-  replace('    private pendingCover: THREE.Texture | null = null;',
-    '    private pendingCover: THREE.Texture | null = null;\n    private cancelCover: (() => void) | null = null;');
-  replace('        this.pendingCover?.dispose();',
-    '        this.cancelCover?.();\n        this.pendingCover?.dispose();', 2);
-  replace(`        const pending = new THREE.TextureLoader().load(nextUrl, texture => {
+  replace(
+    '    private pendingCover: THREE.Texture | null = null;',
+    '    private pendingCover: THREE.Texture | null = null;\n    private cancelCover: (() => void) | null = null;',
+  );
+  replace(
+    '        this.pendingCover?.dispose();',
+    '        this.cancelCover?.();\n        this.pendingCover?.dispose();',
+    2,
+  );
+  replace(
+    `        const pending = new THREE.TextureLoader().load(nextUrl, texture => {
             if (this.disposed || this.pendingCover !== texture) {
                 texture.dispose();
                 return;
@@ -22,7 +28,8 @@ export function patchStarRiverCover(source) {
             pending.dispose();
             if (this.pendingCover === pending) this.pendingCover = null;
         });
-        this.pendingCover = pending;`, `        const pending = new THREE.Texture();
+        this.pendingCover = pending;`,
+    `        const pending = new THREE.Texture();
         const image = document.createElementNS('http://www.w3.org/1999/xhtml', 'img');
         let active = true;
         const detach = () => {
@@ -62,6 +69,7 @@ export function patchStarRiverCover(source) {
         image.addEventListener('load', loaded);
         image.addEventListener('error', failed);
         if (nextUrl.substr(0, 5) !== 'data:') image.crossOrigin = 'anonymous';
-        image.src = nextUrl;`);
+        image.src = nextUrl;`,
+  );
   return text;
 }

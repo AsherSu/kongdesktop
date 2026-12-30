@@ -6,4 +6,4 @@
 namespace kongdesktop::ui {
 std::optional<clock::Action> ClockActionForPage(PageCommand command);
 std::wstring ClockPageState(const clock::ClockController& controller);
-}
+} // namespace kongdesktop::ui

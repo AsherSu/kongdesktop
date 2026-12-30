@@ -29,7 +29,7 @@ struct MusicBackgroundSessionOptions {
 };
 
 class MusicBackgroundSession final {
-public:
+  public:
     MusicBackgroundSession(MusicBackgroundSessionOptions, settings::IFileStore&);
     ~MusicBackgroundSession();
 
@@ -48,9 +48,9 @@ public:
     void CancelActive();
     void Shutdown();
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

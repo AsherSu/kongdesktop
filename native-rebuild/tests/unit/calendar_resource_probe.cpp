@@ -15,19 +15,22 @@
 namespace {
 using namespace kongdesktop;
 void Check(bool value, const char* message) {
-    if (!value) throw std::runtime_error(message);
+    if (!value)
+        throw std::runtime_error(message);
 }
 void Pump(DWORD milliseconds) {
     const auto deadline = GetTickCount64() + milliseconds;
     do {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
-            if (message.message == WM_QUIT) throw std::runtime_error("Unexpected quit in isolated calendar probe");
+            if (message.message == WM_QUIT)
+                throw std::runtime_error("Unexpected quit in isolated calendar probe");
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
         const auto now = GetTickCount64();
-        if (now >= deadline) break;
+        if (now >= deadline)
+            break;
         MsgWaitForMultipleObjects(0, nullptr, FALSE, static_cast<DWORD>(deadline - now), QS_ALLINPUT);
     } while (true);
 }
@@ -37,60 +40,72 @@ unsigned ChildCount() {
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     unsigned children = 0;
-    if (Process32FirstW(snapshot, &entry)) do {
-        if (entry.th32ParentProcessID == GetCurrentProcessId()) ++children;
-    } while (Process32NextW(snapshot, &entry));
+    if (Process32FirstW(snapshot, &entry))
+        do {
+            if (entry.th32ParentProcessID == GetCurrentProcessId())
+                ++children;
+        } while (Process32NextW(snapshot, &entry));
     CloseHandle(snapshot);
     return children;
 }
 HWND OwnPicker(HWND owner) {
-    struct Search { HWND owner; HWND found = nullptr; } search{owner};
-    EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
-        auto& search = *reinterpret_cast<Search*>(data);
-        wchar_t name[80]{};
-        GetClassNameW(window, name, 80);
-        if (GetWindow(window, GW_OWNER) == search.owner &&
-            std::wstring(name) == L"KongdesktopNativeCalendarMonthPicker") {
-            search.found = window;
-            return FALSE;
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&search));
+    struct Search {
+        HWND owner;
+        HWND found = nullptr;
+    } search{owner};
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND window, LPARAM data) -> BOOL {
+            auto& search = *reinterpret_cast<Search*>(data);
+            wchar_t name[80]{};
+            GetClassNameW(window, name, 80);
+            if (GetWindow(window, GW_OWNER) == search.owner &&
+                std::wstring(name) == L"KongdesktopNativeCalendarMonthPicker") {
+                search.found = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&search));
     return search.found;
 }
 void Sample(std::ofstream& samples, const char* phase, int round) {
     PROCESS_MEMORY_COUNTERS_EX memory{};
     memory.cb = sizeof(memory);
     Check(GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),
-        sizeof(memory)) != FALSE, "memory sampling failed");
+                               sizeof(memory)) != FALSE,
+          "memory sampling failed");
     DWORD handles = 0;
     Check(GetProcessHandleCount(GetCurrentProcess(), &handles) != FALSE, "handle sampling failed");
     FILETIME creation{}, exit{}, kernel{}, user{};
     Check(GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user) != FALSE, "CPU sampling failed");
-    const auto ticks = [](FILETIME time) { return (static_cast<unsigned long long>(time.dwHighDateTime) << 32) | time.dwLowDateTime; };
+    const auto ticks = [](FILETIME time) {
+        return (static_cast<unsigned long long>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
+    };
     const auto children = ChildCount();
-    samples << "{\"phase\":\"" << phase << "\",\"round\":" << round
-        << ",\"pid\":" << GetCurrentProcessId() << ",\"tickMs\":" << GetTickCount64()
-        << ",\"privateBytes\":" << memory.PrivateUsage << ",\"workingSetBytes\":" << memory.WorkingSetSize
-        << ",\"handles\":" << handles << ",\"gdi\":" << GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS)
-        << ",\"user\":" << GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS)
-        << ",\"cpu100ns\":" << ticks(kernel) + ticks(user) << ",\"children\":" << children << "}\n";
+    samples << "{\"phase\":\"" << phase << "\",\"round\":" << round << ",\"pid\":" << GetCurrentProcessId()
+            << ",\"tickMs\":" << GetTickCount64() << ",\"privateBytes\":" << memory.PrivateUsage
+            << ",\"workingSetBytes\":" << memory.WorkingSetSize << ",\"handles\":" << handles
+            << ",\"gdi\":" << GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS)
+            << ",\"user\":" << GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS)
+            << ",\"cpu100ns\":" << ticks(kernel) + ticks(user) << ",\"children\":" << children << "}\n";
     samples.flush();
     Check(samples.good(), "sample output failed");
     Check(children == 0, "native calendar created a child process");
 }
-}
+} // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(apartment)) return 1;
+    if (FAILED(apartment))
+        return 1;
     int result = 1;
     try {
         wchar_t module[32768]{};
         const DWORD count = GetModuleFileNameW(nullptr, module, 32768);
         Check(count > 0 && count < 32768, "module path failed");
         const auto directory = std::filesystem::path(module).parent_path() / L"verification" /
-            (L"calendar-resource-" + std::to_wstring(GetCurrentProcessId()));
+                               (L"calendar-resource-" + std::to_wstring(GetCurrentProcessId()));
         Check(!std::filesystem::exists(directory), "fresh probe directory required");
         std::filesystem::create_directories(directory);
         std::ofstream samples(directory / L"samples.jsonl");
@@ -100,10 +115,14 @@ int main() {
         {
             calendar::CalendarController* active = nullptr;
             bool nativeActionsOk = true;
-            platform::windows::NativeCalendarRuntime runtime(GetModuleHandleW(nullptr), [&](calendar::Action action) {
-                // Never throw across a Win32 callback; report on the outer test stack.
-                if (active && !active->Handle(action)) nativeActionsOk = false;
-            }, [] {});
+            platform::windows::NativeCalendarRuntime runtime(
+                GetModuleHandleW(nullptr),
+                [&](calendar::Action action) {
+                    // Never throw across a Win32 callback; report on the outer test stack.
+                    if (active && !active->Handle(action))
+                        nativeActionsOk = false;
+                },
+                [] {});
             const auto pump = [&](DWORD milliseconds) {
                 Pump(milliseconds);
                 Check(nativeActionsOk, "native bounds action failed");
@@ -126,8 +145,7 @@ int main() {
                 const auto window = runtime.Handle();
                 const auto dpi = GetDpiForWindow(window);
                 // The 820 x 500 reference puts both themes' title at this point.
-                SendMessageW(window, WM_LBUTTONDOWN, 0,
-                    MAKELPARAM(MulDiv(80, dpi, 96), MulDiv(50, dpi, 96)));
+                SendMessageW(window, WM_LBUTTONDOWN, 0, MAKELPARAM(MulDiv(80, dpi, 96), MulDiv(50, dpi, 96)));
                 pump(100);
                 const auto picker = OwnPicker(window);
                 Check(picker != nullptr, "own month picker did not open");
@@ -136,9 +154,11 @@ int main() {
                 pump(100);
                 Check(!IsWindow(picker), "month picker survived close");
                 const auto profile = *controller.Snapshot().Active();
-                Check(controller.Handle({calendar::ActionType::Bounds, profile.x, profile.y, 480, 390}), "small resize failed");
+                Check(controller.Handle({calendar::ActionType::Bounds, profile.x, profile.y, 480, 390}),
+                      "small resize failed");
                 pump(200);
-                Check(controller.Handle({calendar::ActionType::Bounds, profile.x, profile.y, 820, 500}), "restore size failed");
+                Check(controller.Handle({calendar::ActionType::Bounds, profile.x, profile.y, 820, 500}),
+                      "restore size failed");
                 pump(200);
                 Check(controller.Handle({calendar::ActionType::Enable, 0}), "disable calendar failed");
                 pump(300);

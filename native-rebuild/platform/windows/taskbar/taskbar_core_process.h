@@ -45,7 +45,7 @@ struct TaskbarCoreProcessApi {
 // taskbar port supplies the pinned-payload verifier; tests supply an isolated
 // child executable that never interacts with Explorer or user settings.
 class TaskbarCoreProcess final {
-public:
+  public:
     using Prepare = std::function<taskbar::Error(bool recovery, TaskbarCoreLaunch&)>;
     TaskbarCoreProcess(const std::atomic_bool& cancel, Prepare, TaskbarCoreTimings = {}, TaskbarCoreProcessApi = {});
     ~TaskbarCoreProcess();
@@ -58,8 +58,9 @@ public:
     taskbar::TransparencyStatus Transparency() const;
     bool ReloadResolved() const;
     std::uintptr_t ExitSignal() const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

@@ -69,10 +69,10 @@ struct Resources {
 ProcessMemory ReadProcessMemory(HANDLE process) {
     ProcessMemory result;
     result.counters.cb = sizeof(result.counters);
-    result.complete = GetProcessMemoryInfo(process,
-        reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&result.counters),
-        static_cast<DWORD>(sizeof(result.counters))) != FALSE;
-    if (!result.complete) result.error = GetLastError();
+    result.complete = GetProcessMemoryInfo(process, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&result.counters),
+                                           static_cast<DWORD>(sizeof(result.counters))) != FALSE;
+    if (!result.complete)
+        result.error = GetLastError();
     return result;
 }
 
@@ -83,15 +83,16 @@ HeapMemory ReadDefaultHeap() {
     HeapMemory result;
     result.processHeapCount = GetProcessHeaps(0, nullptr);
     result.countComplete = result.processHeapCount != 0;
-    if (!result.countComplete) result.countError = GetLastError();
+    if (!result.countComplete)
+        result.countError = GetLastError();
     const HANDLE heap = GetProcessHeap();
     if (!heap) {
         result.error = GetLastError();
         result.status = "default_heap_unavailable";
         return result;
     }
-    if (!HeapQueryInformation(heap, HeapCompatibilityInformation,
-            &result.compatibility, sizeof(result.compatibility), nullptr)) {
+    if (!HeapQueryInformation(heap, HeapCompatibilityInformation, &result.compatibility, sizeof(result.compatibility),
+                              nullptr)) {
         result.error = GetLastError();
         result.status = "compatibility_query_failed";
         return result;
@@ -132,7 +133,8 @@ HeapMemory ReadDefaultHeap() {
     // Capture immediately, before HeapUnlock can overwrite last error.
     result.walkEndError = GetLastError();
     result.unlockSucceeded = HeapUnlock(heap) != FALSE;
-    if (!result.unlockSucceeded) result.unlockError = GetLastError();
+    if (!result.unlockSucceeded)
+        result.unlockError = GetLastError();
     // End locked section. Partial counters remain available but are marked.
     if (!result.unlockSucceeded) {
         result.error = result.unlockError;
@@ -157,8 +159,7 @@ VirtualMemory ReadVirtualMemory() {
     const void* lastCommittedPrivateAllocation = nullptr;
     while (address <= maximum) {
         MEMORY_BASIC_INFORMATION region{};
-        const SIZE_T received = VirtualQuery(reinterpret_cast<const void*>(address),
-            &region, sizeof(region));
+        const SIZE_T received = VirtualQuery(reinterpret_cast<const void*>(address), &region, sizeof(region));
         if (received == 0) {
             result.error = GetLastError();
             result.status = "query_failed";
@@ -170,9 +171,8 @@ VirtualMemory ReadVirtualMemory() {
             return result;
         }
         const auto base = reinterpret_cast<std::uintptr_t>(region.BaseAddress);
-        if (region.RegionSize == 0 || region.RegionSize >
-                std::numeric_limits<std::uintptr_t>::max() - base ||
-                base > address || base + region.RegionSize <= address) {
+        if (region.RegionSize == 0 || region.RegionSize > std::numeric_limits<std::uintptr_t>::max() - base ||
+            base > address || base + region.RegionSize <= address) {
             result.error = ERROR_INVALID_DATA;
             result.status = "invalid_region_bounds";
             return result;
@@ -183,7 +183,8 @@ VirtualMemory ReadVirtualMemory() {
                 ++result.privateAllocationCount;
                 lastPrivateAllocation = region.AllocationBase;
             }
-            if (region.State == MEM_RESERVE) result.privateReservedBytes += region.RegionSize;
+            if (region.State == MEM_RESERVE)
+                result.privateReservedBytes += region.RegionSize;
         }
         if (region.State == MEM_COMMIT) {
             if (region.Type == MEM_PRIVATE) {
@@ -211,7 +212,8 @@ VirtualMemory ReadVirtualMemory() {
 Resources ReadResources(HANDLE process) {
     Resources result;
     result.handleCountComplete = GetProcessHandleCount(process, &result.handleCount) != FALSE;
-    if (!result.handleCountComplete) result.handleError = GetLastError();
+    if (!result.handleCountComplete)
+        result.handleError = GetLastError();
     // Zero is valid for a console process; clear stale errors before each call.
     SetLastError(ERROR_SUCCESS);
     result.gdiObjects = GetGuiResources(process, GR_GDIOBJECTS);
@@ -241,11 +243,11 @@ void WriteJsonString(std::ostream& stream, const char* value) {
     }
     stream.put('"');
 }
-}
+} // namespace
 
-bool WriteProcessMemorySnapshot(const std::filesystem::path& output,
-    const char* phase, int round) {
-    if (!phase || output.empty()) return false;
+bool WriteProcessMemorySnapshot(const std::filesystem::path& output, const char* phase, int round) {
+    if (!phase || output.empty())
+        return false;
     // Collect into stack-owned POD before creating the output stream. These
     // observations are sequential; neither process-wide nor cross-API atomic.
     const ULONGLONG startedAt = GetTickCount64();
@@ -255,21 +257,20 @@ bool WriteProcessMemorySnapshot(const std::filesystem::path& output,
     const auto virtualMemory = ReadVirtualMemory();
     const auto resources = ReadResources(process);
     const ULONGLONG endedAt = GetTickCount64();
-    const bool complete = memory.complete && heap.complete && heap.countComplete &&
-        virtualMemory.complete && resources.complete;
+    const bool complete =
+        memory.complete && heap.complete && heap.countComplete && virtualMemory.complete && resources.complete;
     try {
         std::ofstream stream(output, std::ios::out | std::ios::app | std::ios::binary);
-        if (!stream) return false;
+        if (!stream)
+            return false;
         stream.imbue(std::locale::classic());
         stream << std::boolalpha << "{\"schemaVersion\":1,\"phase\":";
         WriteJsonString(stream, phase);
-        stream << ",\"round\":" << round << ",\"pid\":" << GetCurrentProcessId()
-               << ",\"tickMs\":" << startedAt << ",\"collectionEndTickMs\":" << endedAt
-               << ",\"collectionDurationMs\":" << endedAt - startedAt
+        stream << ",\"round\":" << round << ",\"pid\":" << GetCurrentProcessId() << ",\"tickMs\":" << startedAt
+               << ",\"collectionEndTickMs\":" << endedAt << ",\"collectionDurationMs\":" << endedAt - startedAt
                << ",\"diagnosticsCompleteWithinDeclaredCoverage\":" << complete
                << ",\"atomic\":false,\"processMemory\":{\"complete\":" << memory.complete
-               << ",\"error\":" << memory.error
-               << ",\"privateCommitBytes\":" << memory.counters.PrivateUsage
+               << ",\"error\":" << memory.error << ",\"privateCommitBytes\":" << memory.counters.PrivateUsage
                << ",\"workingSetBytes\":" << memory.counters.WorkingSetSize
                << ",\"peakWorkingSetBytes\":" << memory.counters.PeakWorkingSetSize
                << ",\"pageFaultCount\":" << memory.counters.PageFaultCount
@@ -279,21 +280,17 @@ bool WriteProcessMemorySnapshot(const std::filesystem::path& output,
         WriteJsonString(stream, heap.status);
         stream << ",\"error\":" << heap.error << ",\"processHeapCount\":" << heap.processHeapCount
                << ",\"countComplete\":" << heap.countComplete << ",\"countError\":" << heap.countError
-               << ",\"compatibilityKnown\":" << heap.compatibilityKnown
-               << ",\"compatibility\":" << heap.compatibility
-               << ",\"lockSucceeded\":" << heap.lockSucceeded
-               << ",\"unlockSucceeded\":" << heap.unlockSucceeded
+               << ",\"compatibilityKnown\":" << heap.compatibilityKnown << ",\"compatibility\":" << heap.compatibility
+               << ",\"lockSucceeded\":" << heap.lockSucceeded << ",\"unlockSucceeded\":" << heap.unlockSucceeded
                << ",\"walkEndError\":" << heap.walkEndError << ",\"unlockError\":" << heap.unlockError
                << ",\"busyBytes\":" << heap.busyBytes << ",\"busyBlocks\":" << heap.busyBlocks
                << ",\"freeBytes\":" << heap.freeBytes << ",\"freeBlocks\":" << heap.freeBlocks
                << ",\"busyOverheadBytes\":" << heap.busyOverheadBytes
-               << ",\"freeOverheadBytes\":" << heap.freeOverheadBytes
-               << ",\"regionCount\":" << heap.regionCount
+               << ",\"freeOverheadBytes\":" << heap.freeOverheadBytes << ",\"regionCount\":" << heap.regionCount
                << ",\"uncommittedRangeBytes\":" << heap.uncommittedRangeBytes
                << "},\"virtualMemory\":{\"complete\":" << virtualMemory.complete << ",\"status\":";
         WriteJsonString(stream, virtualMemory.status);
-        stream << ",\"error\":" << virtualMemory.error
-               << ",\"queriedRegions\":" << virtualMemory.queriedRegions
+        stream << ",\"error\":" << virtualMemory.error << ",\"queriedRegions\":" << virtualMemory.queriedRegions
                << ",\"privateCommittedBytes\":" << virtualMemory.privateCommittedBytes
                << ",\"mappedCommittedBytes\":" << virtualMemory.mappedCommittedBytes
                << ",\"imageCommittedBytes\":" << virtualMemory.imageCommittedBytes

@@ -30,7 +30,10 @@ std::optional<std::string> SearchCityId(std::size_t index);
 bool ValidCity(std::string_view);
 std::optional<Location> NamedLocation(std::string_view);
 bool ValidLocation(const Location&);
-enum class Source { Qweather, MetNorway };
+enum class Source {
+    Qweather,
+    MetNorway
+};
 struct ForecastHour {
     std::string time;
     double temperature = 0;
@@ -52,8 +55,8 @@ struct Snapshot {
     Millis updatedAt = 0, sourceUpdatedAt = 0, validAt = 0;
     double temperature = 0, humidity = 0;
     std::optional<double> apparentTemperature, windSpeed;
-    std::optional<double> windDirection,pressure,visibility,uv,precipitation;
-    std::string sunrise,sunset; // Provider-local HH:mm; absent when not supplied.
+    std::optional<double> windDirection, pressure, visibility, uv, precipitation;
+    std::string sunrise, sunset; // Provider-local HH:mm; absent when not supplied.
     int weatherCode = 999;
     std::string condition;
     bool isDay = true, remainingDay = false;
@@ -70,12 +73,12 @@ std::optional<std::string> FormatOffset(Millis, int offsetMinutes);
 std::string ConditionLabel(int code);
 bool ValidSnapshot(const Snapshot&);
 
-std::optional<Snapshot> ParseMet(std::string_view body, const Location&,
-    std::string_view cityId, Millis now, Millis fetchedAt, const LocalTime&);
+std::optional<Snapshot> ParseMet(std::string_view body, const Location&, std::string_view cityId, Millis now,
+                                 Millis fetchedAt, const LocalTime&);
 // slug is the page's location (e.g. "tianhe-101280109"); when given, a district
 // is shown with its city ("广州 · 天河区").
-std::optional<Snapshot> ParseQweather(std::string_view html, const Location&,
-    std::string_view cityId, Millis now, Millis fetchedAt, std::string_view slug = {});
+std::optional<Snapshot> ParseQweather(std::string_view html, const Location&, std::string_view cityId, Millis now,
+                                      Millis fetchedAt, std::string_view slug = {});
 // One validated display snapshot, matched to city and bounded to 24 hours.
 std::optional<std::string> EncodeCache(const Snapshot&);
 std::optional<Snapshot> DecodeCache(std::string_view text, std::string_view cityId, Millis now);

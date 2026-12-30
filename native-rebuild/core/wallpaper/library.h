@@ -30,12 +30,11 @@ struct LibraryResult {
 
 // All calls are serialized by the owning wallpaper actor.
 class Library final {
-public:
+  public:
     // Official media remain encrypted at rest. The resolver returns the owning
     // native protected-media service's capability URL, never a cleartext file.
     using ProtectedResolver = std::function<LibraryResult(const LibraryEntry&)>;
-    using CoverGenerator = std::function<bool(const std::string&, const std::string&,
-        const std::atomic<bool>*)>;
+    using CoverGenerator = std::function<bool(const std::string&, const std::string&, const std::atomic<bool>*)>;
     explicit Library(std::string root);
     LibraryResult Load() noexcept;
     LibraryResult Save() noexcept;
@@ -45,14 +44,20 @@ public:
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
     LibraryResult ResolvePlayablePath(const std::string& id) const noexcept;
-    const std::vector<LibraryEntry>& Items() const noexcept { return items_; }
+    const std::vector<LibraryEntry>& Items() const noexcept {
+        return items_;
+    }
     LibraryResult RegisterDownload(const CatalogItem& item, const std::string& path) noexcept;
     void SetProtectedResolver(ProtectedResolver resolver) noexcept;
-    const std::string& Root() const noexcept { return root_; }
+    const std::string& Root() const noexcept {
+        return root_;
+    }
     // True after loading a backup, until a primary load or save succeeds.
-    bool Recovered() const noexcept { return recovered_; }
+    bool Recovered() const noexcept {
+        return recovered_;
+    }
 
-private:
+  private:
     std::string root_;
     std::vector<LibraryEntry> items_;
     ProtectedResolver protectedResolver_;

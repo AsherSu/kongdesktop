@@ -18,7 +18,8 @@ constexpr UINT FrameMessage = WM_APP + 0x6e4;
 unsigned checks = 0;
 void Check(bool value, const char* reason) {
     ++checks;
-    if (!value) throw std::runtime_error(reason);
+    if (!value)
+        throw std::runtime_error(reason);
 }
 bool Equal(const WidgetBitmap& a, const WidgetBitmap& b) {
     return a.width == b.width && a.height == b.height && a.pixels == b.pixels;
@@ -27,7 +28,9 @@ int Px(HWND hwnd, float dip) {
     const auto canvasDpi = static_cast<unsigned>(std::lround(static_cast<float>(GetDpiForWindow(hwnd)) * 1.2f));
     return static_cast<int>(std::lround(dip * static_cast<float>(canvasDpi) / 96.f));
 }
-LPARAM RowPoint(HWND hwnd) { return MAKELPARAM(Px(hwnd, 60), Px(hwnd, 68)); }
+LPARAM RowPoint(HWND hwnd) {
+    return MAKELPARAM(Px(hwnd, 60), Px(hwnd, 68));
+}
 // The desktop is never made the input desktop: fixture messages alone own hover.
 unsigned Pump(unsigned milliseconds, HWND subject, HWND reference = nullptr) {
     unsigned frames = 0;
@@ -35,8 +38,10 @@ unsigned Pump(unsigned milliseconds, HWND subject, HWND reference = nullptr) {
     do {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
-            if ((message.hwnd == subject || message.hwnd == reference) && message.message == WM_MOUSELEAVE) continue;
-            if (message.hwnd == subject && message.message == FrameMessage) ++frames;
+            if ((message.hwnd == subject || message.hwnd == reference) && message.message == WM_MOUSELEAVE)
+                continue;
+            if (message.hwnd == subject && message.message == FrameMessage)
+                ++frames;
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
@@ -51,8 +56,10 @@ unsigned FinishNaturally(HWND subject, HWND reference) {
     while (GetTickCount64() < deadline) {
         const auto count = Pump(10, subject, reference);
         frames += count;
-        if (count) lastFrame = GetTickCount64();
-        else if (GetTickCount64() - lastFrame >= 200) return frames;
+        if (count)
+            lastFrame = GetTickCount64();
+        else if (GetTickCount64() - lastFrame >= 200)
+            return frames;
     }
     throw std::runtime_error("animation did not stop posting frames naturally");
 }
@@ -85,11 +92,15 @@ struct Inputs {
         weather.temperature = 10 + static_cast<int>(revision);
         weather.high = weather.temperature + 4;
         weather.low = weather.temperature - 3;
-        rows = {{"latest-" + std::to_string(revision), L"Latest task " + number, L"10:08", false, false, 0x30d158, L""}};
+        rows = {
+            {"latest-" + std::to_string(revision), L"Latest task " + number, L"10:08", false, false, 0x30d158, L""}};
     }
     void Bind(IslandWindow& window) {
         IslandTodoSource source;
-        source.forDay = [this](calendar::Date) { ++reads; return rows; };
+        source.forDay = [this](calendar::Date) {
+            ++reads;
+            return rows;
+        };
         source.hasTodos = [](calendar::Date) { return false; };
         source.writable = [] { return true; };
         source.edit = [this](const std::string& id, calendar::Date) { edited = id; };
@@ -107,12 +118,14 @@ void Compare(IslandWindow& subject, IslandWindow& reference, const char* reason)
     if (!Equal(actual, expected)) {
         const auto common = std::min(actual.pixels.size(), expected.pixels.size());
         std::size_t first = common, different = 0;
-        for (std::size_t i = 0; i < common; ++i) if (actual.pixels[i] != expected.pixels[i]) {
-            if (first == common) first = i;
-            ++different;
-        }
-        std::cerr << "Frame mismatch: actual=" << actual.width << 'x' << actual.height
-                  << " expected=" << expected.width << 'x' << expected.height << " pixels=" << different;
+        for (std::size_t i = 0; i < common; ++i)
+            if (actual.pixels[i] != expected.pixels[i]) {
+                if (first == common)
+                    first = i;
+                ++different;
+            }
+        std::cerr << "Frame mismatch: actual=" << actual.width << 'x' << actual.height << " expected=" << expected.width
+                  << 'x' << expected.height << " pixels=" << different;
         if (first != common)
             std::cerr << " first=" << first << " xy=" << first % actual.width << ',' << first / actual.width
                       << " BGRA=" << std::hex << actual.pixels[first] << '/' << expected.pixels[first] << std::dec;
@@ -138,13 +151,14 @@ void ReadyForHover(IslandWindow& subject, HWND reference, LONG finalHeight) {
         // Hit() intentionally ignores workspace controls until Expansion() >= .9.
         // Use the actual target geometry so narrow displays with two rows obey
         // that contract too; 95% leaves time for the remaining spring tail.
-        if (static_cast<double>(client.bottom) >= static_cast<double>(finalHeight) * .95) return;
+        if (static_cast<double>(client.bottom) >= static_cast<double>(finalHeight) * .95)
+            return;
         Pump(2, subject.Handle(), reference);
     } while (GetTickCount64() < deadline);
     Check(false, "opening reached interactive todo geometry before finishing");
 }
-void ApplyDuringOpening(IslandWindow& subject, IslandWindow& reference, Inputs& inputs,
-                        bool animations, unsigned revision) {
+void ApplyDuringOpening(IslandWindow& subject, IslandWindow& reference, Inputs& inputs, bool animations,
+                        unsigned revision) {
     reference.Expand(true);
     reference.Settle();
     RECT finalClient{};
@@ -186,7 +200,8 @@ void Scenario(IslandShape shape, bool animations) {
     display.expandedWidgets = {dynamic_island::ExpandedWidget::Todos, dynamic_island::ExpandedWidget::CalendarWeather};
     widget::Preferences preferences;
     preferences.enabled = true;
-    Check(subject.Start(preferences, display) && reference.Start(preferences, display), "isolated native windows start");
+    Check(subject.Start(preferences, display) && reference.Start(preferences, display),
+          "isolated native windows start");
     SuppressFallback(subject.Handle());
     SuppressFallback(reference.Handle());
     inputs.Apply(subject);
@@ -212,7 +227,8 @@ void Scenario(IslandShape shape, bool animations) {
     subject.Stop();
     reference.Stop();
     Check(!subject.Handle() && subject.Frame().pixels.empty(), "stop releases native window and frame storage");
-    Check(subject.Start(preferences, display) && reference.Start(preferences, display), "same objects restart after releasing state");
+    Check(subject.Start(preferences, display) && reference.Start(preferences, display),
+          "same objects restart after releasing state");
     SuppressFallback(subject.Handle());
     SuppressFallback(reference.Handle());
     inputs.Apply(subject);
@@ -229,7 +245,8 @@ void Run() {
     ULONG_PTR token = 0;
     Check(Gdiplus::GdiplusStartup(&token, &startup, nullptr) == Gdiplus::Ok, "initialize fixture graphics");
     BOOL animations = TRUE;
-    Check(SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) != FALSE, "read existing animation preference");
+    Check(SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) != FALSE,
+          "read existing animation preference");
     try {
         Scenario(IslandShape::Capsule, animations != FALSE);
         Scenario(IslandShape::Standard, animations != FALSE);
@@ -243,24 +260,33 @@ void Run() {
           "system animation preference is unchanged");
     Gdiplus::GdiplusShutdown(token);
     CoUninitialize();
-    std::cout << "PASS island latest animation state: " << checks << " checks, system animations="
-              << (animations != FALSE) << '\n';
+    std::cout << "PASS island latest animation state: " << checks
+              << " checks, system animations=" << (animations != FALSE) << '\n';
 }
-}
+} // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto name = L"KongdesktopIslandAnimationUpdates-" + std::to_wstring(GetCurrentProcessId());
     const HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
-    if (!desktop) { std::cerr << "FAIL: create isolated desktop\n"; return EXIT_FAILURE; }
+    if (!desktop) {
+        std::cerr << "FAIL: create isolated desktop\n";
+        return EXIT_FAILURE;
+    }
     std::string failure;
     std::thread runner([&] {
         try {
             Check(SetThreadDesktop(desktop) != FALSE, "bind fixture thread to isolated desktop");
             Run();
-        } catch (const std::exception& error) { failure = error.what(); }
+        } catch (const std::exception& error) {
+            failure = error.what();
+        }
     });
     runner.join();
-    if (!CloseDesktop(desktop) && failure.empty()) failure = "close fixture desktop";
-    if (!failure.empty()) { std::cerr << "FAIL: " << failure << '\n'; return EXIT_FAILURE; }
+    if (!CloseDesktop(desktop) && failure.empty())
+        failure = "close fixture desktop";
+    if (!failure.empty()) {
+        std::cerr << "FAIL: " << failure << '\n';
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }

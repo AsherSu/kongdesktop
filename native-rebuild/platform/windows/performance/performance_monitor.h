@@ -9,7 +9,7 @@ namespace kongdesktop::platform::windows {
 // callbacks must not touch UI or stop the monitor. Post a message to the owner.
 // Stop joins the worker: no callback and no PDH lease survives its return.
 class PerformanceMonitor final {
-public:
+  public:
     explicit PerformanceMonitor(std::function<void()> notify);
     ~PerformanceMonitor();
     PerformanceMonitor(const PerformanceMonitor&) = delete;
@@ -20,8 +20,9 @@ public:
     void Stop();
     bool Running() const;
     std::optional<performance::Snapshot> Latest() const;
-private:
+
+  private:
     struct State;
     std::unique_ptr<State> state_;
 };
-}
+} // namespace kongdesktop::platform::windows

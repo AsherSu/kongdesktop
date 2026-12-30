@@ -25,7 +25,7 @@ struct Commit {
     clock: bool,
     #[serde(default, rename = "frameRate")]
     frame_rate: u8,
-    #[serde(default, rename="gameRate")]
+    #[serde(default, rename = "gameRate")]
     game_rate: u8,
     scene: Option<Value>, // Bundles built before the patch protocol.
     patch: Option<Patch>,
@@ -33,8 +33,8 @@ struct Commit {
     storage: Option<Value>,
     #[serde(default)]
     actions: Vec<Value>,
-    tone: Option<(u16,u16,u8)>,
-    regions: Option<Vec<[f32;4]>>,
+    tone: Option<(u16, u16, u8)>,
+    regions: Option<Vec<[f32; 4]>>,
 }
 
 #[derive(Deserialize)]
@@ -291,19 +291,39 @@ impl Renderer {
         let old_layout = self.scene.layout.clone();
         let mut painted = false;
         let c: Commit = serde_json::from_str(raw).map_err(|e| e.to_string())?;
-        if let Some(circle)=&c.circle {
-            let text=|key:&str,max:usize|circle[key].as_str().is_some_and(|s|s.chars().count()<=max&&!s.chars().any(char::is_control));
-            if !circle.is_object() || circle.as_object().unwrap().len()>6
-                || !text("value",4) || !text("hint",80)
-                || !matches!(circle["state"].as_str(),Some("idle"|"active"|"warning"|"error"|"unknown"))
-                || circle.get("badge").is_some_and(|v|!v.as_u64().is_some_and(|v|v<=99999))
-                || circle.get("progress").is_some_and(|v|!v.as_f64().is_some_and(|v|(0.0..=1.0).contains(&v)))
-                || circle.get("visible").is_some_and(|v|!v.is_boolean()) {
+        if let Some(circle) = &c.circle {
+            let text = |key: &str, max: usize| {
+                circle[key]
+                    .as_str()
+                    .is_some_and(|s| s.chars().count() <= max && !s.chars().any(char::is_control))
+            };
+            if !circle.is_object()
+                || circle.as_object().unwrap().len() > 6
+                || !text("value", 4)
+                || !text("hint", 80)
+                || !matches!(
+                    circle["state"].as_str(),
+                    Some("idle" | "active" | "warning" | "error" | "unknown")
+                )
+                || circle
+                    .get("badge")
+                    .is_some_and(|v| !v.as_u64().is_some_and(|v| v <= 99999))
+                || circle
+                    .get("progress")
+                    .is_some_and(|v| !v.as_f64().is_some_and(|v| (0.0..=1.0).contains(&v)))
+                || circle.get("visible").is_some_and(|v| !v.is_boolean())
+            {
                 return Err("invalid circle summary".into());
             }
         }
-        if c.tone.is_some_and(|(hz,ms,volume)| !(80..=4000).contains(&hz) || !(10..=400).contains(&ms) || volume>100)
-            || c.regions.as_ref().is_some_and(|areas| areas.len()>24 || areas.iter().any(|r| r.iter().any(|v| v.abs()>8192.) || r[2]<=0. || r[3]<=0.)) {
+        if c.tone.is_some_and(|(hz, ms, volume)| {
+            !(80..=4000).contains(&hz) || !(10..=400).contains(&ms) || volume > 100
+        }) || c.regions.as_ref().is_some_and(|areas| {
+            areas.len() > 24
+                || areas
+                    .iter()
+                    .any(|r| r.iter().any(|v| v.abs() > 8192.) || r[2] <= 0. || r[3] <= 0.)
+        }) {
             return Err("invalid game effects".into());
         }
         if c.actions.len() > 8
@@ -340,21 +360,33 @@ impl Renderer {
             let mut has_layer = false;
             for entry in tree.nodes.values() {
                 if let Some(layer) = &entry.node.gpu_scene {
-                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&layer.fallback_image) {
+                    if has_layer
+                        || !entry.children.is_empty()
+                        || !self.assets.contains(&layer.fallback_image)
+                    {
                         return Err("expected one GPU leaf with a packaged fallback".into());
                     }
                     layer.validate(&self.gpu)?;
                     has_layer = true;
                 }
                 if let Some(layer) = &entry.node.web_scene {
-                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&layer.fallback_image) {
+                    if has_layer
+                        || !entry.children.is_empty()
+                        || !self.assets.contains(&layer.fallback_image)
+                    {
                         return Err("expected one WebGL leaf with a packaged fallback".into());
                     }
                     has_layer = true;
                 }
                 if let Some(p) = &entry.node.particles {
-                    if has_layer || !entry.children.is_empty() || !self.assets.contains(&p.fallback_image) {
-                        return Err("expected one leaf particle layer with a packaged fallback image".into());
+                    if has_layer
+                        || !entry.children.is_empty()
+                        || !self.assets.contains(&p.fallback_image)
+                    {
+                        return Err(
+                            "expected one leaf particle layer with a packaged fallback image"
+                                .into(),
+                        );
                     }
                     has_layer = true;
                 }
@@ -366,7 +398,8 @@ impl Renderer {
             }
             painted = self.viewport == (w, h) && tree.repaint(&self.tree, &mut self.scene, ms)?;
             if !painted {
-                self.scene.compose(tree.root_node()?, w, h, ms, c.circle.is_some())?;
+                self.scene
+                    .compose(tree.root_node()?, w, h, ms, c.circle.is_some())?;
             }
             self.animations = tree
                 .nodes
@@ -398,7 +431,8 @@ impl Renderer {
         } else if self.scene.layout.is_none() && c.circle.is_none() {
             return Err("missing initial scene".into());
         } else if self.scene.layout.is_some() && self.viewport != (w, h) {
-            self.scene.compose(self.tree.root_node()?, w, h, ms, c.circle.is_some())?;
+            self.scene
+                .compose(self.tree.root_node()?, w, h, ms, c.circle.is_some())?;
         }
         if self
             .scene

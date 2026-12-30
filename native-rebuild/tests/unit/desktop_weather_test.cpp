@@ -6,78 +6,112 @@
 
 namespace {
 using namespace kongdesktop;
-bool passed=true;
-void Check(bool ok,const char* reason){if(!ok){passed=false;std::cerr<<"FAIL: "<<reason<<'\n';}}
-HWND WeatherWindow(){
-    HWND result=nullptr;
-    EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
-        wchar_t title[80]{};GetWindowTextW(hwnd,title,80);
-        if(std::wstring(title)==L"Kongdesktop 天气")*reinterpret_cast<HWND*>(data)=hwnd;
-        return TRUE;
-    },reinterpret_cast<LPARAM>(&result));
+bool passed = true;
+void Check(bool ok, const char* reason) {
+    if (!ok) {
+        passed = false;
+        std::cerr << "FAIL: " << reason << '\n';
+    }
+}
+HWND WeatherWindow() {
+    HWND result = nullptr;
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND hwnd, LPARAM data) -> BOOL {
+            wchar_t title[80]{};
+            GetWindowTextW(hwnd, title, 80);
+            if (std::wstring(title) == L"Kongdesktop 天气")
+                *reinterpret_cast<HWND*>(data) = hwnd;
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&result));
     return result;
 }
 struct Probe {
-    shell::DesktopApplication* app=nullptr;
-    int stage=0,ready=0;
-    bool sawState=false,sawEnabled=false,sawMaterial=false,sawDistrict=false,sawRestoredDistrict=false;
-    ULONGLONG deadline=0,closedAt=0;
-    HWND widget=nullptr;
-    void Message(const std::wstring& message){
-        if(message.find(L"\"type\":\"weather-state\"")==std::wstring::npos)return;
-        sawState=true;
-        sawEnabled=message.find(L"\"enabled\":true")!=std::wstring::npos;
-        sawMaterial=message.find(L"\"material\":\"liquid-glass\"")!=std::wstring::npos;
-        sawDistrict=message.find(L"\"city\":\"geo-6571345\"")!=std::wstring::npos;
-        sawRestoredDistrict=sawDistrict&&message.find(L"\"style\":\"2\"")!=std::wstring::npos;
+    shell::DesktopApplication* app = nullptr;
+    int stage = 0, ready = 0;
+    bool sawState = false, sawEnabled = false, sawMaterial = false, sawDistrict = false, sawRestoredDistrict = false;
+    ULONGLONG deadline = 0, closedAt = 0;
+    HWND widget = nullptr;
+    void Message(const std::wstring& message) {
+        if (message.find(L"\"type\":\"weather-state\"") == std::wstring::npos)
+            return;
+        sawState = true;
+        sawEnabled = message.find(L"\"enabled\":true") != std::wstring::npos;
+        sawMaterial = message.find(L"\"material\":\"liquid-glass\"") != std::wstring::npos;
+        sawDistrict = message.find(L"\"city\":\"geo-6571345\"") != std::wstring::npos;
+        sawRestoredDistrict = sawDistrict && message.find(L"\"style\":\"2\"") != std::wstring::npos;
     }
-    void Tick(){
-        if(GetTickCount64()>deadline){
-            std::cerr<<"weather flags (state/enabled/material/district/style): "<<sawState<<sawEnabled<<sawMaterial<<sawDistrict<<sawRestoredDistrict<<std::endl;
-            Check(false,ready==0?"select Guangdong, Guangzhou, and Liwan in the weather page":
-                "the reopened weather page restores the district selections");
-            app->Exit();return;
+    void Tick() {
+        if (GetTickCount64() > deadline) {
+            std::cerr << "weather flags (state/enabled/material/district/style): " << sawState << sawEnabled
+                      << sawMaterial << sawDistrict << sawRestoredDistrict << std::endl;
+            Check(false, ready == 0 ? "select Guangdong, Guangzhou, and Liwan in the weather page"
+                                    : "the reopened weather page restores the district selections");
+            app->Exit();
+            return;
         }
-        if(stage==0&&app->ManagerReady()){
-            if(!sawEnabled||!sawMaterial||!sawDistrict||(ready==1&&!sawRestoredDistrict))return;
-            ++ready;Check(sawState,"ready publishes weather state");
-            if(ready==1){
-                widget=WeatherWindow();
-                Check(widget!=nullptr,"real page saves a district alongside the weather appearance");
-                if(!widget){app->Exit();stage=3;return;}
-            }else Check(WeatherWindow()==widget,"reopened page retains same weather session");
-            Check(!app->ClockRunning()&&!app->CalendarRunning(),"weather does not start other widgets");
-            stage=1;app->CloseManager();closedAt=GetTickCount64();
-        }else if(stage==1&&!app->ManagerHandle()&&GetTickCount64()-closedAt>1500){
-            Check(IsWindow(widget),"weather alone retains background message loop");
-            if(ready==1){
-                sawState=sawEnabled=sawMaterial=sawDistrict=sawRestoredDistrict=false;
-                stage=0;app->Open(shell::ManagerPage::Weather);
-            }else{
-                stage=2;SendMessageW(widget,WM_CLOSE,0,0);Check(!IsWindow(widget),"native close releases weather window");
+        if (stage == 0 && app->ManagerReady()) {
+            if (!sawEnabled || !sawMaterial || !sawDistrict || (ready == 1 && !sawRestoredDistrict))
+                return;
+            ++ready;
+            Check(sawState, "ready publishes weather state");
+            if (ready == 1) {
+                widget = WeatherWindow();
+                Check(widget != nullptr, "real page saves a district alongside the weather appearance");
+                if (!widget) {
+                    app->Exit();
+                    stage = 3;
+                    return;
+                }
+            } else
+                Check(WeatherWindow() == widget, "reopened page retains same weather session");
+            Check(!app->ClockRunning() && !app->CalendarRunning(), "weather does not start other widgets");
+            stage = 1;
+            app->CloseManager();
+            closedAt = GetTickCount64();
+        } else if (stage == 1 && !app->ManagerHandle() && GetTickCount64() - closedAt > 1500) {
+            Check(IsWindow(widget), "weather alone retains background message loop");
+            if (ready == 1) {
+                sawState = sawEnabled = sawMaterial = sawDistrict = sawRestoredDistrict = false;
+                stage = 0;
+                app->Open(shell::ManagerPage::Weather);
+            } else {
+                stage = 2;
+                SendMessageW(widget, WM_CLOSE, 0, 0);
+                Check(!IsWindow(widget), "native close releases weather window");
             }
         }
     }
 };
-Probe* probe=nullptr;
-void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD){if(probe)probe->Tick();}
+Probe* probe = nullptr;
+void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
+    if (probe)
+        probe->Tick();
 }
-int main(){
+} // namespace
+int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    wchar_t executable[32768]{};GetModuleFileNameW(nullptr,executable,32768);
-    const auto root=std::filesystem::path(executable).parent_path()/L"desktop-weather-artifacts"/std::to_wstring(GetCurrentProcessId());
+    wchar_t executable[32768]{};
+    GetModuleFileNameW(nullptr, executable, 32768);
+    const auto root = std::filesystem::path(executable).parent_path() / L"desktop-weather-artifacts" /
+                      std::to_wstring(GetCurrentProcessId());
     std::filesystem::create_directories(root);
     shell::DesktopApplicationOptions options;
-    options.clockPreferencesPath=(root/L"clock.json").u8string();
-    options.calendarPreferencesPath=(root/L"calendar.json").u8string();
-    options.weatherPreferencesPath=(root/L"weather.json").u8string();
-    const auto weatherPath=options.weatherPreferencesPath;
+    options.clockPreferencesPath = (root / L"clock.json").u8string();
+    options.calendarPreferencesPath = (root / L"calendar.json").u8string();
+    options.weatherPreferencesPath = (root / L"weather.json").u8string();
+    const auto weatherPath = options.weatherPreferencesPath;
     // Fix city before enabling so this UI regression never requests IP geolocation.
-    platform::windows::LocalSettingsFileStore files;weather::PreferencesStore store(files);
-    weather::Preferences initial;initial.city="shanghai";
-    Check(store.Save(weatherPath,initial),"isolated weather settings");
-    Probe state;options.verification=true;options.onMessage=[&](const auto& message){state.Message(message);};
-    options.readyScript=LR"JS((()=>{
+    platform::windows::LocalSettingsFileStore files;
+    weather::PreferencesStore store(files);
+    weather::Preferences initial;
+    initial.city = "shanghai";
+    Check(store.Save(weatherPath, initial), "isolated weather settings");
+    Probe state;
+    options.verification = true;
+    options.onMessage = [&](const auto& message) { state.Message(message); };
+    options.readyScript = LR"JS((()=>{
       let enabling=false,materialSet=false,locationStep=0,styleSet=false;
       const selectLocation=(control,value)=>{
         if(!control||control.disabled||![...control.options].some(option=>option.value===value&&!option.disabled))return false;
@@ -124,16 +158,22 @@ int main(){
       act();
       window.addEventListener('beforeunload',()=>observer.disconnect(),{once:true});
     })();)JS";
-    shell::DesktopApplication app(GetModuleHandleW(nullptr),std::move(options));
+    shell::DesktopApplication app(GetModuleHandleW(nullptr), std::move(options));
     app.Open(shell::ManagerPage::Weather);
-    state.app=&app;state.deadline=GetTickCount64()+40000;probe=&state;
-    const auto timer=SetTimer(nullptr,0,40,Tick);Check(timer!=0,"create lifecycle timer");
-    const int result=app.Run();KillTimer(nullptr,timer);probe=nullptr;
-    Check(result==0,"application clean exit");Check(state.ready==2&&state.stage==2,"complete two manager lifecycles");
-    Check(!WeatherWindow()&&!app.ManagerHandle(),"all windows released");
-    const auto saved=store.Load(weatherPath);
-    Check(saved.state==widget::LoadState::Loaded&&!saved.value.window.enabled&&!saved.value.window.frosted&&
-        saved.value.city=="geo-6571345"&&saved.value.style==2,
-        "native close persisted district and appearance");
-    return passed?0:1;
+    state.app = &app;
+    state.deadline = GetTickCount64() + 40000;
+    probe = &state;
+    const auto timer = SetTimer(nullptr, 0, 40, Tick);
+    Check(timer != 0, "create lifecycle timer");
+    const int result = app.Run();
+    KillTimer(nullptr, timer);
+    probe = nullptr;
+    Check(result == 0, "application clean exit");
+    Check(state.ready == 2 && state.stage == 2, "complete two manager lifecycles");
+    Check(!WeatherWindow() && !app.ManagerHandle(), "all windows released");
+    const auto saved = store.Load(weatherPath);
+    Check(saved.state == widget::LoadState::Loaded && !saved.value.window.enabled && !saved.value.window.frosted &&
+              saved.value.city == "geo-6571345" && saved.value.style == 2,
+          "native close persisted district and appearance");
+    return passed ? 0 : 1;
 }

@@ -12,26 +12,29 @@ using namespace kongdesktop::shell;
 using namespace std::chrono_literals;
 namespace {
 void Require(bool value, const char* message) {
-    if (!value) throw std::runtime_error(message);
+    if (!value)
+        throw std::runtime_error(message);
 }
 Json State(MusicProviderAccountSession& session) {
     const auto text = session.State();
     auto state = Json::parse(text.begin(), text.end());
     Require(state.is_object() && state.size() == 4 && state.at("version") == 1 &&
-        state.at("type") == "music-provider-account-state" && state.at("revision").is_number_unsigned() &&
-        state.at("accounts").is_array() && state.at("accounts").size() == 4, "exact account state envelope");
+                state.at("type") == "music-provider-account-state" && state.at("revision").is_number_unsigned() &&
+                state.at("accounts").is_array() && state.at("accounts").size() == 4,
+            "exact account state envelope");
     for (const auto& account : state.at("accounts")) {
         Require(account.is_object() && account.size() == 12 && account.at("request").is_number_unsigned() &&
-            account.at("memberships").is_array(), "exact account schema");
-        for (const auto* key : {"provider", "status", "phase", "userId", "displayName",
-                               "qrImage", "qrText", "error", "avatarUrl"})
+                    account.at("memberships").is_array(),
+                "exact account schema");
+        for (const auto* key :
+             {"provider", "status", "phase", "userId", "displayName", "qrImage", "qrText", "error", "avatarUrl"})
             Require(account.at(key).is_string(), "account public string fields");
         for (const auto& membership : account.at("memberships")) {
-            Require(membership.is_object() && membership.size() == 6 &&
-                membership.at("kind").is_string() && membership.at("label").is_string() &&
-                membership.at("level").is_number_integer() && membership.at("active").is_boolean() &&
-                membership.at("iconUrl").is_string() && membership.at("expiresAt").is_number_integer(),
-                "exact six-field membership schema");
+            Require(membership.is_object() && membership.size() == 6 && membership.at("kind").is_string() &&
+                        membership.at("label").is_string() && membership.at("level").is_number_integer() &&
+                        membership.at("active").is_boolean() && membership.at("iconUrl").is_string() &&
+                        membership.at("expiresAt").is_number_integer(),
+                    "exact six-field membership schema");
         }
     }
     return state;
@@ -39,7 +42,8 @@ Json State(MusicProviderAccountSession& session) {
 bool Await(const std::function<bool()>& predicate) {
     const auto deadline = std::chrono::steady_clock::now() + 3s;
     while (!predicate()) {
-        if (std::chrono::steady_clock::now() >= deadline) return false;
+        if (std::chrono::steady_clock::now() >= deadline)
+            return false;
         std::this_thread::sleep_for(2ms);
     }
     return true;
@@ -55,10 +59,14 @@ Reply SignedIn() {
 }
 void Identity(const Json& account, bool present) {
     Require(account.at("avatarUrl") == (present ? "https://q1.qlogo.cn/fixture.jpg" : "") &&
-        account.at("memberships") == (present ? Json::array({{
-            {"kind", "qq-green-vip"}, {"label", "Green VIP"}, {"level", 5}, {"active", true},
-            {"iconUrl", "https://y.qq.com/vip5.png"}, {"expiresAt", 2'000'000'000'000LL}
-        }}) : Json::array()), "avatar and memberships match committed identity");
+                account.at("memberships") == (present ? Json::array({{{"kind", "qq-green-vip"},
+                                                                      {"label", "Green VIP"},
+                                                                      {"level", 5},
+                                                                      {"active", true},
+                                                                      {"iconUrl", "https://y.qq.com/vip5.png"},
+                                                                      {"expiresAt", 2'000'000'000'000LL}}})
+                                                      : Json::array()),
+            "avatar and memberships match committed identity");
 }
 Reply Authorizing() {
     Reply reply;
@@ -83,9 +91,9 @@ MusicProviderAccountOptions Fixtures() {
     return options;
 }
 void CredentialErrorContract() {
-    for (const auto& error : {"qq-credential-code-104009", "qq-credential-http-503",
-                              "qq-credential-network", "qq-credential-malformed",
-                              "qq-credential-code-1234567890", "qq-credential-code-104009-secret"}) {
+    for (const auto& error :
+         {"qq-credential-code-104009", "qq-credential-http-503", "qq-credential-network", "qq-credential-malformed",
+          "qq-credential-code-1234567890", "qq-credential-code-104009-secret"}) {
         auto options = Fixtures();
         options.execute = [error](Provider, Operation, Json&, const Cancelled&) {
             Reply reply;
@@ -95,13 +103,11 @@ void CredentialErrorContract() {
         };
         MusicProviderAccountSession session(options);
         session.HandlePage({"begin", Provider::QQ, 1});
-        Require(Await([&] { return State(session)["accounts"][1]["status"] == "error"; }),
-            "QQ diagnostic completed");
+        Require(Await([&] { return State(session)["accounts"][1]["status"] == "error"; }), "QQ diagnostic completed");
         const auto publicError = State(session)["accounts"][1]["error"].get<std::string>();
-        const bool allowed = error == std::string("qq-credential-code-104009") ||
-            error == std::string("qq-credential-http-503") ||
-            error == std::string("qq-credential-network") ||
-            error == std::string("qq-credential-malformed");
+        const bool allowed =
+            error == std::string("qq-credential-code-104009") || error == std::string("qq-credential-http-503") ||
+            error == std::string("qq-credential-network") || error == std::string("qq-credential-malformed");
         Require(publicError == (allowed ? error : "invalid-response"), "QQ diagnostic public boundary");
         session.Shutdown();
     }
@@ -110,28 +116,34 @@ void RuntimePreparationIsLazyAndRetryable() {
     std::atomic<int> prepares{0}, reads{0};
     auto options = Fixtures();
     options.prepareRuntime = [&](const Cancelled& cancelled, const std::function<void(std::string_view)>& phase) {
-        CheckCancelled(cancelled); phase("downloading");
-        if (++prepares == 1) throw std::runtime_error("runtime-integrity");
+        CheckCancelled(cancelled);
+        phase("downloading");
+        if (++prepares == 1)
+            throw std::runtime_error("runtime-integrity");
         phase("extracting");
     };
     options.load = [](Provider) { return Json{{"saved", "fixture"}}; };
     options.execute = [&](Provider, Operation operation, Json&, const Cancelled&) {
         Require(operation == Operation::Refresh, "saved accounts restore after runtime preparation");
-        ++reads; return SignedIn();
+        ++reads;
+        return SignedIn();
     };
     MusicProviderAccountSession session(options);
-    State(session); session.DrainNotification();
+    State(session);
+    session.DrainNotification();
     Require(prepares == 0 && reads == 0, "passive state delivery must not download music components");
     session.HandlePage({"snapshot"});
     Require(Await([&] { return State(session)["accounts"][3]["error"] == "runtime-integrity"; }),
-        "runtime integrity failure reaches all queued restores");
+            "runtime integrity failure reaches all queued restores");
     session.HandlePage({"snapshot"});
     Require(prepares == 1 && reads == 0, "remaining providers and repeated snapshots never loop downloads");
     session.HandlePage({"refresh", Provider::QQ, 1});
     Require(Await([&] {
-        const auto rows = State(session)["accounts"];
-        return std::all_of(rows.begin(), rows.end(), [](const Json& row) { return row["status"] == "signed-in"; });
-    }), "explicit retry prepares runtime and restores every saved account");
+                const auto rows = State(session)["accounts"];
+                return std::all_of(rows.begin(), rows.end(),
+                                   [](const Json& row) { return row["status"] == "signed-in"; });
+            }),
+            "explicit retry prepares runtime and restores every saved account");
     Require(prepares == 2 && reads == 4, "one explicit retry performs one download and four restores");
     session.Shutdown();
 }
@@ -139,26 +151,34 @@ void PreparationDoesNotConsumeQrLifetime() {
     std::atomic<bool> entered{false}, release{false};
     std::atomic<int> calls{0};
     auto options = Fixtures();
-    options.qrLifetime = 80ms; options.pollInterval = 1s;
+    options.qrLifetime = 80ms;
+    options.pollInterval = 1s;
     options.prepareRuntime = [&](const Cancelled& cancelled, const std::function<void(std::string_view)>& phase) {
-        phase("downloading"); entered = true;
-        while (!release) { CheckCancelled(cancelled); std::this_thread::sleep_for(1ms); }
+        phase("downloading");
+        entered = true;
+        while (!release) {
+            CheckCancelled(cancelled);
+            std::this_thread::sleep_for(1ms);
+        }
         phase("extracting");
     };
     options.execute = [&](Provider, Operation operation, Json&, const Cancelled& cancelled) {
-        CheckCancelled(cancelled); ++calls;
-        Require(operation == Operation::Begin, "QR starts only after preparation"); return Authorizing();
+        CheckCancelled(cancelled);
+        ++calls;
+        Require(operation == Operation::Begin, "QR starts only after preparation");
+        return Authorizing();
     };
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::QQ, 1});
     Require(Await([&] { return entered.load(); }), "download phase started");
     std::this_thread::sleep_for(120ms);
     Require(State(session)["accounts"][1]["phase"] == "downloading" && calls == 0,
-        "component download can outlast the QR lifetime without starting a QR");
+            "component download can outlast the QR lifetime without starting a QR");
     release = true;
     Require(Await([&] { return State(session)["accounts"][1]["status"] == "authorizing"; }),
-        "QR receives its full lifetime after component preparation");
-    session.CancelActive(); session.Shutdown();
+            "QR receives its full lifetime after component preparation");
+    session.CancelActive();
+    session.Shutdown();
     Require(calls == 1, "cancel stops further QR work");
 }
 void ShutdownLogout() {
@@ -168,7 +188,8 @@ void ShutdownLogout() {
     options.execute = [&](Provider, Operation, Json& secrets, const Cancelled& stop) {
         entered = true;
         const auto deadline = std::chrono::steady_clock::now() + 3s;
-        while (!stop() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+        while (!stop() && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(1ms);
         cancelled = stop();
         secrets["secret"] = "late-native-secret";
         return SignedIn();
@@ -192,7 +213,8 @@ void ShutdownLogout() {
     const auto state = State(session);
     Require(cancelled && writes == 0, "shutdown must reject the late sign-in");
     Require(preserved && clears == 2 && state["accounts"][1]["status"] == "signed-out" &&
-        state["accounts"][2]["status"] == "signed-out", "shutdown must drain queued durable logouts");
+                state["accounts"][2]["status"] == "signed-out",
+            "shutdown must drain queued durable logouts");
     session.Shutdown();
     Require(clears == 2, "shutdown logout must run exactly once");
 }
@@ -201,7 +223,8 @@ void RestoreRetry(bool explicitCancel) {
     std::atomic<bool> entered{false};
     auto options = Fixtures();
     options.load = [&](Provider provider) {
-        if (provider != Provider::Netease) return Json::object();
+        if (provider != Provider::Netease)
+            return Json::object();
         ++loads;
         return Json{{"secret", "restore-native-secret"}};
     };
@@ -210,7 +233,8 @@ void RestoreRetry(bool explicitCancel) {
         if (loads == 1) {
             entered = true;
             const auto deadline = std::chrono::steady_clock::now() + 3s;
-            while (!stop() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+            while (!stop() && std::chrono::steady_clock::now() < deadline)
+                std::this_thread::sleep_for(1ms);
         }
         return SignedIn();
     };
@@ -218,8 +242,10 @@ void RestoreRetry(bool explicitCancel) {
     MusicProviderAccountSession session(options);
     session.HandlePage({"snapshot"});
     Require(Await([&] { return entered.load(); }), "initial restore entered");
-    if (explicitCancel) session.HandlePage({"cancel", Provider::Netease, 1});
-    else session.CancelActive();
+    if (explicitCancel)
+        session.HandlePage({"cancel", Provider::Netease, 1});
+    else
+        session.CancelActive();
     session.HandlePage({"snapshot"});
     const bool restored = Await([&] { return State(session)["accounts"][0]["status"] == "signed-in"; });
     session.Shutdown();
@@ -235,7 +261,8 @@ void StaleCommands() {
         ++calls;
         entered = true;
         const auto deadline = std::chrono::steady_clock::now() + 3s;
-        while (!release && !stop() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+        while (!release && !stop() && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(1ms);
         cancelled = stop();
         secrets["secret"] = "fenced-native-secret";
         return SignedIn();
@@ -255,13 +282,16 @@ void StaleCommands() {
     const bool signedIn = Await([&] { return State(session)["accounts"][1]["status"] == "signed-in"; });
     session.Shutdown();
     Require(unchanged && signedIn && !cancelled && calls == 1 && writes == 1 && clears == 0,
-        "stale and duplicate commands must not change state, cancel or perform storage");
+            "stale and duplicate commands must not change state, cancel or perform storage");
 }
 void ExpiryBeforeNetwork() {
     std::atomic<int> calls{0}, writes{0};
     auto options = Fixtures();
     options.qrLifetime = 0ms;
-    options.execute = [&](Provider, Operation, Json&, const Cancelled&) { ++calls; return SignedIn(); };
+    options.execute = [&](Provider, Operation, Json&, const Cancelled&) {
+        ++calls;
+        return SignedIn();
+    };
     options.save = [&](Provider, const Json&) { ++writes; };
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::QQ, 1});
@@ -273,8 +303,14 @@ void ExpiryAfterLoad() {
     std::atomic<int> calls{0}, writes{0};
     auto options = Fixtures();
     options.qrLifetime = 15ms;
-    options.load = [](Provider) { std::this_thread::sleep_for(40ms); return Json::object(); };
-    options.execute = [&](Provider, Operation, Json&, const Cancelled&) { ++calls; return SignedIn(); };
+    options.load = [](Provider) {
+        std::this_thread::sleep_for(40ms);
+        return Json::object();
+    };
+    options.execute = [&](Provider, Operation, Json&, const Cancelled&) {
+        ++calls;
+        return SignedIn();
+    };
     options.save = [&](Provider, const Json&) { ++writes; };
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::QQ, 1});
@@ -288,11 +324,14 @@ void ExpiryDuringRequest(bool poll, bool throws = false) {
     auto options = Fixtures();
     options.qrLifetime = 100ms;
     options.execute = [&](Provider, Operation operation, Json& secrets, const Cancelled& stop) {
-        if (poll && operation == Operation::Begin) return Authorizing();
+        if (poll && operation == Operation::Begin)
+            return Authorizing();
         const auto deadline = std::chrono::steady_clock::now() + 300ms;
-        while (!stop() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+        while (!stop() && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(1ms);
         observedExpiry = stop();
-        if (throws) CheckCancelled(stop);
+        if (throws)
+            CheckCancelled(stop);
         secrets["secret"] = "expired-native-secret";
         // Even a transport ignoring cancellation must not commit a late success.
         return SignedIn();
@@ -305,8 +344,8 @@ void ExpiryDuringRequest(bool poll, bool throws = false) {
     session.Shutdown();
     Require(expired && observedExpiry && writes == 0, "QR deadline must cancel exchange and reject late success");
     Require(state["accounts"][1]["error"] == "expired" && state["accounts"][1]["qrText"] == "" &&
-        state["accounts"][1]["userId"] == "" && state.dump().find("expired-native-secret") == std::string::npos,
-        "expired attempt must expose neither QR nor identity nor credentials");
+                state["accounts"][1]["userId"] == "" && state.dump().find("expired-native-secret") == std::string::npos,
+            "expired attempt must expose neither QR nor identity nor credentials");
     Identity(state["accounts"][1], false);
 }
 void ExpiryDuringPollWait() {
@@ -314,7 +353,10 @@ void ExpiryDuringPollWait() {
     auto options = Fixtures();
     options.qrLifetime = 40ms;
     options.pollInterval = 2s;
-    options.execute = [&](Provider, Operation, Json&, const Cancelled&) { ++calls; return Authorizing(); };
+    options.execute = [&](Provider, Operation, Json&, const Cancelled&) {
+        ++calls;
+        return Authorizing();
+    };
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::QQ, 1});
     const auto deadline = std::chrono::steady_clock::now() + 500ms;
@@ -330,7 +372,8 @@ void LogoutRetry() {
     options.load = [](Provider) { return Json{{"secret", "retained-native-secret"}}; };
     options.execute = [](Provider, Operation, Json&, const Cancelled&) { return SignedIn(); };
     options.clear = [&](Provider) {
-        if (++clears == 1) throw std::runtime_error("fixture-private-storage-detail");
+        if (++clears == 1)
+            throw std::runtime_error("fixture-private-storage-detail");
     };
     MusicProviderAccountSession session(options);
     session.HandlePage({"refresh", Provider::QQ, 1});
@@ -340,7 +383,8 @@ void LogoutRetry() {
     const auto failed = State(session);
     Identity(failed["accounts"][1], true);
     const bool identity = failed["accounts"][1]["userId"] == "123" &&
-        failed["accounts"][1]["displayName"] == "Fixture" && failed["accounts"][1]["error"] == "storage";
+                          failed["accounts"][1]["displayName"] == "Fixture" &&
+                          failed["accounts"][1]["error"] == "storage";
     session.CancelActive();
     const bool failurePreserved = State(session) == failed;
     session.HandlePage({"logout", Provider::QQ, 3});
@@ -349,9 +393,10 @@ void LogoutRetry() {
     Identity(after["accounts"][1], false);
     session.Shutdown();
     Require(identity && failurePreserved && loggedOut && clears == 2 && after["accounts"][1]["userId"] == "",
-        "failed logout must keep retry identity until successful clear");
+            "failed logout must keep retry identity until successful clear");
     Require(failed.dump().find("native-secret") == std::string::npos &&
-        failed.dump().find("fixture-private-storage-detail") == std::string::npos, "logout error leaked private data");
+                failed.dump().find("fixture-private-storage-detail") == std::string::npos,
+            "logout error leaked private data");
 }
 void CancelRefresh() {
     std::atomic<int> calls{0}, writes{0};
@@ -361,7 +406,8 @@ void CancelRefresh() {
         if (++calls == 2) {
             entered = true;
             const auto deadline = std::chrono::steady_clock::now() + 3s;
-            while (!stop() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+            while (!stop() && std::chrono::steady_clock::now() < deadline)
+                std::this_thread::sleep_for(1ms);
             auto late = SignedIn();
             late.avatarUrl = "https://q1.qlogo.cn/late.jpg";
             late.memberships.clear();
@@ -388,50 +434,70 @@ void InvalidPublicProfile() {
         options.execute = [variant](Provider, Operation, Json&, const Cancelled&) {
             auto reply = SignedIn();
             auto& membership = reply.memberships.front();
-            if (variant == 0) reply.avatarUrl = "javascript:private-data";
-            if (variant == 1) reply.avatarUrl = "https://user:private-data@avatar.test/image";
-            if (variant == 2) membership.iconUrl = "file:///private-data";
-            if (variant == 3) membership.label = "\xff";
-            if (variant == 4) membership.label = "private\nlabel";
-            if (variant == 5) membership.expiresAt = -1;
-            if (variant == 6) membership.level = -1;
-            if (variant == 7) membership.expiresAt = 9'007'199'254'740'992LL;
-            if (variant == 8) reply.memberships.resize(9, membership);
-            if (variant == 9) membership.kind.clear();
-            if (variant == 10) membership.label.resize(129, 'x');
-            if (variant == 11) reply.avatarUrl.resize(2049, 'x');
-            if (variant == 12) membership.kind = "unknown-vip";
-            if (variant == 13) membership.level = 1001;
-            if (variant == 14) reply.avatarUrl = "https://avatar.test/image";
-            if (variant == 15) membership.iconUrl = "https://y.qq.com.evil.invalid/image";
-            if (variant == 16) reply.avatarUrl = "https://q1.qlogo.cn:8443/image";
-            if (variant == 17) membership.iconUrl = "http://y.qq.com/image";
+            if (variant == 0)
+                reply.avatarUrl = "javascript:private-data";
+            if (variant == 1)
+                reply.avatarUrl = "https://user:private-data@avatar.test/image";
+            if (variant == 2)
+                membership.iconUrl = "file:///private-data";
+            if (variant == 3)
+                membership.label = "\xff";
+            if (variant == 4)
+                membership.label = "private\nlabel";
+            if (variant == 5)
+                membership.expiresAt = -1;
+            if (variant == 6)
+                membership.level = -1;
+            if (variant == 7)
+                membership.expiresAt = 9'007'199'254'740'992LL;
+            if (variant == 8)
+                reply.memberships.resize(9, membership);
+            if (variant == 9)
+                membership.kind.clear();
+            if (variant == 10)
+                membership.label.resize(129, 'x');
+            if (variant == 11)
+                reply.avatarUrl.resize(2049, 'x');
+            if (variant == 12)
+                membership.kind = "unknown-vip";
+            if (variant == 13)
+                membership.level = 1001;
+            if (variant == 14)
+                reply.avatarUrl = "https://avatar.test/image";
+            if (variant == 15)
+                membership.iconUrl = "https://y.qq.com.evil.invalid/image";
+            if (variant == 16)
+                reply.avatarUrl = "https://q1.qlogo.cn:8443/image";
+            if (variant == 17)
+                membership.iconUrl = "http://y.qq.com/image";
             return reply;
         };
         options.save = [&](Provider, const Json&) { ++writes; };
         MusicProviderAccountSession session(options);
         session.HandlePage({"refresh", Provider::QQ, 1});
-        Require(Await([&] { return State(session)["accounts"][1]["status"] == "error"; }), "invalid public profile rejected");
+        Require(Await([&] { return State(session)["accounts"][1]["status"] == "error"; }),
+                "invalid public profile rejected");
         const auto account = State(session)["accounts"][1];
         session.Shutdown();
         Identity(account, false);
-        Require(account["error"] == "invalid-response" && writes == 0, "invalid public metadata cannot persist or leak");
+        Require(account["error"] == "invalid-response" && writes == 0,
+                "invalid public metadata cannot persist or leak");
     }
 }
 void PublicImageOrigins() {
     Require(PublicImageUrl(""), "empty optional image accepted");
-    for (const auto* host : {"y.qq.com", "y.gtimg.cn", "qpic.y.qq.com", "q1.qlogo.cn", "q2.qlogo.cn", "thirdqq.qlogo.cn",
-                            "p1.music.126.net", "p2.music.126.net", "p3.music.126.net", "p4.music.126.net",
-                            "imge.kugou.com", "imgessl.kugou.com"}) {
+    for (const auto* host : {"y.qq.com", "y.gtimg.cn", "qpic.y.qq.com", "q1.qlogo.cn", "q2.qlogo.cn",
+                             "thirdqq.qlogo.cn", "p1.music.126.net", "p2.music.126.net", "p3.music.126.net",
+                             "p4.music.126.net", "imge.kugou.com", "imgessl.kugou.com"}) {
         Require(PublicImageUrl(std::string("https://") + host + "/fixture.png"), "official HTTPS image accepted");
         Require(PublicImageUrl(std::string("https://") + host + ":443/fixture.png"), "default TLS port accepted");
         Require(!PublicImageUrl(std::string("http://") + host + "/fixture.png"), "HTTP public image rejected");
         Require(!PublicImageUrl(std::string("https://") + host + ".evil.invalid/fixture.png"), "spoofed host rejected");
     }
-    for (const auto* url : {"https://avatar.test/image", "https://user:private@y.qq.com/image",
-                           "https://y.qq.com@evil.invalid/image", "https://y.qq.com:8443/image",
-                           "https://y.qq.com:4430/image", "https://y.qq.com/\\evil.invalid",
-                           "https://y.qq.com/image\nprivate", "https://y.qq.com/image private"})
+    for (const auto* url :
+         {"https://avatar.test/image", "https://user:private@y.qq.com/image", "https://y.qq.com@evil.invalid/image",
+          "https://y.qq.com:8443/image", "https://y.qq.com:4430/image", "https://y.qq.com/\\evil.invalid",
+          "https://y.qq.com/image\nprivate", "https://y.qq.com/image private"})
         Require(!PublicImageUrl(url), "unsafe public image rejected");
 }
 void PublicProfileLimits() {
@@ -444,7 +510,8 @@ void PublicProfileLimits() {
     };
     MusicProviderAccountSession session(options);
     session.HandlePage({"refresh", Provider::QQ, 1});
-    Require(Await([&] { return State(session)["accounts"][1]["status"] == "signed-in"; }), "maximum public profile accepted");
+    Require(Await([&] { return State(session)["accounts"][1]["status"] == "signed-in"; }),
+            "maximum public profile accepted");
     const auto account = State(session)["accounts"][1];
     session.Shutdown();
     Require(account["memberships"].size() == 8 && account["memberships"][0]["level"] == 1000,
@@ -470,15 +537,17 @@ void RefreshProfile() {
         return reply;
     };
     options.save = [&](Provider, const Json&) {
-        if (++writes == 3) throw std::runtime_error("private-storage-detail");
+        if (++writes == 3)
+            throw std::runtime_error("private-storage-detail");
     };
     MusicProviderAccountSession session(options);
     for (std::uint64_t request = 1; request <= 4; ++request) {
         session.HandlePage({"refresh", Provider::QQ, request});
         Require(Await([&] {
-            const auto account = State(session)["accounts"][1];
-            return account["request"] == request && account["status"] == (request >= 3 ? "error" : "signed-in");
-        }), "refresh completes");
+                    const auto account = State(session)["accounts"][1];
+                    return account["request"] == request && account["status"] == (request >= 3 ? "error" : "signed-in");
+                }),
+                "refresh completes");
         Identity(State(session)["accounts"][1], true);
     }
     session.HandlePage({"logout", Provider::QQ, 5});
@@ -491,7 +560,8 @@ void PollRetriesTransientFailures() {
     std::atomic<int> polls{0}, writes{0};
     auto options = Fixtures();
     options.execute = [&](Provider, Operation operation, Json&, const Cancelled&) {
-        if (operation == Operation::Begin) return Authorizing();
+        if (operation == Operation::Begin)
+            return Authorizing();
         Reply reply;
         const auto poll = ++polls;
         if (poll == 1 || poll == 2) {
@@ -507,7 +577,7 @@ void PollRetriesTransientFailures() {
     // The QR must survive transient poll failures; the user should not have to
     // scan a new code after a single network hiccup.
     Require(Await([&] { return State(session)["accounts"][1]["status"] == "signed-in"; }),
-        "transient poll failures keep the QR login alive");
+            "transient poll failures keep the QR login alive");
     Require(polls == 3 && writes == 1, "retried polls still save exactly one identity");
     session.Shutdown();
 }
@@ -515,7 +585,8 @@ void PollFailureCapStillEndsTheAttempt() {
     std::atomic<int> polls{0};
     auto options = Fixtures();
     options.execute = [&](Provider, Operation operation, Json&, const Cancelled&) {
-        if (operation == Operation::Begin) return Authorizing();
+        if (operation == Operation::Begin)
+            return Authorizing();
         ++polls;
         Reply reply;
         reply.status = "error";
@@ -525,7 +596,7 @@ void PollFailureCapStillEndsTheAttempt() {
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::QQ, 1});
     Require(Await([&] { return State(session)["accounts"][1]["status"] == "error"; }),
-        "persistent failures eventually end the attempt");
+            "persistent failures eventually end the attempt");
     Require(polls == 4, "three retries after the first poll failure");
     session.Shutdown();
 }
@@ -534,19 +605,24 @@ void BeginRetriesNetworkFailureOnce() {
     auto options = Fixtures();
     options.beginRetryDelay = 5ms;
     options.execute = [&](Provider, Operation operation, Json&, const Cancelled&) {
-        if (operation != Operation::Begin) return Authorizing();
-        if (++begins == 1) return ErrorReplyFixture("network");
+        if (operation != Operation::Begin)
+            return Authorizing();
+        if (++begins == 1)
+            return ErrorReplyFixture("network");
         return Authorizing();
     };
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::Kugou, 1});
     Require(Await([&] { return State(session)["accounts"][2]["status"] == "authorizing"; }),
-        "a QR fetch that failed on the network is retried before it is shown");
+            "a QR fetch that failed on the network is retried before it is shown");
     Require(begins == 2, "exactly one retry");
     session.Shutdown();
     // A refusal from the platform is not retried.
     std::atomic<int> refused{0};
-    options.execute = [&](Provider, Operation, Json&, const Cancelled&) { ++refused; return ErrorReplyFixture("service"); };
+    options.execute = [&](Provider, Operation, Json&, const Cancelled&) {
+        ++refused;
+        return ErrorReplyFixture("service");
+    };
     MusicProviderAccountSession other(options);
     other.HandlePage({"begin", Provider::Kugou, 1});
     Require(Await([&] { return State(other)["accounts"][2]["status"] == "error"; }), "service failure shown");
@@ -564,7 +640,7 @@ void ScannedButUnconfirmedExpires() {
     MusicProviderAccountSession session(options);
     session.HandlePage({"begin", Provider::Netease, 1});
     Require(Await([&] { return State(session)["accounts"][0]["status"] == "expired"; }),
-        "a code scanned but never confirmed expires before the QR lifetime");
+            "a code scanned but never confirmed expires before the QR lifetime");
     const auto account = State(session)["accounts"][0];
     Require(account["error"] == "not-confirmed" && account["qrText"] == "", "not-confirmed is reported without the QR");
     session.Shutdown();
@@ -577,7 +653,10 @@ void DiagnosisRunsOutsideTheLock() {
     options.beginRetryDelay = 1ms;
     options.execute = [&](Provider, Operation, Json&, const Cancelled&) { return ErrorReplyFixture("network"); };
     options.diagnoseHost = [&](const std::string& host) {
-        { std::lock_guard lock(hostsMutex); hosts.push_back(host); }
+        {
+            std::lock_guard lock(hostsMutex);
+            hosts.push_back(host);
+        }
         diagnosing = true;
         std::this_thread::sleep_for(150ms);
         return host == "userservice.kugou.com" ? std::string("ipv6-failed") : std::string();
@@ -589,10 +668,10 @@ void DiagnosisRunsOutsideTheLock() {
     State(session);
     Require(std::chrono::steady_clock::now() - start < 100ms, "page state is not blocked by the self-check");
     Require(Await([&] { return State(session)["accounts"][2]["error"] == "network-ipv6-failed"; }),
-        "the first failing login host names the verdict");
+            "the first failing login host names the verdict");
     std::lock_guard lock(hostsMutex);
     Require(hosts == std::vector<std::string>{"login-user.kugou.com", "userservice.kugou.com"},
-        "self-check probes the provider's real login hosts in order");
+            "self-check probes the provider's real login hosts in order");
     session.Shutdown();
 }
 void FailedRefreshKeepsCommittedCredentials() {
@@ -631,11 +710,21 @@ void SignOutKeepsTheDevice() {
     Json disk = Json::object();
     std::vector<std::string> devices;
     auto options = Fixtures();
-    options.load = [&](Provider) { std::lock_guard<std::mutex> guard(lock); return disk; };
-    options.save = [&](Provider, const Json& secrets) { std::lock_guard<std::mutex> guard(lock); disk = secrets; };
-    options.clear = [&](Provider) { std::lock_guard<std::mutex> guard(lock); disk = Json::object(); };
+    options.load = [&](Provider) {
+        std::lock_guard<std::mutex> guard(lock);
+        return disk;
+    };
+    options.save = [&](Provider, const Json& secrets) {
+        std::lock_guard<std::mutex> guard(lock);
+        disk = secrets;
+    };
+    options.clear = [&](Provider) {
+        std::lock_guard<std::mutex> guard(lock);
+        disk = Json::object();
+    };
     options.execute = [&](Provider, Operation, Json& secrets, const Cancelled&) {
-        if (!secrets.contains("device")) secrets["device"] = {{"model", "MI 6"}, {"openUdid", std::to_string(devices.size() + 1)}};
+        if (!secrets.contains("device"))
+            secrets["device"] = {{"model", "MI 6"}, {"openUdid", std::to_string(devices.size() + 1)}};
         devices.push_back(secrets["device"]["openUdid"]);
         secrets["secret"] = "session";
         return SignedIn();
@@ -654,18 +743,25 @@ void SignOutKeepsTheDevice() {
     Require(devices[0] == devices[1], "the second sign-in reuses the device");
     session.Shutdown();
 }
-}
+} // namespace
 int main() {
     try {
-        Require(ParseMusicProviderAccountCommand(LR"({"version":1,"scope":"music-provider-account","action":"snapshot"})").has_value(), "snapshot");
-        Require(ParseMusicProviderAccountCommand(LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1})").has_value(), "begin");
-        for (const auto* input : {
-            LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":0})",
-            LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1.5})",
-            LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"other","request":1})",
-            LR"({"version":1,"scope":"music-provider-account","action":"browser","provider":"qq","request":1})",
-            LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1,"cookie":"bad"})",
-            LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","provider":"netease","request":1})"})
+        Require(
+            ParseMusicProviderAccountCommand(LR"({"version":1,"scope":"music-provider-account","action":"snapshot"})")
+                .has_value(),
+            "snapshot");
+        Require(ParseMusicProviderAccountCommand(
+                    LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1})")
+                    .has_value(),
+                "begin");
+        for (
+            const auto* input :
+            {LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":0})",
+             LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1.5})",
+             LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"other","request":1})",
+             LR"({"version":1,"scope":"music-provider-account","action":"browser","provider":"qq","request":1})",
+             LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","request":1,"cookie":"bad"})",
+             LR"({"version":1,"scope":"music-provider-account","action":"begin","provider":"qq","provider":"netease","request":1})"})
             Require(!ParseMusicProviderAccountCommand(input), "invalid command accepted");
 
         std::atomic<int> polls{0}, writes{0}, clears{0};
@@ -677,7 +773,10 @@ int main() {
             Require(provider == Provider::QQ && secrets.at("secret") == "native-only", "save scope");
             ++writes;
         };
-        options.clear = [&](Provider provider) { Require(provider == Provider::QQ, "clear scope"); ++clears; };
+        options.clear = [&](Provider provider) {
+            Require(provider == Provider::QQ, "clear scope");
+            ++clears;
+        };
         options.execute = [&](Provider, Operation operation, Json& secrets, const Cancelled&) {
             secrets["secret"] = "native-only";
             Reply reply;
@@ -701,7 +800,8 @@ int main() {
         Require(writes == 1 && polls == 2, "poll once per interval and save once");
         Identity(State(session)["accounts"][1], true);
         const auto state = State(session).dump();
-        Require(state.find("native-only") == std::string::npos && State(session)["accounts"][1]["qrImage"] == "", "credential leak");
+        Require(state.find("native-only") == std::string::npos && State(session)["accounts"][1]["qrImage"] == "",
+                "credential leak");
         session.CancelActive();
         Require(State(session)["accounts"][1]["status"] == "signed-in", "hide logged out");
         Identity(State(session)["accounts"][1], true);
@@ -714,7 +814,8 @@ int main() {
         std::atomic<bool> entered{false}, release{false};
         options.execute = [&](Provider, Operation, Json&, const Cancelled&) {
             entered = true;
-            while (!release) std::this_thread::sleep_for(1ms);
+            while (!release)
+                std::this_thread::sleep_for(1ms);
             Reply reply = SignedIn();
             reply.userId = "999";
             reply.displayName = "Late";
@@ -726,7 +827,8 @@ int main() {
         Require(Await([&] { return entered.load(); }), "request started");
         cancellation.HandlePage({"cancel", Provider::QQ, 4});
         release = true;
-        Require(Await([&] { return !cancellation.HasWork() || cancellation.DrainNotification().has_value(); }), "cancel notification");
+        Require(Await([&] { return !cancellation.HasWork() || cancellation.DrainNotification().has_value(); }),
+                "cancel notification");
         cancellation.Shutdown();
         Require(writes == 1 && State(cancellation)["accounts"][1]["status"] == "signed-out", "late auth saved");
         Identity(State(cancellation)["accounts"][1], false);

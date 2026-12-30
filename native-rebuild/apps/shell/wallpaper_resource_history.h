@@ -9,10 +9,11 @@ namespace kongdesktop::shell {
 // persisted; caller payloads, paths, command lines and media URLs are discarded.
 // Four fixed files, 2 MiB each. Instances and export readers share one lock.
 class WallpaperResourceHistory final {
-public:
+  public:
     explicit WallpaperResourceHistory(std::filesystem::path directory);
     bool Append(const nlohmann::json& record) noexcept;
-private:
+
+  private:
     std::filesystem::path directory_;
 };
 

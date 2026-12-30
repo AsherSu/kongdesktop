@@ -35,27 +35,28 @@ struct ApplicationSettingsOptions {
     std::string dataDirectoryError;
 };
 class ApplicationSettingsSession final {
-public:
+  public:
     using Notify = std::function<void(const std::wstring&)>;
     using UpdateObserver = std::function<void(bool manual, const application_settings::ManifestResult&)>;
     // Construct, issue commands, and destroy on the UI thread.
     // Construction only reads preferences; runtime policy changes run on our worker.
-    ApplicationSettingsSession(HINSTANCE, ApplicationSettingsOptions, Notify,
-                               std::function<bool(const application_settings::Preferences::PerformanceSettings&)>
-                                   applyPerformanceSettings);
-    template <typename LegacyApply,
-              std::enable_if_t<std::is_invocable_r_v<bool, LegacyApply&, bool>, int> = 0>
+    ApplicationSettingsSession(
+        HINSTANCE, ApplicationSettingsOptions, Notify,
+        std::function<bool(const application_settings::Preferences::PerformanceSettings&)> applyPerformanceSettings);
+    template <typename LegacyApply, std::enable_if_t<std::is_invocable_r_v<bool, LegacyApply&, bool>, int> = 0>
     ApplicationSettingsSession(HINSTANCE instance, ApplicationSettingsOptions options, Notify notify,
                                LegacyApply applyBalancedMode)
-        : ApplicationSettingsSession(instance, std::move(options), std::move(notify),
-            std::function<bool(const application_settings::Preferences::PerformanceSettings&)>(
-                [legacy = std::move(applyBalancedMode)](
-                    const application_settings::Preferences::PerformanceSettings& settings) mutable {
-                    if constexpr (std::is_convertible_v<LegacyApply&, bool>) {
-                        if (!legacy) return false;
-                    }
-                    return legacy(settings.fullscreenBehavior == "pause");
-                })) {}
+        : ApplicationSettingsSession(
+              instance, std::move(options), std::move(notify),
+              std::function<bool(const application_settings::Preferences::PerformanceSettings&)>(
+                  [legacy = std::move(applyBalancedMode)](
+                      const application_settings::Preferences::PerformanceSettings& settings) mutable {
+                      if constexpr (std::is_convertible_v<LegacyApply&, bool>) {
+                          if (!legacy)
+                              return false;
+                      }
+                      return legacy(settings.fullscreenBehavior == "pause");
+                  })) {}
     ~ApplicationSettingsSession();
     ApplicationSettingsSession(const ApplicationSettingsSession&) = delete;
     ApplicationSettingsSession& operator=(const ApplicationSettingsSession&) = delete;
@@ -78,8 +79,9 @@ public:
     void FlushPreferences();
     void JoinShutdown();
     bool HasWork() const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

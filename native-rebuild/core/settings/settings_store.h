@@ -8,15 +8,15 @@
 namespace kongdesktop::settings {
 
 class SettingsStore final {
-public:
+  public:
     SettingsStore(IFileStore& files, const ISettingsCodec& codec) : files_(files), codec_(codec) {}
     SettingsSnapshot Load(const std::string& path) const;
     bool Save(const std::string& path, const SettingsSnapshot& value);
 
-private:
+  private:
     static SettingsSnapshot Defaults();
     IFileStore& files_;
     const ISettingsCodec& codec_;
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

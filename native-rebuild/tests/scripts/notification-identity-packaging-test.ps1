@@ -14,14 +14,14 @@ function Reject([scriptblock]$Action, [string]$Reason) {
     Check $failed $Reason
 }
 function New-FixtureConfig {
-    return [pscustomobject]@{name='Kongdesktop.NotificationIdentity';publisher='CN=Kongdesktop & Partners';applicationId='KongdesktopShell';version='1.0.9.0'}
+    return [pscustomobject]@{name = 'Kongdesktop.NotificationIdentity'; publisher = 'CN=Kongdesktop & Partners'; applicationId = 'KongdesktopShell'; version = '1.0.9.0' }
 }
 function New-FixtureManifest($Config) {
     $xml = Get-Content -LiteralPath (Join-Path $identityRoot 'AppxManifest.xml.in') -Raw
     return [xml]$xml.Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_NAME@', $Config.name).
-        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER_XML@', [Security.SecurityElement]::Escape($Config.publisher)).
-        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_APP_ID@', $Config.applicationId).
-        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_VERSION@', $Config.version)
+    Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER_XML@', [Security.SecurityElement]::Escape($Config.publisher)).
+    Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_APP_ID@', $Config.applicationId).
+    Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_VERSION@', $Config.version)
 }
 function New-FixturePackage([string]$Path, [Xml.XmlDocument]$Manifest) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -31,7 +31,8 @@ function New-FixturePackage([string]$Path, [Xml.XmlDocument]$Manifest) {
         $entry = $archive.CreateEntry('AppxManifest.xml')
         $writer = [IO.StreamWriter]::new($entry.Open(), [Text.UTF8Encoding]::new($false))
         try { $writer.Write($Manifest.OuterXml) } finally { $writer.Dispose() }
-    } finally { $archive.Dispose(); $stream.Dispose() }
+    }
+    finally { $archive.Dispose(); $stream.Dispose() }
 }
 function Invoke-FixtureRegistration {
     # This worker runs in a separate PowerShell process. It replaces deployment
@@ -50,24 +51,25 @@ namespace KongdesktopNotificationIdentity {
     $global:FixtureConfig = New-FixtureConfig
     $global:FixturePackages = @(); $global:FixtureAdds = 0; $global:FixtureRemoves = 0; $global:FixtureSignature = 'Valid'
     $global:FixtureBusy = $false; $global:FixtureForced = 0; $global:FixtureResultStatus = 'Ok'
-    function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) return @($global:FixturePackages | Where-Object Name -eq $Name) }
-    function global:Get-AppxPackageManifest { [CmdletBinding()] param([string]$Package) return ,$global:FixtureInstalledManifest }
+    function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) return @($global:FixturePackages | Where-Object Name -EQ $Name) }
+    function global:Get-AppxPackageManifest { [CmdletBinding()] param([string]$Package) return , $global:FixtureInstalledManifest }
     function global:Get-AuthenticodeSignature {
         [CmdletBinding()] param([string]$LiteralPath)
-        return [pscustomobject]@{Status=$global:FixtureSignature;SignerCertificate=[pscustomobject]@{Subject=$global:FixtureConfig.publisher}}
+        return [pscustomobject]@{Status = $global:FixtureSignature; SignerCertificate = [pscustomobject]@{Subject = $global:FixtureConfig.publisher } }
     }
     function global:Add-AppxPackage {
-        [CmdletBinding()] param([string]$Path,[string]$Register,[string]$ExternalLocation,[switch]$ForceTargetApplicationShutdown)
+        [CmdletBinding()] param([string]$Path, [string]$Register, [string]$ExternalLocation, [switch]$ForceTargetApplicationShutdown)
         if ($global:FixtureBusy -and -not $ForceTargetApplicationShutdown) { throw 'Deployment failed with HRESULT: 0x80073D02; target package is in use.' }
-        if ($ForceTargetApplicationShutdown) { ++$global:FixtureForced; $global:FixtureBusy=$false }
+        if ($ForceTargetApplicationShutdown) { ++$global:FixtureForced; $global:FixtureBusy = $false }
         ++$global:FixtureAdds
-        $global:FixturePackages = @([pscustomobject]@{Name=$global:FixtureConfig.name;Publisher=$global:FixtureConfig.publisher;
-            Version=$global:FixtureConfig.version;PackageFullName=('fixture:' + $ExternalLocation);IsDevelopmentMode=[bool]$Register;Status=$global:FixtureResultStatus})
+        $global:FixturePackages = @([pscustomobject]@{Name=$global:FixtureConfig.name; Publisher=$global:FixtureConfig.publisher;
+                Version=$global:FixtureConfig.version; PackageFullName=('fixture:' + $ExternalLocation); IsDevelopmentMode=[bool]$Register; Status=$global:FixtureResultStatus
+            })
     }
-    function global:Remove-AppxPackage { [CmdletBinding()] param([string]$Package) ++$global:FixtureRemoves; $global:FixturePackages=@() }
-    function global:Get-ItemProperty { [CmdletBinding()] param([string]$LiteralPath,[string]$Name) return $null }
+    function global:Remove-AppxPackage { [CmdletBinding()] param([string]$Package) ++$global:FixtureRemoves; $global:FixturePackages = @() }
+    function global:Get-ItemProperty { [CmdletBinding()] param([string]$LiteralPath, [string]$Name) return $null }
     try {
-        foreach ($name in @('Identity-Common.ps1','Register-NotificationIdentity.ps1','Remove-NotificationIdentity.ps1')) {
+        foreach ($name in @('Identity-Common.ps1', 'Register-NotificationIdentity.ps1', 'Remove-NotificationIdentity.ps1')) {
             Copy-Item -LiteralPath (Join-Path $identityRoot $name) -Destination (Join-Path $fixtureIdentity $name)
         }
         [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'KongdesktopShell.exe'), [byte[]]@(0))
@@ -84,16 +86,16 @@ namespace KongdesktopNotificationIdentity {
         Check ($global:FixtureAdds -eq 1) 'A validated signed-package plan must register for the exact installation.'
         & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureAdds -eq 1) 'Matching signed identity must be idempotent.'
-        $global:FixturePackages[0].Status='Modified, NeedsRemediation'
+        $global:FixturePackages[0].Status = 'Modified, NeedsRemediation'
         & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureAdds -eq 2 -and $global:FixturePackages[0].Status -eq 'Ok') 'Matching version with damaged registration must be repaired, not reported ready.'
-        $global:FixturePackages[0].Status='Modified'; $global:FixtureResultStatus='Modified'
+        $global:FixturePackages[0].Status = 'Modified'; $global:FixtureResultStatus = 'Modified'
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'A completed deployment with unhealthy package status must not report success.'
-        $global:FixturePackages[0].Status='Ok'; $global:FixtureResultStatus='Ok'
-        $global:FixturePackages[0].Version='1.0.8.0'
+        $global:FixturePackages[0].Status = 'Ok'; $global:FixtureResultStatus = 'Ok'
+        $global:FixturePackages[0].Version = '1.0.8.0'
         & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureAdds -eq 4) 'An older identity from this same publisher/install must upgrade.'
-        $global:FixturePackages[0].Version='1.0.10.0'
+        $global:FixturePackages[0].Version = '1.0.10.0'
         $global:FixtureInstalledManifest = New-FixtureManifest $global:FixtureConfig
         $global:FixtureInstalledManifest.Package.Identity.Version = '1.0.10.0'
         & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot | Out-Null
@@ -107,18 +109,18 @@ namespace KongdesktopNotificationIdentity {
         $capability = $global:FixtureInstalledManifest.SelectSingleNode('//*[local-name()="Capability" and @Name="userNotificationListener"]')
         [void]$capability.ParentNode.RemoveChild($capability)
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'A newer registration missing a required capability must not be reused.'
-        $global:FixturePackages[0].Version='1.0.9.0';$global:FixtureSignature='HashMismatch'
+        $global:FixturePackages[0].Version = '1.0.9.0'; $global:FixtureSignature = 'HashMismatch'
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Even an existing matching identity must not bypass signed-input validation.'
-        $global:FixtureSignature='Valid';$global:FixturePackages[0].PackageFullName='fixture:C:\OtherKongdesktop'
+        $global:FixtureSignature = 'Valid'; $global:FixturePackages[0].PackageFullName = 'fixture:C:\OtherKongdesktop'
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Another installation must not be taken over.'
         & $remove -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureRemoves -eq 0) 'Uninstall must preserve another external installation.'
-        $global:FixturePackages[0].PackageFullName='fixture:' + $fixtureRoot
-        $global:FixturePackages[0].Publisher='CN=Other Publisher'
+        $global:FixturePackages[0].PackageFullName = 'fixture:' + $fixtureRoot
+        $global:FixturePackages[0].Publisher = 'CN=Other Publisher'
         & $remove -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureRemoves -eq 0) 'Uninstall must preserve another publisher.'
-        $global:FixturePackages[0].Publisher=$global:FixtureConfig.publisher
-        $global:FixturePackages[0].Version='1.0.8.0'; $global:FixtureBusy=$true
+        $global:FixturePackages[0].Publisher = $global:FixtureConfig.publisher
+        $global:FixturePackages[0].Version = '1.0.8.0'; $global:FixtureBusy = $true
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Busy package must not close apps without installer authorization.'
         Check ($global:FixtureForced -eq 0) 'Default registration force-closed a package.'
         & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot -CloseRunningKongdesktop | Out-Null
@@ -128,7 +130,8 @@ namespace KongdesktopNotificationIdentity {
         Reject { & $register -DevelopmentRegistration -InstallDirectory $fixtureRoot } 'Development registration must not enable a disabled Developer Mode.'
         Check ($global:FixtureAdds -eq 5) 'Negative deployment paths unexpectedly registered a package.'
         Write-Output 'PASS: identity deployment entry scripts on isolated mocked registration/upgrade/uninstall commands; no real registration or trust changes.'
-    } finally {
+    }
+    finally {
         $resolvedFixture = [IO.Path]::GetFullPath($fixtureRoot)
         $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityDeploymentTest-'
         if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
@@ -140,13 +143,13 @@ if ($FixtureWorker) { Invoke-FixtureRegistration; return }
 
 $config = New-FixtureConfig
 Assert-KongdesktopIdentityConfig $config
-$validSignature = [pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Subject=$config.publisher}}
+$validSignature = [pscustomobject]@{Status = 'Valid'; SignerCertificate = [pscustomobject]@{Subject = $config.publisher } }
 Assert-KongdesktopIdentitySignature $validSignature $config
-foreach ($status in @('NotSigned','UnknownError','NotTrusted','HashMismatch')) {
-    Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status=$status;SignerCertificate=$validSignature.SignerCertificate}) $config } 'Untrusted, unsigned and damaged signatures must fail.'
+foreach ($status in @('NotSigned', 'UnknownError', 'NotTrusted', 'HashMismatch')) {
+    Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status = $status; SignerCertificate = $validSignature.SignerCertificate }) $config } 'Untrusted, unsigned and damaged signatures must fail.'
 }
-Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Subject='CN=Other'}}) $config } 'A different trusted signer must fail exact publisher matching.'
-Reject { Assert-KongdesktopIdentityConfig ([pscustomobject]@{name=$config.name;publisher=' ';applicationId=$config.applicationId;version=$config.version}) } 'An empty publisher is invalid.'
+Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status = 'Valid'; SignerCertificate = [pscustomobject]@{Subject = 'CN=Other' } }) $config } 'A different trusted signer must fail exact publisher matching.'
+Reject { Assert-KongdesktopIdentityConfig ([pscustomobject]@{name = $config.name; publisher = ' '; applicationId = $config.applicationId; version = $config.version }) } 'An empty publisher is invalid.'
 $manifest = New-FixtureManifest $config
 Assert-KongdesktopIdentityManifest $manifest $config
 $assetFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('KongdesktopIdentityExternalAssetsTest-' + [guid]::NewGuid().ToString('N'))
@@ -180,24 +183,25 @@ try {
     $rejectedRoot = Join-Path $assetFixtureRoot 'rejected'
     Reject { Copy-KongdesktopIdentityExternalAssets $invalidManifest $identityRoot $rejectedRoot } 'A visual asset path must not escape the installation.'
     Check (-not (Test-Path -LiteralPath $rejectedRoot)) 'Invalid visual asset references must be rejected before any copy.'
-} finally {
+}
+finally {
     $resolvedFixture = [IO.Path]::GetFullPath($assetFixtureRoot)
     $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityExternalAssetsTest-'
     if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
-foreach ($mutation in @('publisher','version','app','capability','borderless-capability','borderless-namespace','virtualization')) {
+foreach ($mutation in @('publisher', 'version', 'app', 'capability', 'borderless-capability', 'borderless-namespace', 'virtualization')) {
     $broken = [xml]$manifest.OuterXml
-    $ns = [Xml.XmlNamespaceManager]::new($broken.NameTable);$ns.AddNamespace('p','http://schemas.microsoft.com/appx/manifest/foundation/windows10')
+    $ns = [Xml.XmlNamespaceManager]::new($broken.NameTable); $ns.AddNamespace('p', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     switch ($mutation) {
-        'publisher' {$broken.Package.Identity.SetAttribute('Publisher','CN=Other')}
-        'version' {$broken.Package.Identity.SetAttribute('Version','1.0.10.0')}
-        'app' {$broken.Package.Applications.Application.SetAttribute('Id','AnotherApp')}
-        'capability' {$node=$broken.SelectSingleNode('//*[local-name()="Capability" and @Name="userNotificationListener"]');[void]$node.ParentNode.RemoveChild($node)}
-        'borderless-capability' {$node=$broken.SelectSingleNode('//*[local-name()="Capability" and @Name="graphicsCaptureWithoutBorder"]');[void]$node.ParentNode.RemoveChild($node)}
-        'borderless-namespace' {$node=$broken.SelectSingleNode('//*[local-name()="Capability" and @Name="graphicsCaptureWithoutBorder"]');$replacement=$broken.CreateElement('uap3','Capability','http://schemas.microsoft.com/appx/manifest/uap/windows10/3');$replacement.SetAttribute('Name','graphicsCaptureWithoutBorder');[void]$node.ParentNode.ReplaceChild($replacement,$node)}
-        'virtualization' {$node=$broken.SelectSingleNode('//*[local-name()="FileSystemWriteVirtualization"]');$node.InnerText='enabled'}
+        'publisher' { $broken.Package.Identity.SetAttribute('Publisher', 'CN=Other') }
+        'version' { $broken.Package.Identity.SetAttribute('Version', '1.0.10.0') }
+        'app' { $broken.Package.Applications.Application.SetAttribute('Id', 'AnotherApp') }
+        'capability' { $node = $broken.SelectSingleNode('//*[local-name()="Capability" and @Name="userNotificationListener"]'); [void]$node.ParentNode.RemoveChild($node) }
+        'borderless-capability' { $node = $broken.SelectSingleNode('//*[local-name()="Capability" and @Name="graphicsCaptureWithoutBorder"]'); [void]$node.ParentNode.RemoveChild($node) }
+        'borderless-namespace' { $node = $broken.SelectSingleNode('//*[local-name()="Capability" and @Name="graphicsCaptureWithoutBorder"]'); $replacement = $broken.CreateElement('uap3', 'Capability', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/3'); $replacement.SetAttribute('Name', 'graphicsCaptureWithoutBorder'); [void]$node.ParentNode.ReplaceChild($replacement, $node) }
+        'virtualization' { $node = $broken.SelectSingleNode('//*[local-name()="FileSystemWriteVirtualization"]'); $node.InnerText = 'enabled' }
     }
     Reject { Assert-KongdesktopIdentityManifest $broken $config } "Invalid identity manifest mutation passed: $mutation"
 }
@@ -206,7 +210,7 @@ try {
     New-Item -ItemType Directory -Path $builderFixtureRoot | Out-Null
     $builder = Join-Path $identityRoot 'Build-NotificationIdentityPackage.ps1'
     $builderOutput = Join-Path $builderFixtureRoot 'Kongdesktop.NotificationIdentity.msix'
-    foreach ($capabilityName in @('userNotificationListener','graphicsCaptureWithoutBorder')) {
+    foreach ($capabilityName in @('userNotificationListener', 'graphicsCaptureWithoutBorder')) {
         $broken = [xml]$manifest.OuterXml
         $node = $broken.SelectSingleNode('//*[local-name()="Capability" and @Name="' + $capabilityName + '"]')
         [void]$node.ParentNode.RemoveChild($node)
@@ -217,14 +221,15 @@ try {
         Check ($failure -ceq 'The generated manifest is not the expected Kongdesktop notification identity.') "Identity builder must reject missing $capabilityName before selecting SDK tools or creating a package."
         Check (-not (Test-Path -LiteralPath $builderOutput)) 'Rejected identity validation unexpectedly produced a package.'
     }
-} finally {
+}
+finally {
     $resolvedFixture = [IO.Path]::GetFullPath($builderFixtureRoot)
     $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityBuilderValidationTest-'
     if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
-foreach ($sid in @('S-1-5-18','S-1-5-19','S-1-5-20')) { Reject { Assert-KongdesktopIdentityUserContext $sid 1 } 'Service identity must not masquerade as the user.' }
+foreach ($sid in @('S-1-5-18', 'S-1-5-19', 'S-1-5-20')) { Reject { Assert-KongdesktopIdentityUserContext $sid 1 } 'Service identity must not masquerade as the user.' }
 Reject { Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1001' 0 } 'SYSTEM/session-zero deployment must not report per-user success.'
 Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1001' 1
 Reject { Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1002' 1 'S-1-5-21-1-2-3-1001' } 'Another RunAs administrator must not register in the real user session.'
@@ -250,19 +255,19 @@ $registrationBody = [regex]::Match($installer, '(?s)procedure RegisterSignedNoti
 Check ($registrationBody -match '(?s)GetSHA256OfFile\(PackageFile\).*?RaiseException' -and
     $registrationBody -match '(?s)ewWaitUntilTerminated, ResultCode\) then\s*begin\s*Log\([^;]+;\s*Exit;' -and
     $registrationBody -match '(?s)if ResultCode <> 0 then\s*begin\s*Log\([^;]+;\s*Exit;') 'A damaged payload must stop setup, while host or registration errors must allow desktop fallback.'
-foreach ($file in @('Register-NotificationIdentity.ps1','Remove-NotificationIdentity.ps1','Identity-Common.ps1','Build-NotificationIdentityPackage.ps1')) {
+foreach ($file in @('Register-NotificationIdentity.ps1', 'Remove-NotificationIdentity.ps1', 'Identity-Common.ps1', 'Build-NotificationIdentityPackage.ps1')) {
     $source = Get-Content -LiteralPath (Join-Path $identityRoot $file) -Raw
     Check ($source -notmatch '(?i)Import-Certificate|Import-PfxCertificate|Set-ItemProperty|New-ItemProperty|Remove-ItemProperty|RequestAccessAsync|Get-AppxPackage[^\r\n]*-AllUsers') 'Deployment scripts must not add trust, change Developer Mode, request private access or affect all users.'
-    $tokens=$null;$parseErrors=$null
-    [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $identityRoot $file),[ref]$tokens,[ref]$parseErrors)
+    $tokens = $null; $parseErrors = $null
+    [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $identityRoot $file), [ref]$tokens, [ref]$parseErrors)
     Check (-not $parseErrors) "Invalid PowerShell deployment source: $file"
 }
 $engine = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 & $engine -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PSCommandPath -RepositoryRoot $RepositoryRoot -FixtureWorker
 Check ($LASTEXITCODE -eq 0) 'Isolated deployment command fixtures failed.'
-$moduleProbeRoot=Join-Path $RepositoryRoot ('build-artifacts\identity-module-test-' + [guid]::NewGuid().ToString('N'))
+$moduleProbeRoot = Join-Path $RepositoryRoot ('build-artifacts\identity-module-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $moduleProbeRoot | Out-Null
-$moduleProbe=Join-Path $moduleProbeRoot 'host-module-probe.ps1'
+$moduleProbe = Join-Path $moduleProbeRoot 'host-module-probe.ps1'
 @'
 param([string]$CommonPath,[string]$PollutedModulePath,[string]$SignatureTarget,[string]$IdentityPackage,[string]$IdentityConfig,[string]$OutputPath)
 $ErrorActionPreference='Stop'
@@ -300,27 +305,27 @@ if ($IdentityPackage) {
     signedIdentityValidated=$validatedIdentity;registrationAttempted=$false;trustChanged=$false} |
     ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $OutputPath -Encoding utf8
 '@ | Set-Content -LiteralPath $moduleProbe -Encoding utf8
-$pollutedModulePath=Join-Path $PSHOME 'Modules'
+$pollutedModulePath = Join-Path $PSHOME 'Modules'
 # Even when this test is invoked by Windows PowerShell, discover the bundled
 # pwsh used by the calling environment if present; otherwise a missing module
 # directory still proves that the explicit host paths are sufficient.
-$pwsh=Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($pwsh) { $pollutedModulePath=Join-Path (Split-Path $pwsh.Source -Parent) 'Modules' }
+$pwsh = Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pwsh) { $pollutedModulePath = Join-Path (Split-Path $pwsh.Source -Parent) 'Modules' }
 if ($pollutedModulePath -ieq (Join-Path (Split-Path $engine -Parent) 'Modules')) {
-    $pollutedModulePath=Join-Path $moduleProbeRoot 'foreign-host-modules'
+    $pollutedModulePath = Join-Path $moduleProbeRoot 'foreign-host-modules'
 }
 if ([bool]$SignedIdentityPackagePath -ne [bool]$SignedIdentityConfigPath) { throw 'The read-only real identity probe requires both signed package and matching config paths.' }
-$moduleProbeOutput=Join-Path $moduleProbeRoot 'result.json'
-$moduleProbeArguments=@('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$moduleProbe,
-    '-CommonPath',(Join-Path $identityRoot 'Identity-Common.ps1'),'-PollutedModulePath',$pollutedModulePath,
-    '-SignatureTarget',$engine,'-OutputPath',$moduleProbeOutput)
+$moduleProbeOutput = Join-Path $moduleProbeRoot 'result.json'
+$moduleProbeArguments = @('-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $moduleProbe,
+    '-CommonPath', (Join-Path $identityRoot 'Identity-Common.ps1'), '-PollutedModulePath', $pollutedModulePath,
+    '-SignatureTarget', $engine, '-OutputPath', $moduleProbeOutput)
 if ($SignedIdentityPackagePath) {
-    $moduleProbeArguments+=@('-IdentityPackage',(Resolve-Path -LiteralPath $SignedIdentityPackagePath).Path,
-        '-IdentityConfig',(Resolve-Path -LiteralPath $SignedIdentityConfigPath).Path)
+    $moduleProbeArguments += @('-IdentityPackage', (Resolve-Path -LiteralPath $SignedIdentityPackagePath).Path,
+        '-IdentityConfig', (Resolve-Path -LiteralPath $SignedIdentityConfigPath).Path)
 }
 & $engine @moduleProbeArguments *> (Join-Path $moduleProbeRoot 'probe.log')
 Check ($LASTEXITCODE -eq 0) 'The clean Windows PowerShell host must initialize and validate signatures with a polluted inherited module search path.'
-$moduleProbeResult=Get-Content -LiteralPath $moduleProbeOutput -Raw | ConvertFrom-Json
+$moduleProbeResult = Get-Content -LiteralPath $moduleProbeOutput -Raw | ConvertFrom-Json
 Check ($moduleProbeResult.modules.Count -eq 3 -and $moduleProbeResult.signatureStatus -ceq 'Valid') 'The identity entry point must load all three host modules and execute the actual Authenticode cmdlet.'
 if ($SignedIdentityPackagePath) { Check $moduleProbeResult.signedIdentityValidated 'The read-only actual signed MSIX verification did not run.' }
 Write-Output ('PASS: clean Windows PowerShell host modules and actual signature validation with foreign PSModulePath; signed MSIX=' + $moduleProbeResult.signedIdentityValidated + '; no registration or trust changes.')

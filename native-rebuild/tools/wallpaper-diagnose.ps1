@@ -40,7 +40,8 @@ if (Test-Path -LiteralPath $mpv) {
     Say "SHA-256: $hash"
     $zone = Get-Content -LiteralPath $mpv -Stream Zone.Identifier -ErrorAction SilentlyContinue
     if ($zone) { Say '注意: mpv.exe 带有“来自网络”标记' }
-} else {
+}
+else {
     Say '失败: mpv.exe 不存在。很可能被安全软件隔离或删除，请到安全软件的隔离区恢复并加入白名单，或重新安装 Kongdesktop。'
 }
 
@@ -98,14 +99,15 @@ function Read-Shared([string]$path) {
     try {
         $stream = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite, Delete')
         try { return (New-Object IO.StreamReader($stream)).ReadToEnd() } finally { $stream.Dispose() }
-    } catch { return '' }
+    }
+    catch { return '' }
 }
 function Test-Play([string]$media, [string]$label, [string]$hwdec = 'auto-safe') {
     $log = Join-Path $env:TEMP ("kongdesktop-mpv-" + [guid]::NewGuid().ToString('N') + '.log')
     $mpvArgs = @('--no-config', '--no-terminal', '--audio=no', '--load-scripts=no', '--scripts=', '--ytdl=no', '--autoload-files=no', '--access-references=no', '--vo=null', '--frames=30', "--hwdec=$hwdec",
-              '--demuxer-lavf-o=protocol_whitelist=[file,http,tcp],max_redirects=0,http_proxy=[]',
-              '--stream-lavf-o=protocol_whitelist=[file,http,tcp],max_redirects=0,http_proxy=[]',
-              '--msg-level=all=info', "--log-file=$log", $media)
+        '--demuxer-lavf-o=protocol_whitelist=[file,http,tcp],max_redirects=0,http_proxy=[]',
+        '--stream-lavf-o=protocol_whitelist=[file,http,tcp],max_redirects=0,http_proxy=[]',
+        '--msg-level=all=info', "--log-file=$log", $media)
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $proc = Start-Process -FilePath $mpv -ArgumentList ($mpvArgs | ForEach-Object { '"' + $_ + '"' }) -PassThru -WindowStyle Hidden
     # Judge by what mpv logs, not by its exit: on some systems mpv lingers
@@ -163,17 +165,22 @@ if ($canStart -and $Video -and (Test-Path -LiteralPath $Video)) {
     Section '结论'
     if (-not $local.ok -and $software.ok) {
         Say '关闭硬件解码后就能播放：显卡硬件解码卡住了。常见原因是虚拟显示器或远程软件（如网易 UU 远程 GameViewer、ToDesk、向日葵）或显卡驱动。请先退出这类软件再试，并更新显卡驱动；把报告发给开发者，Kongdesktop 将改为自动回退到软件解码。'
-    } elseif ($local.ok -and -not $remote.ok) {
+    }
+    elseif ($local.ok -and -not $remote.ok) {
         if ($server.Requests -eq 0) { Say '播放器连不上本机地址 127.0.0.1：安全软件、代理或加速器拦截了 mpv.exe 的网络连接。请把 Kongdesktop 安装目录加入白名单，或暂时关闭这些工具后再试。' }
         else { Say '播放器连上了本机地址，但读取中断：可能是网络过滤驱动干扰了本机连接。请暂时关闭安全软件/加速器后再试。' }
-    } elseif (-not $local.ok) {
+    }
+    elseif (-not $local.ok) {
         Say '连本地文件都无法解码：播放器本身被拦截或显卡解码异常。请把 Kongdesktop 安装目录加入安全软件白名单，并更新显卡驱动。'
-    } elseif ($remote.seconds -gt 8) {
+    }
+    elseif ($remote.seconds -gt 8) {
         Say '两种方式都能播放，但较慢：下载的壁纸可能在 Kongdesktop 的 10 秒限制内来不及出画面。请把报告发给开发者。'
-    } else {
+    }
+    else {
         Say '两种方式都正常：播放器与本机连接没问题，请把报告和 Kongdesktop 的报错截图一起发给开发者。'
     }
-} elseif ($canStart) {
+}
+elseif ($canStart) {
     Say '未选择测试视频，跳过播放测试。'
 }
 

@@ -35,8 +35,7 @@ void Add(ResourceGroup& group, const ProcessSample& process) {
 }
 
 template <typename Value, typename Getter>
-void SumOptional(const std::vector<ProcessSample>& processes,
-                 std::optional<std::uint64_t>& output, Getter getter) {
+void SumOptional(const std::vector<ProcessSample>& processes, std::optional<std::uint64_t>& output, Getter getter) {
     if (processes.empty()) {
         output.reset();
         return;
@@ -79,15 +78,20 @@ void Finalize(ResourceGroup& group) {
 
 ResourceGroup& GroupForRole(ResourceSnapshot& snapshot, ResourceRole role) {
     switch (role) {
-        case ResourceRole::Shell: return snapshot.shell;
-        case ResourceRole::WebViewBrowser:
-        case ResourceRole::WebViewRenderer:
-        case ResourceRole::WebViewGpu:
-        case ResourceRole::WebViewUtility:
-        case ResourceRole::WebViewCrashpad: return snapshot.webview;
-        case ResourceRole::MusicHost: return snapshot.music;
-        case ResourceRole::Wallpaper: return snapshot.wallpaper;
-        case ResourceRole::Other: return snapshot.nonWallpaper;
+    case ResourceRole::Shell:
+        return snapshot.shell;
+    case ResourceRole::WebViewBrowser:
+    case ResourceRole::WebViewRenderer:
+    case ResourceRole::WebViewGpu:
+    case ResourceRole::WebViewUtility:
+    case ResourceRole::WebViewCrashpad:
+        return snapshot.webview;
+    case ResourceRole::MusicHost:
+        return snapshot.music;
+    case ResourceRole::Wallpaper:
+        return snapshot.wallpaper;
+    case ResourceRole::Other:
+        return snapshot.nonWallpaper;
     }
     return snapshot.nonWallpaper;
 }
@@ -111,7 +115,8 @@ Json ProcessJson(const ProcessSample& process) {
 
 Json GroupJson(const ResourceGroup& group) {
     Json processes = Json::array();
-    for (const auto& process : group.processes) processes.push_back(ProcessJson(process));
+    for (const auto& process : group.processes)
+        processes.push_back(ProcessJson(process));
     return Json{
         {"workingSetBytes", OptionalNumber(group.workingSetBytes)},
         {"privateBytes", OptionalNumber(group.privateBytes)},
@@ -132,7 +137,8 @@ struct ProcessMeta {
 std::vector<ProcessMeta> ProcessList() {
     std::vector<ProcessMeta> result;
     const auto snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE) return result;
+    if (snapshot == INVALID_HANDLE_VALUE)
+        return result;
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     if (Process32FirstW(snapshot, &entry)) {
@@ -146,29 +152,39 @@ std::vector<ProcessMeta> ProcessList() {
 
 void ProcessCounters(ProcessSample& sample) {
     const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, FALSE, sample.pid);
-    if (!process) return;
+    if (!process)
+        return;
     PROCESS_MEMORY_COUNTERS_EX counters{};
     counters.cb = sizeof(counters);
-    const bool complete = GetProcessMemoryInfo(
-        process, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)) != FALSE;
+    const bool complete =
+        GetProcessMemoryInfo(process, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)) != FALSE;
     CloseHandle(process);
-    if (!complete) return;
-    sample.privateBytes=counters.PrivateUsage;
-    sample.workingSetBytes=counters.WorkingSetSize;
+    if (!complete)
+        return;
+    sample.privateBytes = counters.PrivateUsage;
+    sample.workingSetBytes = counters.WorkingSetSize;
 }
-}
+} // namespace
 
 ResourceRole ClassifyProcess(std::wstring_view name, std::wstring_view commandLine) {
     const auto executable = Lower(name);
     const auto command = Lower(commandLine);
-    if (executable == L"kongdesktopshell.exe" || executable == L"kongdesktop.exe") return ResourceRole::Shell;
-    if (executable == L"kongdesktopmusichost.exe") return ResourceRole::MusicHost;
-    if (executable == L"mpv.exe") return ResourceRole::Wallpaper;
-    if (executable != L"msedgewebview2.exe") return ResourceRole::Other;
-    if (Contains(command, L"--type=gpu-process")) return ResourceRole::WebViewGpu;
-    if (Contains(command, L"--type=renderer")) return ResourceRole::WebViewRenderer;
-    if (Contains(command, L"--type=utility")) return ResourceRole::WebViewUtility;
-    if (Contains(command, L"--type=crashpad-handler")) return ResourceRole::WebViewCrashpad;
+    if (executable == L"kongdesktopshell.exe" || executable == L"kongdesktop.exe")
+        return ResourceRole::Shell;
+    if (executable == L"kongdesktopmusichost.exe")
+        return ResourceRole::MusicHost;
+    if (executable == L"mpv.exe")
+        return ResourceRole::Wallpaper;
+    if (executable != L"msedgewebview2.exe")
+        return ResourceRole::Other;
+    if (Contains(command, L"--type=gpu-process"))
+        return ResourceRole::WebViewGpu;
+    if (Contains(command, L"--type=renderer"))
+        return ResourceRole::WebViewRenderer;
+    if (Contains(command, L"--type=utility"))
+        return ResourceRole::WebViewUtility;
+    if (Contains(command, L"--type=crashpad-handler"))
+        return ResourceRole::WebViewCrashpad;
     return ResourceRole::WebViewBrowser;
 }
 
@@ -179,10 +195,11 @@ ResourceSnapshot Aggregate(const std::vector<ProcessSample>& samples) {
         auto process = original;
         process.role = ClassifyProcess(process.name, process.commandLine);
         snapshot.processes.push_back(process);
-        if(process.role!=ResourceRole::Other)Add(GroupForRole(snapshot, process.role), process);
-        if (process.role != ResourceRole::Wallpaper) Add(snapshot.nonWallpaper, process);
-        if (process.role == ResourceRole::WebViewGpu || process.gpuDedicatedBytes ||
-            process.gpuSharedBytes)
+        if (process.role != ResourceRole::Other)
+            Add(GroupForRole(snapshot, process.role), process);
+        if (process.role != ResourceRole::Wallpaper)
+            Add(snapshot.nonWallpaper, process);
+        if (process.role == ResourceRole::WebViewGpu || process.gpuDedicatedBytes || process.gpuSharedBytes)
             Add(snapshot.gpu, process);
     }
     Finalize(snapshot.shell);
@@ -209,7 +226,8 @@ ResourceSnapshot SampleProcessTree(DWORD rootPid) {
     }
     std::vector<ProcessSample> samples;
     for (const auto& process : list) {
-        if (selected.find(process.pid) == selected.end()) continue;
+        if (selected.find(process.pid) == selected.end())
+            continue;
         ProcessSample sample;
         sample.pid = process.pid;
         sample.parentPid = process.parentPid;
@@ -223,39 +241,53 @@ ResourceSnapshot SampleProcessTree(DWORD rootPid) {
 
 const wchar_t* ResourceRoleName(ResourceRole role) noexcept {
     switch (role) {
-        case ResourceRole::Shell: return L"Shell";
-        case ResourceRole::WebViewBrowser: return L"WebViewBrowser";
-        case ResourceRole::WebViewRenderer: return L"WebViewRenderer";
-        case ResourceRole::WebViewGpu: return L"WebViewGpu";
-        case ResourceRole::WebViewUtility: return L"WebViewUtility";
-        case ResourceRole::WebViewCrashpad: return L"WebViewCrashpad";
-        case ResourceRole::MusicHost: return L"MusicHost";
-        case ResourceRole::Wallpaper: return L"Wallpaper";
-        case ResourceRole::Other: return L"Other";
+    case ResourceRole::Shell:
+        return L"Shell";
+    case ResourceRole::WebViewBrowser:
+        return L"WebViewBrowser";
+    case ResourceRole::WebViewRenderer:
+        return L"WebViewRenderer";
+    case ResourceRole::WebViewGpu:
+        return L"WebViewGpu";
+    case ResourceRole::WebViewUtility:
+        return L"WebViewUtility";
+    case ResourceRole::WebViewCrashpad:
+        return L"WebViewCrashpad";
+    case ResourceRole::MusicHost:
+        return L"MusicHost";
+    case ResourceRole::Wallpaper:
+        return L"Wallpaper";
+    case ResourceRole::Other:
+        return L"Other";
     }
     return L"Other";
 }
 
 const wchar_t* CoverageName(Coverage coverage) noexcept {
     switch (coverage) {
-        case Coverage::Unavailable: return L"unavailable";
-        case Coverage::Partial: return L"partial";
-        case Coverage::Complete: return L"complete";
+    case Coverage::Unavailable:
+        return L"unavailable";
+    case Coverage::Partial:
+        return L"partial";
+    case Coverage::Complete:
+        return L"complete";
     }
     return L"unavailable";
 }
 
 std::wstring EncodeResourceSnapshot(const ResourceSnapshot& snapshot) {
     Json processes = Json::array();
-    for (const auto& process : snapshot.processes) processes.push_back(ProcessJson(process));
+    for (const auto& process : snapshot.processes)
+        processes.push_back(ProcessJson(process));
     const Json value{
         {"version", 1},
         {"type", "resource-snapshot"},
         {"schemaVersion", snapshot.schemaVersion},
-        {"sampledAt", {
-            {"low", snapshot.sampledAt.dwLowDateTime},
-            {"high", snapshot.sampledAt.dwHighDateTime},
-        }},
+        {"sampledAt",
+         {
+             {"low", snapshot.sampledAt.dwLowDateTime},
+             {"high", snapshot.sampledAt.dwHighDateTime},
+         }},
         {"shell", GroupJson(snapshot.shell)},
         {"webview", GroupJson(snapshot.webview)},
         {"music", GroupJson(snapshot.music)},
@@ -267,4 +299,4 @@ std::wstring EncodeResourceSnapshot(const ResourceSnapshot& snapshot) {
     return Wide(value.dump());
 }
 
-}  // namespace kongdesktop::shell::resources
+} // namespace kongdesktop::shell::resources

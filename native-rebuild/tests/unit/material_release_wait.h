@@ -5,14 +5,16 @@
 namespace material_test {
 // Detach retires captures asynchronously so a stalled Windows Close cannot
 // block the UI. Still require actual resource release, within a fixed deadline.
-template<class Pump>
-bool Released(KongdesktopMaterialStatisticsFn statistics,KongdesktopMaterialStatisticsData& status,Pump&& pump) {
-    const auto deadline=GetTickCount64()+3000;
+template <class Pump>
+bool Released(KongdesktopMaterialStatisticsFn statistics, KongdesktopMaterialStatisticsData& status, Pump&& pump) {
+    const auto deadline = GetTickCount64() + 3000;
     do {
-        if(!statistics(&status))return false;
-        if(status.users==0&&status.devices==0&&status.captures==0)return true;
+        if (!statistics(&status))
+            return false;
+        if (status.users == 0 && status.devices == 0 && status.captures == 0)
+            return true;
         pump(10);
-    }while(GetTickCount64()<deadline);
-    return statistics(&status)&&status.users==0&&status.devices==0&&status.captures==0;
+    } while (GetTickCount64() < deadline);
+    return statistics(&status) && status.users == 0 && status.devices == 0 && status.captures == 0;
 }
-}
+} // namespace material_test

@@ -10,7 +10,7 @@ function Get-KongdesktopTaskbarSigningFiles {
 }
 
 function Assert-KongdesktopTaskbarOrdinaryPath {
-    param([Parameter(Mandatory=$true)][string]$Path)
+    param([Parameter(Mandatory = $true)][string]$Path)
     for ($current = $Path; $current; $current = [IO.Path]::GetDirectoryName($current)) {
         if ((Test-Path -LiteralPath $current) -and
             ((Get-Item -LiteralPath $current -Force -ErrorAction Stop).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -22,9 +22,9 @@ function Assert-KongdesktopTaskbarOrdinaryPath {
 function New-KongdesktopSignedTaskbarPayload {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory=$true)][string]$SourceDirectory,
-        [Parameter(Mandatory=$true)][string]$DestinationDirectory,
-        [Parameter(Mandatory=$true)]$Context
+        [Parameter(Mandatory = $true)][string]$SourceDirectory,
+        [Parameter(Mandatory = $true)][string]$DestinationDirectory,
+        [Parameter(Mandatory = $true)]$Context
     )
     $ErrorActionPreference = 'Stop'
     $source = (Get-Item -LiteralPath $SourceDirectory -ErrorAction Stop).FullName
@@ -32,8 +32,8 @@ function New-KongdesktopSignedTaskbarPayload {
     if (!(Test-Path -LiteralPath $source -PathType Container)) { throw 'The taskbar payload source must be a directory.' }
     Assert-KongdesktopTaskbarOrdinaryPath $source
     Assert-KongdesktopTaskbarOrdinaryPath $destination
-    $sourcePrefix = $source.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
-    $destinationPrefix = $destination.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+    $sourcePrefix = $source.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $destinationPrefix = $destination.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     if ($destinationPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or
         $sourcePrefix.StartsWith($destinationPrefix, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'The source and destination taskbar payload directories must be separate.'
@@ -120,14 +120,15 @@ function New-KongdesktopSignedTaskbarPayload {
         [IO.File]::WriteAllText((Join-Path $staging $manifestName), $manifestText, [Text.UTF8Encoding]::new($false))
         [IO.Directory]::Move($staging, $destination)
         $records
-    } finally {
+    }
+    finally {
         if (Test-Path -LiteralPath $staging -PathType Container) {
             # The staging directory is our own fresh sibling of the target.
             $stagingItem = Get-Item -LiteralPath $staging -Force
             $resolvedStaging = $stagingItem.FullName
             if (!(($stagingItem.Attributes) -band [IO.FileAttributes]::ReparsePoint) -and
                 $resolvedStaging -eq $staging -and $resolvedStaging.StartsWith("$destination.pending-",
-                [StringComparison]::OrdinalIgnoreCase)) {
+                    [StringComparison]::OrdinalIgnoreCase)) {
                 Remove-Item -LiteralPath $resolvedStaging -Recurse -Force
             }
         }

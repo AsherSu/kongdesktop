@@ -16,13 +16,13 @@ class BlockingFiles final : public kongdesktop::settings::IFileStore {
     bool block = false, entered = false, released = false;
     std::mutex mutex;
     std::condition_variable changed;
-    bool Read(const std::string &p, std::string &out) const override {
+    bool Read(const std::string& p, std::string& out) const override {
         return files.Read(p, out);
     }
-    bool Exists(const std::string &p) const override {
+    bool Exists(const std::string& p) const override {
         return files.Exists(p);
     }
-    bool Write(const std::string &p, const std::string &value) override {
+    bool Write(const std::string& p, const std::string& value) override {
         if (block && p == "data/local/todo-data.json.tmp") {
             std::unique_lock<std::mutex> lock(mutex);
             entered = true;
@@ -31,10 +31,10 @@ class BlockingFiles final : public kongdesktop::settings::IFileStore {
         }
         return files.Write(p, value);
     }
-    bool Rename(const std::string &a, const std::string &b) override {
+    bool Rename(const std::string& a, const std::string& b) override {
         return files.Rename(a, b);
     }
-    bool Remove(const std::string &p) override {
+    bool Remove(const std::string& p) override {
         return files.Remove(p);
     }
 };
@@ -71,10 +71,9 @@ inline void SerializationCase() {
     Expect(switched.snapshot.scope.accountKey == std::string(64, 'b') && switched.snapshot.tasks.empty() &&
                files.files.data.count("data/local/todo-data.json"),
            "serialized switch sees isolated next account");
-    Expect(repo.Dispatch(Add(scope), 0).error == Error::StaleScope,
-           "late original command rejected after switch");
+    Expect(repo.Dispatch(Add(scope), 0).error == Error::StaleScope, "late original command rejected after switch");
 }
-inline std::string Seed(const Utc &utc, const std::string &extra = {}) {
+inline std::string Seed(const Utc& utc, const std::string& extra = {}) {
     using namespace kongdesktop::todo;
     const auto start = At(2024, 1, 31, 9), end = At(2024, 1, 31, 10);
     return "{\"version\":1,\"revision\":77,\"customRoot\":{\"a\":[1,true]},\"reminded\":{\"one\":0},"
@@ -121,7 +120,8 @@ inline void CalendarRepeatCases() {
            "each day's reminder is due on its own, followed by the next upcoming one");
     Command complete{scope, CommandType::Complete, head.id, {}};
     auto done = repo.Dispatch(complete, At(2026, 10, 13, 9, 30));
-    Expect(done.ok && done.snapshot.tasks.size() == 2 && done.snapshot.tasks[1].schedule->startAt == At(2026, 10, 13, 9),
+    Expect(done.ok && done.snapshot.tasks.size() == 2 &&
+               done.snapshot.tasks[1].schedule->startAt == At(2026, 10, 13, 9),
            "completing a past day continues from the first occurrence that has not ended");
     Command stop{scope, CommandType::Update, done.snapshot.tasks[1].id, {}};
     stop.patch.recurrence = std::optional<Recurrence>{};
@@ -156,14 +156,13 @@ inline void RecurrenceCases() {
         task.view.dueAt = due;
         task.recurrence = Recurrence{frequency, 1};
         std::optional<TaskRecord> next;
-        Expect(CompleteTask(task, 0, "midnight-next", next, utc) == Error::None && task.view.completed &&
-                   next && next->view.dueAt == expected && !next->view.completed,
+        Expect(CompleteTask(task, 0, "midnight-next", next, utc) == Error::None && task.view.completed && next &&
+                   next->view.dueAt == expected && !next->view.completed,
                "midnight completion applies prior plan-day minus one plus one millisecond semantics");
         Expect(NextOccurrence(due - 1, {frequency, 1}, utc) == expected - 1,
                "midnight recurrence advances preceding day 23:59:59.999 exactly");
         const auto local = utc.ToLocal(*next->view.dueAt);
-        Expect(local && local->hour == 0 && local->minute == 0 && local->second == 0 &&
-                   local->millisecond == 0,
+        Expect(local && local->hour == 0 && local->minute == 0 && local->second == 0 && local->millisecond == 0,
                "midnight recurrence restores the exact midnight boundary");
     };
     midnight(At(2026, 9, 19), Frequency::Weekdays, At(2026, 9, 22));
@@ -181,12 +180,11 @@ inline void RecurrenceCases() {
     Expect(saved.snapshot.revision == 77 && saved.snapshot.tasks[0].revision == 8 &&
                saved.snapshot.tasks[1].revision == 0,
            "sync revisions preserved; next revision zero");
-    const auto &next = saved.snapshot.tasks[1];
+    const auto& next = saved.snapshot.tasks[1];
     Expect(next.dueAt == At(2024, 2, 29, 10) && next.schedule->startAt == At(2024, 2, 29, 9) &&
                next.schedule->endAt == next.dueAt,
            "monthly schedule shifts by next dueAt delta");
-    Expect(next.reminderAt == At(2024, 2, 29, 9) - 60001 && !next.completed &&
-               next.createdAt == At(2024, 1, 31, 11),
+    Expect(next.reminderAt == At(2024, 2, 29, 9) - 60001 && !next.completed && next.createdAt == At(2024, 1, 31, 11),
            "next reminder milliseconds retained and creation reset");
     const auto committed = files.data.at("data/local/todo-data.json");
     TodoJsonCodec codec;
@@ -213,8 +211,8 @@ inline void RecurrenceCases() {
     auto scope = atomic.SwitchAccount("local").snapshot.scope;
     failed.fail = "rename:data/local/todo-data.json.tmp:data/local/todo-data.json";
     command = {scope, CommandType::Complete, "one", {}};
-    Expect(!atomic.Dispatch(command, 0).ok && atomic.Read().tasks.size() == 1 &&
-               !atomic.Read().tasks[0].completed && atomic.Read().outboxCount == 0,
+    Expect(!atomic.Dispatch(command, 0).ok && atomic.Read().tasks.size() == 1 && !atomic.Read().tasks[0].completed &&
+               atomic.Read().outboxCount == 0,
            "recurrence primary failure rolls back both tasks and both operations");
     Files limit;
     TodoState ending;
@@ -237,7 +235,7 @@ inline void IoFailureCases() {
     Utc utc;
     const auto seed = Seed(utc);
     int id = 0;
-    for (const auto &failure : std::vector<std::pair<std::string, Warning>>{
+    for (const auto& failure : std::vector<std::pair<std::string, Warning>>{
              {"write:data/local/todo-data.json.bak.tmp", Warning::BackupWriteFailed},
              {"rename:data/local/todo-data.json.bak.tmp:data/local/todo-data.json.bak",
               Warning::BackupReplaceFailed}}) {
@@ -258,7 +256,7 @@ inline void IoFailureCases() {
         Expect(restart.SwitchAccount("local").snapshot.tasks[0].notes == "new",
                "restart recovers successful primary despite backup failure");
     }
-    for (const auto &failure : std::vector<std::pair<std::string, Error>>{
+    for (const auto& failure : std::vector<std::pair<std::string, Error>>{
              {"rename:data/local/todo-data.json:data/local/todo-data.json.corrupt", Error::IsolationFailed},
              {"read:data/local/todo-data.json.bak", Error::ReadFailed}}) {
         Files files;
@@ -289,8 +287,8 @@ inline void IoFailureCases() {
                "read-only fallback preserves the unreadable primary and valid backup");
         files.fail.clear();
         const auto retry = repo.SwitchAccount("local");
-        Expect(retry.source == LoadSource::Primary && retry.snapshot.writable &&
-                   retry.snapshot.tasks.size() == 1 && retry.snapshot.tasks.front().notes == "latest",
+        Expect(retry.source == LoadSource::Primary && retry.snapshot.writable && retry.snapshot.tasks.size() == 1 &&
+                   retry.snapshot.tasks.front().notes == "latest",
                "retry returns to the latest primary and enables writes");
     }
     Files allBad;
@@ -309,8 +307,7 @@ inline void IoFailureCases() {
     edit.patch.notes = "recovered";
     Expect(recovery.Dispatch(edit, 0).ok, "backup recovered state accepts valid commit");
     TodoRepository again(recovered, utc, "data", [] { return "again"; });
-    Expect(again.SwitchAccount("local").source == LoadSource::Primary &&
-               again.Read().tasks[0].notes == "recovered",
+    Expect(again.SwitchAccount("local").source == LoadSource::Primary && again.Read().tasks[0].notes == "recovered",
            "recovery survives second restart");
     Files side;
     side.data["data/local/todo-data.json"] = "{\"version\":1,\"tasks\":[]}";

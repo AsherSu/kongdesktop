@@ -5,7 +5,7 @@
 
 namespace kongdesktop::platform::windows {
 class WindowsTaskbarPort final : public taskbar::ITaskbarPort {
-public:
+  public:
     WindowsTaskbarPort(TaskbarPaths, const std::atomic_bool& cancel);
     ~WindowsTaskbarPort() override;
     taskbar::Error Acquire(bool transparency, taskbar::Mode&) override;
@@ -26,8 +26,9 @@ public:
     bool CoreReloadResolved() const override;
     taskbar::Error StopCore(bool recoverPreviousProcess) override;
     std::uintptr_t ExitSignal() const override;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

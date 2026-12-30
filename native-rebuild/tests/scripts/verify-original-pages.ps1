@@ -21,7 +21,8 @@ try {
     $nodeTests = @(Get-ChildItem -LiteralPath (Join-Path $sourceRoot 'ui') -Filter '*.test.*' -Recurse -File | ForEach-Object FullName)
     if (-not $nodeTests) { throw 'Missing UI behavior tests' }
     Invoke-Checked 'node' (@('--test') + $nodeTests)
-} finally { Pop-Location }
+}
+finally { Pop-Location }
 $imports = & objdump -p (Join-Path $repoRoot 'build-artifacts\native-rebuild\release\KongdesktopShell.exe')
 if ($LASTEXITCODE -ne 0 -or ($imports | Select-String 'DLL Name:.*(libgcc|libstdc|libwinpthread)')) { throw 'Invalid compiler runtime dependencies' }
 $report.Add('pass=static-compiler-runtime')
@@ -35,7 +36,7 @@ $report.Add('visual-check=manual real-window screenshots required; unit tests do
 $todoViolations = Get-ChildItem (Join-Path $sourceRoot 'core\todo') -File | Select-String -Pattern '#include.*(windows|platform/)|\b(HWND|WebView|CreateThread)\b'
 if ($todoViolations) { throw 'Todo core leaks platform ownership' }
 $report.Add('pass=todo-core-module-boundary')
-foreach ($feature in @('weather','almanac','performance','organizer','desktop_icons','taskbar','minimize_animation')) {
+foreach ($feature in @('weather', 'almanac', 'performance', 'organizer', 'desktop_icons', 'taskbar', 'minimize_animation')) {
     $featureViolations = Get-ChildItem (Join-Path $sourceRoot "core\$feature") -File |
         Select-String -Pattern '#include.*(windows\.h|platform/)|\b(HWND|WebView|CreateThread)\b' |
         Where-Object { $_.Line -notmatch '^\s*(//|\*)' }

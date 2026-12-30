@@ -32,13 +32,16 @@ struct IslandNotificationSettings {
 // Page preferences only. Reading or saving these settings never grants access,
 // starts a scheduler, or subscribes to notifications from another application.
 class IslandNotificationPreferences final {
-public:
+  public:
     static bool ValidFile(const std::string& data);
     IslandNotificationPreferences(settings::IFileStore&, const std::string& islandPreferencesPath);
     std::optional<std::wstring> Handle(std::wstring_view);
     std::wstring State() const;
-    const IslandNotificationSettings& Snapshot() const { return preferences_; }
-private:
+    const IslandNotificationSettings& Snapshot() const {
+        return preferences_;
+    }
+
+  private:
     void Load();
     bool Commit(const IslandNotificationSettings&);
     std::wstring State(bool applied, bool saved) const;
@@ -49,4 +52,4 @@ private:
     std::string loaded_ = "fresh";
     std::string error_;
 };
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

@@ -29,4 +29,4 @@ struct LocalMusicFileInfo {
 bool IsLocalMusicPath(std::wstring_view path) noexcept;
 LocalMusicFileInfo InspectLocalMusicFile(const std::wstring& path) noexcept;
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

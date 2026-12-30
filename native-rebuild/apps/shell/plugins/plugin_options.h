@@ -4,7 +4,7 @@
 #include <string_view>
 
 namespace kongdesktop::shell {
-template<class Session> class WidgetInstances;
+template <class Session> class WidgetInstances;
 class PerformanceSession;
 namespace plugins {
 class WidgetCatalog;
@@ -20,5 +20,5 @@ struct PluginOptions {
     unsigned expandedCapacity;
     std::optional<std::string> Handle(std::wstring_view message) const;
 };
-}  // namespace plugins
-}  // namespace kongdesktop::shell
+} // namespace plugins
+} // namespace kongdesktop::shell

@@ -24,60 +24,68 @@ struct Probe {
     std::ofstream evidence;
 
     void Check(bool value, const char* reason) {
-        if (!value) { failed = true; std::cerr << "FAIL: " << reason << std::endl; }
+        if (!value) {
+            failed = true;
+            std::cerr << "FAIL: " << reason << std::endl;
+        }
     }
     void Message(const std::wstring& text) {
         const auto state = Json::parse(text.begin(), text.end(), nullptr, false);
-        if (!state.is_object() || state.value("type", "") != "island-notifications-state") return;
+        if (!state.is_object() || state.value("type", "") != "island-notifications-state")
+            return;
         latest = state;
-        evidence << state.dump() << '\n'; evidence.flush();
+        evidence << state.dump() << '\n';
+        evidence.flush();
         const auto& runtime = state.at("runtime");
         const auto& preferences = state.at("preferences");
         Check(runtime.size() == 6 && runtime.contains("qqRealtime") && runtime.at("qqRealtime").is_boolean(),
-            "real native state contains the complete runtime including qqRealtime");
+              "real native state contains the complete runtime including qqRealtime");
         Check(runtime.at("islandEnabled") == false && runtime.at("qqRealtime") == false &&
-            runtime.at("qq") == "disabled" && runtime.at("wechat") == "disabled" &&
-            state.at("availability") == "not-connected" && state.at("receiving") == false,
-            "fixture stays paused with both real messaging receivers disabled");
+                  runtime.at("qq") == "disabled" && runtime.at("wechat") == "disabled" &&
+                  state.at("availability") == "not-connected" && state.at("receiving") == false,
+              "fixture stays paused with both real messaging receivers disabled");
         Check(preferences.at("messagesQQ") == false && preferences.at("messagesWeChat") == false &&
-            !preferences.contains("messagePreview"),
-            "page interactions never opt in to a messaging source or notification contents");
+                  !preferences.contains("messagePreview"),
+              "page interactions never opt in to a messaging source or notification contents");
         Check(state.at("error") == "", "notification preferences do not report load or save failure");
         const auto revision = state.at("revision").get<unsigned>();
         if (revision == 0 && state.at("result") == "snapshot") {
             initial = true;
-            Check(preferences.size() == 19 && !preferences.contains("wechatPreview") && preferences.at("updateEnabled") == true &&
-                !preferences.contains("careEnabled") && !preferences.contains("messagesEnabled") &&
-                !preferences.contains("weatherEnabled") && preferences.at("waterEnabled") == false &&
-                preferences.at("offWorkEnabled") == false && preferences.at("offWorkTime") == "18:00" &&
-                preferences.at("offWorkStyle") == "default",
-                "real native snapshot begins with opt-in defaults");
+            Check(preferences.size() == 19 && !preferences.contains("wechatPreview") &&
+                      preferences.at("updateEnabled") == true && !preferences.contains("careEnabled") &&
+                      !preferences.contains("messagesEnabled") && !preferences.contains("weatherEnabled") &&
+                      preferences.at("waterEnabled") == false && preferences.at("offWorkEnabled") == false &&
+                      preferences.at("offWorkTime") == "18:00" && preferences.at("offWorkStyle") == "default",
+                  "real native snapshot begins with opt-in defaults");
         }
         if (state.at("result") == "applied") {
-            Check(initial && state.at("saved") == true && state.at("loaded") == "loaded" &&
-                revision == saves + 1 && revision <= 6,
-                "each real page action receives an ordered durable native acknowledgement");
+            Check(initial && state.at("saved") == true && state.at("loaded") == "loaded" && revision == saves + 1 &&
+                      revision <= 6,
+                  "each real page action receives an ordered durable native acknowledgement");
             Check(preferences.at("waterEnabled") == true &&
-                preferences.at("waterIntervalMinutes") == (revision == 1 ? 60 : 75) &&
-                preferences.at("waterGoal") == (revision >= 3 ? 13 : 8) &&
-                preferences.at("offWorkEnabled") == (revision >= 4) &&
-                preferences.at("offWorkTime") == (revision >= 5 ? "18:45" : "18:00") &&
-                preferences.at("offWorkStyle") == (revision == 6 ? "squidward" : "default"),
-                "native reply contains the values selected through real page controls");
+                      preferences.at("waterIntervalMinutes") == (revision == 1 ? 60 : 75) &&
+                      preferences.at("waterGoal") == (revision >= 3 ? 13 : 8) &&
+                      preferences.at("offWorkEnabled") == (revision >= 4) &&
+                      preferences.at("offWorkTime") == (revision >= 5 ? "18:45" : "18:00") &&
+                      preferences.at("offWorkStyle") == (revision == 6 ? "squidward" : "default"),
+                  "native reply contains the values selected through real page controls");
             ++saves;
             std::cout << "notification DOM save acknowledged: " << revision << std::endl;
         } else if (saves == 6 && revision == 6 && state.at("result") == "snapshot") {
             // The script sends this request only after the production bridge
             // has consumed the last save reply and restored usable controls.
             Check(preferences.at("waterEnabled") == true && preferences.at("waterIntervalMinutes") == 75 &&
-                preferences.at("waterGoal") == 13 && preferences.at("offWorkEnabled") == true &&
-                preferences.at("offWorkTime") == "18:45" && preferences.at("offWorkStyle") == "squidward",
-                "post-DOM-confirmation snapshot closes the page/native acknowledgement loop");
+                      preferences.at("waterGoal") == 13 && preferences.at("offWorkEnabled") == true &&
+                      preferences.at("offWorkTime") == "18:45" && preferences.at("offWorkStyle") == "squidward",
+                  "post-DOM-confirmation snapshot closes the page/native acknowledgement loop");
             complete = true;
         }
     }
     void Tick() {
-        if (failed || complete) { app->Exit(); return; }
+        if (failed || complete) {
+            app->Exit();
+            return;
+        }
         if (GetTickCount64() >= deadline) {
             std::cerr << "notification integration state: " << latest.dump() << std::endl;
             Check(false, "real notification page bridge/control/save deadline");
@@ -87,9 +95,10 @@ struct Probe {
 };
 Probe* active = nullptr;
 void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
-    if (active) active->Tick();
+    if (active)
+        active->Tick();
 }
-}
+} // namespace
 
 int main() try {
     using namespace kongdesktop;
@@ -97,7 +106,7 @@ int main() try {
     wchar_t executable[32768]{};
     GetModuleFileNameW(nullptr, executable, 32768);
     const auto root = UniqueTestDirectory(std::filesystem::path(executable).parent_path() /
-        L"desktop-island-notifications-artifacts");
+                                          L"desktop-island-notifications-artifacts");
     platform::windows::LocalSettingsFileStore files;
     shell::DesktopApplicationOptions options;
     options.verification = true;
@@ -133,11 +142,13 @@ int main() try {
     const widget::Limits limits{260, 48, 220, 44, 560, 220};
     const auto island = widget::Defaults(limits);
     std::string islandBefore;
-    if (!widget::Encode(island, islandBefore, limits) || !files.Write(islandPath, islandBefore)) return 1;
+    if (!widget::Encode(island, islandBefore, limits) || !files.Write(islandPath, islandBefore))
+        return 1;
 
     Probe probe;
     probe.evidence.open(root / L"native-notification-states.jsonl", std::ios::binary);
-    if (!probe.evidence) return 1;
+    if (!probe.evidence)
+        return 1;
     options.onMessage = [&](const auto& text) { probe.Message(text); };
     options.readyScript = LR"JS((() => {
       const webview=window.chrome.webview;
@@ -277,28 +288,31 @@ int main() try {
         app.Open(shell::ManagerPage::DynamicIsland);
         const auto timer = SetTimer(nullptr, 0, 40, Tick);
         probe.Check(timer != 0, "create bounded notification integration timer");
-        if (timer) probe.Check(app.Run() == 0, "real desktop shell exits cleanly");
-        KillTimer(nullptr, timer); active = nullptr;
+        if (timer)
+            probe.Check(app.Run() == 0, "real desktop shell exits cleanly");
+        KillTimer(nullptr, timer);
+        active = nullptr;
         probe.Check(!app.ManagerHandle() && !app.ClockRunning() && !app.CalendarRunning(),
-            "fixture releases the real manager and never enables unrelated desktop widgets");
+                    "fixture releases the real manager and never enables unrelated desktop widgets");
     }
     probe.Check(probe.initial && probe.saves == 6 && probe.complete,
-        "real notification page accepts native qqRealtime state and completes control/save/reply loop");
+                "real notification page accepts native qqRealtime state and completes control/save/reply loop");
     shell::IslandNotificationPreferences reopened(files, islandPath);
     const auto restored = Json::parse(reopened.State());
     const auto& saved = restored.at("preferences");
     probe.Check(restored.at("loaded") == "loaded" && saved.at("waterEnabled") == true &&
-        saved.at("waterIntervalMinutes") == 75 && saved.at("waterGoal") == 13 &&
-        saved.at("messagesQQ") == false && saved.at("messagesWeChat") == false && !saved.contains("messagePreview") &&
-        saved.at("offWorkEnabled") == true && saved.at("offWorkTime") == "18:45" && saved.at("offWorkStyle") == "squidward",
-        "fresh native preference owner restores only fixture changes from durable storage");
+                    saved.at("waterIntervalMinutes") == 75 && saved.at("waterGoal") == 13 &&
+                    saved.at("messagesQQ") == false && saved.at("messagesWeChat") == false &&
+                    !saved.contains("messagePreview") && saved.at("offWorkEnabled") == true &&
+                    saved.at("offWorkTime") == "18:45" && saved.at("offWorkStyle") == "squidward",
+                "fresh native preference owner restores only fixture changes from durable storage");
     std::string islandAfter;
     probe.Check(files.Read(islandPath, islandAfter) && islandAfter == islandBefore &&
-        !files.Exists((root / L"island-notifications.json.tmp").u8string()),
-        "notification controls leave the island disabled and no temporary preference transaction behind");
+                    !files.Exists((root / L"island-notifications.json.tmp").u8string()),
+                "notification controls leave the island disabled and no temporary preference transaction behind");
     std::cout << (probe.failed ? "FAIL" : "PASS")
-        << " real desktop notification protocol, usable controls and durable replies; evidence="
-        << root.u8string() << std::endl;
+              << " real desktop notification protocol, usable controls and durable replies; evidence="
+              << root.u8string() << std::endl;
     return probe.failed ? 1 : 0;
 } catch (const std::exception& error) {
     active = nullptr;

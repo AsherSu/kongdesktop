@@ -10,13 +10,13 @@ function Initialize-KongdesktopSigningPowerShellModules {
         if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { throw "The current PowerShell host has no built-in $name module." }
         $null = Import-Module -Name $manifest -Global -ErrorAction Stop
     }
-    foreach ($command in @('Get-FileHash','Get-AuthenticodeSignature','Get-Item','Get-Content','Set-Content',
-            'ConvertFrom-Json','ConvertTo-Json','Resolve-Path','Get-Date','Add-Member','Write-Host')) {
+    foreach ($command in @('Get-FileHash', 'Get-AuthenticodeSignature', 'Get-Item', 'Get-Content', 'Set-Content',
+            'ConvertFrom-Json', 'ConvertTo-Json', 'Resolve-Path', 'Get-Date', 'Add-Member', 'Write-Host')) {
         $null = Get-Command $command -ErrorAction Stop
     }
     $drive = Get-PSDrive -Name Cert -ErrorAction SilentlyContinue
     if (-not $drive -or $drive.Provider.Name -ne 'Certificate' -or
-            $drive.Provider.ModuleName -ne 'Microsoft.PowerShell.Security') {
+        $drive.Provider.ModuleName -ne 'Microsoft.PowerShell.Security') {
         throw 'The built-in certificate provider did not initialize the Cert drive.'
     }
 }
@@ -27,7 +27,7 @@ function Initialize-KongdesktopSigningSecurityModule {
 }
 
 function Find-KongdesktopSigningSdkTool {
-    param([Parameter(Mandatory=$true)][string]$Name, [string]$ExplicitPath)
+    param([Parameter(Mandatory = $true)][string]$Name, [string]$ExplicitPath)
     if ($ExplicitPath) {
         $resolved = (Resolve-Path -LiteralPath $ExplicitPath -ErrorAction Stop).Path
         if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) { throw "SDK tool is not a file: $resolved" }
@@ -38,7 +38,7 @@ function Find-KongdesktopSigningSdkTool {
     $sdkBin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
     if (Test-Path -LiteralPath $sdkBin) {
         foreach ($version in (Get-ChildItem -LiteralPath $sdkBin -Directory |
-                Where-Object {$_.Name -match '^10\.\d+\.\d+\.\d+$'} | Sort-Object {[version]$_.Name} -Descending)) {
+                    Where-Object { $_.Name -match '^10\.\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Name } -Descending)) {
             $candidate = Join-Path $version.FullName ('x64\' + $Name)
             if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
         }
@@ -47,19 +47,19 @@ function Find-KongdesktopSigningSdkTool {
 }
 
 function Assert-KongdesktopSigningCertificate {
-    param([Parameter(Mandatory=$true)]$Certificate)
+    param([Parameter(Mandatory = $true)]$Certificate)
     if (-not $Certificate.HasPrivateKey) { throw 'The code-signing certificate has no usable registered private-key provider.' }
     $now = Get-Date
     if ($Certificate.NotBefore -gt $now -or $Certificate.NotAfter -le $now) { throw 'The code-signing certificate is outside its validity period.' }
     if ([string]::IsNullOrWhiteSpace($Certificate.Subject) -or $Certificate.Subject.Length -gt 2048 -or
-            $Certificate.Subject -match '[\x00-\x1f]') { throw 'The code-signing certificate has an invalid Subject.' }
+        $Certificate.Subject -match '[\x00-\x1f]') { throw 'The code-signing certificate has an invalid Subject.' }
     $hasCodeSigning = $false
     foreach ($extension in $Certificate.Extensions) {
         if ($extension.Oid.Value -eq '2.5.29.37') {
-            $hasCodeSigning = @($extension.EnhancedKeyUsages | Where-Object {$_.Value -eq '1.3.6.1.5.5.7.3.3'}).Count -gt 0
+            $hasCodeSigning = @($extension.EnhancedKeyUsages | Where-Object { $_.Value -eq '1.3.6.1.5.5.7.3.3' }).Count -gt 0
         }
         if ($extension.Oid.Value -eq '2.5.29.15' -and
-                -not ($extension.KeyUsages -band [Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature)) {
+            -not ($extension.KeyUsages -band [Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature)) {
             throw 'The certificate key usage does not permit digital signatures.'
         }
     }
@@ -71,31 +71,32 @@ function Assert-KongdesktopSigningCertificate {
         # pipeline: New-KongdesktopCodeSigningContext must return exactly one object.
         [void]$chain.ChainPolicy.ApplicationPolicy.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3'))
         if (-not $chain.Build($Certificate)) { throw 'The signing certificate does not have an already trusted, valid code-signing chain.' }
-    } finally { $chain.Dispose() }
+    }
+    finally { $chain.Dispose() }
 }
 
 function New-KongdesktopCodeSigningContext {
     param(
-        [Parameter(Mandatory=$true)][string]$CertificateThumbprint,
-        [ValidateSet('CurrentUser','LocalMachine')][string]$CertificateStoreLocation = 'CurrentUser',
-        [Parameter(Mandatory=$true)][uri]$TimestampUrl,
+        [Parameter(Mandatory = $true)][string]$CertificateThumbprint,
+        [ValidateSet('CurrentUser', 'LocalMachine')][string]$CertificateStoreLocation = 'CurrentUser',
+        [Parameter(Mandatory = $true)][uri]$TimestampUrl,
         [string]$SignToolPath
     )
     $thumbprint = ($CertificateThumbprint -replace ' ', '').ToUpperInvariant()
     if ($thumbprint -notmatch '^[A-F0-9]{40}$') { throw 'CertificateThumbprint must be the complete SHA-1 certificate thumbprint.' }
-    if (-not $TimestampUrl.IsAbsoluteUri -or $TimestampUrl.Scheme -notin @('http','https') -or
-            $TimestampUrl.UserInfo -or -not $TimestampUrl.Host -or $TimestampUrl.Fragment) {
+    if (-not $TimestampUrl.IsAbsoluteUri -or $TimestampUrl.Scheme -notin @('http', 'https') -or
+        $TimestampUrl.UserInfo -or -not $TimestampUrl.Host -or $TimestampUrl.Fragment) {
         throw 'TimestampUrl must be an HTTP(S) RFC 3161 endpoint without credentials or a fragment.'
     }
     Initialize-KongdesktopSigningPowerShellModules
     $certificate = Get-Item -LiteralPath ("Cert:\$CertificateStoreLocation\My\$thumbprint") -ErrorAction Stop
     Assert-KongdesktopSigningCertificate $certificate
     return [pscustomobject]@{
-        Thumbprint = $thumbprint
-        Subject = $certificate.Subject
+        Thumbprint               = $thumbprint
+        Subject                  = $certificate.Subject
         CertificateStoreLocation = $CertificateStoreLocation
-        TimestampUrl = $TimestampUrl.AbsoluteUri
-        SignToolPath = Find-KongdesktopSigningSdkTool 'signtool.exe' $SignToolPath
+        TimestampUrl             = $TimestampUrl.AbsoluteUri
+        SignToolPath             = Find-KongdesktopSigningSdkTool 'signtool.exe' $SignToolPath
     }
 }
 
@@ -111,47 +112,47 @@ function Get-KongdesktopOwnedSigningFiles {
 }
 
 function Write-KongdesktopSigningCMakeCache {
-    param([Parameter(Mandatory=$true)]$Context, [Parameter(Mandatory=$true)][string]$Path)
+    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path)
     # CMake bracket arguments preserve quotes, semicolons and Unicode in the DN.
     # Never splice the Subject into a shell command or a quoted CMake string.
     $delimiter = '===='
     while ($Context.Subject.Contains(']' + $delimiter + ']')) { $delimiter += '=' }
     $content = 'set(KONGDESKTOP_NOTIFICATION_IDENTITY ON CACHE BOOL "" FORCE)' + "`n" +
-        'set(KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER [' + $delimiter + '[' + $Context.Subject + ']' + $delimiter +
-        '] CACHE STRING "Exact signing certificate Subject" FORCE)' + "`n"
+    'set(KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER [' + $delimiter + '[' + $Context.Subject + ']' + $delimiter +
+    '] CACHE STRING "Exact signing certificate Subject" FORCE)' + "`n"
     [IO.File]::WriteAllText([IO.Path]::GetFullPath($Path), $content, [Text.UTF8Encoding]::new($false))
 }
 
 function Assert-KongdesktopSignedFile {
-    param([Parameter(Mandatory=$true)][string]$Path, [Parameter(Mandatory=$true)]$Context)
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)]$Context)
     $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     $signature = Get-AuthenticodeSignature -LiteralPath $resolved
     if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate -or
-            $signature.SignerCertificate.Thumbprint -ine $Context.Thumbprint -or
-            $signature.SignerCertificate.Subject -cne $Context.Subject) {
+        $signature.SignerCertificate.Thumbprint -ine $Context.Thumbprint -or
+        $signature.SignerCertificate.Subject -cne $Context.Subject) {
         throw "The file does not have a valid signature from the selected certificate: $resolved"
     }
     if (-not $signature.TimeStamperCertificate) { throw "The signed file has no trusted timestamp: $resolved" }
     & $Context.SignToolPath verify /pa /all /v /tw $resolved | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { throw "SignTool verification failed ($LASTEXITCODE): $resolved" }
     return [pscustomobject]@{
-        path = $resolved
-        sha256 = (Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash
-        subject = $signature.SignerCertificate.Subject
-        thumbprint = $signature.SignerCertificate.Thumbprint
+        path             = $resolved
+        sha256           = (Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash
+        subject          = $signature.SignerCertificate.Subject
+        thumbprint       = $signature.SignerCertificate.Thumbprint
         timestampSubject = $signature.TimeStamperCertificate.Subject
-        status = 'signed-and-verified'
+        status           = 'signed-and-verified'
     }
 }
 
 function Invoke-KongdesktopCodeSignFile {
-    param([Parameter(Mandatory=$true)][string]$Path, [Parameter(Mandatory=$true)]$Context)
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)]$Context)
     $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) { throw "Signing input is not a file: $resolved" }
     $existing = Get-AuthenticodeSignature -LiteralPath $resolved
     $reused = $existing.Status -eq 'Valid' -and $existing.SignerCertificate -and
-        $existing.SignerCertificate.Thumbprint -ieq $Context.Thumbprint -and
-        $existing.SignerCertificate.Subject -ceq $Context.Subject -and $existing.TimeStamperCertificate
+    $existing.SignerCertificate.Thumbprint -ieq $Context.Thumbprint -and
+    $existing.SignerCertificate.Subject -ceq $Context.Subject -and $existing.TimeStamperCertificate
     if (-not $reused) {
         $arguments = @('sign', '/fd', 'SHA256', '/sha1', $Context.Thumbprint, '/s', 'My',
             '/tr', $Context.TimestampUrl, '/td', 'SHA256', '/d', 'Kongdesktop')
@@ -161,17 +162,17 @@ function Invoke-KongdesktopCodeSignFile {
         if ($LASTEXITCODE -ne 0) { throw "SignTool signing failed ($LASTEXITCODE): $resolved" }
     }
     $record = Assert-KongdesktopSignedFile $resolved $Context
-    Add-Member -InputObject $record -NotePropertyName action -NotePropertyValue $(if ($reused) {'verified-existing'} else {'signed'})
+    Add-Member -InputObject $record -NotePropertyName action -NotePropertyValue $(if ($reused) { 'verified-existing' } else { 'signed' })
     return $record
 }
 
 function Assert-KongdesktopRetainedSigningRecord {
-    param([Parameter(Mandatory=$true)]$Record, [Parameter(Mandatory=$true)]$Context,
-        [Parameter(Mandatory=$true)][string]$EvidenceDirectory)
-    $prefix = [IO.Path]::GetFullPath($EvidenceDirectory).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+    param([Parameter(Mandatory = $true)]$Record, [Parameter(Mandatory = $true)]$Context,
+        [Parameter(Mandatory = $true)][string]$EvidenceDirectory)
+    $prefix = [IO.Path]::GetFullPath($EvidenceDirectory).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     $retained = [IO.Path]::GetFullPath([string]$Record.retainedPath)
     if (-not $retained.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) -or
-            $Record.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or $Record.retainedSha256 -cne $Record.sha256) {
+        $Record.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or $Record.retainedSha256 -cne $Record.sha256) {
         throw 'The retained compiler input does not match its signing evidence.'
     }
     $verified = Assert-KongdesktopSignedFile -Path $retained -Context $Context
@@ -180,12 +181,12 @@ function Assert-KongdesktopRetainedSigningRecord {
 }
 
 function New-KongdesktopInnoSigningCommand {
-    param([Parameter(Mandatory=$true)][string]$PowerShellPath, [Parameter(Mandatory=$true)][string]$HelperPath)
+    param([Parameter(Mandatory = $true)][string]$PowerShellPath, [Parameter(Mandatory = $true)][string]$HelperPath)
     foreach ($path in @($PowerShellPath, $HelperPath)) {
         if ($path -match '[\x00-\x1f"]') { throw 'An Inno signing command path contains invalid characters.' }
     }
-    $hostArgument = '$q' + $PowerShellPath.Replace('$','$$') + '$q'
-    $helperArgument = '$q' + $HelperPath.Replace('$','$$') + '$q'
+    $hostArgument = '$q' + $PowerShellPath.Replace('$', '$$') + '$q'
+    $helperArgument = '$q' + $HelperPath.Replace('$', '$$') + '$q'
     # Inno already quotes $f. A second pair of quotes would corrupt file paths.
     return $hostArgument + ' -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ' + $helperArgument + ' -Path $f'
 }

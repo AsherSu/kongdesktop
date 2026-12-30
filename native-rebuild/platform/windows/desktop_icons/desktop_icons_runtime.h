@@ -4,7 +4,14 @@
 #include <memory>
 
 namespace kongdesktop::platform::windows {
-enum class DesktopIconsError { None, Startup, InputBusy, Visibility, Save, Rollback };
+enum class DesktopIconsError {
+    None,
+    Startup,
+    InputBusy,
+    Visibility,
+    Save,
+    Rollback
+};
 struct DesktopIconsSnapshot {
     desktop_icons::Preferences preferences;
     bool running = false;
@@ -23,7 +30,7 @@ struct DesktopIconsCallbacks {
     std::function<void()> changed;
 };
 class DesktopIconsRuntime final {
-public:
+  public:
     using Discover = std::function<std::vector<DesktopIconsTarget>()>;
     explicit DesktopIconsRuntime(Discover discover = FindDesktopIconsTargets);
     ~DesktopIconsRuntime();
@@ -39,8 +46,9 @@ public:
     bool Stop();
     DesktopIconsSnapshot Snapshot() const;
     static unsigned ActiveWorkers();
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::platform::windows

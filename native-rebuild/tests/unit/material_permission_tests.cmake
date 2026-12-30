@@ -1,15 +1,21 @@
 add_executable(kongdesktop-material-capture-permission-test material_capture_permission_test.cpp)
 target_include_directories(kongdesktop-material-capture-permission-test PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_features(kongdesktop-material-capture-permission-test PRIVATE cxx_std_17)
-set_target_properties(kongdesktop-material-capture-permission-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_target_properties(kongdesktop-material-capture-permission-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                              "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-material-capture-permission-test)
 add_test(NAME kongdesktop-material-capture-permission-test COMMAND kongdesktop-material-capture-permission-test)
 set_tests_properties(kongdesktop-material-capture-permission-test PROPERTIES TIMEOUT 10 LABELS "isolated;material")
 
 add_executable(kongdesktop-material-capture-permission-session-test material_capture_permission_session_test.cpp)
-target_compile_definitions(kongdesktop-material-capture-permission-session-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(kongdesktop-material-capture-permission-session-test PRIVATE kongdesktop-material-permission-session user32)
-set_target_properties(kongdesktop-material-capture-permission-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_definitions(kongdesktop-material-capture-permission-session-test PRIVATE UNICODE _UNICODE
+                                                                                        WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(kongdesktop-material-capture-permission-session-test
+                      PRIVATE kongdesktop-material-permission-session user32)
+set_target_properties(kongdesktop-material-capture-permission-session-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                                      "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-material-capture-permission-session-test)
-add_test(NAME kongdesktop-material-capture-permission-session-test COMMAND kongdesktop-material-capture-permission-session-test)
-set_tests_properties(kongdesktop-material-capture-permission-session-test PROPERTIES TIMEOUT 10 LABELS "isolated;material")
+add_test(NAME kongdesktop-material-capture-permission-session-test
+         COMMAND kongdesktop-material-capture-permission-session-test)
+set_tests_properties(kongdesktop-material-capture-permission-session-test PROPERTIES TIMEOUT 10 LABELS
+                                                                                     "isolated;material")

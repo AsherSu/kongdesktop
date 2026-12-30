@@ -77,7 +77,7 @@ struct DynamicIslandSessionOptions {
 };
 
 class DynamicIslandSession final {
-public:
+  public:
     DynamicIslandSession(HINSTANCE, DynamicIslandSessionOptions, settings::IFileStore* = nullptr);
     ~DynamicIslandSession();
     bool Restore();
@@ -97,7 +97,7 @@ public:
     void UpdateExternal(dynamic_island::Media);
     void SetEnglish(bool);
     void SetPlugins(platform::windows::PluginViews);
-    unsigned AvailablePluginCards()const;
+    unsigned AvailablePluginCards() const;
     bool Expanded() const;
     void RefreshTodos();
     // Re-reads the weather component for compact widgets.
@@ -105,7 +105,7 @@ public:
     IslandCountdownSettings CountdownSettings() const;
     bool SaveCountdownSettings(IslandCountdownSettings);
     void ReleasePreview();
-    bool ShowNotice(const std::string& taskId,const std::wstring& title,const std::wstring& time);
+    bool ShowNotice(const std::string& taskId, const std::wstring& title, const std::wstring& time);
     void RecordTodoReminder(const std::wstring& title, const std::wstring& time, const std::string& taskId = {});
     void RecordPomodoroReminder(pomodoro::Phase phase);
     const widget::Preferences& Snapshot() const;
@@ -114,8 +114,9 @@ public:
     // Atomic consumer state, safe for the music worker to query.
     bool AnalysisActive() const;
     HWND Handle() const;
-private:
+
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}
+} // namespace kongdesktop::shell

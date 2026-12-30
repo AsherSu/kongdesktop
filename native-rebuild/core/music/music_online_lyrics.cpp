@@ -13,14 +13,16 @@ using Json = auth::Json;
 constexpr std::size_t kResponseLimit = 4 * kLyricsMaxFileBytes;
 
 void Require(bool valid, const char* error = "invalid") {
-    if (!valid) throw std::runtime_error(error);
+    if (!valid)
+        throw std::runtime_error(error);
 }
 
 std::string_view Trim(std::string_view text) {
-    while (!text.empty() && (text.front() == ' ' || text.front() == '\t' ||
-        text.front() == '\r' || text.front() == '\n')) text.remove_prefix(1);
-    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' ||
-        text.back() == '\r' || text.back() == '\n')) text.remove_suffix(1);
+    while (!text.empty() &&
+           (text.front() == ' ' || text.front() == '\t' || text.front() == '\r' || text.front() == '\n'))
+        text.remove_prefix(1);
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r' || text.back() == '\n'))
+        text.remove_suffix(1);
     return text;
 }
 
@@ -28,8 +30,7 @@ int Integer(std::string_view text) {
     Require(!text.empty() && text.find_first_not_of("0123456789") == text.npos);
     int value = 0;
     const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
-    Require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() &&
-        value >= 0 && value <= 86400000);
+    Require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && value >= 0 && value <= 86400000);
     return value;
 }
 
@@ -37,14 +38,17 @@ int Integer(std::string_view text) {
 void BoundJson(const Json& value, std::size_t& bytes, std::size_t& nodes, unsigned depth = 0) {
     Require(depth <= 16 && ++nodes <= 20000, "response-limit");
     Require(!value.is_binary() && !value.is_discarded(), "invalid-response");
-    if (value.is_string()) bytes += value.get_ref<const std::string&>().size();
+    if (value.is_string())
+        bytes += value.get_ref<const std::string&>().size();
     else if (value.is_structured()) {
         for (auto it = value.begin(); it != value.end(); ++it) {
-            if (value.is_object()) bytes += it.key().size();
+            if (value.is_object())
+                bytes += it.key().size();
             Require(bytes <= kResponseLimit, "response-limit");
             BoundJson(it.value(), bytes, nodes, depth + 1);
         }
-    } else bytes += 8;
+    } else
+        bytes += 8;
     Require(bytes <= kResponseLimit, "response-limit");
 }
 
@@ -66,7 +70,8 @@ std::string Base64(std::string_view text) {
     Require(count % 4 != 1, "encoding");
     if (pad != text.npos) {
         Require(text.size() % 4 == 0 && text.size() - count <= 2 &&
-            text.substr(count).find_first_not_of('=') == text.npos, "encoding");
+                    text.substr(count).find_first_not_of('=') == text.npos,
+                "encoding");
     }
     Require(count / 4 * 3 + (count % 4 * 6) / 8 <= kLyricsMaxFileBytes, "file-limit");
     std::string result;
@@ -87,7 +92,8 @@ std::string Base64(std::string_view text) {
 }
 
 std::string Field(const Json& object, const char* key) {
-    if (!object.is_object() || !object.contains(key) || object[key].is_null()) return {};
+    if (!object.is_object() || !object.contains(key) || object[key].is_null())
+        return {};
     Require(object[key].is_string(), "invalid-response");
     const auto& text = object[key].get_ref<const std::string&>();
     Require(text.size() <= kResponseLimit, "file-limit");
@@ -97,7 +103,8 @@ std::string Field(const Json& object, const char* key) {
 std::string FirstField(const Json& object, std::initializer_list<const char*> keys) {
     for (const auto* key : keys) {
         auto text = Field(object, key);
-        if (!text.empty()) return text;
+        if (!text.empty())
+            return text;
     }
     return {};
 }
@@ -108,7 +115,8 @@ bool Flag(const Json& object, const char* key) {
 }
 
 bool HasCodeError(const Json& object, int success) {
-    if (!object.contains("code")) return false;
+    if (!object.contains("code"))
+        return false;
     const auto& code = object["code"];
     return code != success && code != std::to_string(success);
 }
@@ -116,15 +124,16 @@ bool HasCodeError(const Json& object, int success) {
 // QRC XML is a restricted provider envelope, not general XML: no declarations
 // with entities, external resources, or recursive entity expansion are allowed.
 std::string QrcText(std::string text) {
-    if (text.compare(0, 3, "\xEF\xBB\xBF") == 0) text.erase(0, 3);
+    if (text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+        text.erase(0, 3);
     const auto trimmed = Trim(text);
-    if (trimmed.empty() || trimmed.front() != '<') return text;
+    if (trimmed.empty() || trimmed.front() != '<')
+        return text;
     Require(text.find("<!") == text.npos, "unsupported-qrc-xml");
     const auto element = text.find("<Lyric_1");
     Require(element != text.npos, "unsupported-qrc-xml");
     const auto name = text.find("LyricContent", element);
-    Require(name != text.npos && text.find("LyricContent", name + 12) == text.npos,
-        "invalid-qrc-xml");
+    Require(name != text.npos && text.find("LyricContent", name + 12) == text.npos, "invalid-qrc-xml");
     auto tail = Trim(std::string_view(text).substr(name + 12));
     Require(!tail.empty() && tail.front() == '=', "invalid-qrc-xml");
     tail = Trim(tail.substr(1));
@@ -142,21 +151,31 @@ std::string QrcText(std::string text) {
         const auto semicolon = tail.find(';');
         Require(semicolon != tail.npos && semicolon <= 12, "invalid-qrc-xml");
         const auto entity = tail.substr(1, semicolon - 1);
-        if (entity == "amp") result += '&';
-        else if (entity == "lt") result += '<';
-        else if (entity == "gt") result += '>';
-        else if (entity == "quot") result += '"';
-        else if (entity == "apos") result += '\'';
+        if (entity == "amp")
+            result += '&';
+        else if (entity == "lt")
+            result += '<';
+        else if (entity == "gt")
+            result += '>';
+        else if (entity == "quot")
+            result += '"';
+        else if (entity == "apos")
+            result += '\'';
         else if (!entity.empty() && entity.front() == '#') {
             auto number = entity.substr(1);
             int base = 10;
-            if (!number.empty() && number.front() == 'x') { base = 16; number.remove_prefix(1); }
+            if (!number.empty() && number.front() == 'x') {
+                base = 16;
+                number.remove_prefix(1);
+            }
             std::uint32_t code = 0;
             Require(!number.empty(), "invalid-qrc-xml");
             const auto parsed = std::from_chars(number.data(), number.data() + number.size(), code, base);
-            Require(parsed.ec == std::errc{} && parsed.ptr == number.data() + number.size() &&
-                code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF), "invalid-qrc-xml");
-            if (code < 0x80) result += static_cast<char>(code);
+            Require(parsed.ec == std::errc{} && parsed.ptr == number.data() + number.size() && code <= 0x10FFFF &&
+                        !(code >= 0xD800 && code <= 0xDFFF),
+                    "invalid-qrc-xml");
+            if (code < 0x80)
+                result += static_cast<char>(code);
             else if (code < 0x800) {
                 result += static_cast<char>(0xC0 | (code >> 6));
                 result += static_cast<char>(0x80 | (code & 63));
@@ -170,7 +189,8 @@ std::string QrcText(std::string text) {
                 result += static_cast<char>(0x80 | ((code >> 6) & 63));
                 result += static_cast<char>(0x80 | (code & 63));
             }
-        } else Require(false, "invalid-qrc-xml");
+        } else
+            Require(false, "invalid-qrc-xml");
         tail.remove_prefix(semicolon + 1);
     }
     return result;
@@ -182,20 +202,24 @@ struct Marker {
 };
 
 bool ReadMarker(std::string_view text, std::size_t at, char close, bool thirdRequired, Marker& marker) {
-    if (at + 1 >= text.size()) return false;
+    if (at + 1 >= text.size())
+        return false;
     const char first = text[at + 1];
-    if ((first < '0' || first > '9') && first != '-' && first != '+') return false;
+    if ((first < '0' || first > '9') && first != '-' && first != '+')
+        return false;
     const auto end = text.find(close, at + 1);
     Require(end != text.npos);
     auto body = text.substr(at + 1, end - at - 1);
     const auto comma = body.find(',');
-    if (comma == body.npos) return false;
+    if (comma == body.npos)
+        return false;
     const int start = Integer(body.substr(0, comma));
     body.remove_prefix(comma + 1);
     const auto third = body.find(',');
     Require(!thirdRequired || third != body.npos);
     const int duration = Integer(body.substr(0, third));
-    if (third != body.npos) Integer(body.substr(third + 1));
+    if (third != body.npos)
+        Integer(body.substr(third + 1));
     marker = {at, end + 1, start, duration};
     return true;
 }
@@ -205,7 +229,8 @@ std::vector<std::string> KrcTranslations(std::string_view value) {
     std::vector<std::string> result;
     Require(language.is_object() && language.contains("content") && language["content"].is_array());
     for (const auto& track : language["content"]) {
-        if (!track.is_object() || !track.contains("type") || track["type"] != 1) continue;
+        if (!track.is_object() || !track.contains("type") || track["type"] != 1)
+            continue;
         Require(track.contains("lyricContent") && track["lyricContent"].is_array());
         Require(track["lyricContent"].size() <= kLyricsMaxLines, "line-limit");
         for (const auto& row : track["lyricContent"]) {
@@ -228,7 +253,8 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
     Require(input.size() <= kLyricsMaxFileBytes, "file-limit");
     Require(input.substr(0, 4) != "krc1", "unsupported-krc-compression");
     Require(ValidLyricText(input), "encoding");
-    if (input.substr(0, 3) == "\xEF\xBB\xBF") input.remove_prefix(3);
+    if (input.substr(0, 3) == "\xEF\xBB\xBF")
+        input.remove_prefix(3);
     LocalLyricsResult result;
     std::vector<std::string> translations;
     std::size_t physicalLines = 0, totalWords = 0;
@@ -236,8 +262,10 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
         const auto newline = input.find('\n');
         auto text = input.substr(0, newline);
         input.remove_prefix(newline == input.npos ? input.size() : newline + 1);
-        if (!text.empty() && text.back() == '\r') text.remove_suffix(1);
-        while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.remove_prefix(1);
+        if (!text.empty() && text.back() == '\r')
+            text.remove_suffix(1);
+        while (!text.empty() && (text.front() == ' ' || text.front() == '\t'))
+            text.remove_prefix(1);
         Require(++physicalLines <= kLyricsMaxLines, "line-limit");
         if (format == LyricFormat::Krc && text.substr(0, 10) == "[language:") {
             text = Trim(text);
@@ -246,13 +274,14 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
             continue;
         }
         Require(text.size() <= kLyricsMaxLineBytes, "line-limit");
-        if (text.empty() || text.front() != '[') continue;
+        if (text.empty() || text.front() != '[')
+            continue;
         Marker lineMarker;
-        if (!ReadMarker(text, 0, ']', false, lineMarker)) continue;
+        if (!ReadMarker(text, 0, ']', false, lineMarker))
+            continue;
         Require(std::count(text.begin(), text.begin() + lineMarker.end, ',') == 1);
         Require(lineMarker.duration > 0 && lineMarker.start + lineMarker.duration <= 86400000);
-        LyricLine line{lineMarker.start / 1000.0,
-            (lineMarker.start + lineMarker.duration) / 1000.0, {}, {}, {}};
+        LyricLine line{lineMarker.start / 1000.0, (lineMarker.start + lineMarker.duration) / 1000.0, {}, {}, {}};
         text.remove_prefix(lineMarker.end);
         const char open = format == LyricFormat::Krc ? '<' : '(';
         const char close = format == LyricFormat::Krc ? '>' : ')';
@@ -275,8 +304,7 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
             for (std::size_t i = 0; i < markers.size(); ++i) {
                 const auto& marker = markers[i];
                 const auto begin = suffix ? (i ? markers[i - 1].end : 0) : marker.end;
-                const auto end = suffix ? marker.begin :
-                    (i + 1 < markers.size() ? markers[i + 1].begin : text.size());
+                const auto end = suffix ? marker.begin : (i + 1 < markers.size() ? markers[i + 1].begin : text.size());
                 const int start = marker.start + (format == LyricFormat::Krc ? lineMarker.start : 0);
                 Require(start <= 86400000 && start + marker.duration <= 86400000);
                 std::string word(text.substr(begin, end - begin));
@@ -291,7 +319,7 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
     for (std::size_t i = 0; i < translations.size(); ++i)
         result.lines[i].translation = std::move(translations[i]);
     std::stable_sort(result.lines.begin(), result.lines.end(),
-        [](const auto& a, const auto& b) { return a.startTime < b.startTime; });
+                     [](const auto& a, const auto& b) { return a.startTime < b.startTime; });
     Require(ValidateLyrics(result.lines), "invalid-timeline");
     return result;
 }
@@ -299,7 +327,8 @@ LocalLyricsResult WordLines(LyricFormat format, std::string_view input) {
 LyricFormat Detect(std::string_view text, LyricFormat timed) {
     for (auto at = text.find('['); at != text.npos; at = text.find('[', at + 1)) {
         const auto end = text.find(']', at);
-        if (end == text.npos) break;
+        if (end == text.npos)
+            break;
         const auto body = text.substr(at + 1, end - at - 1);
         if (!body.empty() && body.front() >= '0' && body.front() <= '9')
             return body.find(',') != body.npos ? timed : LyricFormat::Lrc;
@@ -308,38 +337,46 @@ LyricFormat Detect(std::string_view text, LyricFormat timed) {
 }
 
 std::string NeteaseField(const Json& object, const char* key) {
-    if (!object.is_object() || !object.contains(key) || object[key].is_null()) return {};
+    if (!object.is_object() || !object.contains(key) || object[key].is_null())
+        return {};
     Require(object[key].is_object(), "invalid-response");
     return Field(object[key], "lyric");
 }
 
 std::string DecodeQQ(std::string text) {
-    if (text.compare(0, 3, "\xEF\xBB\xBF") == 0) text.erase(0, 3);
-    if (Trim(text).empty()) return {};
-    if (text.find('[') == text.npos && Trim(text).front() != '<') text = Base64(text);
+    if (text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+        text.erase(0, 3);
+    if (Trim(text).empty())
+        return {};
+    if (text.find('[') == text.npos && Trim(text).front() != '<')
+        text = Base64(text);
     return QrcText(std::move(text));
 }
 
-}  // namespace
+} // namespace
 
-LocalLyricsResult ParseTimedLyrics(LyricFormat format, std::string_view text,
-    std::string_view translation, double duration) noexcept {
+LocalLyricsResult ParseTimedLyrics(LyricFormat format, std::string_view text, std::string_view translation,
+                                   double duration) noexcept {
     try {
         Require(text.size() <= kLyricsMaxFileBytes && translation.size() <= kLyricsMaxFileBytes, "file-limit");
         const std::string qrc = format == LyricFormat::Qrc ? QrcText(std::string(text)) : std::string{};
-        if (format == LyricFormat::Qrc) text = qrc;
+        if (format == LyricFormat::Qrc)
+            text = qrc;
         auto result = format == LyricFormat::Lrc ? ParseLrc(text, duration) : WordLines(format, text);
-        if (!result.error.empty()) return result;
+        if (!result.error.empty())
+            return result;
         if (!translation.empty()) {
-            const std::string decoded = format == LyricFormat::Qrc ? QrcText(std::string(translation)) :
-                std::string(translation);
+            const std::string decoded =
+                format == LyricFormat::Qrc ? QrcText(std::string(translation)) : std::string(translation);
             const auto transFormat = Detect(decoded, format == LyricFormat::Lrc ? LyricFormat::Qrc : format);
             auto trans = transFormat == LyricFormat::Lrc ? ParseLrc(decoded) : WordLines(transFormat, decoded);
-            if (!trans.error.empty()) return trans;
+            if (!trans.error.empty())
+                return trans;
             for (auto& line : result.lines) {
-                if (!line.translation.empty()) continue;
+                if (!line.translation.empty())
+                    continue;
                 auto next = std::lower_bound(trans.lines.begin(), trans.lines.end(), line.startTime,
-                    [](const auto& item, double time) { return item.startTime < time; });
+                                             [](const auto& item, double time) { return item.startTime < time; });
                 const LyricLine* best = nullptr;
                 double distance = 1.0;
                 if (next != trans.lines.begin()) {
@@ -349,8 +386,10 @@ LocalLyricsResult ParseTimedLyrics(LyricFormat format, std::string_view text,
                         best = &previous;
                     }
                 }
-                if (next != trans.lines.end() && next->startTime - line.startTime < distance) best = &*next;
-                if (best) line.translation = best->fullText;
+                if (next != trans.lines.end() && next->startTime - line.startTime < distance)
+                    best = &*next;
+                if (best)
+                    line.translation = best->fullText;
             }
         }
         Require(ValidateLyrics(result.lines), "invalid-timeline");
@@ -362,8 +401,7 @@ LocalLyricsResult ParseTimedLyrics(LyricFormat format, std::string_view text,
     }
 }
 
-LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& response,
-    double duration) noexcept {
+LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& response, double duration) noexcept {
     try {
         Require(response.is_object(), "invalid-response");
         std::size_t bytes = 0, nodes = 0;
@@ -380,7 +418,8 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
                 value.translation = line.value("translation", std::string{});
                 value.romanization = line.value("romanization", std::string{});
                 for (const auto& word : line.value("words", Json::array()))
-                    value.words.push_back({word.at("startTime").get<double>(), word.at("endTime").get<double>(), word.at("text").get<std::string>()});
+                    value.words.push_back({word.at("startTime").get<double>(), word.at("endTime").get<double>(),
+                                           word.at("text").get<std::string>()});
                 result.lines.push_back(std::move(value));
             }
             Require(ValidateLyrics(result.lines), "invalid-timeline");
@@ -388,22 +427,25 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
         }
         if (provider == auth::Provider::Netease) {
             Require(!HasCodeError(response, 200), "provider-error");
-            if (Flag(response, "pureMusic") || Flag(response, "nolyric")) return {};
+            if (Flag(response, "pureMusic") || Flag(response, "nolyric"))
+                return {};
             for (const char* field : {"lrc", "yrc", "ytlrc", "tlyric"})
                 if (response.contains(field) && response[field].is_object() && Flag(response[field], "pureMusic"))
                     return {};
             auto yrc = NeteaseField(response, "yrc");
             auto translatedYrc = NeteaseField(response, "ytlrc");
             if (response.contains("lrc") && response["lrc"].is_object()) {
-                if (yrc.empty()) yrc = NeteaseField(response["lrc"], "yrc");
-                if (translatedYrc.empty()) translatedYrc = NeteaseField(response["lrc"], "ytlrc");
+                if (yrc.empty())
+                    yrc = NeteaseField(response["lrc"], "yrc");
+                if (translatedYrc.empty())
+                    translatedYrc = NeteaseField(response["lrc"], "ytlrc");
             }
             const auto lrc = NeteaseField(response, "lrc");
-            if (lrc.find(u8"\u7EAF\u97F3\u4E50\uFF0C\u8BF7\u6B23\u8D4F") != std::string::npos) return {};
-            return ParseTimedLyrics(yrc.empty() ? LyricFormat::Lrc : LyricFormat::Yrc,
-                yrc.empty() ? lrc : yrc,
-                !yrc.empty() && !translatedYrc.empty() ? translatedYrc : NeteaseField(response, "tlyric"),
-                duration);
+            if (lrc.find(u8"\u7EAF\u97F3\u4E50\uFF0C\u8BF7\u6B23\u8D4F") != std::string::npos)
+                return {};
+            return ParseTimedLyrics(
+                yrc.empty() ? LyricFormat::Lrc : LyricFormat::Yrc, yrc.empty() ? lrc : yrc,
+                !yrc.empty() && !translatedYrc.empty() ? translatedYrc : NeteaseField(response, "tlyric"), duration);
         }
         if (provider == auth::Provider::QQ) {
             Require(!HasCodeError(response, 0), "provider-error");
@@ -415,7 +457,8 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
                 }
             }
             Require(item->is_object() && !HasCodeError(*item, 0), "provider-error");
-            if (item->contains("data")) item = &(*item)["data"];
+            if (item->contains("data"))
+                item = &(*item)["data"];
             else if (item->contains("lyric") && (*item)["lyric"].is_object() && (*item)["lyric"].contains("data"))
                 item = &(*item)["lyric"]["data"];
             Require(item->is_object(), "invalid-response");
@@ -427,15 +470,17 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
         }
         if (provider == auth::Provider::Kugou) {
             Require(!HasCodeError(response, 0), "provider-error");
-            Require(!response.contains("error_code") || response["error_code"] == 0 ||
-                response["error_code"] == "0", "provider-error");
+            Require(!response.contains("error_code") || response["error_code"] == 0 || response["error_code"] == "0",
+                    "provider-error");
             auto text = Field(response, "decodeContent");
             if (text.empty()) {
                 text = Field(response, "content");
-                if (!text.empty() && text.front() != '[' && text.substr(0, 4) != "krc1") text = Base64(text);
+                if (!text.empty() && text.front() != '[' && text.substr(0, 4) != "krc1")
+                    text = Base64(text);
             }
             Require(text.substr(0, 4) != "krc1", "unsupported-krc-compression");
-            if (text.find(u8"\u7EAF\u97F3\u4E50\uFF0C\u8BF7\u6B23\u8D4F") != std::string::npos) return {};
+            if (text.find(u8"\u7EAF\u97F3\u4E50\uFF0C\u8BF7\u6B23\u8D4F") != std::string::npos)
+                return {};
             return ParseTimedLyrics(Detect(text, LyricFormat::Krc), text, {}, duration);
         }
         return {{}, "unsupported-provider"};
@@ -446,11 +491,11 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
     }
 }
 
-LocalLyricsResult ParseOnlineLyrics(std::string_view provider, const auth::Json& response,
-    double duration) noexcept {
+LocalLyricsResult ParseOnlineLyrics(std::string_view provider, const auth::Json& response, double duration) noexcept {
     for (const auto candidate : auth::Providers)
-        if (provider == auth::Name(candidate)) return ParseOnlineLyrics(candidate, response, duration);
+        if (provider == auth::Name(candidate))
+            return ParseOnlineLyrics(candidate, response, duration);
     return {{}, "unsupported-provider"};
 }
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

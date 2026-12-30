@@ -9,9 +9,15 @@ namespace kongdesktop::ui {
 // Pure intent/state boundary for the manager WebView. The platform layer owns
 // COM calls; this type only decides which generation is still current.
 class WebViewLifecycle final {
-public:
+  public:
     struct Action {
-        enum class Type { NotifyVisibility, TrySuspend, TrimWorkingSet, Resume, RequestStateSync };
+        enum class Type {
+            NotifyVisibility,
+            TrySuspend,
+            TrimWorkingSet,
+            Resume,
+            RequestStateSync
+        };
         Type type;
         std::uint32_t generation = 0;
         bool visible = false;
@@ -25,8 +31,14 @@ public:
     std::vector<Action> OnSuspendCompleted(std::uint32_t generation, bool success) noexcept;
     void Close() noexcept;
 
-private:
-    enum class Phase { Cold, Active, Cleaning, Hidden, Closed };
+  private:
+    enum class Phase {
+        Cold,
+        Active,
+        Cleaning,
+        Hidden,
+        Closed
+    };
     Phase phase_ = Phase::Cold;
     std::uint32_t generation_ = 0;
     bool suspendRequested_ = false;
@@ -35,4 +47,4 @@ private:
     std::optional<std::uint32_t> inFlight_;
 };
 
-}  // namespace kongdesktop::ui
+} // namespace kongdesktop::ui

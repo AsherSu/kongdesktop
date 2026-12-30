@@ -11,22 +11,24 @@ class EmbeddedWidgets {
     std::vector<std::shared_ptr<Instance>> instances_;
     std::string profile_;
     std::function<void()> wake_;
-    bool changed_=false;
+    bool changed_ = false;
     PluginInstanceRegistry registry_;
     void Reconcile(const WidgetCatalog&);
-public:
-    EmbeddedWidgets(std::string profile,std::function<void()> wake);
+
+  public:
+    EmbeddedWidgets(std::string profile, std::function<void()> wake);
     ~EmbeddedWidgets();
     void Restore(const WidgetCatalog&);
-    void Reload(const WidgetCatalog&,const std::string& id,bool upgrade=false);
+    void Reload(const WidgetCatalog&, const std::string& id, bool upgrade = false);
     std::optional<std::string> Recover(WidgetCatalog&);
     void Shutdown();
-    bool WeatherRequested()const;
-    bool Drain(bool dock,bool island,bool expanded,unsigned expandedCapacity=5);
-    unsigned DataFields()const;
+    bool WeatherRequested() const;
+    bool Drain(bool dock, bool island, bool expanded, unsigned expandedCapacity = 5);
+    unsigned DataFields() const;
     void Update(const Metrics&);
-    void UpdateApps(const std::vector<dock::RunningApp>&,std::uint64_t foreground);
-    platform::windows::PluginViews Views(bool dock,bool scenes=false)const;
-    std::string Configure(const WidgetCatalog&,const Package&,const nlohmann::json& request,unsigned expandedCapacity=5);
+    void UpdateApps(const std::vector<dock::RunningApp>&, std::uint64_t foreground);
+    platform::windows::PluginViews Views(bool dock, bool scenes = false) const;
+    std::string Configure(const WidgetCatalog&, const Package&, const nlohmann::json& request,
+                          unsigned expandedCapacity = 5);
 };
-}
+} // namespace kongdesktop::shell::plugins

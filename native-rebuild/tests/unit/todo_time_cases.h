@@ -10,7 +10,7 @@ class DstPort final : public kongdesktop::todo::ILocalTimePort {
         const bool summer = value >= At(2026, 3, 8, 7) && value < At(2026, 11, 1, 6);
         return Utc{}.ToLocal(value + (summer ? -4LL : -5LL) * 3600000);
     }
-    std::optional<kongdesktop::todo::Millis> FromLocal(const kongdesktop::todo::LocalDateTime &x) const override {
+    std::optional<kongdesktop::todo::Millis> FromLocal(const kongdesktop::todo::LocalDateTime& x) const override {
         const auto naive = Utc{}.FromLocal(x);
         if (!naive)
             return {};
@@ -31,8 +31,7 @@ inline void TimeAndValidationCases() {
     DstPort dst;
     Expect(!ResolveLocal({{2026, 3, 8}, 2, 30, 0, 0}, dst), "DST spring gap rejected");
     dst.normalizeGap = true;
-    Expect(!ResolveLocal({{2026, 3, 8}, 2, 30, 0, 0}, dst),
-           "DST silent normalization rejected by round trip");
+    Expect(!ResolveLocal({{2026, 3, 8}, 2, 30, 0, 0}, dst), "DST silent normalization rejected by round trip");
     const auto early = ResolveLocal({{2026, 11, 1}, 1, 30, 0, 0}, dst);
     dst.lateFold = true;
     const auto late = ResolveLocal({{2026, 11, 1}, 1, 30, 0, 0}, dst);
@@ -70,8 +69,7 @@ inline void TimeAndValidationCases() {
     patch.title = std::string(501, 'a');
     Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidTask, "501 UTF16 title rejected");
     patch.title = u8"  \u3000  ";
-    Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidTask,
-           "Unicode whitespace-only title rejected");
+    Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidTask, "Unicode whitespace-only title rejected");
     patch.title = "valid";
     patch.notes = std::string(10001, 'n');
     Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidTask, "notes cap before trimming");
@@ -79,8 +77,7 @@ inline void TimeAndValidationCases() {
     Expect(ApplyPatch(record, patch, false, utc) == Error::None, "10000 UTF16 notes accepted");
     Expect(record.view.id == "fixed" && record.view.revision == 19 && record.view.createdAt == 0,
            "patch leaves immutable identity revision creation unchanged");
-    for (const auto color :
-         {Color::None, Color::Red, Color::Orange, Color::Yellow, Color::Green, Color::Blue}) {
+    for (const auto color : {Color::None, Color::Red, Color::Orange, Color::Yellow, Color::Green, Color::Blue}) {
         patch = {};
         patch.color = color;
         Expect(ApplyPatch(record, patch, false, utc) == Error::None && record.view.color == color,
@@ -91,8 +88,7 @@ inline void TimeAndValidationCases() {
     record.tags.assign(30, "tag");
     patch = {};
     patch.color = Color::Red;
-    Expect(ApplyPatch(record, patch, false, utc) == Error::LimitExceeded,
-           "tag overflow rejects complete patch");
+    Expect(ApplyPatch(record, patch, false, utc) == Error::LimitExceeded, "tag overflow rejects complete patch");
     record.tags.clear();
     record.view.reminderAt = record.view.schedule->startAt - 525601LL * 60000 - 1;
     patch = {};

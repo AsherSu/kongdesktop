@@ -5,15 +5,15 @@
 namespace kongdesktop::bridge {
 
 class MessageRouter final {
-public:
+  public:
     explicit MessageRouter(IPlatformBridge& bridge) : bridge_(bridge) {}
     BridgeResult Route(const BridgeMessage& message) const;
     void Subscribe(BridgeSubscriptionId id) const;
     void Unsubscribe(BridgeSubscriptionId id) const;
 
-private:
+  private:
     static bool IsAllowed(const BridgeMessage& message);
     IPlatformBridge& bridge_;
 };
 
-}  // namespace kongdesktop::bridge
+} // namespace kongdesktop::bridge

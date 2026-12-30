@@ -1,20 +1,20 @@
 # Dot-sourced by packaging. Only successful, identical-input runs may be reused.
 function Get-PackageTextHash {
-    param([Parameter(Mandatory=$true)][string]$Text)
+    param([Parameter(Mandatory = $true)][string]$Text)
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)))).Replace('-', '') }
     finally { $sha.Dispose() }
 }
 
 function Get-PackageFileSetHash {
-    param([Parameter(Mandatory=$true)][string]$Root, [Parameter(Mandatory=$true)][object[]]$Files)
+    param([Parameter(Mandatory = $true)][string]$Root, [Parameter(Mandatory = $true)][object[]]$Files)
     $prefix = [IO.Path]::GetFullPath($Root).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     $lines = @($Files | Sort-Object FullName | ForEach-Object {
-        $path = [IO.Path]::GetFullPath($_.FullName)
-        if (-not $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Verification input outside payload root' }
-        $relative = $path.Substring($prefix.Length).Replace('\', '/')
-        $relative + '=' + (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
-    })
+            $path = [IO.Path]::GetFullPath($_.FullName)
+            if (-not $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Verification input outside payload root' }
+            $relative = $path.Substring($prefix.Length).Replace('\', '/')
+            $relative + '=' + (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        })
     return Get-PackageTextHash ($lines -join "`n")
 }
 
@@ -42,7 +42,8 @@ function Get-PackageCachedPass {
             -not (Test-Path -LiteralPath $logPath -PathType Leaf)) { return $null }
         if ((Get-FileHash -LiteralPath $logPath -Algorithm SHA256).Hash -ne $entry.logHash) { return $null }
         return $entry
-    } catch { return $null }
+    }
+    catch { return $null }
 }
 
 function Save-PackageCachedPass {

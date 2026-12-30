@@ -12,8 +12,8 @@ foreach ($functionName in @(
         'Get-NullableSum', 'Get-GroupedResourceAggregates', 'Get-GpuMeasurement',
         'Get-SummaryStats')) {
     $definition = $ast.Find({ param($node)
-        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
-    }, $true)
+            $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
+        }, $true)
     if ($null -eq $definition) { throw "Sampler function missing: $functionName" }
     . ([scriptblock]::Create($definition.Extent.Text))
 }
@@ -33,7 +33,7 @@ function New-ProcessRow([int]$ProcessId, [int]$ParentPid, [datetime]$Created, [s
     [pscustomobject]@{
         ProcessId = $ProcessId; ParentProcessId = $ParentPid; ParentIdentityKey = $null; CreationTimeUtc = $Created.ToUniversalTime()
         IdentityKey = if ($Key) { $Key } else { "$ProcessId|$($Created.ToUniversalTime().Ticks)" }
-        Name = $Name
+        Name        = $Name
     }
 }
 $rootCreated = [datetime]'2026-01-01T00:00:00Z'
@@ -44,7 +44,7 @@ $child = New-ProcessRow 200 100 $childCreated 'worker.exe'
 $grandchild = New-ProcessRow 300 200 $grandchildCreated 'worker.exe'
 $unrelated = New-ProcessRow 400 1 $childCreated 'unrelated.exe'
 $tree = Get-ProcessTreeRows $root.IdentityKey @($root, $child, $grandchild, $unrelated) @($root)
-Assert-True 'recursive tree includes root and descendants only' ($tree.rootPresent -and $tree.rows.Count -eq 3 -and @($tree.rows | Where-Object ProcessId -eq 400).Count -eq 0)
+Assert-True 'recursive tree includes root and descendants only' ($tree.rootPresent -and $tree.rows.Count -eq 3 -and @($tree.rows | Where-Object ProcessId -EQ 400).Count -eq 0)
 
 $reusedRoot = New-ProcessRow 100 1 $rootCreated.AddMinutes(1) 'reused.exe'
 $reuseResult = Get-ProcessTreeRows $root.IdentityKey @($reusedRoot, $child) @($root)
@@ -110,8 +110,8 @@ $gpuMissing = Get-GpuMeasurement $gpuRows 99
 Assert-Equal 'gpu missing row is null' $gpuMissing.dedicatedBytes $null
 Assert-Equal 'gpu missing row reports coverage' $gpuMissing.status 'missing_row'
 $gpuExtent = $ast.Find({ param($node)
-    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-GpuMeasurement'
-}, $true).Extent.Text
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-GpuMeasurement'
+    }, $true).Extent.Text
 Assert-True 'gpu function does not request IDProcess property' (-not ($gpuExtent -match 'IDProcess'))
 
 $summary = Get-SummaryStats @(

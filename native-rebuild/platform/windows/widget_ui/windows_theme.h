@@ -22,9 +22,8 @@ struct WindowsThemeColors {
 inline std::uint32_t ThemeRegistryValue(const wchar_t* name, std::uint32_t fallback) {
     DWORD value = fallback;
     DWORD bytes = sizeof(value);
-    if (RegGetValueW(HKEY_CURRENT_USER,
-                     L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-                     name, RRF_RT_REG_DWORD, nullptr, &value, &bytes) != ERROR_SUCCESS)
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", name,
+                     RRF_RT_REG_DWORD, nullptr, &value, &bytes) != ERROR_SUCCESS)
         return fallback;
     return value;
 }
@@ -34,8 +33,7 @@ inline std::uint32_t BlendThemeColor(std::uint32_t a, std::uint32_t b, float amo
         const float from = static_cast<float>(x), to = static_cast<float>(y);
         return static_cast<std::uint32_t>(std::clamp(from + (to - from) * amount, 0.f, 255.f));
     };
-    return (channel((a >> 16) & 255, (b >> 16) & 255) << 16) |
-           (channel((a >> 8) & 255, (b >> 8) & 255) << 8) |
+    return (channel((a >> 16) & 255, (b >> 16) & 255) << 16) | (channel((a >> 8) & 255, (b >> 8) & 255) << 8) |
            channel(a & 255, b & 255);
 }
 
@@ -50,8 +48,7 @@ inline WindowsThemeColors WindowsTheme() {
     const auto accent = [&] {
         DWORD color = 0;
         BOOL opaque = FALSE;
-        return SUCCEEDED(DwmGetColorizationColor(&color, &opaque))
-            ? (color & 0xffffffu) : result.accent;
+        return SUCCEEDED(DwmGetColorizationColor(&color, &opaque)) ? (color & 0xffffffu) : result.accent;
     }();
     result.accent = accent;
     const std::uint32_t base = result.dark ? 0x202124u : 0xf3f3f3u;
@@ -67,4 +64,4 @@ inline WindowsThemeColors WindowsTheme() {
     return result;
 }
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

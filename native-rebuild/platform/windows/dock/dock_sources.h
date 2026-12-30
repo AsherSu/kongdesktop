@@ -39,4 +39,4 @@ std::vector<std::string> Recycle(HWND owner, const std::vector<std::string>& pat
 // Registers the desktop folders for shell change notifications to `window`.
 ULONG WatchDesktop(HWND window, UINT message);
 void StopWatching(ULONG registration);
-}  // namespace kongdesktop::platform::windows::dock_sources
+} // namespace kongdesktop::platform::windows::dock_sources

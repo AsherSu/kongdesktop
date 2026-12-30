@@ -3,9 +3,11 @@
 
 namespace kongdesktop::platform::windows {
 namespace {
-bool High(wchar_t c) { return c >= 0xd800 && c <= 0xdbff; }
+bool High(wchar_t c) {
+    return c >= 0xd800 && c <= 0xdbff;
+}
 // Largest prefix length of text[from..] fitting width, at least one character.
-std::size_t Fit(WidgetCanvas &c, const std::wstring &text, std::size_t from, std::size_t to, float width, float size) {
+std::size_t Fit(WidgetCanvas& c, const std::wstring& text, std::size_t from, std::size_t to, float width, float size) {
     std::size_t low = 1, high = to - from, best = 1;
     while (low <= high) {
         const auto mid = (low + high) / 2;
@@ -26,7 +28,7 @@ void NotesWidgetView::Set(std::wstring title, std::wstring body, std::wstring da
     date_ = std::move(date);
     any_ = any;
 }
-std::vector<std::wstring> NotesWidgetView::Wrap(WidgetCanvas &c, const std::wstring &text, float width, float size,
+std::vector<std::wstring> NotesWidgetView::Wrap(WidgetCanvas& c, const std::wstring& text, float width, float size,
                                                 std::size_t maxLines) {
     std::vector<std::wstring> lines;
     if (width <= 1 || !maxLines)
@@ -63,7 +65,7 @@ std::vector<std::wstring> NotesWidgetView::Wrap(WidgetCanvas &c, const std::wstr
     while (!lines.empty() && lines.back().empty())
         lines.pop_back();
     if (truncated && !lines.empty()) {
-        auto &last = lines.back();
+        auto& last = lines.back();
         while (!last.empty() && c.MeasureText(last + L"…", size) > width) {
             last.pop_back();
             if (!last.empty() && High(last.back()))
@@ -73,7 +75,7 @@ std::vector<std::wstring> NotesWidgetView::Wrap(WidgetCanvas &c, const std::wstr
     }
     return lines;
 }
-void NotesWidgetView::Draw(WidgetCanvas &c, float width, float height) {
+void NotesWidgetView::Draw(WidgetCanvas& c, float width, float height) {
     const float pad = 18, badge = 22;
     c.Text(L"便签", {pad, 16, 80, badge}, 13, 0xffffff, .85f);
     if (!date_.empty())
@@ -92,6 +94,7 @@ void NotesWidgetView::Draw(WidgetCanvas &c, float width, float height) {
     const auto available = static_cast<std::size_t>(std::max(0.f, (height - top - 14) / lineHeight));
     const auto lines = Wrap(c, body_.empty() ? std::wstring(L"空白笔记") : body_, inner, bodySize, available);
     for (std::size_t i = 0; i < lines.size(); ++i)
-        c.Text(lines[i], {pad, top + i * lineHeight, inner, lineHeight}, bodySize, 0xffffff, body_.empty() ? .5f : .82f);
+        c.Text(lines[i], {pad, top + i * lineHeight, inner, lineHeight}, bodySize, 0xffffff,
+               body_.empty() ? .5f : .82f);
 }
 } // namespace kongdesktop::platform::windows

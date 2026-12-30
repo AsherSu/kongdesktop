@@ -25,4 +25,4 @@ struct SettingsSnapshot {
     std::vector<WidgetLayout> widgets;
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

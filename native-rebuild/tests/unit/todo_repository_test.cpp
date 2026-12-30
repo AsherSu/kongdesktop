@@ -8,8 +8,7 @@ int main() {
     Utc utc;
     int id = 0;
     TodoRepository repo(files, utc, "data", [&] { return "id-" + std::to_string(++id); });
-    Expect(!TodoRepository::ValidAccountKey("../local") &&
-               !TodoRepository::ValidAccountKey(std::string(64, 'A')) &&
+    Expect(!TodoRepository::ValidAccountKey("../local") && !TodoRepository::ValidAccountKey(std::string(64, 'A')) &&
                TodoRepository::ValidAccountKey(std::string(64, 'a')),
            "strict account keys");
     auto load = repo.SwitchAccount("local");
@@ -55,13 +54,11 @@ int main() {
     Expect(repo.Dispatch(complete, 0).ok, "complete existing task");
     auto n = repo.Read().outboxCount;
     auto noop = repo.Dispatch(complete, 0);
-    Expect(noop.ok && !noop.changed && !noop.committed && noop.snapshot.outboxCount == n,
-           "repeat completion no-op");
+    Expect(noop.ok && !noop.changed && !noop.committed && noop.snapshot.outboxCount == n, "repeat completion no-op");
     complete.type = CommandType::Restore;
     Expect(repo.Dispatch(complete, 0).ok && !repo.Read().tasks[0].completed, "restore completed task");
     complete.type = CommandType::Delete;
-    Expect(repo.Dispatch(complete, 0).ok && repo.Read().tasks[0].deletedAt.has_value(),
-           "delete keeps tombstone");
+    Expect(repo.Dispatch(complete, 0).ok && repo.Read().tasks[0].deletedAt.has_value(), "delete keeps tombstone");
     Files corrupt;
     corrupt.data["data/local/todo-data.json"] = "broken";
     corrupt.data["data/local/todo-data.json.corrupt"] = "earlier";

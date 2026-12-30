@@ -1,8 +1,8 @@
-# Platform-independent core: models, codecs, protocols.
-# Statements keep their original relative order; a library sits in the highest
-# layer any of its sources belong to.
+# Platform-independent core: models, codecs, protocols. Statements keep their original relative order; a library sits in
+# the highest layer any of its sources belong to.
 
-add_library(kongdesktop-core STATIC
+add_library(
+  kongdesktop-core STATIC
   core/diagnostics/diagnostics.cpp
   core/radial/radial_menu.cpp
   core/dock/dock_model.cpp
@@ -75,14 +75,15 @@ add_library(kongdesktop-core STATIC
   core/music/music_host_protocol.cpp
   core/ui/music_page_protocol.cpp
   core/ui/music_library_protocol.cpp
-  core/ui/music_background_protocol.cpp
-)
+  core/ui/music_background_protocol.cpp)
 target_include_directories(kongdesktop-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(kongdesktop-core PUBLIC cxx_std_17)
 kongdesktop_enable_native_warnings(kongdesktop-core)
 
 add_subdirectory(core/taskbar)
 
-set_property(SOURCE core/ui/page_bridge.cpp APPEND PROPERTY OBJECT_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_bridge.h"
-  "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_ranges.inc")
+set_property(
+  SOURCE core/ui/page_bridge.cpp
+  APPEND
+  PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_bridge.h"
+           "${CMAKE_CURRENT_SOURCE_DIR}/core/ui/page_ranges.inc")

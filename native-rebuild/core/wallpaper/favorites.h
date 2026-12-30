@@ -16,12 +16,12 @@ struct LoadedFavorites {
 // Local-only IDs in a separate version-1 favorites.json document. The owner
 // serializes access to a path. No player, page protocol or account dependency.
 class FavoritesStore final {
-public:
+  public:
     explicit FavoritesStore(settings::IFileStore& files) : files_(files) {}
     LoadedFavorites Load(const std::string& path) const;
     bool Save(const std::string& path, const std::vector<std::string>& ids);
 
-private:
+  private:
     settings::IFileStore& files_;
 };
 

@@ -13,13 +13,13 @@ namespace kongdesktop::shell {
 // processes, and the user's preference files. Account data, music accounts,
 // weather location and anything credential-like are never included.
 struct DiagnosticReportInput {
-    std::filesystem::path dataDirectory;  // Kongdesktop's Data folder.
-    std::filesystem::path logDirectory;   // diag::Directory().
+    std::filesystem::path dataDirectory; // Kongdesktop's Data folder.
+    std::filesystem::path logDirectory;  // diag::Directory().
     std::filesystem::path installDirectory;
-    std::filesystem::path outputDirectory;  // Empty: the user's desktop. Keeps at most 5 own reports / 160 MiB.
+    std::filesystem::path outputDirectory; // Empty: the user's desktop. Keeps at most 5 own reports / 160 MiB.
     std::string version;
-    std::string note;           // What the user saw, optional.
-    nlohmann::json modules = nlohmann::json::object();  // type -> state message.
+    std::string note;                                  // What the user saw, optional.
+    nlohmann::json modules = nlohmann::json::object(); // type -> state message.
 };
 struct DiagnosticReportResult {
     bool ok = false;
@@ -33,10 +33,10 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
 std::string DiagnosticText(const DiagnosticReportInput& input);
 // Page command {"version":1,"scope":"diagnostic-report","action":"...","note":"..."}.
 struct DiagnosticReportCommand {
-    std::string action;  // create | open-logs | copy | self-check | open-help | open-server
+    std::string action; // create | open-logs | copy | self-check | open-help | open-server
     std::string note;
 };
 std::optional<DiagnosticReportCommand> ParseDiagnosticReportCommand(std::wstring_view message);
 // The environment section alone, also logged once at startup.
 nlohmann::json DescribeSystem();
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

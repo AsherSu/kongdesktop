@@ -16,7 +16,7 @@
 namespace kongdesktop::shell {
 
 class IMusicPlaybackHost {
-public:
+  public:
     using EventHandler = std::function<void(std::string)>;
     virtual ~IMusicPlaybackHost() = default;
     virtual bool Start(EventHandler handler) = 0;
@@ -25,7 +25,8 @@ public:
     virtual bool Send(std::string frame) = 0;
     // Blocking transports override this to interrupt an obsolete request.
     virtual bool Send(std::string frame, const std::function<bool()>& cancelled) {
-        if (cancelled && cancelled()) return false;
+        if (cancelled && cancelled())
+            return false;
         return Send(std::move(frame));
     }
     // Stop must release playback and finish callbacks before returning.
@@ -51,26 +52,23 @@ struct MusicSessionOptions {
     // Native adapter only: the session authorizes the current imported track
     // before scheduling on a separate, short-lived worker with one pending
     // request. Readers must honor cancellation; shutdown joins outside the lock.
-    std::function<music::LocalLyricsResult(const music::Track&,
-        const std::function<bool()>&)> readLocalLyrics;
+    std::function<music::LocalLyricsResult(const music::Track&, const std::function<bool()>&)> readLocalLyrics;
     // "online:" + id (or legacy empty-source) tracks are opaque identities. Resolve only on the
     // playback worker; enforce entitlement in the adapter, honor cancellation,
     // and return an HTTPS source or empty on denial. Never retain cancelled.
-    std::function<std::string(const music::Track&,
-        const std::function<bool()>&)> resolveSource;
-    std::function<music::LocalLyricsResult(const music::Track&,
-        const std::function<bool()>&)> readOnlineLyrics;
+    std::function<std::string(const music::Track&, const std::function<bool()>&)> resolveSource;
+    std::function<music::LocalLyricsResult(const music::Track&, const std::function<bool()>&)> readOnlineLyrics;
     // 音符律动: decode and analyze the source playback just loaded (path or
     // signed URL). Runs on its own worker and must honor cancellation.
-    std::function<music::MelodyAnalysis(const std::string& source,
-        const std::function<bool()>&)> analyzeScore;
+    std::function<music::MelodyAnalysis(const std::string& source, const std::function<bool()>&)> analyzeScore;
     std::function<music::ResolvedAudioSource(const music::Track&, std::string_view quality,
-        const std::function<bool()>&)> resolveAudioSource;
+                                             const std::function<bool()>&)>
+        resolveAudioSource;
     std::function<bool(std::string_view)> issuedSource;
 };
 
 class MusicSession final {
-public:
+  public:
     explicit MusicSession(MusicSessionOptions options);
     ~MusicSession();
     MusicSession(const MusicSession&) = delete;
@@ -97,9 +95,9 @@ public:
     bool HasWork() const noexcept;
     bool HostRunning() const noexcept;
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace kongdesktop::shell
+} // namespace kongdesktop::shell

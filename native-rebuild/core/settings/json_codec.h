@@ -7,10 +7,10 @@
 namespace kongdesktop::settings {
 
 class ISettingsCodec {
-public:
+  public:
     virtual ~ISettingsCodec() = default;
     virtual bool Decode(const std::string& text, SettingsSnapshot& out) const = 0;
     virtual bool Encode(const SettingsSnapshot& value, std::string& out) const = 0;
 };
 
-}  // namespace kongdesktop::settings
+} // namespace kongdesktop::settings

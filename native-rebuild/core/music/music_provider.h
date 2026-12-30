@@ -8,7 +8,13 @@
 
 namespace kongdesktop::music {
 
-enum class ProviderError { None, SignedOut, Empty, NotFound, Unsupported };
+enum class ProviderError {
+    None,
+    SignedOut,
+    Empty,
+    NotFound,
+    Unsupported
+};
 
 struct ProviderResult {
     std::vector<Track> tracks;
@@ -23,7 +29,7 @@ struct LyricsResult {
 };
 
 class MusicProviderGateway {
-public:
+  public:
     virtual ~MusicProviderGateway() = default;
     virtual ProviderResult LoadHome(bool signedIn) = 0;
     virtual ProviderResult Search(std::string_view query, bool signedIn) = 0;
@@ -35,19 +41,23 @@ public:
 // added behind this interface without coupling the page or playback host to a
 // service SDK.
 class CachedMusicProvider final : public MusicProviderGateway {
-public:
+  public:
     explicit CachedMusicProvider(std::vector<Track> home = {});
 
     void ReplaceHome(std::vector<Track> home);
     ProviderResult LoadHome(bool signedIn) override;
     ProviderResult Search(std::string_view query, bool signedIn) override;
     LyricsResult LoadLyrics(std::string_view trackId, bool signedIn) override;
-    void Cancel() override { cancelled_ = true; }
-    bool Cancelled() const noexcept { return cancelled_; }
+    void Cancel() override {
+        cancelled_ = true;
+    }
+    bool Cancelled() const noexcept {
+        return cancelled_;
+    }
 
-private:
+  private:
     std::vector<Track> home_;
     bool cancelled_ = false;
 };
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

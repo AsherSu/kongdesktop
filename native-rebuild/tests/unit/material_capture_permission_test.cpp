@@ -6,24 +6,22 @@
 
 namespace {
 void Expect(bool value, const char* message) {
-    if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
+    if (!value) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
 }
-}
+} // namespace
 
 int main() {
     using namespace kongdesktop::shell;
     using C = kongdesktop::ui::PageCommand;
-    constexpr C glassSelections[] = {
-        C::CalendarLiquidGlass, C::CalendarFrostedGlass,
-        C::PerformanceLiquidGlass, C::PerformanceFrostedGlass,
-        C::AlmanacLiquidGlass, C::AlmanacFrostedGlass,
-        C::WeatherLiquidGlass, C::WeatherFrostedGlass,
-        C::OrganizerLiquidGlass, C::OrganizerFrostedGlass,
-        C::RadialLiquidGlass, C::RadialFrostedGlass,
-        C::DockLiquidGlass, C::DockFrostedGlass,
-        C::TodayTodoLiquidGlass, C::TodayTodoFrostedGlass,
-        C::IslandMaterialLiquid, C::IslandMaterialFrosted
-    };
+    constexpr C glassSelections[] = {C::CalendarLiquidGlass,     C::CalendarFrostedGlass, C::PerformanceLiquidGlass,
+                                     C::PerformanceFrostedGlass, C::AlmanacLiquidGlass,   C::AlmanacFrostedGlass,
+                                     C::WeatherLiquidGlass,      C::WeatherFrostedGlass,  C::OrganizerLiquidGlass,
+                                     C::OrganizerFrostedGlass,   C::RadialLiquidGlass,    C::RadialFrostedGlass,
+                                     C::DockLiquidGlass,         C::DockFrostedGlass,     C::TodayTodoLiquidGlass,
+                                     C::TodayTodoFrostedGlass,   C::IslandMaterialLiquid, C::IslandMaterialFrosted};
     for (const auto command : glassSelections) {
         Expect(IsGlassMaterialSelection(command), "every explicit glass selection is recognized");
         Expect(ShouldRequestMaterialCaptureAccess(command, false, MaterialCaptureAccessPromptRequired),
@@ -36,13 +34,11 @@ int main() {
         }
     }
 
-    for (const auto command : {
-        C::Invalid, C::Ready, C::IslandEnable, C::IslandResetAppearance,
-        C::DockEnable, C::DockReset, C::CalendarEnable, C::CalendarReset,
-        C::IslandMaterialNone, C::DockNoMaterial, C::CalendarSolid, C::TodayTodoSolid,
-        C::DockAcrylic, C::CalendarAcrylic, C::TodayTodoAcrylic, C::ClockMaterialAcrylic,
-        C::IslandMaterialAcrylic, C::OrganizerAcrylic, C::RadialAcrylic
-    }) {
+    for (const auto command :
+         {C::Invalid, C::Ready, C::IslandEnable, C::IslandResetAppearance, C::DockEnable, C::DockReset,
+          C::CalendarEnable, C::CalendarReset, C::IslandMaterialNone, C::DockNoMaterial, C::CalendarSolid,
+          C::TodayTodoSolid, C::DockAcrylic, C::CalendarAcrylic, C::TodayTodoAcrylic, C::ClockMaterialAcrylic,
+          C::IslandMaterialAcrylic, C::OrganizerAcrylic, C::RadialAcrylic}) {
         Expect(!ShouldRequestMaterialCaptureAccess(command, false, MaterialCaptureAccessPromptRequired),
                "restore, enable, reset and non-glass commands do not request consent");
     }
@@ -54,14 +50,14 @@ int main() {
     choice.Begin(C::IslandMaterialLiquid);
     Expect(choice.Pending(), "the consent operation retains its triggering choice");
     Expect(!choice.Replace(C::Ready), "unrelated page commands do not replace the material choice");
-    Expect(choice.Finish() == C::IslandMaterialLiquid,
-           "an unrelated command preserves the deferred material");
+    Expect(choice.Finish() == C::IslandMaterialLiquid, "an unrelated command preserves the deferred material");
     Expect(!choice.Finish() && !choice.Pending(), "a completed choice can only be applied once");
 
     choice.Begin(C::IslandMaterialLiquid);
     Expect(choice.Replace(C::DockFrostedGlass), "a later glass selection replaces the pending command");
     Expect(choice.Finish() == C::DockFrostedGlass, "only the latest glass choice is applied");
-    for (const auto command : {C::IslandMaterialNone, C::DockNoMaterial, C::CalendarSolid, C::TodayTodoSolid, C::DockAcrylic}) {
+    for (const auto command :
+         {C::IslandMaterialNone, C::DockNoMaterial, C::CalendarSolid, C::TodayTodoSolid, C::DockAcrylic}) {
         choice.Begin(C::DockFrostedGlass);
         Expect(choice.Replace(command), "a non-glass material selection replaces the pending glass choice");
         Expect(choice.Finish() == command && !choice.Finish(),

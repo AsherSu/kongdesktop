@@ -7,7 +7,7 @@ using namespace kongdesktop::todo;
 using namespace todo_test;
 
 namespace {
-void CodecNumberBoundaries(const TodoJsonCodec &codec, const Utc &utc, const std::string &valid) {
+void CodecNumberBoundaries(const TodoJsonCodec& codec, const Utc& utc, const std::string& valid) {
     TodoState output;
     Expect(codec.Decode(valid, output, utc) == Error::None, "numeric boundary sentinel state loads");
     std::string before;
@@ -15,29 +15,25 @@ void CodecNumberBoundaries(const TodoJsonCodec &codec, const Utc &utc, const std
     struct InvalidCase {
         std::string json;
         Error error;
-        const char *message;
+        const char* message;
     };
-    const auto task = [](const char *field, const char *number) {
+    const auto task = [](const char* field, const char* number) {
         return std::string("{\"version\":1,\"tasks\":[{\"id\":\"numeric\",\"title\":\"numeric\",\"") + field +
                "\":" + number + "}]}";
     };
     const std::vector<InvalidCase> cases = {
-        {task("dueAt", "9223372036854775808"), Error::InvalidTime,
-         "unsigned timestamp above int64 maximum rejected"},
+        {task("dueAt", "9223372036854775808"), Error::InvalidTime, "unsigned timestamp above int64 maximum rejected"},
         {task("dueAt", "-9223372036854775809"), Error::InvalidTime, "timestamp below int64 minimum rejected"},
         {task("dueAt", "1e999"), Error::InvalidJson, "floating point overflow rejected"},
         {task("dueAt", "0.5"), Error::InvalidTime, "fractional millisecond timestamp rejected"},
-        {task("revision", "9223372036854775808"), Error::InvalidTask,
-         "task revision above int64 maximum rejected"},
+        {task("revision", "9223372036854775808"), Error::InvalidTask, "task revision above int64 maximum rejected"},
         {task("revision", "-1"), Error::InvalidTask, "negative task revision rejected"},
         {task("revision", "0.5"), Error::InvalidTask, "fractional task revision rejected"},
         {"{\"version\":1,\"revision\":9223372036854775808,\"tasks\":[]}", Error::InvalidJson,
          "root revision above int64 maximum rejected"},
-        {"{\"version\":1,\"revision\":-1,\"tasks\":[]}", Error::InvalidJson,
-         "negative root revision rejected"},
-        {"{\"version\":1,\"revision\":0.5,\"tasks\":[]}", Error::InvalidJson,
-         "fractional root revision rejected"}};
-    for (const auto &entry : cases) {
+        {"{\"version\":1,\"revision\":-1,\"tasks\":[]}", Error::InvalidJson, "negative root revision rejected"},
+        {"{\"version\":1,\"revision\":0.5,\"tasks\":[]}", Error::InvalidJson, "fractional root revision rejected"}};
+    for (const auto& entry : cases) {
         Expect(codec.Decode(entry.json, output, utc) == entry.error, entry.message);
         std::string after;
         Expect(codec.Encode(output, after) == Error::None && after == before,
@@ -76,8 +72,7 @@ int main() {
     Expect(ReminderFor(task).kind == ReminderKind::LegacyAbsolute, "later reminder remains absolute");
     task.schedule.reset();
     Expect(ReminderFor(task).kind == ReminderKind::LegacyAbsolute, "unscheduled reminder remains absolute");
-    Expect(ValidUtf8Length(u8"中文😀", 4) && !ValidUtf8Length(u8"中文😀", 3),
-           "UTF16 lengths count surrogate pairs");
+    Expect(ValidUtf8Length(u8"中文😀", 4) && !ValidUtf8Length(u8"中文😀", 3), "UTF16 lengths count surrogate pairs");
     Expect(!ValidUtf8Length(std::string("\xc0\xaf", 2), 5), "reject invalid UTF8");
     Expect(Trim(u8"\u3000 title \u00a0") == "title", "Unicode whitespace trim");
     Expect(NextOccurrence(At(2024, 1, 31, 10), {Frequency::Monthly, 1}, utc) == At(2024, 2, 29, 10),
@@ -99,8 +94,7 @@ int main() {
                record.view.dueAt == 180001,
            "schedule update shifts untouched fractional reminder and sets dueAt");
     patch.reminder = ReminderDraft{ReminderKind::Relative, 60001, 0, true};
-    Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidReminder,
-           "explicit forged legacy lead rejected");
+    Expect(ApplyPatch(record, patch, false, utc) == Error::InvalidReminder, "explicit forged legacy lead rejected");
     TodoJsonCodec codec;
     TodoState state;
     const std::string json =
@@ -111,8 +105,7 @@ int main() {
            "decode Chinese surrogate escaped emoji and zero");
     std::string encoded;
     Expect(codec.Encode(state, encoded) == Error::None, "encode loaded state");
-    Expect(encoded.find("\"extra\":7") != std::string::npos &&
-               encoded.find("\"reminded\"") != std::string::npos &&
+    Expect(encoded.find("\"extra\":7") != std::string::npos && encoded.find("\"reminded\"") != std::string::npos &&
                encoded.find("\"unknown\"") != std::string::npos,
            "unknown root task nested metadata preserved");
     Expect(state.preservedJson.find("\"tasks\"") == std::string::npos &&
@@ -122,8 +115,7 @@ int main() {
            "typed title is not duplicated in task metadata");
     Expect(codec.Decode("{\"version\":2,\"tasks\":[]}", state, utc) == Error::UnsupportedVersion,
            "unknown version distinguished");
-    Expect(codec.Decode("{\"version\":1,\"tasks\":[],\"outbox\":[]}", state, utc) == Error::None &&
-               state.inlineOutbox,
+    Expect(codec.Decode("{\"version\":1,\"tasks\":[],\"outbox\":[]}", state, utc) == Error::None && state.inlineOutbox,
            "inline empty distinguished");
     Expect(codec.Decode("{\"version\":1,\"tasks\":[]}", state, utc) == Error::None && !state.inlineOutbox,
            "absent inline distinguished");
@@ -132,8 +124,8 @@ int main() {
     const std::string deep = std::string(60, '[') + "0" + std::string(60, ']');
     Expect(codec.Decode(deep, state, utc) == Error::LimitExceeded, "depth limited before parse");
     std::string nestedSchedule =
-        "{\"version\":1,\"tasks\":[{\"id\":\"deep\",\"title\":\"deep\",\"tags\":[\"lume:calendar-schedule:" +
-        deep + "\"]}]}";
+        "{\"version\":1,\"tasks\":[{\"id\":\"deep\",\"title\":\"deep\",\"tags\":[\"lume:calendar-schedule:" + deep +
+        "\"]}]}";
     Expect(codec.Decode(nestedSchedule, state, utc) == Error::LimitExceeded,
            "embedded schedule JSON also obeys depth bound");
     TimeAndValidationCases();

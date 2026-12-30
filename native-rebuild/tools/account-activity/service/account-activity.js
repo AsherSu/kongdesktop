@@ -17,9 +17,16 @@ async function readState(filePath, maxAccounts, now) {
   const limit = maxAccounts * 55 + 1024;
   let file;
   try {
-    file = await fs.open(filePath, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
+    file = await fs.open(
+      filePath,
+      constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0),
+    );
     const stat = await file.stat();
-    if (!stat.isFile() || stat.size > limit || (process.platform !== 'win32' && (stat.mode & 0o077))) {
+    if (
+      !stat.isFile() ||
+      stat.size > limit ||
+      (process.platform !== 'win32' && stat.mode & 0o077)
+    ) {
       throw new Error('Invalid activity state file');
     }
     const buffer = Buffer.alloc(stat.size + 1);
@@ -31,13 +38,24 @@ async function readState(filePath, maxAccounts, now) {
     }
     if (offset !== stat.size) throw new Error('Activity state changed while opening');
     const value = JSON.parse(buffer.toString('utf8', 0, offset));
-    if (value?.schemaVersion !== 1 || typeof value.pepper !== 'string' ||
-        !/^[a-f0-9]{64}$/.test(value.pepper) || !Array.isArray(value.entries) ||
-        value.entries.length > maxAccounts) throw new Error('Invalid activity state');
+    if (
+      value?.schemaVersion !== 1 ||
+      typeof value.pepper !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(value.pepper) ||
+      !Array.isArray(value.entries) ||
+      value.entries.length > maxAccounts
+    )
+      throw new Error('Invalid activity state');
     const accounts = new Map();
     for (const pair of value.entries) {
-      if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' ||
-          !/^[a-f0-9]{32}$/.test(pair[0]) || !Number.isSafeInteger(pair[1]) || pair[1] > now) {
+      if (
+        !Array.isArray(pair) ||
+        pair.length !== 2 ||
+        typeof pair[0] !== 'string' ||
+        !/^[a-f0-9]{32}$/.test(pair[0]) ||
+        !Number.isSafeInteger(pair[1]) ||
+        pair[1] > now
+      ) {
         throw new Error('Invalid activity entry');
       }
       if (pair[1] > now - HOURS_24) accounts.set(pair[0], pair[1]);
@@ -58,11 +76,23 @@ async function replacePrivate(filePath, object) {
   }
 }
 
-function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHOT_INTERVAL_MS,
-  maxAccounts = MAX_ACCOUNTS, onProblem = () => {} } = {}) {
-  if (typeof directory !== 'string' || !path.isAbsolute(directory) ||
-      typeof now !== 'function' || !Number.isSafeInteger(intervalMs) || intervalMs < 0 ||
-      !Number.isSafeInteger(maxAccounts) || maxAccounts < 1 || maxAccounts > MAX_ACCOUNTS) {
+function createAccountActivity({
+  directory,
+  now = Date.now,
+  intervalMs = SNAPSHOT_INTERVAL_MS,
+  maxAccounts = MAX_ACCOUNTS,
+  onProblem = () => {},
+} = {}) {
+  if (
+    typeof directory !== 'string' ||
+    !path.isAbsolute(directory) ||
+    typeof now !== 'function' ||
+    !Number.isSafeInteger(intervalMs) ||
+    intervalMs < 0 ||
+    !Number.isSafeInteger(maxAccounts) ||
+    maxAccounts < 1 ||
+    maxAccounts > MAX_ACCOUNTS
+  ) {
     throw new TypeError('Invalid account activity configuration');
   }
   const aggregatePath = path.join(directory, AGGREGATE_NAME);
@@ -73,7 +103,9 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
   const warn = () => {
     if (problem) return;
     problem = true;
-    try { onProblem(); } catch {}
+    try {
+      onProblem();
+    } catch {}
   };
   function timestamp() {
     const value = now();
@@ -92,7 +124,8 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
   }
   function observe(subject) {
     // Synchronous work on the request path is one small HMAC and Map write.
-    if (closed || !accounts || typeof subject !== 'string' || !subject || subject.length > 512) return;
+    if (closed || !accounts || typeof subject !== 'string' || !subject || subject.length > 512)
+      return;
     try {
       const value = timestamp();
       const hash = createHmac('sha256', pepper).update(subject, 'utf8').digest('hex').slice(0, 32);
@@ -103,7 +136,9 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
         return;
       }
       accounts.set(hash, value);
-    } catch { warn(); }
+    } catch {
+      warn();
+    }
   }
   async function publish() {
     const value = timestamp();
@@ -129,8 +164,17 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
   function flush() {
     if (!accounts) return Promise.resolve(false);
     if (!writing) {
-      writing = publish().then(() => true, () => { warn(); return false; })
-        .finally(() => { writing = undefined; });
+      writing = publish()
+        .then(
+          () => true,
+          () => {
+            warn();
+            return false;
+          },
+        )
+        .finally(() => {
+          writing = undefined;
+        });
     }
     return writing;
   }
@@ -141,12 +185,17 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
         throw new Error('Invalid account activity clock');
       }
       let restored;
-      try { restored = await readState(statePath, maxAccounts, start); }
-      catch (error) { if (error?.code !== 'ENOENT') warn(); }
+      try {
+        restored = await readState(statePath, maxAccounts, start);
+      } catch (error) {
+        if (error?.code !== 'ENOENT') warn();
+      }
       // The account service is a single writer. Remove a leftover temporary
       // file before resuming instead of accumulating private copies on crashes.
       for (const filePath of [statePath, aggregatePath]) {
-        await fs.unlink(`${filePath}.tmp`).catch(error => { if (error?.code !== 'ENOENT') warn(); });
+        await fs.unlink(`${filePath}.tmp`).catch((error) => {
+          if (error?.code !== 'ENOENT') warn();
+        });
       }
       if (closed) return false;
       lastClock = recordingSince = now();
@@ -155,11 +204,16 @@ function createAccountActivity({ directory, now = Date.now, intervalMs = SNAPSHO
       // Restored samples reduce undercounting, but a process downtime could
       // miss events. Only a full window after startup is marked complete.
       if (intervalMs) {
-        timer = setInterval(() => { void flush(); }, intervalMs);
+        timer = setInterval(() => {
+          void flush();
+        }, intervalMs);
         timer.unref();
       }
       return await flush();
-    } catch { warn(); return false; }
+    } catch {
+      warn();
+      return false;
+    }
   })();
   async function close() {
     if (closed) return;

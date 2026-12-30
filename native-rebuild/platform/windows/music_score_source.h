@@ -16,4 +16,4 @@ struct ScoreAudio {
 // from playback; empty on failure, cancellation or sources over 15 minutes.
 ScoreAudio DecodeScoreAudio(const std::string& source, const std::function<bool()>& cancelled);
 
-}  // namespace kongdesktop::music
+} // namespace kongdesktop::music

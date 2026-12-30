@@ -1,0 +1,31 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "endOfLine": "auto",
+  "overrides": [
+    {
+      "files": "kong-plugin-sdk/**/*.{js,mjs,cjs,ts,tsx,jsx}",
+      "options": {
+        "singleQuote": false,
+        "semi": false
+      }
+    },
+    {
+      "files": "kong-render/**/*.{js,mjs,cjs,ts,tsx,jsx}",
+      "options": {
+        "singleQuote": false,
+        "semi": false
+      }
+    },
+    {
+      "files": "native-rebuild/ui/bridge.js",
+      "options": {
+        "singleQuote": false
+      }
+    }
+  ]
+}

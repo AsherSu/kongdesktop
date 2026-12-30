@@ -53,4 +53,4 @@ struct WindowSnapshot {
     bool visible = false;
 };
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

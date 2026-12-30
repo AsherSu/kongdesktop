@@ -10,16 +10,18 @@
 namespace kongdesktop::platform::windows {
 
 class NativeHomeWindow final {
-public:
+  public:
     ~NativeHomeWindow();
     bool Create(HINSTANCE instance, ui::HomeScreenModel& model,
                 std::function<void(const ui::HomeScreenSnapshot&)> onChanged);
-    HWND Handle() const noexcept { return window_; }
+    HWND Handle() const noexcept {
+        return window_;
+    }
     void Close();
     int Run(HINSTANCE instance, ui::HomeScreenModel& model,
             std::function<void(const ui::HomeScreenSnapshot&)> onChanged);
 
-private:
+  private:
     enum ControlId : int {
         HomeButton = 100,
         BeautyButton = 101,
@@ -53,4 +55,4 @@ private:
     std::function<void(const ui::HomeScreenSnapshot&)> onChanged_;
 };
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

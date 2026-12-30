@@ -14,8 +14,7 @@ struct TaskbarPaths {
 };
 // Verifies a pinned manifest and every selected architecture dependency before
 // returning the executable path. Writes only inside the explicit cache root.
-taskbar::Error StageTaskbarPayload(const TaskbarPaths&, bool arm64,
-                                  const std::atomic_bool& cancel,
-                                  std::filesystem::path& executable);
+taskbar::Error StageTaskbarPayload(const TaskbarPaths&, bool arm64, const std::atomic_bool& cancel,
+                                   std::filesystem::path& executable);
 taskbar::Error VerifyTaskbarPayload(const std::filesystem::path&, bool arm64);
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

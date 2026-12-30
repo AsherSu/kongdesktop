@@ -11,7 +11,7 @@
 namespace kongdesktop::window {
 
 class WindowService final : public IService {
-public:
+  public:
     enum class State {
         Ready,
         Running,
@@ -36,10 +36,14 @@ public:
     bool SetClickThrough(WindowId id, bool clickThrough);
     bool UpdateDpi(WindowId id, unsigned int dpi);
     std::optional<WindowSnapshot> Get(WindowId id) const;
-    State state() const noexcept { return state_; }
-    std::size_t size() const noexcept { return windows_.size(); }
+    State state() const noexcept {
+        return state_;
+    }
+    std::size_t size() const noexcept {
+        return windows_.size();
+    }
 
-private:
+  private:
     struct Record {
         WindowSnapshot snapshot{};
         bool visibleBeforeSuspend = false;
@@ -51,4 +55,4 @@ private:
     State state_ = State::Ready;
 };
 
-}  // namespace kongdesktop::window
+} // namespace kongdesktop::window

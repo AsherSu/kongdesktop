@@ -15,7 +15,7 @@ void Expect(bool condition, const char* message) {
         std::exit(1);
     }
 }
-}
+} // namespace
 
 int main() {
     const auto valid = R"({"version":1,"session":"abc","sequence":1,"action":"seek","value":12.5})";
@@ -23,20 +23,22 @@ int main() {
     Expect(command.has_value(), "valid seek command is accepted");
     Expect(command->session == "abc" && command->sequence == 1, "command identity is preserved");
     Expect(command->value == 12.5, "seek value is preserved");
-    const auto prepare = DecodeHostCommand(R"({"version":1,"session":"abc","sequence":2,"action":"prepare","value":120,"follow":true})");
+    const auto prepare =
+        DecodeHostCommand(R"({"version":1,"session":"abc","sequence":2,"action":"prepare","value":120,"follow":true})");
     Expect(prepare && prepare->follow && prepare->value == 120 &&
-        DecodeHostCommand(kongdesktop::music::EncodeHostCommand(*prepare))->follow, "buffering target and follow clock roundtrip");
+               DecodeHostCommand(kongdesktop::music::EncodeHostCommand(*prepare))->follow,
+           "buffering target and follow clock roundtrip");
 
     for (const auto* invalid : {
-        R"({"version":1,"session":"abc","sequence":1,"action":"unknown"})",
-        R"({"version":2,"session":"abc","sequence":1,"action":"play"})",
-        R"({"version":1,"session":"abc","sequence":0,"action":"play"})",
-        R"({"version":1,"session":"abc","sequence":1,"action":"seek","value":-1})",
-        R"({"version":1,"session":"abc","sequence":1,"action":"play","value":1})",
-        R"({"version":1,"session":"abc","sequence":1,"action":"prepare"})",
-        R"({"version":1,"session":"abc","sequence":1,"action":"prepare","value":1,"follow":1})",
-        R"({"version":1,"session":"abc","sequence":1,"action":"play","follow":true})",
-    }) {
+             R"({"version":1,"session":"abc","sequence":1,"action":"unknown"})",
+             R"({"version":2,"session":"abc","sequence":1,"action":"play"})",
+             R"({"version":1,"session":"abc","sequence":0,"action":"play"})",
+             R"({"version":1,"session":"abc","sequence":1,"action":"seek","value":-1})",
+             R"({"version":1,"session":"abc","sequence":1,"action":"play","value":1})",
+             R"({"version":1,"session":"abc","sequence":1,"action":"prepare"})",
+             R"({"version":1,"session":"abc","sequence":1,"action":"prepare","value":1,"follow":1})",
+             R"({"version":1,"session":"abc","sequence":1,"action":"play","follow":true})",
+         }) {
         Expect(!DecodeHostCommand(invalid).has_value(), "invalid command is rejected");
     }
 
@@ -54,17 +56,20 @@ int main() {
     Expect(encoded.find("\"status\":\"ready\"") != std::string::npos, "event contains status");
     Expect(encoded.find("\"trackId\":\"one\"") != std::string::npos, "event contains track identity");
 
-    const auto volume = DecodeHostCommand(R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":0.25})");
-    const auto muted = DecodeHostCommand(R"({"version":1,"session":"s","sequence":2,"action":"setMuted","value":true})");
+    const auto volume =
+        DecodeHostCommand(R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":0.25})");
+    const auto muted =
+        DecodeHostCommand(R"({"version":1,"session":"s","sequence":2,"action":"setMuted","value":true})");
     Expect(volume && volume->value == 0.25 && muted && muted->flag, "native control commands decode");
     Expect(DecodeHostCommand(kongdesktop::music::EncodeHostCommand(*muted))->flag, "mute uses a boolean wire value");
     for (const auto* invalid : {
-        R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":true})",
-        R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":1.1})",
-        R"({"version":1,"session":"s","sequence":1,"action":"setVolume"})",
-        R"({"version":1,"session":"s","sequence":1,"action":"setMuted","value":1})",
-        R"({"version":1,"session":"s","sequence":1,"action":"play","analysis":true})",
-    }) Expect(!DecodeHostCommand(invalid), "invalid controls and analysis requests are rejected");
+             R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":true})",
+             R"({"version":1,"session":"s","sequence":1,"action":"setVolume","value":1.1})",
+             R"({"version":1,"session":"s","sequence":1,"action":"setVolume"})",
+             R"({"version":1,"session":"s","sequence":1,"action":"setMuted","value":1})",
+             R"({"version":1,"session":"s","sequence":1,"action":"play","analysis":true})",
+         })
+        Expect(!DecodeHostCommand(invalid), "invalid controls and analysis requests are rejected");
     event.volume = 0.25;
     event.ready = false;
     event.muted = true;
@@ -72,7 +77,8 @@ int main() {
     event.analysis.bins.fill(0.125);
     const auto roundtrip = kongdesktop::music::DecodeHostEvent(EncodeHostEvent(event));
     Expect(roundtrip && !roundtrip->ready && roundtrip->volume == 0.25 && roundtrip->muted &&
-        roundtrip->analysis.energy == 0.5 && roundtrip->analysis.bins[31] == 0.125, "bounded analysis roundtrips");
+               roundtrip->analysis.energy == 0.5 && roundtrip->analysis.bins[31] == 0.125,
+           "bounded analysis roundtrips");
     auto json = nlohmann::json::parse(EncodeHostEvent(event));
     json["ready"] = "true";
     Expect(!kongdesktop::music::DecodeHostEvent(json.dump()), "buffering readiness must be a boolean");
@@ -85,16 +91,19 @@ int main() {
     using kongdesktop::ui::ParseMusicPageJson;
     const auto pageVolume = ParseMusicPageJson(LR"({"version":1,"scope":"music","action":"setVolume","value":0.3})");
     const auto pageMute = ParseMusicPageJson(LR"({"version":1,"scope":"music","action":"setMuted","value":true})");
-    const auto next = ParseMusicPageJson(LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":"opaque"})");
+    const auto next =
+        ParseMusicPageJson(LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":"opaque"})");
     Expect(pageVolume && pageVolume->volume == 0.3 && pageMute && pageMute->flag && next &&
-        next->action == kongdesktop::ui::MusicAction::InsertNext, "page controls use native typed actions");
+               next->action == kongdesktop::ui::MusicAction::InsertNext,
+           "page controls use native typed actions");
     for (const auto* invalid : {
-        LR"({"version":1,"scope":"music","action":"setVolume","value":2})",
-        LR"({"version":1,"scope":"music","action":"setVolume","value":"0.2"})",
-        LR"({"version":1,"scope":"music","action":"setMuted","value":1})",
-        LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":""})",
-        LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":"x","source":"forged.wav"})",
-    }) Expect(!ParseMusicPageJson(invalid), "page controls cannot inject sources or invalid values");
+             LR"({"version":1,"scope":"music","action":"setVolume","value":2})",
+             LR"({"version":1,"scope":"music","action":"setVolume","value":"0.2"})",
+             LR"({"version":1,"scope":"music","action":"setMuted","value":1})",
+             LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":""})",
+             LR"({"version":1,"scope":"music","action":"insertNext","session":1,"id":"x","source":"forged.wav"})",
+         })
+        Expect(!ParseMusicPageJson(invalid), "page controls cannot inject sources or invalid values");
     kongdesktop::ui::MusicPageState page;
     kongdesktop::music::Track track;
     track.id = "opaque";
@@ -103,15 +112,16 @@ int main() {
     page.snapshot.queue = {track};
     const auto projection = kongdesktop::ui::EncodeMusicPageState(page);
     Expect(projection.find(L"secret") == std::wstring::npos && projection.find(L"source") == std::wstring::npos,
-        "page projection never contains playback sources");
-    const auto lyrics = kongdesktop::ui::EncodeMusicLyrics({1, "netease:123",
-        {{1, 3, "ab", {{1, 1.5, "a"}, {1.5, 2.5, "b"}}, "translation", "romanization"}}});
+           "page projection never contains playback sources");
+    const auto lyrics = kongdesktop::ui::EncodeMusicLyrics(
+        {1, "netease:123", {{1, 3, "ab", {{1, 1.5, "a"}, {1.5, 2.5, "b"}}, "translation", "romanization"}}});
     const auto lyricsJson = nlohmann::json::parse(lyrics);
     Expect(lyricsJson["lines"][0]["words"][1]["endTime"] == 2.5 &&
-        lyricsJson["lines"][0]["translation"] == "translation" &&
-        lyricsJson["lines"][0]["romanization"] == "romanization", "provider timing and both subtitle tracks are preserved");
-    const auto badLyrics = kongdesktop::ui::EncodeMusicLyrics({1, "netease:123",
-        {{1, 3, "ab", {{1, 5, "ab"}}, "translation"}}});
+               lyricsJson["lines"][0]["translation"] == "translation" &&
+               lyricsJson["lines"][0]["romanization"] == "romanization",
+           "provider timing and both subtitle tracks are preserved");
+    const auto badLyrics =
+        kongdesktop::ui::EncodeMusicLyrics({1, "netease:123", {{1, 3, "ab", {{1, 5, "ab"}}, "translation"}}});
     Expect(nlohmann::json::parse(badLyrics)["lines"].empty(), "shared lyric validation rejects out-of-line words");
 
     std::cout << "music host protocol behavior passed\n";

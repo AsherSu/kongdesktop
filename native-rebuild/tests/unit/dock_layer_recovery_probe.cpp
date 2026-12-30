@@ -33,25 +33,27 @@ bool Register(const wchar_t* name, HINSTANCE instance) {
 }
 bool Above(HWND upper, HWND lower) {
     for (HWND window = GetWindow(upper, GW_HWNDNEXT); window; window = GetWindow(window, GW_HWNDNEXT))
-        if (window == lower) return true;
+        if (window == lower)
+            return true;
     return false;
 }
 bool DirectlyAboveVisible(HWND upper, HWND lower) {
     HWND below = GetWindow(upper, GW_HWNDNEXT);
-    while (below && !IsWindowVisible(below)) below = GetWindow(below, GW_HWNDNEXT);
+    while (below && !IsWindowVisible(below))
+        below = GetWindow(below, GW_HWNDNEXT);
     return below == lower;
 }
-}  // namespace
+} // namespace
 
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // A separate desktop keeps EnumWindows()/ManagerCeiling() from seeing the
     // running Kongdesktop manager or the real Dock.
-    HDESK desktop = CreateDesktopW(L"KongdesktopDockLayerProbe", nullptr, nullptr, 0,
-                                   GENERIC_ALL, nullptr);
+    HDESK desktop = CreateDesktopW(L"KongdesktopDockLayerProbe", nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
     Check(SetThreadDesktop(desktop), "switch probe thread to isolated desktop");
-    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
+        return 2;
 
     const HINSTANCE instance = GetModuleHandleW(nullptr);
     Check(Register(L"KongdesktopDockLayerHost", instance), "register host class");
@@ -64,25 +66,24 @@ int main() {
     const RECT& work = monitor.rcWork;
     const RECT& screen = monitor.rcMonitor;
 
-    HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"KongdesktopDockLayerHost", L"",
-                                WS_POPUP, work.left, work.top, work.right - work.left, work.bottom - work.top,
-                                nullptr, nullptr, instance, nullptr);
+    HWND host =
+        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"KongdesktopDockLayerHost", L"", WS_POPUP, work.left,
+                        work.top, work.right - work.left, work.bottom - work.top, nullptr, nullptr, instance, nullptr);
     Check(host != nullptr, "create synthetic desktop host");
     CreateWindowExW(0, L"SHELLDLL_DefView", L"", WS_CHILD, 0, 0, 1, 1, host, nullptr, instance, nullptr);
     ShowWindow(host, SW_SHOWNOACTIVATE);
 
     HWND manager = CreateWindowExW(0, L"KongdesktopOriginalPageWindow", L"Kongdesktop probe manager",
-                                   WS_POPUP | WS_VISIBLE, screen.left, screen.top,
-                                   screen.right - screen.left, screen.bottom - screen.top,
-                                   nullptr, nullptr, instance, nullptr);
+                                   WS_POPUP | WS_VISIBLE, screen.left, screen.top, screen.right - screen.left,
+                                   screen.bottom - screen.top, nullptr, nullptr, instance, nullptr);
     Check(manager != nullptr, "create synthetic fullscreen manager");
     ShowWindow(manager, SW_SHOW);
     SetWindowPos(manager, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     Check(IsWindowVisible(manager) && !IsIconic(manager), "manager is visible and not minimized");
 
     std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false},
-                                  {Kind::Kongdesktop, {}, "Kongdesktop", true},
-                                  {Kind::Pinned, "C:\\Apps\\a.exe", "A", false}};
+                            {Kind::Kongdesktop, {}, "Kongdesktop", true},
+                            {Kind::Pinned, "C:\\Apps\\a.exe", "A", false}};
     DockWindow dock(instance, {});
     Check(dock.Show(items, false), "show Dock in isolated desktop");
     HWND icons = dock.Handle();
@@ -98,8 +99,7 @@ int main() {
     Check(dock.Show(items, false), "recover hidden Dock layers");
     Check(IsWindowVisible(icons) && IsWindowVisible(bar), "both Dock layers are visible again");
     Check(Above(manager, icons), "recovered icons remain below the manager");
-    Check(Above(icons, bar) && DirectlyAboveVisible(icons, bar),
-          "recovered bar remains directly below the icons");
+    Check(Above(icons, bar) && DirectlyAboveVisible(icons, bar), "recovered bar remains directly below the icons");
 
     WINDOWPOS implicit{};
     implicit.hwnd = bar;
@@ -110,10 +110,9 @@ int main() {
     // protection as Kongdesktop's manager, even while Explorer raises its host.
     ShowWindow(manager, SW_HIDE);
     Check(Register(L"KongdesktopProbeBrowser", instance), "register browser class");
-    HWND browser = CreateWindowExW(0, L"KongdesktopProbeBrowser", L"Browser fixture",
-                                   WS_OVERLAPPEDWINDOW | WS_VISIBLE, work.left, work.top,
-                                   work.right - work.left, work.bottom - work.top,
-                                   nullptr, nullptr, instance, nullptr);
+    HWND browser =
+        CreateWindowExW(0, L"KongdesktopProbeBrowser", L"Browser fixture", WS_OVERLAPPEDWINDOW | WS_VISIBLE, work.left,
+                        work.top, work.right - work.left, work.bottom - work.top, nullptr, nullptr, instance, nullptr);
     Check(browser != nullptr, "create ordinary application");
     ShowWindow(browser, SW_SHOWMAXIMIZED);
     SetWindowPos(browser, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -131,4 +130,3 @@ int main() {
     std::printf("dock layer recovery passed\n");
     return 0;
 }
-

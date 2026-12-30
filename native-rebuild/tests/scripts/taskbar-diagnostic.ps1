@@ -45,7 +45,8 @@ public static class KongdesktopTaskbarDiagnosticNative20261018 {
 
 try {
     Add-Type -TypeDefinition $nativeSource -Language CSharp
-} catch [System.Management.Automation.AddTypeAlreadyExistsException] {
+}
+catch [System.Management.Automation.AddTypeAlreadyExistsException] {
     # The script is allowed to be run more than once in the same PowerShell.
 }
 
@@ -61,11 +62,11 @@ function Get-WindowInfo([IntPtr] $hwnd, [string] $className) {
     [void]$native::GetWindowRect($hwnd, [ref]$rect)
     [void]$native::GetWindowThreadProcessId($hwnd, [ref]$processId)
     [pscustomobject]@{
-        class = $className
-        hwnd = (Hex $hwnd)
-        pid = $processId
+        class   = $className
+        hwnd    = (Hex $hwnd)
+        pid     = $processId
         visible = [bool]$native::IsWindowVisible($hwnd)
-        rect = @{ left=$rect.left; top=$rect.top; right=$rect.right; bottom=$rect.bottom }
+        rect    = @{ left = $rect.left; top = $rect.top; right = $rect.right; bottom = $rect.bottom }
     }
 }
 
@@ -84,7 +85,7 @@ function Get-TaskbarWindows {
 }
 
 function Read-Accent([IntPtr] $hwnd) {
-    $result = [ordered]@{ apiCallable=$false; getError=$null; accent=$null }
+    $result = [ordered]@{ apiCallable = $false; getError = $null; accent = $null }
     try {
         $policy = [Activator]::CreateInstance($native.GetNestedType('ACCENT_POLICY'))
         $size = [Runtime.InteropServices.Marshal]::SizeOf($policy)
@@ -103,20 +104,23 @@ function Read-Accent([IntPtr] $hwnd) {
                     state=$actual.AccentState; flags=$actual.AccentFlags
                     gradientColor=('0x{0:X8}' -f ([uint32]$actual.GradientColor)); animation=$actual.AnimationId
                 }
-            } else { $result.getError = [Runtime.InteropServices.Marshal]::GetLastWin32Error() }
-        } finally { [Runtime.InteropServices.Marshal]::FreeHGlobal($memory) }
-    } catch [EntryPointNotFoundException] { $result.getError = 'EntryPointNotFound' }
-      catch { $result.getError = $_.Exception.Message }
+            }
+            else { $result.getError = [Runtime.InteropServices.Marshal]::GetLastWin32Error() }
+        }
+        finally { [Runtime.InteropServices.Marshal]::FreeHGlobal($memory) }
+    }
+    catch [EntryPointNotFoundException] { $result.getError = 'EntryPointNotFound' }
+    catch { $result.getError = $_.Exception.Message }
     return [pscustomobject]$result
 }
 
 $taskbars = @(Get-TaskbarWindows)
-$composition = [ordered]@{ dwmEnabled=$null; hresult=$null }
+$composition = [ordered]@{ dwmEnabled = $null; hresult = $null }
 $dwmEnabled = $false
 $composition.hresult = $native::DwmIsCompositionEnabled([ref]$dwmEnabled)
 $composition.dwmEnabled = $dwmEnabled
 
- $appbar = [Activator]::CreateInstance($native.GetNestedType('APPBARDATA'))
+$appbar = [Activator]::CreateInstance($native.GetNestedType('APPBARDATA'))
 $appbar.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($appbar)
 $appbarState = $native::SHAppBarMessage(4, [ref]$appbar) # ABM_GETSTATE
 
@@ -126,18 +130,18 @@ $api = [ordered]@{
     setWindowCompositionAttribute = (Hex ($native::GetProcAddress($user32, 'SetWindowCompositionAttribute')))
 }
 
-$conflicts = @(@('TranslucentTB','ExplorerPatcher','StartAllBack','LumeTaskbarCore') | ForEach-Object {
-    Get-Process -Name $_ -ErrorAction SilentlyContinue | ForEach-Object {
-        [pscustomobject]@{ name=$_.ProcessName; id=$_.Id; path=$_.Path }
-    }
-})
+$conflicts = @(@('TranslucentTB', 'ExplorerPatcher', 'StartAllBack', 'LumeTaskbarCore') | ForEach-Object {
+        Get-Process -Name $_ -ErrorAction SilentlyContinue | ForEach-Object {
+            [pscustomobject]@{ name = $_.ProcessName; id = $_.Id; path = $_.Path }
+        }
+    })
 
 $explorer = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object {
-    [pscustomobject]@{ id=$_.Id; responding=$_.Responding; path=$_.Path }
-})
+        [pscustomobject]@{ id = $_.Id; responding = $_.Responding; path = $_.Path }
+    })
 $gpu = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object {
-    [pscustomobject]@{ name=$_.Name; driverVersion=$_.DriverVersion; status=$_.Status }
-})
+        [pscustomobject]@{ name = $_.Name; driverVersion = $_.DriverVersion; status = $_.Status }
+    })
 $kongdesktopStatePath = Join-Path $env:LOCALAPPDATA 'Kongdesktop	askbar-state.json'
 $kongdesktopState = $null
 $kongdesktopStatePath = Join-Path (Join-Path $env:LOCALAPPDATA 'Kongdesktop') 'taskbar-state.json'
@@ -148,35 +152,37 @@ if (Test-Path -LiteralPath $kongdesktopStatePath) {
             exists=$true; lastWrite=(Get-Item -LiteralPath $kongdesktopStatePath).LastWriteTime.ToString('o')
             enabled=$raw.enabled; transparentTaskbar=$raw.transparentTaskbar
             autoHideTaskbar=$raw.autoHideTaskbar; ownsCore=$raw.ownsCore
-            appearances=if($raw.appearances){$raw.appearances.Count}else{0}; pendingRecovery=($raw.ownsCore -or $raw.appearances.Count -gt 0)
+            appearances=if ($raw.appearances) { $raw.appearances.Count }else { 0 }; pendingRecovery=($raw.ownsCore -or $raw.appearances.Count -gt 0)
         }
-    } catch { $kongdesktopState = [ordered]@{ exists=$true; parseError=$_.Exception.Message } }
-} else { $kongdesktopState = [ordered]@{ exists=$false } }
+    }
+    catch { $kongdesktopState = [ordered]@{ exists = $true; parseError = $_.Exception.Message } }
+}
+else { $kongdesktopState = [ordered]@{ exists = $false } }
 
 $accent = @()
 foreach ($taskbar in $taskbars) {
     $hwndText = $taskbar.hwnd
-    $hwnd = [IntPtr]::new([Convert]::ToInt64($hwndText.Substring(2),16))
-    $accent += [pscustomobject]@{ class=$taskbar.class; hwnd=$taskbar.hwnd; result=(Read-Accent $hwnd) }
+    $hwnd = [IntPtr]::new([Convert]::ToInt64($hwndText.Substring(2), 16))
+    $accent += [pscustomobject]@{ class = $taskbar.class; hwnd = $taskbar.hwnd; result = (Read-Accent $hwnd) }
 }
 
 $report = [ordered]@{
-    generatedAt=(Get-Date).ToUniversalTime().ToString('o')
-    powershell=$PSVersionTable.PSVersion.ToString(); os=(Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture)
-    remoteSession=([bool]([Environment]::GetEnvironmentVariable('SESSIONNAME') -like 'RDP-*'))
-    sessionName=[Environment]::GetEnvironmentVariable('SESSIONNAME')
-    isAdministrator=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    generatedAt     =(Get-Date).ToUniversalTime().ToString('o')
+    powershell=$PSVersionTable.PSVersion.ToString(); os=(Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, OSArchitecture)
+    remoteSession   =([bool]([Environment]::GetEnvironmentVariable('SESSIONNAME') -like 'RDP-*'))
+    sessionName     =[Environment]::GetEnvironmentVariable('SESSIONNAME')
+    isAdministrator =([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     composition=$composition; api=$api; taskbars=$taskbars; accent=$accent
     appbarState=$appbarState; explorer=$explorer; gpu=$gpu; conflicts=$conflicts; kongdesktopState=$kongdesktopState
-    likelyCauses=@(
+    likelyCauses    =@(
         if (!$taskbars.Count) { 'taskbar-window-not-found' }
         if ($composition.dwmEnabled -eq $false) { 'dwm-disabled' }
         if ($conflicts.Count) { 'other-taskbar-tool-or-core-conflict' }
-        if ($accent | Where-Object {$_.result.getError -eq 87}) { 'win10-classic-accent-read-rejected-error-87-compatible-fallback' }
-        elseif ($accent | Where-Object {$_.result.apiCallable -eq $false -or $null -ne $_.result.getError}) { 'composition-api-unavailable-or-read-failed' }
+        if ($accent | Where-Object { $_.result.getError -eq 87 }) { 'win10-classic-accent-read-rejected-error-87-compatible-fallback' }
+        elseif ($accent | Where-Object { $_.result.apiCallable -eq $false -or $null -ne $_.result.getError }) { 'composition-api-unavailable-or-read-failed' }
         if ($remoteSession) { 'remote-session-rendering-may-change-composition' }
     )
 }
 $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $reportPath -Encoding UTF8
 Write-Output "REPORT=$reportPath"
-Write-Output ("TASKBARS={0} DWM={1} API_GET={2} CONFLICTS={3}" -f $taskbars.Count,$composition.dwmEnabled,$api.getWindowCompositionAttribute,$conflicts.Count)
+Write-Output ("TASKBARS={0} DWM={1} API_GET={2} CONFLICTS={3}" -f $taskbars.Count, $composition.dwmEnabled, $api.getWindowCompositionAttribute, $conflicts.Count)

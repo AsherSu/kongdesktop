@@ -61,7 +61,9 @@ fn delta(previous: &[u8], next: &[u8]) -> Vec<u8> {
 impl PatchWriter {
     // Repeat the last response verbatim, without evaluating a JS event twice.
     pub fn resend(&self, output: &mut impl Write) -> io::Result<()> {
-        if self.sequence == 0 { return Err(io::Error::other("no patch to repeat")); }
+        if self.sequence == 0 {
+            return Err(io::Error::other("no patch to repeat"));
+        }
         let size = self.previous.len() as u32;
         let mut packet = Vec::with_capacity(20 + self.previous.len());
         packet.extend_from_slice(b"KGP1");
@@ -141,7 +143,7 @@ mod tests {
             let mut repeated = Vec::new();
             writer.resend(&mut repeated).unwrap();
             assert_eq!(&repeated[4..8], &bytes[4..8]);
-            assert_eq!(&repeated[8..12], &[0;4]);
+            assert_eq!(&repeated[8..12], &[0; 4]);
             assert_eq!(&repeated[20..], text.as_bytes());
             previous = out;
         }

@@ -32,29 +32,45 @@ bool IsQQNotificationSource(std::wstring_view appUserModelId);
 bool IsQQExecutablePath(std::wstring_view path);
 bool IsWeChatExecutablePath(std::wstring_view path);
 bool MatchesInstalledNotificationApp(std::string_view source, std::wstring_view identity, std::wstring_view target);
-enum class QQNotificationAccess { Unspecified, Allowed, Denied, Unavailable };
-enum class QQNotificationChannel { Disabled, System, Attention, AccessRequired, Denied, Unavailable };
-enum class NotificationOpenOrigin { Popup, History };
+enum class QQNotificationAccess {
+    Unspecified,
+    Allowed,
+    Denied,
+    Unavailable
+};
+enum class QQNotificationChannel {
+    Disabled,
+    System,
+    Attention,
+    AccessRequired,
+    Denied,
+    Unavailable
+};
+enum class NotificationOpenOrigin {
+    Popup,
+    History
+};
 // Only existing Windows access can expose notification content. Every other
 // state uses content-free Shell attention without requesting permission.
-QQNotificationChannel SelectQQNotificationChannel(bool enabled, bool packaged,
-                                                   QQNotificationAccess access, bool systemUsable);
+QQNotificationChannel SelectQQNotificationChannel(bool enabled, bool packaged, QQNotificationAccess access,
+                                                  bool systemUsable);
 // Shared event/snapshot deduplication. Only stable numeric identity metadata is
 // retained. At capacity, older creations are dropped rather than replayed.
 class QQNotificationDeduplicator final {
-public:
+  public:
     static constexpr std::size_t Capacity = 2048;
     void Reset(std::int64_t listeningSince);
     bool CanAccept(std::uint32_t id, std::int64_t creationTime) const;
     bool Accept(std::uint32_t id, std::int64_t creationTime);
-private:
+
+  private:
     std::int64_t since_ = 0, discardedThrough_ = 0;
     std::deque<std::pair<std::string, std::int64_t>> order_;
     std::unordered_set<std::string> seen_;
 };
 
 class IslandNotificationReceiver final {
-public:
+  public:
     IslandNotificationReceiver();
     ~IslandNotificationReceiver();
     IslandNotificationReceiver(const IslandNotificationReceiver&) = delete;
@@ -72,9 +88,10 @@ public:
     // its verified Windows Start entry using locally discovered metadata.
     bool OpenApp(std::string_view source, NotificationOpenOrigin origin = NotificationOpenOrigin::Popup);
     void Shutdown();
-private:
+
+  private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
     std::thread worker_;
 };
-}
+} // namespace kongdesktop::platform::windows

@@ -7,9 +7,9 @@
 namespace kongdesktop::platform::windows {
 
 class LocalSettingsFileStore final : public settings::IFileStore {
-public:
+  public:
     bool Read(const std::string& path, std::string& out) const override;
-    bool ReadBounded(const std::string& path,std::size_t limit,std::string& out) const override;
+    bool ReadBounded(const std::string& path, std::size_t limit, std::string& out) const override;
     bool Exists(const std::string& path) const override;
     bool Write(const std::string& path, const std::string& value) override;
     bool Rename(const std::string& from, const std::string& to) override;
@@ -58,4 +58,4 @@ std::string GetApplicationSettingsPath();
 std::string GetDiagnosticsPath();
 std::string GetAccountRootPath();
 
-}  // namespace kongdesktop::platform::windows
+} // namespace kongdesktop::platform::windows

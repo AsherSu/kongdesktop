@@ -9,7 +9,7 @@
 namespace kongdesktop {
 
 class ServiceContainer final {
-public:
+  public:
     enum class State {
         Ready,
         Running,
@@ -33,13 +33,17 @@ public:
     void Resume();
     void Dispose();
 
-    State state() const noexcept { return state_; }
-    std::size_t size() const noexcept { return services_.size(); }
+    State state() const noexcept {
+        return state_;
+    }
+    std::size_t size() const noexcept {
+        return services_.size();
+    }
 
-private:
+  private:
     std::vector<std::unique_ptr<IService>> services_;
     std::size_t startedServices_ = 0;
     State state_ = State::Ready;
 };
 
-}  // namespace kongdesktop
+} // namespace kongdesktop
