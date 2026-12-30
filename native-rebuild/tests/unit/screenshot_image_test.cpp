@@ -1,6 +1,8 @@
 #include "platform/windows/screenshot/screenshot_image.h"
+#include "apps/shell/hub_screenshot.h"
 #include <objidl.h>
 #include <gdiplus.h>
+#include <wincrypt.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -105,6 +107,35 @@ void Pngs(){
         Expect(existing.good(),"write test-owned original destination");
     }
     GdiSession gdiplus;
+    std::vector<std::uint8_t> encoded;
+    Expect(EncodePng(original,encoded),"encode synthetic PNG to memory");
+    Expect(encoded.size()>8&&std::equal(encoded.begin(),encoded.begin()+8,
+           reinterpret_cast<const std::uint8_t*>("\x89PNG\r\n\x1a\n")),"memory PNG signature");
+    const auto previous=encoded;
+    Expect(!EncodePng({},encoded)&&encoded==previous,"invalid memory PNG preserves output");
+    IStream* stream=nullptr;
+    Expect(SUCCEEDED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)),"create memory PNG stream");
+    ULONG written=0;
+    Expect(SUCCEEDED(stream->Write(encoded.data(),static_cast<ULONG>(encoded.size()),&written))&&written==encoded.size(),"write memory PNG stream");
+    LARGE_INTEGER start{};Expect(SUCCEEDED(stream->Seek(start,STREAM_SEEK_SET,nullptr)),"rewind memory PNG stream");
+    {
+        Gdiplus::Bitmap decoded(stream);
+        Expect(decoded.GetLastStatus()==Gdiplus::Ok&&decoded.GetWidth()==3&&decoded.GetHeight()==2,"decode memory PNG dimensions");
+        Gdiplus::Color pixel;
+        Expect(decoded.GetPixel(1,1,&pixel)==Gdiplus::Ok&&pixel.GetValue()==original.pixels[4],"memory PNG preserves pixel colors");
+    }
+    stream->Release();
+    Image large{2048,2048,{}};
+    large.pixels.resize(static_cast<std::size_t>(large.width)*large.height);
+    std::uint32_t random=0x12345678u;
+    for(auto& pixel:large.pixels){
+        random^=random<<13;random^=random>>17;random^=random<<5;
+        pixel=0xff000000u|(random&0x00ffffffu);
+    }
+    Expect(!EncodePng(large,encoded)&&encoded==previous,"oversized PNG is rejected without replacing output");
+    Image untouched=original;
+    Expect(!GrabScreenRegion({1,1,1,2},untouched),"empty screen bounds rejected");
+    Same(untouched,original,"invalid screen bounds preserve output");
     Expect(WritePng(original,file.wstring()),"synthetic PNG save succeeds");
     RoundTrip(file,original);
     const auto bytes=Bytes(file);
@@ -132,12 +163,65 @@ void Pngs(){
            "successful replacement leaves only destination");
     Same(original,Sample(),"PNG encoding never changes the source");
 }
+void ClientVisibility(){
+    using kongdesktop::shell::RestoreScreenshotForeground;
+    Expect(RestoreScreenshotForeground(1,1,2,2),"restore foreground when hide caused focus change");
+    Expect(!RestoreScreenshotForeground(1,1,2,3),"do not steal focus after another window is selected");
+    Expect(!RestoreScreenshotForeground(2,1,2,2),"do not activate a previously background window");
+    struct Port {
+        bool visible=true,hideWorks=true,restoreWorks=true,failCapture=false;
+        int captures=0,restores=0;
+        bool Ready()const{return visible;}
+        void Hide(){if(hideWorks)visible=false;}
+        bool Hidden()const{return !visible;}
+        void Restore(){++restores;if(restoreWorks)visible=true;}
+        void WaitForComposition(){}
+        int Capture(){++captures;if(failCapture)throw std::runtime_error("capture failed");return 42;}
+    };
+    Port success;
+    Expect(kongdesktop::shell::CaptureWithoutClient(success)==42&&success.visible&&success.captures==1,"capture hides and restores client");
+    Port hiddenFailure;hiddenFailure.hideWorks=false;
+    bool threw=false;
+    try{kongdesktop::shell::CaptureWithoutClient(hiddenFailure);}catch(const std::runtime_error&){threw=true;}
+    Expect(threw&&hiddenFailure.visible&&hiddenFailure.captures==0,"failed hide never captures");
+    Port captureFailure;captureFailure.failCapture=true;
+    threw=false;
+    try{kongdesktop::shell::CaptureWithoutClient(captureFailure);}catch(const std::runtime_error&){threw=true;}
+    Expect(threw&&captureFailure.visible&&captureFailure.restores==1,"failed capture restores client");
+    Port invisible;invisible.visible=false;
+    threw=false;
+    try{kongdesktop::shell::CaptureWithoutClient(invisible);}catch(const std::runtime_error&){threw=true;}
+    Expect(threw&&invisible.captures==0&&invisible.restores==0,"previously hidden client stays hidden");
+    Port restoreFailure;restoreFailure.restoreWorks=false;
+    threw=false;
+    try{kongdesktop::shell::CaptureWithoutClient(restoreFailure);}catch(const std::runtime_error&){threw=true;}
+    Expect(threw&&restoreFailure.restores==2,"failed restoration is reported and retried");
+}
+void ScreenshotBase64(){
+    constexpr std::size_t limit=10u*1024u*1024u;
+    std::string encoded="unchanged";
+    Expect(!EncodeScreenshotBase64({},encoded)&&encoded=="unchanged","empty screenshot is rejected");
+    for(const std::size_t size:std::vector<std::size_t>{1024u*1024u+1u,limit}){
+        std::vector<std::uint8_t> bytes(size);
+        for(std::size_t i=0;i<bytes.size();++i)bytes[i]=static_cast<std::uint8_t>(i%251);
+        Expect(EncodeScreenshotBase64(bytes,encoded),"screenshot base64 accepts images larger than 1 MB");
+        Expect(encoded.size()==4*((size+2)/3),"screenshot base64 length");
+        DWORD length=0;
+        Expect(CryptStringToBinaryA(encoded.data(),static_cast<DWORD>(encoded.size()),CRYPT_STRING_BASE64,nullptr,&length,nullptr,nullptr)!=FALSE,"read base64 length");
+        std::vector<std::uint8_t> decoded(length);
+        Expect(CryptStringToBinaryA(encoded.data(),static_cast<DWORD>(encoded.size()),CRYPT_STRING_BASE64,decoded.data(),&length,nullptr,nullptr)!=FALSE,"decode screenshot base64");
+        decoded.resize(length);
+        Expect(decoded==bytes,"screenshot base64 preserves bytes");
+    }
+    encoded="unchanged";
+    Expect(!EncodeScreenshotBase64(std::vector<std::uint8_t>(limit+1),encoded)&&encoded=="unchanged","oversized screenshot is rejected");
+}
 }
 int main(int argc,char** argv){
     try {
         const std::string group=argc>1?argv[1]:"all";
         if(group!="png"){Crops();SaveErrors();ClipboardRoundTrip();}
-        if(group!="crop")Pngs();
+        if(group!="crop"){Pngs();ClientVisibility();ScreenshotBase64();}
         std::cout<<"PASS screenshot image "<<group<<" (synthetic only; no capture, dialog or clipboard)\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"FAIL "<<error.what()<<'\n';return 1;}

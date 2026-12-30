@@ -22,8 +22,8 @@ test('only requested fields are exposed, with explicit revoke and grant commands
   assert.ok(commands.action('widget-grant-18'));
   assert.deepEqual(sent,['v1|widget|revoke|2','v1|widget|grant|18']);
   assert.ok(commands.action('widget-grant-145'));
-  assert.equal(bridge.send('widget','grant',160),true);
-  assert.equal(bridge.send('widget','grant',161),false);
+  assert.equal(bridge.send('widget','grant',176),true);
+  assert.equal(bridge.send('widget','grant',177),false);
 });
 test('V2 widgets keep catalog indices but do not replace the performance renderer',()=>{
   const standalone={...plugin,standalone:true};
@@ -109,6 +109,22 @@ test('application status permission keeps expanded island plugins in the catalog
   const html=performancePage(reduce(initialState(),{type:'host',message:data}));
   assert.match(html,/应用状态 · 关/);
   assert.match(html,/widget-grant-145"/);
+});
+
+test('storage permission preserves the catalog and supports explicit access control',()=>{
+  const item={...plugin,standalone:true,storage:true,denied:1024};
+  const data=message(0,[{...plugin,id:'org.other',standalone:true,storage:false},item]);
+  assert.equal(validHostMessage(data),true);
+  assert.equal(validHostMessage(message(0,[{...item,storage:false}])),false);
+  assert.equal(validHostMessage(message(0,[{...item,storage:'yes'}])),false);
+  assert.equal(validHostMessage(message(0,[{...item,denied:2048}])),false);
+  const html=performancePage(reduce(initialState(),{type:'host',message:data}));
+  assert.match(html,/widget-grant-162"/);
+  const sent=[];
+  const bridge=createBridge({postMessage:v=>sent.push(v)});
+  const commands=createComponentSettingsCommands({getState:()=>({}),send:(...args)=>bridge.send(...args)});
+  assert.ok(commands.action('widget-grant-162'));
+  assert.deepEqual(sent,['v1|widget|grant|162']);
 });
 
 test('container plugins are managed separately from performance renderers',async()=>{

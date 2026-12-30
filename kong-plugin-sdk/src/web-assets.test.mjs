@@ -9,6 +9,7 @@ import { compile } from "./compile.mjs"
 import { launchPackage } from "./gpu.mjs"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { runInNewContext } from "node:vm"
 
 test("large web modules stay out of the QuickJS launch envelope",()=>{
   const web={"web/index.html":Buffer.from("<canvas></canvas>").toString("base64"),
@@ -86,6 +87,39 @@ test("webScene projects compile with local resources and advertise both runtime 
   const pack=await compile(root,JSON.parse(readFileSync(join(root,"manifest.json"),"utf8")))
   assert.ok(pack.manifest.requires.includes("paint.webScene"))
   assert.ok(pack.manifest.requires.includes("package.webAssets"))
+  assert.ok(!pack.manifest.requires.includes("paint.webSceneTransparent"))
   assert.ok(pack.web["web/index.html"])
   assert.doesNotThrow(()=>verifyIntegrity(pack))
+})
+
+test("webScene accepts multi-disk data and bounds UTF-8 uniforms",async t=>{
+  const root=mkdtempSync(join(tmpdir(),"kong-web-storage-"));t.after(()=>rmSync(root,{recursive:true,force:true}))
+  mkdirSync(join(root,"web"));mkdirSync(join(root,"assets"))
+  const manifest={apiVersion:2,id:"dev.test.web-storage",name:"Storage",version:"1.0.0",kind:"widget",
+    entry:"widget.tsx",permissions:["system.storage.read"],requires:["paint.webSceneTransparent"]}
+  writeFileSync(join(root,"widget.tsx"),`import {widget,kong} from "@kong/widget"
+    export default widget({size:[200,100]},()=> <webScene source="web/index.html"
+      fallbackImage="assets/fallback.png" uniforms={{volumes:kong.storage.volumes??""}}/>)`)
+  writeFileSync(join(root,"web","index.html"),"<canvas></canvas>")
+  const pack=await compile(root,manifest)
+  assert.ok(pack.manifest.requires.includes("paint.webSceneTransparent"))
+  const app=runInNewContext(pack.script+"\nentry",{console}).default
+  const drives=Array.from({length:26},(_,i)=>({name:String.fromCharCode(65+i)+":",
+    totalBytes:9007199254740991,freeBytes:4503599627370495,availableBytes:4503599627370495}))
+  const volumes=JSON.stringify(drives)
+  assert.ok(volumes.length>512&&volumes.length<=4096)
+  const base={event:"mount",width:200,height:100,allowed:1<<10,time:0,sampleTime:1}
+  const frame=app.render({...base,data:{storage:volumes}})
+  assert.equal(frame.patch.put.find(([,node])=>node.webScene)?.[1].webScene.uniforms.volumes,volumes)
+  assert.throws(()=>app.render({...base,event:"update",data:{storage:"界".repeat(1366)}}),/Invalid WebGL scene descriptor/)
+  if(process.env.KONG_WIDGET_BIN){
+    const {allowed,...hostFrame}=base
+    const messages=[{hello:1,apiVersion:2,renderer:1,allowed:1<<10},launchPackage(pack),
+      {...hostFrame,data:{storage:null}},{...hostFrame,event:"update",data:{storage:volumes}}]
+    const result=spawnSync(join(process.env.KONG_WIDGET_BIN,"KongPluginHost.exe"),[],
+      {input:messages.map(JSON.stringify).join("\n")+"\n",encoding:"utf8",timeout:5000,windowsHide:true})
+    assert.equal(result.status,0,result.stderr)
+    const update=JSON.parse(result.stdout.trim().split("\n")[2])
+    assert.equal(update.patch.put.find(([,node])=>node.webScene)?.[1].webScene.uniforms.volumes,volumes)
+  }
 })

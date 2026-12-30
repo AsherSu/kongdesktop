@@ -3,6 +3,7 @@
 #include "plugin_runtime_log.h"
 #include "apps/shell/plugins/plugin_installer.h"
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/widget_storage.h"
 #include "apps/shell/plugins/widget_state.h"
 #include "plugin_settings.h"
 #include "widget_patrol.h"
@@ -218,6 +219,7 @@ struct DesktopWidgets::Instance {
                 if(localMonitor&&sampled.exchange(false)){
                     auto sample=localMonitor->Latest();
                     auto metrics=Metrics::From(sample?*sample:performance::Snapshot{});
+                    if(package.Allowed()&(1u<<10))metrics.storage=StorageReading();
                     if((package.Allowed()&32)&&owner.readWeather)owner.readWeather(metrics);
                     host.Update(std::move(metrics));
                 }

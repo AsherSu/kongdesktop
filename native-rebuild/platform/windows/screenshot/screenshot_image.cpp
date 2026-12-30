@@ -1,6 +1,7 @@
 #include "platform/windows/screenshot/screenshot_image.h"
 #include <commdlg.h>
 #include <objidl.h>
+#include <wincrypt.h>
 #include <gdiplus.h>
 #include <algorithm>
 #include <array>
@@ -14,6 +15,7 @@
 
 namespace kongdesktop::platform::windows::capture {
 namespace {
+constexpr std::size_t MaxScreenshotBytes=10u*1024u*1024u;
 // Bound each uncompressed image to 256 MB before allocating or using GDI strides.
 constexpr std::size_t MaxPixels=64000000u;
 bool Dimensions(int width,int height){
@@ -70,12 +72,13 @@ bool PngEncoder(CLSID& result){
 }
 }
 
-bool GrabDesktop(Image& output,POINT& origin){
+bool GrabScreenRegion(const RECT& bounds,Image& output){
     try {
         PhysicalCoordinates coordinates;
         if(!coordinates.previous)return false;
-        const int width=GetSystemMetrics(SM_CXVIRTUALSCREEN),height=GetSystemMetrics(SM_CYVIRTUALSCREEN);
-        const POINT topLeft{GetSystemMetrics(SM_XVIRTUALSCREEN),GetSystemMetrics(SM_YVIRTUALSCREEN)};
+        const auto w=static_cast<long long>(bounds.right)-bounds.left,h=static_cast<long long>(bounds.bottom)-bounds.top;
+        if(w<=0||h<=0||w>(std::numeric_limits<int>::max)()||h>(std::numeric_limits<int>::max)())return false;
+        const int width=static_cast<int>(w),height=static_cast<int>(h);
         if(!Dimensions(width,height))return false;
         Image captured{width,height,{}};
         captured.pixels.resize(static_cast<std::size_t>(width)*static_cast<std::size_t>(height));
@@ -91,10 +94,54 @@ bool GrabDesktop(Image& output,POINT& origin){
         const auto previous=SelectObject(surface.memory,surface.bitmap);
         if(!previous||previous==HGDI_ERROR)return false;
         surface.previous=previous;
-        if(!BitBlt(surface.memory,0,0,width,height,surface.desktop,topLeft.x,topLeft.y,SRCCOPY|CAPTUREBLT)||!GdiFlush())return false;
+        if(!BitBlt(surface.memory,0,0,width,height,surface.desktop,bounds.left,bounds.top,SRCCOPY|CAPTUREBLT)||!GdiFlush())return false;
         const auto* pixels=static_cast<const std::uint32_t*>(bits);
         for(std::size_t i=0;i<captured.pixels.size();++i)captured.pixels[i]=pixels[i]|0xff000000u;
-        output=std::move(captured);origin=topLeft;return true;
+        output=std::move(captured);return true;
+    }catch(const std::exception&){return false;}
+}
+
+bool GrabDesktop(Image& output,POINT& origin){
+    PhysicalCoordinates coordinates;
+    if(!coordinates.previous)return false;
+    const POINT topLeft{GetSystemMetrics(SM_XVIRTUALSCREEN),GetSystemMetrics(SM_YVIRTUALSCREEN)};
+    const int width=GetSystemMetrics(SM_CXVIRTUALSCREEN),height=GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if(!Dimensions(width,height))return false;
+    const RECT bounds{topLeft.x,topLeft.y,topLeft.x+width,topLeft.y+height};
+    if(!GrabScreenRegion(bounds,output))return false;
+    origin=topLeft;return true;
+}
+
+bool EncodePng(const Image& image,std::vector<std::uint8_t>& output){
+    if(!Valid(image))return false;
+    try {
+        CLSID encoder{};if(!PngEncoder(encoder))return false;
+        Stream stream;
+        if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream.value)))return false;
+        Gdiplus::Bitmap bitmap(image.width,image.height,image.width*4,PixelFormat32bppARGB,
+            reinterpret_cast<BYTE*>(const_cast<std::uint32_t*>(image.pixels.data())));
+        if(bitmap.GetLastStatus()!=Gdiplus::Ok||bitmap.Save(stream.value,&encoder,nullptr)!=Gdiplus::Ok)return false;
+        STATSTG stat{};
+        if(FAILED(stream.value->Stat(&stat,STATFLAG_NONAME))||!stat.cbSize.QuadPart||stat.cbSize.QuadPart>MaxScreenshotBytes)return false;
+        LARGE_INTEGER start{};if(FAILED(stream.value->Seek(start,STREAM_SEEK_SET,nullptr)))return false;
+        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(stat.cbSize.QuadPart));
+        ULONG read=0;
+        if(FAILED(stream.value->Read(bytes.data(),static_cast<ULONG>(bytes.size()),&read))||read!=bytes.size())return false;
+        output=std::move(bytes);return true;
+    }catch(const std::exception&){return false;}
+}
+
+bool EncodeScreenshotBase64(const std::vector<std::uint8_t>& input,std::string& output){
+    if(input.empty()||input.size()>MaxScreenshotBytes)return false;
+    try {
+        DWORD length=0;
+        constexpr DWORD flags=CRYPT_STRING_BASE64|CRYPT_STRING_NOCRLF;
+        if(!CryptBinaryToStringA(input.data(),static_cast<DWORD>(input.size()),flags,nullptr,&length))return false;
+        std::string encoded(length,'\0');
+        if(!CryptBinaryToStringA(input.data(),static_cast<DWORD>(input.size()),flags,encoded.data(),&length))return false;
+        encoded.resize(length);
+        if(!encoded.empty()&&encoded.back()=='\0')encoded.pop_back();
+        output=std::move(encoded);return true;
     }catch(const std::exception&){return false;}
 }
 

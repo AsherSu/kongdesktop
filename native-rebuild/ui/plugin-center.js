@@ -11,7 +11,7 @@ function subscriptions(mask){
   const fields=[
     ['CPU',0],[t('内存','Memory'),1],['GPU',2],[t('网络','Network'),3],[t('媒体','Media'),4],
     [t('天气','Weather'),5],[t('日期','Date'),6],[t('媒体控制','Media control'),7],['Docker',8],
-    [t('应用状态','App status'),9]
+    [t('应用状态','App status'),9],[t('磁盘容量','Disk capacity'),10]
   ];
   if(mask&(1<<30))fields.push([t('时钟','Clock'),30]);
   return fields.filter(([,bit])=>mask&(1<<bit)).map(([name])=>name).join(' · ')||'—';

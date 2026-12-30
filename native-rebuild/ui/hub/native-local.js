@@ -9,8 +9,8 @@ import {shortcutLabel,shortcutFromEvent} from '../radial.js';
 import {dockSummonShortcutFromEvent} from '../dock.js';
 
 const scope=id=>id==='island'?'dynamicIsland':id;
-const grants=['cpu','memory','gpu','network','media','weather','calendar','mediaControl','docker','app'];
-const keys=['system.cpu.read','system.memory.read','system.gpu.read','system.network.read','media.read','weather.read','calendar.read','media.control','docker.read','app.status.read'];
+const grants=['cpu','memory','gpu','network','media','weather','calendar','mediaControl','docker','app','storage'];
+const keys=['system.cpu.read','system.memory.read','system.gpu.read','system.network.read','media.read','weather.read','calendar.read','media.control','docker.read','app.status.read','system.storage.read'];
 const theme=p=>['dock.theme@1','island.theme@1'].includes(p.slot);
 const renderer=p=>p.slot==='performance.content@1'||(!p.standalone&&!p.slot);
 const caps={clock:16,calendar:16,performance:16,weather:16,todayTodo:32,almanac:16,moments:16,countdown:16,pomodoro:16,spectrum:16,organizer:64};

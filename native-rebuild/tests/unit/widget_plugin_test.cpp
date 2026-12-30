@@ -3,6 +3,7 @@
 #include "apps/shell/plugins/plugin_settings.h"
 #include "apps/shell/plugins/embedded_widget_host.h"
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/widget_storage.h"
 #include "apps/shell/plugins/widget_web_scene.h"
 #include "apps/shell/plugins/plugin_runtime_log.h"
 #include "apps/shell/plugins/desktop_widgets.h"
@@ -82,6 +83,16 @@ void WebSceneInput(){
     web.Input(WM_CANCELMODE,0,0,nullptr);
     Check(GetCapture()!=window,"cancel releases capture");
     web.Reset();
+    ready.reset();
+    web.Update(window,assets,WebLayer{"web/input.html",L"{}",false,false,0,0,true},{0,0,560,448},true,
+        [&](bool ok){ready=ok;});
+    for(const auto end=GetTickCount64()+5000;!ready&&GetTickCount64()<end;){
+        MSG msg{};
+        if(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+        else MsgWaitForMultipleObjects(0,nullptr,FALSE,20,QS_ALLINPUT);
+    }
+    Check(ready.value_or(false),"transparent WebView2 controller ready");
+    web.Reset();
     DestroyWindow(window);
 }
 }
@@ -115,6 +126,18 @@ int main(int argc,char** argv){
         sample.ApplyWeather(source);
         Check(sample.weatherCity=="Fallback city"&&sample.weatherStale==false,"weather city fallback and cache recovery");
     }
+    {
+        const auto reading=StorageReading();
+        Check(reading.has_value(),"read fixed local disk capacities");
+        const auto volumes=nlohmann::json::parse(*reading);
+        Check(volumes.is_array()&&!volumes.empty()&&volumes.size()<=26,"disk sample is a bounded array");
+        for(const auto& volume:volumes){
+            Check(volume.at("name").is_string()&&volume.at("totalBytes").is_number_unsigned()&&
+                volume.at("freeBytes").is_number_unsigned()&&volume.at("availableBytes").is_number_unsigned()&&
+                volume.at("totalBytes")>0&&volume.at("freeBytes")<=volume.at("totalBytes")&&
+                volume.at("availableBytes")<=volume.at("totalBytes"),"disk sample contains valid byte capacities");
+        }
+    }
     const auto window=CreateWindowW(L"STATIC",L"plugin test",WS_POPUP,0,0,400,190,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     Check(window!=nullptr,"message target");
     {
@@ -137,6 +160,12 @@ int main(int argc,char** argv){
         doc["manifest"]["permissions"]={"system.cpu.read"};
         doc["manifest"]["id"]="../other";
         Check(!WidgetCatalog::Parse(doc.dump()),"unsafe id");
+        auto storageDoc=doc;
+        storageDoc["manifest"]["id"]="org.demo.storage";
+        storageDoc["manifest"]["permissions"]={"system.storage.read"};
+        const auto storagePackage=WidgetCatalog::Parse(storageDoc.dump());
+        Check(storagePackage&&storagePackage->storage&&storagePackage->Requested()==(1u<<10),
+            "disk-read permission maps to the storage data field");
         WidgetHost host;
         WidgetCanvas canvas;WidgetBitmap bitmap;
         auto paint=[&]{
@@ -473,8 +502,8 @@ int main(int argc,char** argv){
         using ui::PageCommand;
         Check(ui::ParsePageCommand(L"v1|widget|add|1")==PageCommand::WidgetAddFirst&&
               ui::ParsePageCommand(L"v1|widget|revoke|1")==PageCommand::WidgetRevokeFirst&&
-              ui::ParsePageCommand(L"v1|widget|grant|160")==PageCommand::WidgetGrantLast&&
-              ui::ParsePageCommand(L"v1|widget|grant|161")==PageCommand::Invalid&&
+              ui::ParsePageCommand(L"v1|widget|grant|176")==PageCommand::WidgetGrantLast&&
+              ui::ParsePageCommand(L"v1|widget|grant|177")==PageCommand::Invalid&&
               ui::ParsePageCommand(L"v1|widget|uninstall|16")==PageCommand::WidgetUninstallLast&&
               ui::ParsePageCommand(L"v1|widget|add|17")==PageCommand::Invalid,"desktop commands");
         auto v2=doc;

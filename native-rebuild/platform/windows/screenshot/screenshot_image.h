@@ -13,6 +13,9 @@ struct Image {
 };
 // All coordinates are physical pixels. These functions never upload data.
 bool GrabDesktop(Image& output,POINT& origin);
+bool GrabScreenRegion(const RECT& bounds,Image& output);
+bool EncodePng(const Image& image,std::vector<std::uint8_t>& output);
+bool EncodeScreenshotBase64(const std::vector<std::uint8_t>& input,std::string& output);
 Image Crop(const Image&,screenshot::Rect);
 bool WritePng(const Image&,const std::wstring& path);
 bool CopyImage(HWND owner,const Image&);

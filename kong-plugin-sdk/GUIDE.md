@@ -516,7 +516,9 @@ node kong-plugin-sdk/cli.mjs pack kong-plugin-sdk/examples/pulse "$bin/pulse.kon
 
 在 `webScene` 节点本身添加 `class="rounded-3xl"` 可设置 24 DIP 圆角。实时合成层、鼠标命中面和占位图共用节点的圆角半径。需要露出桌面时，父容器应保持透明。
 
-页面用相对路径导入本地模块。宿主在页面加载完成及参数变化时发送 `kong.webScene` 消息，页面负责按 `fps` 调度帧和应用 `uniforms`。帧率范围为 0 至 60，默认 60。示例在 0 时仅按需重绘。参数最多 32 个，值可以是布尔值、有限数字或短字符串。
+页面用相对路径导入本地模块。宿主在页面加载完成及参数变化时发送 `kong.webScene` 消息，页面负责按 `fps` 调度帧和应用 `uniforms`。帧率范围为 0 至 60，默认 60。示例在 0 时仅按需重绘。参数最多 32 个，值可以是布尔值、有限数字或不超过 4096 UTF-8 字节的字符串。
+
+需要网页透明区域显示桌面时，在组件的 `manifest.json` 的 `requires` 中加入 `"paint.webSceneTransparent"`，并将网页背景设为透明。未声明的组件保持原有不透明背景；此能力需要支持它的客户端版本。
 
 ```js
 const host = window.chrome?.webview

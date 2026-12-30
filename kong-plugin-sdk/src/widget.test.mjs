@@ -58,6 +58,33 @@ test("circle submits a bounded native summary and mounts detail only while expan
   assert.equal(opened.patch.put.some(([,node])=>node.text?.startsWith("DETAIL")),true)
 })
 
+test("storage volumes are exposed only through the explicit disk-read permission",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"kong-storage-"))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const manifest={apiVersion:2,id:"dev.test.storage",name:"Storage",version:"1.0.0",kind:"widget",
+    entry:"widget.tsx",permissions:["system.storage.read"]}
+  writeFileSync(join(dir,"manifest.json"),JSON.stringify(manifest))
+  writeFileSync(join(dir,"widget.tsx"),`import {widget,kong} from "@kong/widget"
+    export default widget({size:[200,100]},()=>{
+      const status=kong.storage.status
+      const volumes=kong.storage.volumes
+      const count=volumes===null?0:JSON.parse(volumes).length
+      return <panel><text>{status}</text><text>{String(count)}</text></panel>
+    })`)
+  const pack=await compile(dir,manifest)
+  assert.ok(pack.manifest.requires.includes("data.storage"))
+  const app=runInNewContext(pack.script+"\nentry",{console}).default
+  const snapshot=JSON.stringify([{name:"C:",totalBytes:1000,freeBytes:400,availableBytes:350}])
+  const ready=app.render({event:"mount",width:200,height:100,allowed:1<<10,
+    data:{storage:snapshot},time:0,sampleTime:1})
+  assert.equal(ready.dependencies,1<<10)
+  assert.match(JSON.stringify(ready.patch),/"ready"/)
+  assert.match(JSON.stringify(ready.patch),/"1"/)
+  const denied=app.render({event:"update",width:200,height:100,allowed:0,
+    data:{storage:null},time:16,sampleTime:2})
+  assert.match(JSON.stringify(denied.patch),/"denied"/)
+})
+
 test("native overlapping cards share stacking order for paint, clicks and keyboard activation",
   {skip:!existsSync(join(bin,"KongPluginPreview.exe"))}, t=>{
     const {dir}=setup(t)

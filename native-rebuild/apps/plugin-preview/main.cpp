@@ -1,4 +1,5 @@
 #include "apps/shell/plugins/widget_host.h"
+#include "apps/shell/plugins/widget_storage.h"
 #include "apps/shell/plugins/plugin_runtime_log.h"
 #include "apps/shell/plugins/widget_patrol.h"
 #include "platform/windows/local_settings_file_store.h"
@@ -101,8 +102,11 @@ struct Preview {
             TrackMouseEvent(&track);break;
         }
         case Sample:
-            if(auto value=p->monitor.Latest())p->host.Update(Metrics::From(*value));
-            else p->host.Update({});
+            if(auto value=p->monitor.Latest()){
+                auto metrics=Metrics::From(*value);
+                if(p->host.Subscriptions()&(1u<<10))metrics.storage=StorageReading();
+                p->host.Update(std::move(metrics));
+            }else p->host.Update({});
             return 0;
         case NativeWidgetWindow::UpdateMessage:
             if(p->host.TakeUpdate())InvalidateRect(w,nullptr,FALSE);
@@ -259,6 +263,7 @@ int Run(int argc,wchar_t** argv){
                 for(const auto& item:sample.at("data").items()){
                     const auto& key=item.key();const auto& v=item.value();
                     if(key=="docker"){if(!v.is_null()&&(!v.is_string()||v.get_ref<const std::string&>().size()>49152))return 3;continue;}
+                    if(key=="storage"){if(!v.is_null()&&(!v.is_string()||v.get_ref<const std::string&>().size()>16384))return 3;continue;}
                     if(key=="mediaCover"){if(!v.is_null())return 3;continue;}
                     if(key=="media"||key=="mediaArtist"||key=="weatherCondition"||key=="weatherCity"||key=="weatherSource"||key=="calendar"){
                         if(!v.is_null()&&(!v.is_string()||v.get_ref<const std::string&>().size()>512))return 3;
@@ -429,6 +434,10 @@ int Run(int argc,wchar_t** argv){
                 if(row.event=="web-scene-failed")result=7;
             }
             if(result!=6)break;
+        }
+        if(result!=0){
+            for(const auto& row:PluginRuntimeLog::Current().Since(0))
+                std::cerr<<"Plugin lifecycle: "<<row.event<<'\n';
         }
         if(IsWindow(p.window))DestroyWindow(p.window);
         if(result==0)std::cout<<"web-scene-ready\n";

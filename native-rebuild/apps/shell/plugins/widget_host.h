@@ -28,7 +28,7 @@ struct Metrics {
     std::optional<double> appWindowCount;
     std::optional<bool> appForeground;
     std::optional<bool> mediaPlaying;
-    std::optional<std::string> weatherCondition,calendar,docker;
+    std::optional<std::string> weatherCondition,calendar,docker,storage;
     std::optional<double> weather,weatherHumidity,calendarWeekday;
     std::optional<std::string> weatherCity,weatherSource;
     std::optional<double> weatherUpdatedAt;

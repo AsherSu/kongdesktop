@@ -337,7 +337,7 @@ fn validate(node: &Node, depth: usize, geometry: &mut Vec<Geometry>) -> Result<(
                 || !key.as_bytes()[0].is_ascii_alphabetic()
                 || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
             || scene.uniforms.values().any(|value| !(value.is_boolean() || value.is_number()
-                || value.as_str().is_some_and(|text| text.len() <= 128)))
+                || value.as_str().is_some_and(|text| text.len() <= 4096)))
             || scene.uniforms.values().filter_map(serde_json::Value::as_f64).any(|value| !value.is_finite() || value.abs() > 1e9) {
             return Err("invalid WebGL scene descriptor".into());
         }

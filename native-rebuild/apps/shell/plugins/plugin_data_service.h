@@ -1,5 +1,6 @@
 #pragma once
 #include "widget_host.h"
+#include "widget_storage.h"
 #include "platform/windows/performance/performance_monitor.h"
 #include <atomic>
 namespace kongdesktop::shell::plugins {
@@ -19,6 +20,7 @@ public:
         if(!ready_.exchange(false)&&!changed)return {};
         const auto value=monitor_.Latest();
         auto sample=Metrics::From(value?*value:performance::Snapshot{});
+        if(fields&(1u<<10))sample.storage=StorageReading();
         if((fields&32)&&weather)weather(sample);
         return sample;
     }

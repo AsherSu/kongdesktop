@@ -534,19 +534,24 @@ function createCommunity() {
     }
     $('#review-photos').innerHTML=photos(d.photos,true)
   }
+  let screenshotSelection=null
+  async function captureScreenshot(target,monitor){
+    const blob=await api.screenshotMonitor(monitor)
+    if(target!==work||!$('#review-photos'))return
+    addPhotos([blob])
+    hubToast('截图已添加，请检查是否包含其他窗口',{close:false})
+  }
   async function screenshot(){
-    if(!navigator.mediaDevices?.getDisplayMedia)return $('#review-files').click()
     const target=work
-    const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
-    try{
-      const video=document.createElement('video');video.srcObject=stream;video.muted=true
-      await video.play()
-      const canvas=document.createElement('canvas')
-      canvas.width=video.videoWidth;canvas.height=video.videoHeight
-      canvas.getContext('2d').drawImage(video,0,0)
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
-      if(blob&&target===work&&$('#review-photos'))addPhotos([blob])
-    }finally{for(const track of stream.getTracks())track.stop()}
+    if(reviewDraft().photos.length>=9)throw Error('最多添加 9 张图片')
+    const monitors=await api.screenshotMonitors()
+    if(target!==work||!$('#review-photos'))return
+    if(!Array.isArray(monitors)||!monitors.length)throw Error('没有可用的显示器')
+    if(monitors.length===1)return captureScreenshot(target,monitors[0].id)
+    screenshotSelection={target,monitors}
+    const options=monitors.map((m,i)=>`<option value="${i}" ${m.current?'selected':''}>显示器 ${i+1} · ${esc(m.width)} × ${esc(m.height)}${m.primary?' · 主屏':''}</option>`).join('')
+    modal('选择显示器',`<label>截图显示器<select id="screenshot-monitor">${options}</select></label><small>截图时会隐藏客户端，其他可见窗口仍会被截入。</small>`,
+      btn('取消','close')+action('截图','captureMonitor','primary'))
   }
   main.addEventListener('change',e=>{if(e.target.id==='review-files'){addPhotos(e.target.files);e.target.value=''}})
   for(const event of ['paste','drop','dragover'])main.addEventListener(event,e=>{
@@ -868,6 +873,13 @@ function createCommunity() {
       case 'stars':await (n?api.put('/me/ratings/'+work,{stars:n}):api.del('/me/ratings/'+work));closeDialog();break
       case 'attach':return $('#review-files').click()
       case 'snapshot':return screenshot()
+      case 'captureMonitor':{
+        const index=Number($('#screenshot-monitor')?.value),selection=screenshotSelection
+        if(!selection||!Number.isInteger(index)||!selection.monitors[index]||selection.target!==work)
+          throw Error('显示器选择已失效，请重新截图')
+        screenshotSelection=null;closeDialog()
+        return captureScreenshot(selection.target,selection.monitors[index].id)
+      }
       case 'removePhoto':URL.revokeObjectURL(reviewDraft().photos.splice(n,1)[0].url);return addPhotos([])
       case 'comment':return comment()
       case 'reply':return modal('回复评价','<textarea id="reply-text" maxlength="2000" autofocus></textarea>',action('发布回复','postReply:'+arg,'primary'))

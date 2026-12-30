@@ -62,7 +62,7 @@ fn filter(data: &mut serde_json::Value, mask: u32) {
         let valid = property.is_some_and(|&(_, wire, kind, max)| match kind {
             "string" => value
                 .as_str()
-                .is_some_and(|v| v.len() <= (if wire == "docker" { 49152 } else { 512 }) && (wire != "mediaCover" || v == "media:cover")),
+                .is_some_and(|v| v.len() <= (if wire == "docker" { 49152 } else if wire == "storage" { 4096 } else { 512 }) && (wire != "mediaCover" || v == "media:cover")),
             "boolean" => value.is_boolean(),
             _ => value.as_f64().is_some_and(|v| match wire {
                 "weather" => (-100.0..=max).contains(&v),
@@ -339,5 +339,22 @@ fn main() {
     if let Err(error) = run() {
         eprintln!("{error}");
         std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn storage_filter_keeps_multi_disk_data_but_rejects_oversized_values() {
+        let volumes = "a".repeat(4096);
+        let mut data = serde_json::json!({"storage": volumes, "media": "b".repeat(513)});
+        filter(&mut data, (1 << 10) | (1 << 4));
+        assert_eq!(data["storage"].as_str().unwrap().len(), 4096);
+        assert!(data["media"].is_null());
+        data["storage"] = serde_json::json!("a".repeat(4097));
+        filter(&mut data, 1 << 10);
+        assert!(data["storage"].is_null());
     }
 }

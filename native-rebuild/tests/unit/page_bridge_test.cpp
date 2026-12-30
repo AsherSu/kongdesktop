@@ -285,6 +285,10 @@ void TestCanonicalJsonMessages() {
 }  // namespace
 
 int main() {
+    Expect(static_cast<unsigned>(ParsePageCommand(L"v1|widget|revoke|161"))==static_cast<unsigned>(PageCommand::WidgetRevokeFirst)+160 &&
+           ParsePageCommand(L"v1|widget|grant|176")==PageCommand::WidgetGrantLast &&
+           ParsePageCommand(L"v1|widget|grant|177")==PageCommand::Invalid,
+           "storage permission commands have a bounded range");
     // 让生成表通过真正的原生解析器，覆盖上下限与两个越界值。
     struct Range { std::wstring_view prefix; int min, max; PageCommand first; };
     constexpr Range ranges[]{

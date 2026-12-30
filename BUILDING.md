@@ -67,6 +67,35 @@ Tag 用于标记提交。Tag 采用 `v1.0.2` 格式时，CI 会在编译前同�
 改名为 `sdk.zip` 放到 `build-artifacts/dependencies/webview2-1.0.2903.40/`，CMake 会校验它的 SHA-256。
 客户端界面使用的第三方源码与资源随仓库提供。在线音乐运行库另有固定版本的 npm 依赖；生成包含该运行库的安装包时，还需要访问 npm、Node.js 下载站以及锁文件记录的上游地址。
 
+### 本地一键打包与重启
+
+先按本节准备构建工具和 SDK 依赖，然后从仓库根目录使用 PowerShell 7：
+
+```powershell
+pwsh -NoProfile -File .\native-rebuild\tools\package-local.ps1 -Configuration Debug
+pwsh -NoProfile -File .\native-rebuild\tools\package-local.ps1 -Configuration Release
+```
+
+选择其中一条即可。脚本自动查找并初始化 MSVC x64 环境，配置、编译并执行发布载荷检查。Debug 输出便携 ZIP；Release 输出安装包、便携 ZIP、Widget SDK 和 SHA256 清单。每次输出到独立的 `build-artifacts\local-packages\<配置-时间-随机标识>\assets\`，上级目录的 `source.txt` 记录提交号及工作区是否有未提交修改。Release 打包需要 Inno Setup 和 PowerShell 7；缺少缓存时需要网络。如果已有 `build-artifacts\github-release\verify\innounp.zip` 或 `build-artifacts\github-release\MicrosoftEdgeWebView2Setup.exe`，会校验固定哈希后复用，WebView2 引导程序还会验证微软签名。
+
+打包时的产物校验：
+
+- Debug：便携 ZIP 的文件数量和每个文件的 SHA256 与暂存目录一致。
+- Release：分别解开安装包和便携 ZIP，逐文件对照，并验证 mpv 能够播放。
+
+任一步失败时脚本会报错退出，本次输出目录中的文件不可使用。
+
+这些是未签名的本地包，不会上传或发布；工作区有未提交修改时会提示，不能作为可追溯的正式发布。打包不会自动启动或停止客户端。
+
+重启指定构建目录中的客户端：
+
+```powershell
+pwsh -NoProfile -File .\native-rebuild\tools\restart-local.ps1 -Configuration Debug
+pwsh -NoProfile -File .\native-rebuild\tools\restart-local.ps1 -Configuration Release
+```
+
+选择其中一条即可。脚本只处理对应 `build-artifacts\native-rebuild\debug` 或 `release` 中的 Shell，先请求正常退出，最多等待 8 秒，超时不强制终止；启动后确认进程在 3 秒内没有退出且能够响应。它运行的是构建目录中的程序，不是 `local-packages` 里打出的包，请先完成对应配置的构建。客户端使用单实例机制，若当前会话运行的是其他路径的客户端，脚本会报错并保留它；请先正常退出该实例。新进程仍使用客户端当前配置的数据目录。
+
 ## 2. 编译
 
 客户端后端地址统一配置在 [service-endpoints.js](native-rebuild/ui/service-endpoints.js) 的 `BACKEND_ORIGIN`。

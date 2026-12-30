@@ -111,6 +111,11 @@ struct WidgetWebScene::Session : std::enable_shared_from_this<Session> {
         if(FAILED(composition.As(&controller))||FAILED(controller->get_CoreWebView2(&view))||
            FAILED(view->get_BrowserProcessId(&pid)))return E_FAIL;
         browser.Bind(pid);
+        if(layer.transparent){
+            ComPtr<ICoreWebView2Controller2> colored;
+            if(FAILED(controller.As(&colored))||
+               FAILED(colored->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{0,0,0,0})))return E_FAIL;
+        }
         if(FAILED(controller->put_Bounds(bounds))||FAILED(controller->put_IsVisible(visible))||
            FAILED(composition->put_RootVisualTarget(visual.Get()))||FAILED(device->Commit()))return E_FAIL;
         ComPtr<ICoreWebView2Settings> settings;
@@ -227,7 +232,7 @@ struct WidgetWebScene::Session : std::enable_shared_from_this<Session> {
 bool WidgetWebScene::Update(HWND window,const std::map<std::string,std::string>& assets,
                             const WebLayer& layer,RECT bounds,bool visible,std::function<void(bool)> changed){
     const float radius=layer.radius*GetDpiForWindow(window)/96.f;
-    if(!session_||session_->layer.source!=layer.source){
+    if(!session_||session_->layer.source!=layer.source||session_->layer.transparent!=layer.transparent){
         Reset();
         session_=std::make_shared<Session>(window,assets,std::move(changed));
         session_->bounds=bounds;session_->clipRadius=radius;session_->visible=visible;session_->layer=layer;

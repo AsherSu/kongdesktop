@@ -28,3 +28,4 @@
 | 10 | kong.app.name | name | app.status.read | null |
 | 10 | kong.app.windowCount | windows | app.status.read | 2 |
 | 10 | kong.app.foreground | boolean | app.status.read | true |
+| 11 | kong.storage.volumes | JSON | system.storage.read | null |

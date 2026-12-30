@@ -17,6 +17,10 @@ if (-not $install -and (Test-Path -LiteralPath 'C:\BuildTools\VC\Auxiliary\Build
 }
 $vcvars = Join-Path $install 'VC\Auxiliary\Build\vcvarsall.bat'
 if (-not (Test-Path -LiteralPath $vcvars)) { throw 'Existing MSVC x86/x64 build tools are required; this script does not install them.' }
+$ninjaCommand = Get-Command ninja.exe -ErrorAction SilentlyContinue
+$ninja = if ($ninjaCommand) { $ninjaCommand.Source } else { Join-Path $install 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe' }
+if (-not (Test-Path -LiteralPath $ninja -PathType Leaf)) { throw 'Ninja is required to build the minimize animation host.' }
+if ($ninja.Contains('"')) { throw 'Ninja path cannot contain double quotes.' }
 $bitsList = if ($Architecture -eq 'Both') { @('32','64') } else { @($Architecture) }
 foreach ($bits in $bitsList) {
     $build = Join-Path $output "minimize-host-build-$bits"
@@ -24,7 +28,7 @@ foreach ($bits in $bitsList) {
     $machine = if ($bits -eq '32') { 'x86' } else { 'x64' }
     $testing = if ($IncludeVerification) { 'ON' } else { 'OFF' }
     $targets = if ($IncludeVerification) { 'KongdesktopMinimizeHost kongdesktop-minimize-animation-runtime-test' } else { 'KongdesktopMinimizeHost' }
-    $command = 'call "{0}" {1} >nul && set "VSLANG=1033" && cmake -S "{2}" -B "{3}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DBUILD_TESTING={4} && cmake --build "{3}" --target {5} --parallel 2' -f $vcvars,$machine,$source,$build,$testing,$targets
+    $command = 'call "{0}" {1} >nul && set "VSLANG=1033" && cmake -S "{2}" -B "{3}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DBUILD_TESTING={4} -DCMAKE_MAKE_PROGRAM:FILEPATH="{6}" && cmake --build "{3}" --target {5} --parallel 2' -f $vcvars,$machine,$source,$build,$testing,$targets,$ninja
     & $env:COMSPEC /d /s /c $command *> $buildLog
     if ($LASTEXITCODE -ne 0) {
         Get-Content -LiteralPath $buildLog -Tail 50

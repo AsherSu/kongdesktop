@@ -19,15 +19,44 @@ function apiHarness(client){
   const context={
     window:{chrome:{webview:host}},
     document:{querySelector:()=>({content:'https://example.test',dataset:{build:'1'}})},
-    fakeClient:client,
+    fakeClient:client,Blob,Uint8Array,atob,
     setTimeout:(fn,delay)=>{const id=++next;timers.set(id,{fn,delay});return id;},
     clearTimeout:id=>timers.delete(id),
   };
   const source=apiSource.replace("import('../shared/api.js')","Promise.resolve({createApi:()=>fakeClient})");
   const api=vm.runInNewContext(source+'\ncreateHubApi(()=>{})',context);
   const reply=token=>host.dispatchEvent(new MessageEvent('message',{data:{version:1,type:'hub-session-state',token}}));
-  return {api,reply,timers};
+  return {api,reply,timers,host};
 }
+
+test('screenshot bridge matches requests, returns PNG and cleans up errors',async()=>{
+  const {api,host,timers}=apiHarness({});
+  const sent=[];host.postMessage=message=>sent.push(message);
+  const reply=(id,payload)=>host.dispatchEvent(new MessageEvent('message',{data:{version:1,type:'hub-screenshot-result',requestId:id,...payload}}));
+  const list=api.screenshotMonitors();
+  reply('wrong',{ok:true,monitors:[]});
+  assert.equal(timers.size,1);
+  reply(sent[0].requestId,{ok:true,monitors:[{id:'display'}]});
+  assert.equal((await list)[0].id,'display');
+  const capture=api.screenshotMonitor('display');
+  assert.equal(sent[1].monitor,'display');
+  reply(sent[1].requestId,{ok:true,data:'iVBORw=='});
+  assert.deepEqual([...new Uint8Array(await (await capture).arrayBuffer())],[137,80,78,71]);
+  const failure=api.screenshotMonitor('missing');
+  reply(sent[2].requestId,{ok:false,error:'显示器已改变'});
+  await assert.rejects(failure,/显示器已改变/);
+  assert.equal(timers.size,0);
+});
+
+test('screenshot bridge timeout ignores late responses',async()=>{
+  const {api,host,timers}=apiHarness({});
+  let request;host.postMessage=message=>{request=message;};
+  const result=api.screenshotMonitors();
+  const [id,timer]=[...timers][0];timers.delete(id);timer.fn();
+  await assert.rejects(result,/超时/);
+  host.dispatchEvent(new MessageEvent('message',{data:{version:1,type:'hub-screenshot-result',requestId:request.requestId,ok:true,monitors:[]}}));
+  assert.equal(timers.size,0);
+});
 
 test('session restore reports timeouts and ignores late host replies',async()=>{
   let resumed=0;
@@ -95,10 +124,31 @@ function communityHarness(){
   const fire=delay=>{
     for(const [id,timer] of [...timers])if(timer.delay===delay){timers.delete(id);timer.fn();}
   };
-  return {hub,context,restore,loads,fire,accept:me=>accepted(me),animations,mainListeners,topListeners,
+  return {hub,api,context,restore,loads,fire,accept:me=>accepted(me),animations,mainListeners,topListeners,
     saveProfile:me=>profileSave(me),profileUser:()=>profileUser};
 }
 const user={userId:'1',nickname:'测试用户',handle:'test',creatorStatus:'NONE',unreadCount:0};
+
+test('desktop screenshot captures directly on one monitor and asks only for a monitor on multiple screens',async()=>{
+  const h=communityHarness(),photos={innerHTML:''},captured=[];
+  let dialog;
+  h.accept(user);
+  h.context.$=selector=>selector==='#review-photos'?photos:selector==='#screenshot-monitor'?{value:'1'}:null;
+  h.context.modal=(title,body,foot)=>{dialog={title,body,foot};};
+  h.api.screenshotMonitor=async id=>{captured.push(id);return new Blob(['image'],{type:'image/png'});};
+  h.api.screenshotMonitors=async()=>[{id:'first',width:1920,height:1080}];
+  await h.hub.action('snapshot');
+  assert.deepEqual(captured,['first']);
+  assert.equal(dialog,undefined);
+  assert.match(photos.innerHTML,/review-image/);
+  h.api.screenshotMonitors=async()=>[{id:'first',width:1920,height:1080},{id:'second',width:1280,height:720,current:true}];
+  await h.hub.action('snapshot');
+  assert.match(dialog.title,/选择显示器/);
+  assert.match(dialog.body,/其他可见窗口/);
+  assert.match(dialog.foot,/hub:captureMonitor/);
+  await h.hub.action('captureMonitor');
+  assert.deepEqual(captured,['first','second']);
+});
 
 test('saving a profile updates the session and uses the returned revision on the next edit',async()=>{
   const h=communityHarness();

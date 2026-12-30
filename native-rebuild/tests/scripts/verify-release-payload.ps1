@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Installer,
     [Parameter(Mandatory)][string]$Portable,
     [Parameter(Mandatory)][string]$Bootstrapper,
-    [Parameter(Mandatory)][string]$ShutdownHelper
+    [Parameter(Mandatory)][string]$ShutdownHelper,
+    [string]$UnpackerArchive = ''
 )
 $ErrorActionPreference = 'Stop'
 $verify = Join-Path (Split-Path $Stage -Parent) 'verify'
@@ -12,7 +13,11 @@ New-Item -ItemType Directory -Path $verify | Out-Null
 
 # Inno Setup 6.7 unpacker, pinned to the archive in the upstream repository.
 $url = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/07ee3b1a05a26fa27a0efe110fe78dfa72c06c71/innounp-2/bin/innounp-267.zip'
-Invoke-WebRequest -Uri $url -OutFile "$verify/innounp.zip" -MaximumRetryCount 3
+if ($UnpackerArchive) {
+    Copy-Item -LiteralPath $UnpackerArchive -Destination "$verify/innounp.zip"
+} else {
+    Invoke-WebRequest -Uri $url -OutFile "$verify/innounp.zip" -MaximumRetryCount 3
+}
 if ((Get-FileHash "$verify/innounp.zip").Hash -ne 'AC1D98BBA6588072ADE06163781938DF274F444BEC7318069668608D1E5FAAE8') {
     throw 'Unexpected innounp archive.'
 }

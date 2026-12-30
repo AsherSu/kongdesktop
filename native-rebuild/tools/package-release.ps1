@@ -1,6 +1,12 @@
 # Package and verify the Windows Release targets.
 #Requires -Version 7.0
-param([switch]$CheckInputsOnly)
+param(
+    [switch]$CheckInputsOnly,
+    [switch]$DebugPortable,
+    [string]$WorkDirectory = '',
+    [string]$UnpackerArchive = '',
+    [string]$BootstrapperFile = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $native = Split-Path $PSScriptRoot -Parent
@@ -22,23 +28,30 @@ if ($CheckInputsOnly) {
     return
 }
 
-$build = Join-Path $root 'build-artifacts/native-rebuild/release'
+$configuration = if ($DebugPortable) { 'debug' } else { 'release' }
+$build = Join-Path $root "build-artifacts/native-rebuild/$configuration"
 $packaging = Join-Path $native 'packaging'
-$work = Join-Path $root 'build-artifacts/github-release'
+$work = if ($WorkDirectory) { [IO.Path]::GetFullPath($WorkDirectory) } else { Join-Path $root 'build-artifacts/github-release' }
 $out = Join-Path $work 'assets'
-$iscc = @(
-    $env:KONGDESKTOP_ISCC
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-    (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
-) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
-if (!$iscc) { throw 'Install Inno Setup 6 or set KONGDESKTOP_ISCC.' }
+if (!$DebugPortable) {
+    $iscc = @(
+        $env:KONGDESKTOP_ISCC
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+        (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+    if (!$iscc) { throw 'Install Inno Setup 6 or set KONGDESKTOP_ISCC.' }
+}
 
 $version = (Select-String -Path "$build/CMakeCache.txt" -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(\d+\.\d+\.\d+)$').Matches.Groups[1].Value
 if (!$version -or (Get-Item "$build/KongdesktopShell.exe").VersionInfo.ProductVersion -ne $version) {
     throw 'Rebuild the desktop client to match the CMake version before packaging.'
 }
-$name = "Kongdesktop-$version-win-x64"
+$expectedType = if ($DebugPortable) { 'Debug' } else { 'Release' }
+if (!(Select-String -Path "$build/CMakeCache.txt" -Pattern "^CMAKE_BUILD_TYPE:STRING=$expectedType$" -Quiet)) {
+    throw "Expected a $expectedType build."
+}
+$name = if ($DebugPortable) { "KongdesktopDebug-$version-win-x64" } else { "Kongdesktop-$version-win-x64" }
 $stage = Join-Path $work $name
 if (!(Select-String -Path "$build/CMakeCache.txt" -Pattern '^KONGDESKTOP_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet)) {
     throw 'Reconfigure the Release build with KONGDESKTOP_NOTIFICATION_IDENTITY=ON.'
@@ -71,14 +84,20 @@ $stream = [IO.File]::OpenRead("$identity/AppxManifest.xml")
 try { $manifest = Read-KongdesktopIdentityXml $stream } finally { $stream.Dispose() }
 Copy-KongdesktopIdentityExternalAssets $manifest $identity $stage
 
-# Pin the signed file behind the rotating Evergreen bootstrapper link.
-$bootstrapper = Join-Path $work 'MicrosoftEdgeWebView2Setup.exe'
-$url = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4bc20d94-f9f6-4fe1-bc75-0d3a6987e74e/MicrosoftEdgeWebview2Setup.exe'
-Invoke-WebRequest -Uri $url -OutFile $bootstrapper -MaximumRetryCount 3
-$signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
-if ((Get-FileHash $bootstrapper).Hash -ne '8D44F412D5E751FA5B8C894C4454897F575A9BE2872D6A50A50DF41BF9639309' -or
-    $signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )CN=Microsoft Corporation,') {
-    throw 'Unexpected WebView2 bootstrapper hash or publisher.'
+if (!$DebugPortable) {
+    # Pin the signed file behind the rotating Evergreen bootstrapper link.
+    $bootstrapper = Join-Path $work 'MicrosoftEdgeWebView2Setup.exe'
+    $url = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4bc20d94-f9f6-4fe1-bc75-0d3a6987e74e/MicrosoftEdgeWebview2Setup.exe'
+    if ($BootstrapperFile) {
+        Copy-Item -LiteralPath $BootstrapperFile -Destination $bootstrapper
+    } else {
+        Invoke-WebRequest -Uri $url -OutFile $bootstrapper -MaximumRetryCount 3
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
+    if ((Get-FileHash $bootstrapper).Hash -ne '8D44F412D5E751FA5B8C894C4454897F575A9BE2872D6A50A50DF41BF9639309' -or
+        $signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )CN=Microsoft Corporation,') {
+        throw 'Unexpected WebView2 bootstrapper hash or publisher.'
+    }
 }
 
 . "$PSScriptRoot/signing/Signing-Common.ps1"
@@ -96,8 +115,9 @@ foreach ($file in @(
 )) {
     Copy-Item -LiteralPath "$build/$file" -Destination $stage -Recurse
 }
+$description = if ($DebugPortable) { "Kongdesktop $version (Debug, Windows x64)" } else { "Kongdesktop $version (Windows x64)" }
 @"
-Kongdesktop $version (Windows x64)
+$description
 解压后运行 KongdesktopShell.exe。便携版需要 Microsoft Edge WebView2 Runtime。
 已内置 mpv 动态壁纸播放器、依赖和 Kongdesktop 流媒体插件。
 此构建未签名，使用桌面通知回退模式。
@@ -121,13 +141,45 @@ $lines = foreach ($relative in $entries) {
 $lines | Set-Content $checks -Encoding utf8BOM
 'Kongdesktop UI integrity boundary' | Set-Content "$stage/ui-integrity.stamp" -Encoding ascii
 
+if ($DebugPortable) {
+    $zipPath = Join-Path $out "$name.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, 'Optimal', $true)
+    $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $files = @(Get-ChildItem -LiteralPath $stage -File -Recurse)
+        $entries = @($zip.Entries | Where-Object { $_.Name })
+        if ($entries.Count -ne $files.Count) { throw 'Debug ZIP file count differs from the staged payload.' }
+        foreach ($file in $files) {
+            $relative = [IO.Path]::GetRelativePath($stage, $file.FullName).Replace('\', '/')
+            $matches = @($entries | Where-Object { $_.FullName -ceq "$name/$relative" })
+            if ($matches.Count -ne 1) { throw "Missing or duplicate Debug ZIP entry: $relative" }
+            $stream = $matches[0].Open()
+            try { $hash = (Get-FileHash -InputStream $stream).Hash } finally { $stream.Dispose() }
+            if ($hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "Debug ZIP entry hash mismatch: $relative"
+            }
+        }
+    } finally { $zip.Dispose() }
+    $sum = "$((Get-FileHash -LiteralPath $zipPath).Hash.ToLowerInvariant())  $name.zip"
+    [IO.File]::WriteAllText("$out/SHA256SUMS.txt", "$sum`n")
+    Write-Host "Verified Debug portable package: $zipPath"
+    return
+}
+
 & $iscc /Qp "/DProductVersion=$version" "/DSourceDir=$stage" "/DOutputDir=$out" "/DOutputBaseFilename=KongdesktopSetup-$version" `
     "/DIconFile=$packaging\kongdesktop.ico" "/DShutdownHelperFile=$build\KongdesktopSetupShutdown.exe" `
     "/DWebView2RuntimeInstallerFile=$bootstrapper" "/DUiIntegrityChecksFile=$checks" "$packaging\KongdesktopSetup.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$out/$name.zip", 'Optimal', $true)
-& $verifier -Stage $stage -Installer "$out/KongdesktopSetup-$version.exe" `
-    -Portable "$out/$name.zip" -Bootstrapper $bootstrapper -ShutdownHelper "$build/KongdesktopSetupShutdown.exe"
+$verifyArgs = @{
+    Stage = $stage
+    Installer = "$out/KongdesktopSetup-$version.exe"
+    Portable = "$out/$name.zip"
+    Bootstrapper = $bootstrapper
+    ShutdownHelper = "$build/KongdesktopSetupShutdown.exe"
+}
+if ($UnpackerArchive) { $verifyArgs.UnpackerArchive = $UnpackerArchive }
+& $verifier @verifyArgs
 $sdkPath = Join-Path $root "dist/KongdesktopWidgetSDK-$version.zip"
 if (!(Test-Path -LiteralPath $sdkPath -PathType Leaf)) {
     throw "Missing Widget SDK ZIP for version $version."

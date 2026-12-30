@@ -315,8 +315,10 @@ struct Renderer {
     }
     std::shared_ptr<GpuResources> resources;
     const std::map<std::string,std::string>& webAssets;
+    bool webTransparent=false;
     bool emptyAllowed=false;
-    explicit Renderer(const Package& package):resources(package.resources),webAssets(package.webAssets),emptyAllowed(package.slot=="island.circle@1") {
+    explicit Renderer(const Package& package):resources(package.resources),webAssets(package.webAssets),
+        webTransparent(package.webTransparent),emptyAllowed(package.slot=="island.circle@1") {
         if(!handle)throw std::runtime_error("scene creation failed");
         if(resources){
             const auto& catalog=resources->catalog;
@@ -406,7 +408,7 @@ struct Renderer {
                 const auto settings=Json{{"type","kong.webScene"},{"fps",p.at("fps")},{"uniforms",p.at("uniforms")}};
                 const auto& input=p.at("input");
                 list->webLayer=WebLayer{source,text::Wide(settings.dump()),input.at("pointer"),input.at("wheel"),
-                                        input.value("dragHeight",0),op.size};
+                                        input.value("dragHeight",0),op.size,webTransparent};
                 target.image=images.at(p.at("fallbackImage").get<std::string>());
             }
             if(op.kind==7){

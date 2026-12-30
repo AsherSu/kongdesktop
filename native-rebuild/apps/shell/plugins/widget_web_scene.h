@@ -12,6 +12,7 @@ struct WebLayer {
     bool pointer=false,wheel=false;
     int dragHeight=0; // Logical pixels at the top of an unlocked desktop scene.
     float radius=0; // Logical pixels, shared with the fallback and hit surface.
+    bool transparent=false;
 };
 
 // UI apartment only. The renderer thread publishes just a WebLayer descriptor.

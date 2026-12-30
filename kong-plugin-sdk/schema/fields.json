@@ -164,5 +164,6 @@
     {"name":"name","wire":"appName","type":"string","unit":"name","fixture":null},
     {"name":"windowCount","wire":"appWindowCount","unit":"windows","fixture":2},
     {"name":"foreground","wire":"appForeground","type":"boolean","unit":"boolean","fixture":true}
-  ]}
+  ]},
+  {"id":11,"group":"storage","name":"volumes","type":"string","unit":"JSON","permission":"system.storage.read","fixture":null}
 ]

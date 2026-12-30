@@ -9,6 +9,7 @@ pub const FIELDS: &[(u32, &str, &str)] = &[
     (7, "calendar", "calendar.read"),
     (9, "docker", "docker.read"),
     (10, "app", "app.status.read"),
+    (11, "storage", "system.storage.read"),
 ];
 pub const PROPERTIES: &[(u32, &str, &str, f64)] = &[
     (1, "cpu", "number", 100.0),
@@ -37,6 +38,7 @@ pub const PROPERTIES: &[(u32, &str, &str, f64)] = &[
     (10, "appName", "string", 9007199254740991.0),
     (10, "appWindowCount", "number", 9007199254740991.0),
     (10, "appForeground", "boolean", 9007199254740991.0),
+    (11, "storage", "string", 9007199254740991.0),
 ];
 #[rustfmt::skip]
 pub const ACTIONS: &[(u32, &str, &str)] = &[

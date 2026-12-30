@@ -693,4 +693,8 @@ fn web_scene_descriptor_is_bounded_and_requires_packaged_fallback() {
     layer["uniforms"]=json!({});
     layer["input"]["dragHeight"]=json!(64);
     assert!(r.commit(&commit(&layer),320.,240.,2).is_ok());
+    layer["uniforms"]=json!({"volumes":"a".repeat(4096)});
+    assert!(r.commit(&commit(&layer),320.,240.,3).is_ok());
+    layer["uniforms"]=json!({"volumes":"a".repeat(4097)});
+    assert!(r.commit(&commit(&layer),320.,240.,4).is_err());
 }

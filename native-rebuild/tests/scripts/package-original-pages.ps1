@@ -411,6 +411,9 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
             throw 'Missing generated index.html integrity hash'
         }
         $expectedHash = $Matches[1]
+    } elseif ($relative -match '^mock-hub/') {
+        # StageMockHub.cmake generates these files from tracked design and host sources.
+        $expectedHash = (Get-FileHash -LiteralPath $builtUi).Hash
     } else {
         $expectedHash = (Get-FileHash -LiteralPath $sourceUi).Hash
     }

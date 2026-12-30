@@ -14,6 +14,31 @@ function createHubApi(expired){
   const put=async(path,data)=>(await client).put(path,data)
   const del=async(path,params)=>(await client).del(path,params)
   const upload=async(file,purpose,onProgress,signal)=>(await client).upload(file,purpose,onProgress,signal)
+  let screenshotRequestId=0
+  function screenshotRequest(action,fields={}){
+    if(!host)throw Error('当前页面不支持桌面截图')
+    const requestId='screenshot-'+(++screenshotRequestId)
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{host.removeEventListener('message',reply);reject(Error('桌面截图超时，请重试'))},15000)
+      function reply({data}){
+        if(data?.version!==1||data.type!=='hub-screenshot-result'||data.requestId!==requestId)return
+        clearTimeout(timer);host.removeEventListener('message',reply)
+        if(!data.ok)return reject(Error(data.error||'桌面截图失败'))
+        resolve(data)
+      }
+      host.addEventListener('message',reply)
+      try{host.postMessage({version:1,scope:'hub-screenshot',action,requestId,...fields})}
+      catch(error){clearTimeout(timer);host.removeEventListener('message',reply);reject(error)}
+    })
+  }
+  const screenshotMonitors=async()=> (await screenshotRequest('list')).monitors
+  const screenshotMonitor=async monitor=>{
+    const {data}=await screenshotRequest('capture',{monitor})
+    if(typeof data!=='string'||!data)throw Error('桌面截图结果无效')
+    const binary=atob(data),bytes=new Uint8Array(binary.length)
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+    return new Blob([bytes],{type:'image/png'})
+  }
   let localRequestId=0
   function localRequest(action,fields={}){
     if(!host)throw Error('当前页面无法读取本地资源')
@@ -160,5 +185,5 @@ function createHubApi(expired){
     const file=new File([blob],(name||'wallpaper')+ext,{type})
     host.postMessageWithAdditionalObjects('v1|wallpaper|dropFiles',[file])
   }
-  return {get,widgetCategories,post,put,del,alipayChallenge,alipayStatus,login,logout,restore,release,upload,download,installLocalAsset,installLocalWallpaper,localAssets,localAsset,localVersions,checkVersions,savedTemplates,removeTemplate}
+  return {get,widgetCategories,post,put,del,alipayChallenge,alipayStatus,login,logout,restore,release,upload,download,installLocalAsset,installLocalWallpaper,localAssets,localAsset,localVersions,checkVersions,savedTemplates,removeTemplate,screenshotMonitors,screenshotMonitor}
 }

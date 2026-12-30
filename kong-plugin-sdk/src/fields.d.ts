@@ -18,4 +18,6 @@ export interface Kong {
   readonly docker: { readonly snapshot: string | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
   /** Requires app.status.read. Missing data stays null. */
   readonly app: { readonly id: string | null, readonly name: string | null, readonly windowCount: number | null, readonly foreground: boolean | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
+  /** Requires system.storage.read. Missing data stays null. */
+  readonly storage: { readonly volumes: string | null, readonly status: "loading" | "ready" | "unavailable" | "denied" }
 }

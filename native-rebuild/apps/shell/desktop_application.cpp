@@ -2,6 +2,7 @@
 #include "apps/shell/widget_pages.h"
 #include "apps/shell/desktop_application.h"
 #include "apps/shell/hub_links.h"
+#include "apps/shell/hub_screenshot.h"
 #include "apps/shell/hub_session_store.h"
 #include "apps/shell/desktop_templates.h"
 #include "apps/shell/desktop_backup.h"
@@ -66,11 +67,14 @@
 #include "platform/windows/shell_activation.h"
 #include "platform/windows/music_system_fonts.h"
 #include "platform/windows/widget_ui/desktop_level.h"
+#include "platform/windows/screenshot/screenshot_image.h"
 #include "platform/windows/widget_ui/KongdesktopWidgetPositionEditor.h"
 #include "apps/shell/picker_graphics.h"
 #include "apps/shell/widget_instances.h"
 #include "apps/shell/clock_session.h"
 #include <objbase.h>
+#include <dwmapi.h>
+#include <gdiplus.h>
 #include <array>
 #include <filesystem>
 #include <deque>
@@ -95,6 +99,67 @@ using namespace platform::windows;
 namespace {
 using kongdesktop::text::Utf8;
 using kongdesktop::text::Wide;
+struct CaptureMonitor {
+    std::wstring device;
+    RECT bounds{};
+    bool primary=false;
+};
+std::string CaptureMonitorId(const CaptureMonitor& monitor) {
+    return Utf8(monitor.device)+"|"+std::to_string(monitor.bounds.left)+"|"+
+        std::to_string(monitor.bounds.top)+"|"+std::to_string(monitor.bounds.right)+"|"+
+        std::to_string(monitor.bounds.bottom);
+}
+std::vector<CaptureMonitor> CaptureMonitors() {
+    struct DpiScope {
+        DPI_AWARENESS_CONTEXT previous=SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        ~DpiScope(){if(previous)SetThreadDpiAwarenessContext(previous);}
+    } dpi;
+    if(!dpi.previous)throw std::runtime_error("无法读取显示器信息");
+    std::vector<CaptureMonitor> monitors;
+    if(!EnumDisplayMonitors(nullptr,nullptr,[](HMONITOR monitor,HDC,LPRECT,LPARAM data)->BOOL {
+        MONITORINFOEXW info{};info.cbSize=sizeof(info);
+        if(!GetMonitorInfoW(monitor,reinterpret_cast<MONITORINFO*>(&info)))return FALSE;
+        reinterpret_cast<std::vector<CaptureMonitor>*>(data)->push_back(
+            {info.szDevice,info.rcMonitor,(info.dwFlags&MONITORINFOF_PRIMARY)!=0});
+        return TRUE;
+    },reinterpret_cast<LPARAM>(&monitors))||monitors.empty())throw std::runtime_error("无法读取显示器信息");
+    return monitors;
+}
+std::vector<std::uint8_t> CaptureMonitorPng(HWND manager,const RECT& bounds) {
+    struct CapturePort {
+        HWND window;
+        RECT bounds;
+        HWND originalForeground=GetForegroundWindow();
+        HWND foregroundAfterHide=nullptr;
+        bool Ready()const{return window&&IsWindow(window)&&IsWindowVisible(window)&&!IsIconic(window);}
+        void Hide(){ShowWindow(window,SW_HIDE);foregroundAfterHide=GetForegroundWindow();}
+        bool Hidden()const{return IsWindow(window)&&!IsWindowVisible(window);}
+        void Restore()const{
+            if(!IsWindow(window))return;
+            const bool foreground=RestoreScreenshotForeground(originalForeground,window,foregroundAfterHide,GetForegroundWindow());
+            ShowWindow(window,foreground?SW_SHOW:SW_SHOWNOACTIVATE);
+            if(foreground)SetForegroundWindow(window);
+        }
+        void WaitForComposition()const{
+            if(FAILED(DwmFlush()))throw std::runtime_error("无法准备桌面截图");
+            Sleep(150);
+            if(FAILED(DwmFlush()))throw std::runtime_error("无法准备桌面截图");
+        }
+        capture::Image Capture()const{
+            capture::Image image;
+            if(!capture::GrabScreenRegion(bounds,image))throw std::runtime_error("截取显示器失败");
+            return image;
+        }
+    } port{manager,bounds};
+    const auto image=CaptureWithoutClient(port);
+    Gdiplus::GdiplusStartupInput input;
+    ULONG_PTR token=0;
+    if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)throw std::runtime_error("无法编码截图");
+    struct GdiScope {ULONG_PTR token;~GdiScope(){Gdiplus::GdiplusShutdown(token);}} gdi{token};
+    std::vector<std::uint8_t> png;
+    if(!capture::EncodePng(image,png))throw std::runtime_error("截图编码失败或超过 10 MB，请使用上传图片");
+    return png;
+}
 TaskbarPaths TaskbarConfiguration(const DesktopApplicationOptions& options) {
     auto paths=options.taskbarPaths;
     if(options.verification)paths.allowSystemEffects=false;
@@ -607,6 +672,43 @@ struct DesktopApplication::State {
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
             if(kongdesktop::hub::HandleLink(window,message))return;
+            if(message.size()<=8192 && message.find(L"\"hub-screenshot\"")!=message.npos){
+                const auto request=nlohmann::json::parse(Utf8(message),nullptr,false);
+                if(!request.is_object()||!request.contains("scope")||!request["scope"].is_string()||request["scope"]!="hub-screenshot"||
+                   !request.contains("version")||!request["version"].is_number_integer()||request["version"]!=1||
+                   !request.contains("requestId")||!request["requestId"].is_string()||
+                   !request.contains("action")||!request["action"].is_string())return;
+                const auto requestId=request["requestId"].get<std::string>();
+                if(requestId.empty()||requestId.size()>96)return;
+                nlohmann::json reply{{"version",1},{"type","hub-screenshot-result"},{"requestId",requestId},{"ok",false}};
+                try {
+                    if(this->options.verification||!window.Handle())throw std::runtime_error("当前环境无法截图");
+                    const auto monitors=CaptureMonitors();
+                    const auto action=request["action"].get<std::string>();
+                    if(action=="list"&&request.size()==4){
+                        reply["monitors"]=nlohmann::json::array();
+                        const auto current=MonitorFromWindow(window.Handle(),MONITOR_DEFAULTTONEAREST);
+                        MONITORINFOEXW info{};info.cbSize=sizeof(info);
+                        if(!GetMonitorInfoW(current,reinterpret_cast<MONITORINFO*>(&info)))throw std::runtime_error("无法读取当前显示器");
+                        for(const auto& monitor:monitors)reply["monitors"].push_back({
+                            {"id",CaptureMonitorId(monitor)},{"width",monitor.bounds.right-monitor.bounds.left},
+                            {"height",monitor.bounds.bottom-monitor.bounds.top},{"primary",monitor.primary},
+                            {"current",monitor.device==info.szDevice}});
+                    }else if(action=="capture"&&request.size()==5&&request.contains("monitor")&&request["monitor"].is_string()){
+                        const auto id=request["monitor"].get<std::string>();
+                        if(id.empty()||id.size()>200)throw std::runtime_error("显示器选择无效");
+                        const auto found=std::find_if(monitors.begin(),monitors.end(),[&](const auto& monitor){return CaptureMonitorId(monitor)==id;});
+                        if(found==monitors.end())throw std::runtime_error("显示器已改变，请重新选择");
+                        std::string data;
+                        if(!capture::EncodeScreenshotBase64(CaptureMonitorPng(window.Handle(),found->bounds),data))
+                            throw std::runtime_error("无法编码截图");
+                        reply["data"]=std::move(data);
+                    }else throw std::runtime_error("截图请求无效");
+                    reply["ok"]=true;
+                }catch(const std::exception& error){reply["error"]=error.what();}
+                window.Post(Wide(reply.dump()));
+                return;
+            }
             if(message.find(L"\"hub-local-assets\"")!=message.npos){
                 const bool installing=message.find(L"\"action\":\"install\"")!=message.npos;
                 if(message.size()>(installing?40u*1024u*1024u:8192u))return;
@@ -1644,7 +1746,7 @@ struct DesktopApplication::State {
             managingPlugins=true;
             const auto id=package->id;
             const auto& profile=options.applicationSettings.dataDirectory;
-            static constexpr const wchar_t* permissions[]={L"读取 CPU 使用率",L"读取内存用量",L"读取 GPU 使用率",L"读取网络速率",L"读取媒体信息与封面",L"读取当前天气",L"读取本地日期",L"控制媒体播放",L"读取本机 Docker 容器信息与资源用量",L"读取应用窗口状态"};
+            static constexpr const wchar_t* permissions[]={L"读取 CPU 使用率",L"读取内存用量",L"读取 GPU 使用率",L"读取网络速率",L"读取媒体信息与封面",L"读取当前天气",L"读取本地日期",L"控制媒体播放",L"读取本机 Docker 容器信息与资源用量",L"读取应用窗口状态",L"读取磁盘容量和用量"};
             const auto prompt=L"允许 "+Wide(package->name)+L" ("+Wide(id)+L") 的所有实例"+permissions[field-1]+L"？";
             if(!allow||MessageBoxW(window.Handle(),prompt.c_str(),L"桌面组件数据权限",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)==IDYES){
                 if(!exiting&&plugins::PluginInstaller(profile).SetAccess(*package,field,allow)){

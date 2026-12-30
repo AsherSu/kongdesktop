@@ -18,7 +18,8 @@ function permissionLabels(){
     ['media.read',['读取媒体标题和播放状态','Read media title and playback status','讀取媒體標題和播放狀態']],
     ['media.control',['控制媒体播放与暂停','Play and pause media','控制媒體播放與暫停']],
     ['docker.read',['读取 Docker 容器状态','Read Docker container status','讀取 Docker 容器狀態']],
-    ['app.status.read',['读取应用运行状态','Read application status','讀取應用程式執行狀態']]
+    ['app.status.read',['读取应用运行状态','Read application status','讀取應用程式執行狀態']],
+    ['system.storage.read',['读取磁盘容量和用量','Read disk capacity and usage','讀取磁碟容量與用量']]
   ])
   // Built-in features follow the component switch, not a separate SDK grant.
   const builtins={

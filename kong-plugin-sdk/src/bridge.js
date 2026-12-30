@@ -239,6 +239,16 @@ function webLayer(p) {
   const source=p.source, fallbackImage=p.fallbackImage, fps=p.fps??60
   const input=p.input??{}, uniforms=p.uniforms??{}
   const dragHeight=input.dragHeight===undefined?0:input.dragHeight
+  const validString=value=>{
+    let bytes=0
+    for(const ch of value){
+      const code=ch.codePointAt(0)
+      if(code>=0xd800&&code<=0xdfff)return false
+      bytes+=code<0x80?1:code<0x800?2:code<0x10000?3:4
+      if(bytes>4096)return false
+    }
+    return true
+  }
   if(typeof source!=="string"||!/^web\/[a-z0-9_./-]+\.html$/.test(source)||source.includes("..")||
      typeof fallbackImage!=="string"||!fallbackImage.startsWith("assets/")||
      !Number.isInteger(fps)||fps<0||fps>60||typeof input!=="object"||input===null||
@@ -246,7 +256,7 @@ function webLayer(p) {
      !Number.isInteger(dragHeight)||dragHeight<0||dragHeight>96||
      Object.entries(input).some(([k,v])=>k!=="dragHeight"&&typeof v!=="boolean")||typeof uniforms!=="object"||uniforms===null||Array.isArray(uniforms)||
      Object.keys(uniforms).length>32||Object.entries(uniforms).some(([k,v])=>! /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(k)||
-       !(typeof v==='string'&&v.length<=128||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e9)))
+       !(typeof v==='string'&&validString(v)||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e9)))
     throw Error("Invalid WebGL scene descriptor")
   return {source,fallbackImage,fps,input:{pointer:!!input.pointer,wheel:!!input.wheel,...(dragHeight?{dragHeight}:{})},uniforms}
 }

@@ -158,6 +158,7 @@ C++ Shell 负责 Windows 窗口、生命周期、系统接口和持久化。WebV
 | 天气 | 城市、气温、天气状况、湿度和更新时间 | weather.read |
 | 日历 | 日期和星期 | calendar.read |
 | Docker | 容器名称、状态、镜像和端口 | docker.read |
+| 磁盘 | 本地固定磁盘总量、剩余量和可用量（仅固定磁盘，每 15 秒刷新） | system.storage.read |
 
 ---
 
